@@ -70,6 +70,15 @@ async function exercise({ sqlite }: DatabaseBundle, a: string, b: string, count:
     assert(session);
     assert.deepEqual(holds.all(item.variantId), [{ holder_user_id: winner.id, checkout_session_id: session, qty: 1 }]);
   }
+  // Shop 1 owns the first contested item. Check both views after all writes have finished.
+  const shop = await fetch(a + '/api/seller/listings', { headers: { cookie: seller.cookie } });
+  assert.equal(shop.status, 200);
+  const held = (await shop.json()).items.find((row: { id: string }) => row.id === 'item-1');
+  assert.equal(held.variants[0].activeReservedQty, 1);
+  assert.equal(held.variants[0].availableStock, 0);
+  const winter = await fetch(b + '/api/listings?q=شتوي', { headers: { cookie: second.cookie } });
+  assert.equal(winter.status, 200);
+  assert.equal((await winter.json()).total, Math.floor(count / 2) - rounds);
   return { rounds, reservations: rounds, conflicts: rounds, searches: rounds, sellerReads: rounds, ...summarize(times) };
 }
 

@@ -34,4 +34,8 @@ it('keeps seller diversity across pages, full totals, photos and exact stock fil
   expect(catalog(4).items.map(item => item.id)).toEqual(['item-2', 'item-3']);
   expect(catalog(6).items.map(item => item.id)).toEqual(['item-4', 'item-5']);
   expect(searchPublicListings(sqlite, { q: 'صيفي', maxPriceAgorot: 10000 }).total).toBe(1);
+
+  // The last page still counts, but its details must not be parsed on the first page.
+  sqlite.exec("UPDATE listings SET measurements_json = 'invalid' WHERE id = 'item-5'");
+  expect(catalog(0)).toMatchObject({ total: 8, items: [{ id: 'lst_seed_dress_merchant' }, { id: 'item-0' }] });
 });
