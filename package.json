@@ -12,6 +12,8 @@
     "start": "node dist/server/index.mjs",
     "check:production": "tsx src/server/index.ts --check-production",
     "backup": "tsx src/server/backup-cli.ts backup",
+    "recovery": "tsx src/server/recovery-cli.ts",
+    "staging": "pnpm build && playwright test --project chromium -g \"four accounts rehearse\"",
     "restore": "tsx src/server/backup-cli.ts restore",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

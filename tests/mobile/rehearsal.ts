@@ -57,6 +57,10 @@ async function balance(page: Page, pending: number, fee: number, disputedHeldAgo
 
 async function sales(buyer: Page, shop: Page, admin: Page, owner: Page) {
   const id = await buy(buyer, 'dress_merchant');
+  for (const page of [buyer, shop, admin]) {
+    const deletion = await page.request.delete('/api/auth/account', { data: { confirm: true } });
+    expect(deletion.status()).toBe(page === admin ? 403 : 409);
+  }
   await shop.goto('/my-listings');
   await act(shop, /تأكيد التجهيز/, id + '/confirm');
   await admin.goto('/admin');

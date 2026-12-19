@@ -2,44 +2,10 @@ import { checkAccessibility, checkReportForm, checkSellerForm } from './accessib
 import { keyboardSignIn, tabTo } from './keyboard';
 import { account, rehearse, signIn } from './rehearsal';
 import { test, expect, type Page } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
-import { openDatabase } from '../../src/server/db/connection';
-import { seedDatabase } from '../../src/server/db/seed';
+import { startStage, cleanupStage, stopServer, origin, restartAndCheck } from './staging';
 
-let origin: string;
-let directory: string;
-let server: ChildProcess;
-
-test.beforeEach(async () => {
-  directory = mkdtempSync(path.join(os.tmpdir(), 'jenin-mobile-'));
-  const bundle = openDatabase(path.join(directory, 'jenin.db'));
-  const imageStorage = new LocalDiskImageStorage(path.join(directory, 'uploads'));
-  await seedDatabase({ ...bundle, imageStorage }).finally(() => bundle.sqlite.close());
-  server = spawn(process.execPath, ['dist/server/index.mjs'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: directory, NODE_ENV: 'test' },
-    windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  const [line] = await once(server.stdout!, 'data');
-  origin = String(line).match(/http:\/\/127\.0\.0\.1:\d+/)![0];
-});
-
-async function stopServer() {
-  if (server && server.exitCode === null && server.signalCode === null) {
-    const stopped = once(server, 'exit');
-    server.kill();
-    await stopped;
-  }
-}
-
-test.afterEach(async () => {
-  await stopServer();
-  if (directory) rmSync(directory, { recursive: true, force: true });
-});
+test.beforeEach(async () => { await startStage(); });
+test.afterEach(async () => { await cleanupStage(); });
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', route => route.abort());
@@ -317,4 +283,5 @@ for (const [role, phone, route, content] of [
 test('four accounts rehearse sales, refund, inspection and private handover', async ({ browser }) => {
   test.setTimeout(60000);
   await rehearse(browser, origin);
+  await restartAndCheck(browser);
 });

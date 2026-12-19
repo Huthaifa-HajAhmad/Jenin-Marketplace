@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 206 tests across 41 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 208 tests across 43 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -38,7 +38,7 @@ Additional tests cover concurrent SQLite writes from separate threads, controlle
 
 ## Browser and operating limits
 
-The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 16 tests per engine. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
+The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 17 tests per engine. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
 
 Each engine runs seven automated axe scans. They cover invalid phone and verification code errors, a checkout submission error, an open product report with a simulated defect, merchant listings, a pending listing with the shop application form, and the staff dashboard with a pending item. They test applicable WCAG A and AA rules through 2.2. Manual screen reader checks and testing on physical devices are still needed.
 
@@ -180,3 +180,27 @@ The [isolated tests](tests/integration/dv11-replacement-payout.test.ts) simulate
 - Decide who covers costs when the shop makes a measurement or description error. Keep delegated seller actions disabled.
 
 The original planning and Phase 2 documents describe the evidence needed. No external approvals, field visits, pilot sales or deployment are implied by this technical review.
+
+## Account deletion and Arabic journeys (DV-29 and DV-30)
+
+On the Arabic account page, open الخصوصية وحذف الحساب and confirm deletion. Test only with a disposable account. The server removes profile identifiers, sessions, verification codes, saved searches, favourites, notifications and cart items. It archives listings. Returning with the same phone creates a separate account. A pending application, open transaction, reservation, dispute, inspection or unpaid balance can block deletion. Staff and flagged accounts require manual review.
+
+An internal ID remains for transaction history. Messages, uploaded photos, archived content and existing backups can still contain personal data. Restoring an older snapshot can reverse deletions. Reconcile deletions and revoke old sessions before allowing access to a restored copy. Expired sessions and verification codes are removed on the next valid phone-code request. Confirm retention periods and backup disposal rules before handling real customer records.
+
+The signed-in browser audit visits all 13 routes at 320, 390 and 768 pixels. It checks Arabic language and direction, layout width and touch target size. Separate scenarios exercise deletion, sale, refund, inspection and private donation handover.
+
+## Scheduled recovery checks (DV-31)
+
+Use a dedicated existing private directory outside the project, uploads and web root. Keep writers paused during each snapshot as for manual backup. Use a maintenance window or an offline copy. Never point these commands at public storage.
+
+```powershell
+pnpm.cmd recovery once D:\private\jenin
+pnpm.cmd recovery check D:\private\jenin
+pnpm.cmd recovery daily D:\private\jenin
+```
+
+The daily process runs immediately and every 24 hours while running. Each snapshot uses a new directory and restores to a temporary copy for verification. A failure stops the process with a nonzero exit code. Monitor that exit and run the independent check from a separate scheduler. It restores the newest snapshot and fails if missing, damaged, incomplete, future-dated or older than 25 hours. Investigate failures before restarting. Keep enough space for the temporary restore. No automatic deletion, remote transfer or external alerts are enabled.
+
+## Private staging rehearsal (DV-32)
+
+Run `pnpm staging` with Chromium installed. It builds the app, binds only to 127.0.0.1 on a temporary port and creates disposable sample data. Four accounts use simulated verification and cash handling. The rehearsal checks health, exercises commerce and donations, stops the server, backs up and restores to a new directory, restarts, checks health again and verifies completed donation history and outsider restrictions. It removes temporary data afterwards. This local rehearsal leaves production safeguards in place.

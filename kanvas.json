@@ -1247,6 +1247,11 @@
           "at": "2026-12-19T21:55:10Z",
           "by": "codex",
           "text": "Plan daily snapshots in a dedicated directory, restore verification and a separate freshness check."
+        },
+        {
+          "at": "2026-12-19T21:59:05Z",
+          "by": "codex",
+          "text": "Snapshot, daily scheduler and independent restore check implemented. Verified once and check with temporary seeded data and tested missing, corrupt and stale snapshots."
         }
       ]
     },
@@ -1258,7 +1263,19 @@
       "deps": ["DV-29", "DV-30", "DV-31"],
       "yolo": true,
       "at": "2026-12-19T19:51:03Z",
-      "by": "codex"
+      "by": "codex",
+      "notes": [
+        {
+          "at": "2026-12-19T21:57:21Z",
+          "by": "codex",
+          "text": "Built a loopback-only staging rehearsal with simulated providers. Chromium verified restart from a restored snapshot, donation history and private access."
+        },
+        {
+          "at": "2026-12-19T22:00:37Z",
+          "by": "codex",
+          "text": "All 208 project tests and 51 browser tests passed, including private restart and role checks on all three engines. Typecheck, lint and build passed."
+        }
+      ]
     }
   ]
 }
