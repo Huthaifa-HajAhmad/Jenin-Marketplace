@@ -14,14 +14,22 @@ async function rehearseRestore(root: string, archive: string) {
 
 export async function snapshot(data: string, root: string) {
   const directory = path.join(root, 'snapshot-' + Date.now());
-  const db = new Database(path.join(data, 'jenin.db'), { readonly: true, fileMustExist: true });
+  const scratch = fs.mkdtempSync(path.join(root, '.snapshot-'));
+  const archive = path.join(scratch, 'archive');
   try {
-    await createBackup(db, path.join(data, 'uploads'), directory);
+    const db = new Database(path.join(data, 'jenin.db'), { readonly: true, fileMustExist: true });
+    try {
+      await createBackup(db, path.join(data, 'uploads'), archive);
+    } finally {
+      db.close();
+    }
+    await rehearseRestore(root, archive);
+    // Publish only verified backups so a concurrent check still sees the last good copy.
+    fs.renameSync(archive, directory);
+    return directory;
   } finally {
-    db.close();
+    fs.rmSync(scratch, { recursive: true, force: true });
   }
-  await rehearseRestore(root, directory);
-  return directory;
 }
 
 export async function checkRecovery(root: string, now = Date.now()) {

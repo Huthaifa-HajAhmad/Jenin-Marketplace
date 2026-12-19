@@ -1262,6 +1262,11 @@
           "at": "2026-12-19T21:59:05Z",
           "by": "codex",
           "text": "Snapshot, daily scheduler and independent restore check implemented. Verified once and check with temporary seeded data and tested missing, corrupt and stale snapshots."
+        },
+        {
+          "at": "2026-12-19T22:19:05Z",
+          "by": "codex",
+          "text": "Fixed both review findings. Scheduled backups become visible only after restore verification. Recovery commands reject project, web, data and upload paths including linked destinations. Regression tests cover failures, freshness, cleanup and command exit codes."
         }
       ]
     },
@@ -1284,6 +1289,11 @@
           "at": "2026-12-19T22:00:37Z",
           "by": "codex",
           "text": "All 208 project tests and 51 browser tests passed, including private restart and role checks on all three engines. Typecheck, lint and build passed."
+        },
+        {
+          "at": "2026-12-19T22:19:06Z",
+          "by": "codex",
+          "text": "Independent review confirmed isolated private staging with no defects found. After recovery fixes all 220 project tests, 51 browser tests, typecheck, lint and build passed."
         }
       ]
     }

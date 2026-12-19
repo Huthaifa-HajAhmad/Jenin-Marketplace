@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 218 tests across 44 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 220 tests across 44 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -191,7 +191,7 @@ The signed-in browser audit visits all 13 routes at 320, 390 and 768 pixels. It 
 
 ## Scheduled recovery checks (DV-31)
 
-Use a dedicated existing private directory outside the project, uploads and web root. Keep writers paused during each snapshot as for manual backup. Use a maintenance window or an offline copy. Never point these commands at public storage.
+Use an existing private directory outside the project and data directory. The command resolves links and rejects the project, web root, data directory, uploads and their subdirectories. Check storage permissions separately. Keep writers paused during each snapshot as for manual backup. Use a maintenance window or an offline copy. Never point these commands at public storage.
 
 ```powershell
 pnpm.cmd recovery once D:\private\jenin
@@ -199,7 +199,7 @@ pnpm.cmd recovery check D:\private\jenin
 pnpm.cmd recovery daily D:\private\jenin
 ```
 
-The daily process runs immediately and every 24 hours while running. Each snapshot uses a new directory and restores to a temporary copy for verification. A failure stops the process with a nonzero exit code. Monitor that exit and run the independent check from a separate scheduler. It restores the newest snapshot and fails if missing, damaged, incomplete, future-dated or older than 25 hours. Investigate failures before restarting. Keep enough space for the temporary restore. No automatic deletion, remote transfer or external alerts are enabled.
+The daily process runs immediately and every 24 hours while running. The scheduler publishes a snapshot only after restoring a temporary copy for verification. A failed attempt leaves the previous verified snapshot available to the independent check. A failure stops the process with a nonzero exit code. Monitor that exit and run the independent check from a separate scheduler. It restores the newest snapshot and fails if missing, damaged, incomplete, future-dated or older than 25 hours. Investigate failures before restarting. Keep enough space for the temporary restore. No automatic deletion, remote transfer or external alerts are enabled.
 
 ## Private staging rehearsal (DV-32)
 
