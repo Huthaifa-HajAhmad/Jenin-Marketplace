@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 200 tests across 39 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 204 tests across 39 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -52,11 +52,11 @@ Development phone codes and simulated cash records support local testing. Notifi
 
 ## Catalog performance (DV-25)
 
-Run `pnpm benchmark` from the project root. It creates a temporary SQLite database with the five sample listings and adds 1,000 sale listings across 25 more shops. Each added listing has a stock variant and a photo record that reuses a sample image. The command removes its temporary data when finished.
+Run `pnpm benchmark` from the project root. It creates a temporary SQLite database with the five sample listings and adds 1,000 sale listings across 25 more shops. The catalog alternates merchant dresses and personal jackets with different prices, descriptions and searchable Arabic text. Each added listing has its own variant and photo record but shares the corresponding sample image. The command removes its temporary data when finished.
 
-The benchmark requests the first 40 sales out of 1,003, searches for `صيفي` among 500 matching listings, and opens a product. It checks the results, warms up each scenario once and measures 30 sequential requests. The median is the middle response time. The 95th percentile is the time within which at least 95% of requests completed.
+The benchmark requests the first 40 sales out of 1,003, searches for `صيفي` among 500 matching listings, and opens a product. It measures each request separately, then starts all three together and measures how long the entire batch takes. Each scenario runs once to warm up and 30 times for measurement. The median averages the two middle times. The 95th percentile is the 29th fastest time out of 30.
 
-These timings include application handling and parsing the response in the same process. They exclude network transfer, image downloads, rendering and simultaneous shoppers. Compare runs on the same machine under similar load. The test suite exercises a smaller catalog and checks correctness without imposing a machine-specific speed limit.
+Timings include application handling, request logging, response parsing and result checks. All requests use one process and one SQLite connection. The mixed batch does not measure independent shoppers across multiple connections. Network transfer, image downloads and rendering are excluded. Compare runs on the same machine under similar load. The test suite exercises a smaller catalog and checks correctness without imposing a machine-specific speed limit.
 
 ## Server monitoring (DV-26)
 
@@ -66,7 +66,7 @@ After `pnpm build` and `pnpm start`, request `http://127.0.0.1:3001/api/health` 
 - `uploads` means the first recorded thumbnail could not be read or was empty. The check skips this sample when there are no photos. Run the backup checks to verify every reference.
 - `web` means the built web entry page could not be read or was empty.
 
-The running server prints a JSON record per request with the time, HTTP method, route template, response status and elapsed milliseconds. A route template uses placeholders such as `/api/listings/:id`. Request records omit actual identifiers, query strings, cookies, bodies and exception text. Responses with status 500 or higher go to the error stream. Repeated failures warrant checking the affected route and the health result before resuming operations.
+The server prints a JSON record per request, including when it serves only the API. The record contains the time, HTTP method, route template, response status and elapsed milliseconds. A route template uses placeholders such as `/api/listings/:id`. Request records omit actual identifiers, query strings, cookies, bodies and exception text. Responses with status 500 or higher go to the error stream. Unhandled exceptions carry a category of `database`, `storage` or `application`. Repeated failures warrant checking the affected route and the health result before resuming operations.
 
 These local checks do not test write access, verify external providers, send alerts or establish readiness for real payments.
 

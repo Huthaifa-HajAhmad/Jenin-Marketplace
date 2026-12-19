@@ -35,6 +35,9 @@ it('reports availability without exposing dependency details to visitors', async
   });
   await seedDatabase(deps);
   expect((await health()).status).toBe(200);
+  const thumbnail = deps.sqlite.prepare<[], string>('SELECT thumb_key FROM listing_photos LIMIT 1').pluck().get()!;
+  await deps.imageStorage.put(thumbnail, Buffer.alloc(0));
+  expect((await health()).status).toBe(503);
   fs.rmSync(path.join(deps.webDistDir, 'uploads'), { recursive: true });
   const missing = await health();
   expect(missing.status).toBe(503);
@@ -42,13 +45,38 @@ it('reports availability without exposing dependency details to visitors', async
   expect(error.mock.calls.flat().join()).toContain('uploads');
 });
 
-it.each(['database', 'web'])('returns 503 for unavailable %s', async reason => {
+it.each(['database', 'web', 'empty web'])('returns 503 for unavailable %s', async reason => {
   const { app, deps, error } = fixture();
   if (reason === 'database') deps.sqlite.close();
+  else if (reason === 'empty web') fs.writeFileSync(path.join(deps.webDistDir, 'index.html'), '');
   else fs.unlinkSync(path.join(deps.webDistDir, 'index.html'));
   const response = await app.request('/api/health');
   expect(response.status).toBe(503);
-  expect(error.mock.calls.flat().join()).toContain(reason);
+  expect(error.mock.calls.flat().join()).toContain(reason === 'database' ? 'database' : 'web');
+});
+
+it('keeps identifiers and query strings out of successful and unmatched request logs', async () => {
+  const { app, deps, info } = fixture();
+  await seedDatabase(deps);
+  expect((await app.request('/api/listings/lst_seed_dress_merchant?q=private-query')).status).toBe(200);
+  expect((await app.request('/api/private-unmatched')).status).toBe(404);
+  expect(JSON.parse(info.mock.calls[0]![0])).toMatchObject({ route: '/api/listings/:id', status: 200 });
+  expect(JSON.parse(info.mock.calls[1]![0])).toMatchObject({ status: 404 });
+  expect(JSON.stringify(info.mock.calls)).not.toMatch(/private-|lst_seed/);
+});
+
+it('distinguishes database and storage failures without logging their messages', async () => {
+  const { app, deps, error } = fixture();
+  app.post('/api/db', c => {
+    deps.sqlite.prepare('SELECT * FROM private_missing_table').get();
+    return c.text('unexpected success');
+  });
+  app.post('/api/disk', () => { throw Object.assign(new Error('private-file'), { code: 'ENOSPC' }); });
+  for (const url of ['/api/db', '/api/disk']) {
+    expect((await app.request(url, { method: 'POST' })).status).toBe(500);
+  }
+  expect(error.mock.calls.map(([line]) => JSON.parse(line).category)).toEqual(['database', 'storage']);
+  expect(JSON.stringify(error.mock.calls)).not.toContain('private');
 });
 
 it('reports failed requests by route without logging customer data or exception text', async () => {
@@ -60,7 +88,7 @@ it('reports failed requests by route without logging customer data or exception 
   expect(response.status).toBe(500);
   expect(await response.text()).not.toContain('private');
   expect(JSON.parse(error.mock.calls[0]![0])).toMatchObject({
-    method: 'POST', route: '/api/example/:id', status: 500, durationMs: expect.any(Number),
+    method: 'POST', route: '/api/example/:id', status: 500, durationMs: expect.any(Number), category: 'application',
   });
   expect(JSON.stringify([info.mock.calls, error.mock.calls])).not.toContain('private-');
 });

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import Database from 'better-sqlite3';
 import type { Hono } from 'hono';
 import { routePath } from 'hono/route';
 import type { AppDependencies } from './context';
@@ -18,16 +19,24 @@ async function unavailableDependency(deps: AppDependencies) {
   }
 }
 
+function errorCategory(error: Error) {
+  if (error instanceof Database.SqliteError) return 'database';
+  if ('code' in error && ['ENOSPC', 'EROFS', 'EIO', 'ENOENT', 'EACCES'].includes(String(error.code))) {
+    return 'storage';
+  }
+  return 'application';
+}
+
 export function registerOperations(app: Hono, deps: AppDependencies) {
   app.onError((_error, c) => c.text('Internal Server Error', 500));
   app.use('*', async (c, next) => {
     const start = performance.now();
     await next();
     const status = c.res.status;
-    if (!deps.webDistDir && status < 500) return;
     const record = JSON.stringify({
       time: new Date().toISOString(), event: 'request', method: c.req.method,
       route: routePath(c), status, durationMs: Math.round(performance.now() - start),
+      category: c.error && errorCategory(c.error),
     });
     if (status >= 500) console.error(record);
     else console.info(record);

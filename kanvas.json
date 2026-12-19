@@ -1068,6 +1068,11 @@
           "at": "2026-12-19T18:39:03Z",
           "by": "codex",
           "text": "Implemented and checked locally. Median times across two runs ranged from 54.47 to 125.29 ms for browsing, 28.31 to 58.83 ms for search and 0.41 to 0.93 ms for details. These sequential checks exclude network time."
+        },
+        {
+          "at": "2026-12-19T18:51:20Z",
+          "by": "codex",
+          "text": "Review follow-up. Corrected the median, added mixed batches, varied listings and search text, included request logging and moved database setup inside cleanup. Verified 186 logged requests. Median times were 47.87 ms for browse, 24.51 ms for search, 0.43 ms for details and 72.57 ms for all three together on one connection."
         }
       ]
     },
@@ -1089,6 +1094,11 @@
           "at": "2026-12-19T18:39:03Z",
           "by": "codex",
           "text": "Implemented and checked locally. Type checking, lint, build, 200 project tests and 48 browser tests passed. Health samples one thumbnail when available. Local logs only, no external alerts."
+        },
+        {
+          "at": "2026-12-19T18:51:20Z",
+          "by": "codex",
+          "text": "Review follow-up. Added private error categories and tested empty files and successful and unmatched request privacy. Request logging now runs independently of the web root. All 204 project tests and 48 browser tests passed locally. Type checking, lint and build passed."
         }
       ]
     }
