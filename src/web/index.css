@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #faf8f4;
+  --bg-surface: #ffffff;
+  --bg-muted: #f2ede3;
+  --border-subtle: #e4dfd4;
+  --border-strong: #c9c1b0;
+  --text-primary: #1b211d;
+  --text-secondary: #4c5750;
+  --brand-olive: #295b42;
+  --brand-olive-hover: #1f4733;
+  --brand-olive-tint: #eaf3ee;
+  --accent-terracotta: #b4532e;
+  --accent-terracotta-tint: #fceee8;
+  --badge-inspected: #1d5b79;
+  --badge-inspected-tint: #e7f2f7;
+  --badge-donation: #6b4e71;
+  --badge-donation-tint: #f4eef6;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  direction: rtl;
+  text-align: start;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--brand-olive-tint);
+  color: var(--brand-olive);
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--brand-olive);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-olive);
+  outline-offset: 2px;
+}
+
+@media (width < 64rem) {
+  header a, nav a, main a, main button, main label:has(input:is([type="checkbox"], [type="radio"])) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  @layer base {
+    main a:not(.flex, .grid), main label:has(input:is([type="checkbox"], [type="radio"])) {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+
+  main :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,805 @@
+{
+  "kanvas": 1,
+  "title": "Jenin Marketplace",
+  "groups": [
+    {
+      "id": "P1",
+      "name": "Phase 1 Planning Baseline"
+    },
+    {
+      "id": "P2",
+      "name": "Phase 2 Validation & Fieldwork"
+    },
+    {
+      "id": "MV",
+      "name": "MVP Pilot & Build"
+    },
+    {
+      "id": "DV",
+      "name": "Development"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "P1-01",
+      "title": "Complete Phase 1 planning baseline (vision, requirements, MVP, registers & roadmap)",
+      "state": "done",
+      "group": "P1",
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "Planning documents `01-project-vision.md` through `10-development-roadmap.md`, `Jenin-handbook.html`, and `Phase-2/` guides & workbooks (`01-market.md`, `02-payments.md`, `03-economics.xlsx`, `04-fieldwork.md`, `05-records.xlsx`) are in place."
+    },
+    {
+      "id": "P2-01",
+      "title": "Run private ₪0 rehearsal of standard, managed, merchant, inspection & donation flows",
+      "state": "proposed",
+      "group": "P2",
+      "deps": ["P1-01"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "From `Phase-2/04-fieldwork.md` §1: record owner hours, income floor, storage limit and permissions; rehearse ₪100 standard sale, merchant discount, managed garment, ₪5 inspection reservation, refund/dispute, and private donation at ₪0 spend."
+    },
+    {
+      "id": "P2-02",
+      "title": "Conduct anonymous local interviews & collect written courier and payment quotes",
+      "state": "proposed",
+      "group": "P2",
+      "deps": ["P2-01"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "From `Phase-2/04-fieldwork.md` §2: interview buyers (near shop + Ya'bad/Qabatiya), personal sellers, shops, and donors/recipients; gather dated written courier quotes and bank/payment-provider scope answers."
+    },
+    {
+      "id": "P2-03",
+      "title": "Update economics model & records workbook for go/no-go pilot decision",
+      "state": "proposed",
+      "group": "P2",
+      "deps": ["P2-02"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "Replace placeholder assumptions in `Phase-2/03-economics.xlsx` and `Phase-2/05-records.xlsx` with measured rehearsal/interview figures; compare net owner hourly return against recorded minimums before spending."
+    },
+    {
+      "id": "MV-01",
+      "title": "Run small authorized pilot with Jenin shops and households",
+      "state": "proposed",
+      "group": "MV",
+      "deps": ["P2-03"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "From `10-development-roadmap.md` Stage 4: measure real completion rate, fees, owner hours, refusals, and weekly settlement reconciliation."
+    },
+    {
+      "id": "MV-02",
+      "title": "Finalize first-release scope, Arabic RTL UX prototype & technical stack within budget",
+      "state": "proposed",
+      "group": "MV",
+      "deps": ["MV-01"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "From `10-development-roadmap.md` Stages 5–7: freeze approved MVP scope, brand/Arabic RTL prototype, and hosting/mobile/payment architecture based on verified pilot evidence."
+    },
+    {
+      "id": "DV-01",
+      "title": "Scaffold stack, Arabic RTL browse/search, dev OTP, listings & staff moderation",
+      "state": "done",
+      "group": "DV",
+      "deps": ["P1-01"],
+      "at": "2026-12-17T15:55:30Z",
+      "by": "gemini",
+      "desc": "Build the TypeScript app foundation (Vite + React + Hono + SQLite/Drizzle + Sharp, pure src/domain/ & src/shared/contracts/ boundaries, integer agorot money, Arabic RTL UI with ٠١٢٣/0123 normalization) and Stage 1 of 10-development-roadmap.md. Includes guest browsing, categories, Arabic synonym search, swappable +970/+972 dev PhoneVerification OTP gating transactions, personal vs. merchant (>=15% verified discount) listing creation with category cm measurements, defect disclosures, EXIF/GPS-stripped WebP photo uploads (swappable ImageStorage), and staff/admin moderation queue. Done when automated tests verify MVP checks #1, #2 (discount validation), #9 (verification badge & public privacy), #11 (shop owner personal vs. merchant rules), and GPS EXIF removal.",
+      "notes": [
+        {
+          "at": "2026-12-17T15:59:56Z",
+          "by": "gemini",
+          "text": "Plan: Scaffold Vite+React+Hono+SQLite/Drizzle+Sharp app, Arabic RTL storefront and admin moderation, dev +970/+972 OTP, EXIF-stripping photo uploads, and automated tests for MVP checks #1, #2, #9, #11."
+        },
+        {
+          "at": "2026-12-17T16:09:47Z",
+          "by": "gemini",
+          "text": "Scaffolded the Arabic-first RTL marketplace (`Vite + React + Hono + SQLite/Drizzle + Sharp`), pure domain rules (`src/domain/`, `src/shared/`), swappable `+970/+972` dev OTP and local WebP EXIF-stripping storage adapters, guest browse/search with FTS5 Arabic synonyms, personal vs. merchant (>=15% verified discount) listing creation, and staff moderation queues.\n\n- Verified with `tsc --noEmit`, `eslint .`, `vitest run` (3 suites, 14 tests passing covering MVP checks #1, #2, #9, #11, EXIF/GPS removal, Open Graph previews, and RTL UI), `pnpm run build` (`dist/web` + `dist/server/index.mjs`), and `pnpm run seed`.\n- Ready to review and plan `DV-02` (variants, listing expiry, ₪5 inspection exclusivity, 10-min checkout variant hold, restricted chat, 24h offers, and multi-seller grouped cart)."
+        }
+      ],
+      "started": {
+        "at": "2026-12-17T15:59:56Z",
+        "by": "gemini"
+      }
+    },
+    {
+      "id": "DV-02",
+      "title": "Variants, expiry, inspection reservations, 10-min checkout hold, chat & offers",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-01"],
+      "at": "2026-12-17T15:55:30Z",
+      "by": "gemini",
+      "desc": "Deliver Stage 2 of 10-development-roadmap.md with separate physical-stock and reservation records using atomic SQLite BEGIN IMMEDIATE transactions. Includes size/color variants, offline shop stock adjustment (تم البيع خارج التطبيق), 60/30-day listing expiry & free renewal, buyer-requested ₪5 inspection with exclusive reservation through report + configurable decision window (separate from the 10-min checkout hold), structured questions, restricted chat blocking disguised contact info while preserving measurements/prices, 24h offers/counteroffers, and multi-seller grouped cart & checkout. Done when automated tests verify MVP checks #2, #3, #10 (competing buyers & inspection exclusivity), #11, concurrency, and controlled-clock expiry.",
+      "notes": [
+        {
+          "at": "2026-12-17T16:11:45Z",
+          "by": "gemini",
+          "text": "Plan: Implement multi-variants, outside-sale stock adjustments, 30/60-day listing expiry & free renewal, buyer-requested ₪5 inspection exclusivity (separate from 10-min checkout hold), contact-sharing chat filter, 24h offers, multi-seller grouped cart/checkout with BEGIN IMMEDIATE locking, and automated concurrency/clock/MVP #3 & #10 tests."
+        },
+        {
+          "at": "2026-12-17T16:22:51Z",
+          "by": "gemini",
+          "text": "Implemented multi-variant stock tracking, outside-sale physical inventory adjustments (تم البيع خارج التطبيق), 30/60-day listing expiry with free confirmed renewal, buyer-requested ₪5 inspection exclusivity (separate from the 10-min checkout hold), contact-sharing chat filter preserving measurements/prices, 24h offers with private floor support, and multi-seller grouped cart & checkout using SQLite BEGIN IMMEDIATE transactions.\n\n- Verified with `tsc --noEmit`, `eslint .`, `vitest run` (6 suites, 24 tests passing covering MVP checks #2, #3, #10, #11, multi-connection SQLite concurrency, controlled-clock expiry, and RTL UI), and `pnpm run build`.\n- Ready to review and plan `DV-03` (shop handover, immutable integer-agorot cash/COD ledger, 7-day consolidation & collection clocks, managed resale settlements, and weekly seller statements)."
+        }
+      ],
+      "started": {
+        "at": "2026-12-17T16:11:45Z",
+        "by": "gemini"
+      }
+    },
+    {
+      "id": "DV-03",
+      "title": "Handover, cash/COD ledger, consolidation/collection clocks, managed resale & weekly statements",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-02"],
+      "yolo": true,
+      "at": "2026-12-17T15:55:30Z",
+      "by": "gemini",
+      "desc": "Deliver Stage 3 of 10-development-roadmap.md with an append-only integer-agorot financial ledger (no mutable wallet) and swappable CashCollection adapter. Includes shop pickup, hub-to-home and direct courier routes, buyer choices on delayed multi-seller orders without surprise fees, separate 7-day consolidation and 7-day collection clocks with reminders, inspection reports & mismatch payer shifts, managed resale (خلّيها علينا: 20% inclusive, ₪30 floor, no duplicate 5%/₪5 charge), and reconciled weekly seller statements. Done when automated tests verify MVP checks #5, #6, #7 (statement reconciliation), and #10 end-to-end.",
+      "notes": [
+        {
+          "at": "2026-12-17T16:22:51Z",
+          "by": "gemini",
+          "text": "Plan: Implement swappable CashCollection adapter, append-only integer-agorot ledger (no mutable wallet), shop/hub/courier handover routes, separate 7-day consolidation and collection clocks with buyer delay choices (no surprise fees), managed resale intake/settlement, dispute holds, refund commission reversals, and reconciled weekly seller statements (MVP checks #5, #6, #7, #10)."
+        },
+        {
+          "at": "2026-12-17T16:29:19Z",
+          "by": "gemini",
+          "text": "Completed Stages 1–3 (`DV-01` through `DV-03`) of the Jenin clothing marketplace TypeScript application (`Vite + React + Hono + SQLite/Drizzle + Sharp`).\n\n### What is now working across `DV-01`–`DV-03`\n- **Browse, Auth & Listings (`DV-01`):** Guest RTL browsing with Arabic synonym FTS5 search (`بنطال` / `بنطلون`, `تي شيرت` / `T-shirt`, etc.) and anti-shop-dominance interleaving; `+970`/`+972`/`059` dev OTP authentication (`DevPhoneVerificationAdapter`, blocked in production) with Arabic-Indic numeral normalization; EXIF/GPS-stripped WebP uploads via `sharp`; personal vs. merchant (>=15% verified discount) listing rules even in simple mode; graduated moderation; dynamic Open Graph previews on `/items/:id`.\n- **Variants, Inspections, Restricted Chat & 10-Min Checkout (`DV-02`):** Size/color stock separated from reservations via `BEGIN IMMEDIATE` locking; outside-sale adjustments (`تم البيع خارج التطبيق`); 30/60-day listing expiry & free confirmed renewal; buyer-requested ₪5 inspection exclusivity (separate from the 10-minute checkout hold); disguised-contact chat filter preserving measurements/prices; 24h offers with private floor; multi-seller grouped cart & checkout.\n- **Handover, Consolidation, Disputes & Weekly Statements (`DV-03`):**\n  - Swappable `SimulatedCashCollectionAdapter` recording shop/courier receipts, refunds, and payouts with zero variance tolerance (`409` on mismatch).\n  - Separate 7-day consolidation clock (on first hub arrival) and 7-day collection clock (with Day 3, 5, 6 reminders and buyer delay choices requiring explicit consent for extra shipping).\n  - Append-only integer-agorot ledger (`ledger_entries`, no mutable wallet) supporting 5% standard, 20% inclusive managed resale (₪30 floor, no duplicate 5%/₪5 fee), `material_mismatch` seller ₪5 fee shifts, dispute holds out of settlement, full-refund commission reversals, and `/statement` (`الرصيد المعلّق`, `المبلغ المستحق`, `الدفعة القادمة`, `إجمالي المبيعات`, `العمولات والرسوم`, `سجل الدفعات`).\n\n### Verification & Check Before Approving `DV-04`–`DV-06`\n- All checks passed after the final edit: `tsc --noEmit` (0 errors), `eslint .` (0 errors), `vitest run` (8 suites, 32 tests passing covering MVP checks #1, #2, #3, #5, #6, #7, #9, #10, #11, SQLite multi-connection concurrency, EXIF/GPS removal, and RTL UI), `pnpm run build` (`dist/web` + `dist/server/index.mjs`), and live server smoke check against upgraded `data/jenin.db`.\n- To inspect locally: run `pnpm.cmd run dev:api` and `pnpm.cmd run dev:web` (or `pnpm.cmd run start` after build) and review `/`, `/sell`, `/my-listings`, `/cart`, `/statement`, and `/admin` in the browser.\n- Remaining proposed tasks on Kanvas (`DV-04`, `DV-05`, `DV-06` + paused `Phase 2` items) await your approval to continue."
+        },
+        {
+          "at": "2026-12-17T17:22:53Z",
+          "by": "gemini",
+          "text": "Hardening review fixes now included in DV-03 (addressing senior-advisor P0–P3 findings and Seams A–F):\n\n- Financial & settlement integrity:\n  - Enforced pre-handover/paid guards and exact confirmed collection matching on refunds (`refund_allocations`), keeping `orders.status = 'completed'` cleanly and blocking refunds on unpaid or cancelled orders.\n  - Added durable 3-phase idempotent financial operations (`financial_operations`) and unique `cash_collection_events(receipt_ref)` protection across collections, inspection fee receipts, refunds, and seller payouts.\n  - Made `ledger_entries` strictly immutable via `settlement_allocations` (partial unique index for active allocations) and `dispute_holds`; later disputes or refunds automatically invalidate `ready` batches (`status = 'invalidated'`) and block payout (`409`).\n  - Added independent 8-check seller accounting reconciliation (`reconcileSellerAccounting`) blocking `run-weekly` and `mark-paid` on missing commissions, missing cash receipts, refund overflows, or variance mismatches, plus `recoverableFromSellerAgorot` tracking for post-payout reversals.\n  - Moved delivery-fee quoting (`quotedDeliveryFeeAgorot`) and `defaultBankTransferFeeAgorot` ownership to server configuration so sellers/requests cannot silently override fees.\n- Order lifecycle, inventory, inspections, offers & search:\n  - Extracted pure state-machine transitions (`src/domain/orders/state-machine.ts`) blocking premature handovers, post-custody cancellations, duplicate arrivals, and premature delay choices while lazily updating `delayed_buyer_choice` and handling multi-batch `split_delivery` vs. free `shop_pickup`.\n  - Added `fulfillmentExpiresAt` timeout on abandoned confirmed inspections, kept `material_mismatch` listings in `pending_review`, tracked buyer inspection fee collection (`feeCollectionStatus` + `collect-fee`), tracked `isInspected` per variant, gated managed listings on physical `/intake`, and blocked seller self-renewal of report-archived items.\n  - Locked accepted offers strictly to the offering buyer with single-use atomic `consumed_at`; grouped carts/checkouts by `(sellerId, sellerChannel, serviceMode)` so a shop owner's personal vs. merchant items split cleanly; fixed FTS5 synonyms, >200 result pagination, and variant-effective stock/price search filtering.\n- Schema migrations, security, routes & Arabic RTL UI:\n  - Added versioned SQLite migrations (`schema_migrations` v1 -> v2) with clean upgrade from existing `data/jenin.db`, production dev-seed guard, OTP rate limits + latest-challenge enforcement, public-field contact checks, CSRF `Origin` validation, strict role DTOs, modular Hono route files, and RTL UI updates (variant-level prices/badges, Palestine timestamps, server-disclosed fees, negative-balance banner, pure Arabic status labels, and account-scoped query cache clearing).\n\nVerified cleanly with `tsc --noEmit` (0 errors), `eslint .` (0 errors), `vitest run` (9 files, 46 tests passing including OS `worker_threads` WAL concurrency and P0–P3 hardening regressions), `pnpm run build`, and compiled server smoke test on an upgraded temp copy of `data/jenin.db`. Ready for your review alongside the updated `DV-04`–`DV-06` proposals."
+        }
+      ],
+      "started": {
+        "at": "2026-12-17T16:22:51Z",
+        "by": "gemini"
+      }
+    },
+    {
+      "id": "DV-04",
+      "title": "Returns, 48h disputes with settlement holds, refund reversals & blind reviews",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-03"],
+      "at": "2026-12-17T15:55:30Z",
+      "by": "gemini",
+      "desc": "Deliver Stage 4 of 10-development-roadmap.md in three coordinated slices (DV-04A, DV-04B, DV-04C):\n\n- DV-04A — Return policies, 48h complaint intake & partial/post-payout refunds:\n  - Display listing-specific return policies clearly before checkout (individual discretion vs. proposed 48h merchant fit window plus common misdescription protection).\n  - Private complaint intake immediately freezing disputed order earnings out of weekly settlement batches (building on DV-03 dispute_holds and batch invalidation).\n  - Support both full and partial refunds recorded cleanly through refund_allocations with proportional commission reversals, exact cash refund reconciliation, and post-payout negative recoverable balance tracking (recoverableFromSellerAgorot) settled against future earnings or direct recovery.\n\n- DV-04B — Dispute adjudication, single appeal & private buyer reliability:\n  - 48h seller/buyer response window, structured evidence review, admin adjudication, and one bounded appeal workflow.\n  - Private buyer reliability tracking that distinguishes unjustified refusals/no-shows from justified refusals caused by seller misdescription or defects.\n\n- DV-04C — 7-day blind mutual reviews:\n  - Bilateral buyer/seller reviews hidden until both submit or the 7-day window closes, plus public seller replies and moderation challenge handling.\n\nDone when automated domain, API/reconciliation, and RTL UI tests verify MVP checks #7 and #8 end-to-end with zero accounting discrepancies.",
+      "notes": [
+        {
+          "at": "2026-12-17T17:22:10Z",
+          "by": "gemini",
+          "text": "Folded Astra §3-§5 review recommendations into DV-04A/B/C"
+        },
+        {
+          "at": "2026-12-18T13:34:39Z",
+          "by": "codex",
+          "text": "Plan to test refunds and holds, dispute decisions and blind reviews independently, then integrate Arabic screens and verify checks 7 and 8."
+        },
+        {
+          "at": "2026-12-18T13:36:28Z",
+          "by": "codex",
+          "text": "Both new Arabic seller policy tests failed before the change and all nine storefront tests now pass. Terms match Q25 and distinguish voluntary returns from listing errors."
+        },
+        {
+          "at": "2026-12-18T13:37:04Z",
+          "by": "codex",
+          "text": "Checkpoint before integration. Typecheck, lint, all 47 tests in nine suites, and both production bundles passed. Pending dispute and review migrations, routes, screens and independent verification of settlement changes."
+        },
+        {
+          "at": "2026-12-18T13:39:33Z",
+          "by": "codex",
+          "text": "The first refund and blind review assignments were interrupted before Gemini started. Retrying with the same model and settings. Neither attempt produced work to verify."
+        },
+        {
+          "at": "2026-12-18T13:39:47Z",
+          "by": "codex",
+          "text": "The original dispute assignment also stopped before provider startup. Retrying with Gemini 4 Neon medium. All three original attempts ended before implementation."
+        },
+        {
+          "at": "2026-12-18T13:54:45Z",
+          "by": "codex",
+          "text": "All nine integration cases failed without test-only registration, then passed through createApp and migration 3. Real hold release replaces the mock. Cash refunds now update the dispute. Both review jobs reported startup interruptions. No duplicate launches."
+        },
+        {
+          "at": "2026-12-18T13:59:35Z",
+          "by": "codex",
+          "text": "Independent reviews found settlement, appeal and privacy gaps. Verified regression tests for restricted staff notes, incorrect buyer penalties, pre-handover complaints, manual hold bypass and a zero-value overturned refund. Integrated dispute API passes five cases. Review fixes in progress."
+        },
+        {
+          "at": "2026-12-18T14:01:51Z",
+          "by": "codex",
+          "text": "An injected database failure proved a complaint write could leave an orphaned hold. Case changes now commit with accounting in one transaction. Added tests for overturned decisions, cash paid under an agreement, and pre-handover holds. Split the dispute service into smaller files and deferred loading new screens to clear the build warning."
+        },
+        {
+          "at": "2026-12-18T14:02:32Z",
+          "by": "codex",
+          "text": "Runtime with a temporary database served /reviews and /disputes as Arabic RTL and refused guest access to private APIs (403, 403, 401). Dispute unit/API tests passed 12 of 12. Full checks during UI changes had five failing UI tests and one fixture type error. Repeat after the fixes."
+        },
+        {
+          "at": "2026-12-18T14:04:51Z",
+          "by": "codex",
+          "text": "Integrated returns, complaint holds, refunds, private reliability, appeals, and blind reviews. Fixed independent review findings including payout recovery, internal notes, Arabic amounts and privacy. Public seller reviews now appear on sale listings. 95 tests across 17 suites, typecheck, lint, build and isolated runtime checks passed. Check the proposed merchant return terms and cash confirmation before operations."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T13:34:39Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-05",
+      "title": "Private donations, saved searches, alerts, notifications & admin reporting",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-04"],
+      "at": "2026-12-17T15:55:30Z",
+      "by": "gemini",
+      "desc": "Deliver Stage 5 of 10-development-roadmap.md in three coordinated slices (DV-05A, DV-05B, DV-05C):\n\n- DV-05A — Separate private donation domain (للتبرع):\n  - Isolated donation item and request model decoupled from commercial orders (₪0 price, 0% commission), visible strictly to verified donors and chosen recipients.\n  - Zero public applicant lists, recipient identities, or donation activity counts/badges on public profiles or search results.\n\n- DV-05B — Saved searches, favorites & transactional notification queue:\n  - Private saved searches with new-match and price-drop alerts alongside buyer favorites.\n  - Durable transactional notification outbox and read/unread inbox honoring quiet hours and lock-screen privacy (omitting garment titles/recipient details on locked screens).\n\n- DV-05C — Fair personalization & 9 operator/admin reporting views:\n  - Optional personalized home ranking that preserves individual seller visibility alongside anti-shop-dominance rules.\n  - Nine operator/admin reports covering commercial revenue/take-rate, marketplace inventory and sell-through, courier/hub delivery SLA and refusals, inspection pass/mismatch rates, disputes/refunds, cash/settlement reconciliation, owner time/capacity tracking, and anonymized donation aggregates.\n\nDone when automated API, domain, and UI tests verify MVP checks #4 and #9 alongside strict privacy isolation.",
+      "notes": [
+        {
+          "at": "2026-12-17T17:22:10Z",
+          "by": "gemini",
+          "text": "Folded Astra §3-§5 review recommendations into DV-05A/B/C"
+        },
+        {
+          "at": "2026-12-18T14:04:51Z",
+          "by": "codex",
+          "text": "Plan to isolate donation requests, add private discovery and notification tools, and verify nine reports with isolated data. Preserve the existing fair seller mix and test checks 4 and 9."
+        },
+        {
+          "at": "2026-12-18T14:07:04Z",
+          "by": "codex",
+          "text": "Confirmed a public result exposed the seeded donation. Guest search, preview metadata and photos now exclude it. Optional category ranking preserves individual slots and each shop share. Focused tests passed 12 of 12."
+        },
+        {
+          "at": "2026-12-18T14:08:26Z",
+          "by": "codex",
+          "text": "Storefront now links to private donations and saved searches. Typecheck, lint, 101 tests across 20 suites and build passed before final page and route registration. Pending integration of the three assigned modules. DV-07 and DV-08 are proposals only."
+        },
+        {
+          "at": "2026-12-18T14:10:43Z",
+          "by": "codex",
+          "text": "Integrated migrations for donation requests, owner hours, saved searches, favorites and inbox. Added private donation notifications and regression tests for rollback, reserved item privacy and blocked sales chat."
+        },
+        {
+          "at": "2026-12-18T14:13:23Z",
+          "by": "codex",
+          "text": "Public photos stay cacheable only for sale listings. Donation request and status alerts roll back with the transaction. Wired private catalog, favorites, notifications and staff reports into createApp."
+        },
+        {
+          "at": "2026-12-18T14:15:02Z",
+          "by": "codex",
+          "text": "Registered all three pages under the main layout, added the favorite button on other sellers' sale listings and verified all 13 storefront tests including guest navigation."
+        },
+        {
+          "at": "2026-12-18T14:17:48Z",
+          "by": "codex",
+          "text": "All 130 tests passed across 28 files including private donor selection and handover, price alerts, favorite items, saved searches, nine staff reports, fair ranking and rollback of donation alerts. Build, lint, typecheck and isolated runtime access checks passed. Fresh review reported startup interruption. Track findings during acceptance."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T14:04:51Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-06",
+      "title": "Full 11-check MVP acceptance suite, Playwright mobile RTL/PWA & release verification",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-05"],
+      "yolo": true,
+      "at": "2026-12-17T15:55:30Z",
+      "by": "gemini",
+      "desc": "Deliver Stage 6 of 10-development-roadmap.md and verify technical, UX, and Phase-2 operational launch readiness:\n\n- Full 11-check MVP acceptance suite verifying every scenario in 06-mvp-scope.md end-to-end against real persistence and accounting invariants.\n- Real OS multi-thread SQLite WAL concurrency tests, controlled-clock expiry/consolidation suites, EXIF/GPS stripping checks, CSRF origin checks, and strict DTO privacy audits.\n- Playwright mobile-viewport Arabic RTL end-to-end checks (including mixed ٠١٢٣/0123 numerals and Hono Open Graph garment link previews) plus PWA manifest/installability checks.\n- Production hardening & Phase-2 operational readiness gates before real-money launch:\n  - Written e-commerce registration/tax applicability confirmation and lawful payment/settlement structure (no unauthorized escrow/fund custody).\n  - Signed courier agreement confirming Jenin city + village pricing and failed-delivery return terms.\n  - Validated owner shop-hour capacity and clean typecheck, lint, test, and production bundle builds with updated project documentation.\n\nDone when all automated verification suites, mobile RTL Playwright checks, production build, and readiness documentation pass with zero errors.",
+      "notes": [
+        {
+          "at": "2026-12-17T17:22:11Z",
+          "by": "gemini",
+          "text": "Folded Astra §3-§5 review recommendations and Phase-2 readiness gates"
+        },
+        {
+          "at": "2026-12-18T14:02:32Z",
+          "by": "codex",
+          "text": "Acceptance map from existing tests: DV01 covers 1/2/9/11, DV02 covers 3/10 and two operating-system threads, DV03 covers 5/6/7/10, DV04 strengthens 7/8. Verify 4 and donation privacy under 9 with DV05. Run built server with isolated DATA_DIR for Arabic mobile, mixed digits, link previews and installability. Keep managed authority, written compliance, courier and capacity evidence open until actually confirmed."
+        },
+        {
+          "at": "2026-12-18T14:17:48Z",
+          "by": "codex",
+          "text": "Verify all 11 acceptance checks and the built mobile app in Playwright using temporary data. Implement installability, check original readiness evidence, document remaining external blockers. Include late review fixes."
+        },
+        {
+          "at": "2026-12-18T15:50:38Z",
+          "by": "codex",
+          "text": "Two initial mobile checks failed. Sign-in now updates navigation and Chromium detects an installable app. All four Playwright tests passed on the built server, including mixed digits, RTL at 360/390px, public previews, private browsing and offline messaging. Integrated notification migration 6 and corrected photo access after handover."
+        },
+        {
+          "at": "2026-12-18T15:53:51Z",
+          "by": "codex",
+          "text": "Verified all 11 scenarios in RELEASE-READINESS.md. Added checks for pending merchant approval and actual preview image download. Final run passed typecheck, lint, 134 tests in 28 files, build and four mobile Chromium tests. No skipped tests. Physical devices and external operations remain untested."
+        },
+        {
+          "at": "2026-12-18T15:53:51Z",
+          "by": "codex",
+          "text": "Technical acceptance ready for review. See RELEASE-READINESS.md for reproduction, evidence and limits. Real launch remains blocked on written registration, tax and settlement confirmation, signed courier terms and measured shop capacity. DV-07 recovery rehearsal and DV-08 managed authority remain pending. No live operations."
+        },
+        {
+          "at": "2026-12-18T16:12:46Z",
+          "by": "codex",
+          "text": "Privacy review reproduced the missing no-store header on /api/auth/me. Set private, no-store for API responses, replaced the upgrade test source with temporary version 1 records, added signed-in offline checks and documented exact development tool versions. Verification in progress."
+        },
+        {
+          "at": "2026-12-18T16:13:08Z",
+          "by": "codex",
+          "text": "All four privacy review findings addressed. Final typecheck, lint, 134 tests across 28 files, build and four Chromium tests passed. The authenticated offline check confirms account, donation inbox and photo requests fail offline, with no private entries in browser Cache Storage. No skipped tests."
+        },
+        {
+          "at": "2026-12-18T16:15:21Z",
+          "by": "codex",
+          "text": "OpenCode DeepSeek 1214 Free returned a usage-limit error instead of the independent settlement and permissions review. No findings or review verdict were received. The separate TokenRouter privacy review and its four corrections are complete."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T14:17:48Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-07",
+      "title": "Verify recovery from a lost or damaged local database",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-06"],
+      "at": "2026-12-18T14:07:33Z",
+      "by": "codex",
+      "desc": "Use a temporary database and test photos only. Back up an active order, open dispute, donation and unread inbox. Restore into a clean directory, compare stored amounts, reservations and permissions, and document the restore steps. No live data or credentials.",
+      "notes": [
+        {
+          "at": "2026-12-18T16:01:20Z",
+          "by": "codex",
+          "text": "Recovery plan uses temporary accounts and uploads. Pause writes, take an SQLite online backup with matching photos, restore to a clean folder and compare reservations, amounts, open holds, private donation access and unread messages. Do not copy a running database file alone because recent writes can remain in its WAL file."
+        },
+        {
+          "at": "2026-12-18T17:02:06Z",
+          "by": "codex",
+          "text": "Proceeding on explicit instruction through DV-08 while DV-06 awaits board acceptance. Verify a separate restored directory after closing the original test database."
+        },
+        {
+          "at": "2026-12-18T17:02:55Z",
+          "by": "codex",
+          "text": "Isolated restore test passed with a submitted reservation, 11400 agorot frozen on a 12000 agorot sale, private selected donation and unread inbox. Original database closed before restore. Integrity, foreign keys, cash, ledger and outsider access checked."
+        },
+        {
+          "at": "2026-12-18T17:03:50Z",
+          "by": "codex",
+          "text": "Run the isolated restore again with the final suite and document the operator steps."
+        },
+        {
+          "at": "2026-12-18T17:04:43Z",
+          "by": "codex",
+          "text": "Temporary SQLite and photo backup restored successfully into a clean directory with the source closed. Verified the active reservation, 114 shekel hold, balances, donation privacy, photo bytes and unread inbox. Repeatable steps in RELEASE-READINESS.md. No working data touched."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T17:03:50Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-08",
+      "title": "Confirm managed resale authority before enabling delegated actions",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-06"],
+      "at": "2026-12-18T14:07:33Z",
+      "by": "codex",
+      "desc": "Document who may accept offers, change prices, settle complaints and authorize refunds on behalf of a seller. Keep authority undecided until owner confirmation. Map the approved limits to role tests without moving funds.",
+      "notes": [
+        {
+          "at": "2026-12-18T16:01:20Z",
+          "by": "codex",
+          "text": "Current limits checked before review. Offers require the buyer or seller whose turn it is. Only the other party can accept a complaint proposal. Staff adjudication and recording simulated refunds are separate from seller consent. No staff price edit route found. Phase-2 fieldwork leaves both delegation and liability undecided."
+        },
+        {
+          "at": "2026-12-18T16:05:33Z",
+          "by": "codex",
+          "text": "First-release decision confirmed by the owner accepting the recommendation. Only the seller may accept or counter offers, approve price changes, agree to complaint settlements or authorize voluntary refunds for their items. Silence or an agreed price floor gives staff no authority. Staff may inspect, store and relay offers. Platform adjudication and recording an approved refund remain separate staff actions. Liability for mistakes remains open. Role tests should reject staff acting as seller on all four actions, allow the actual seller where supported and preserve independent staff adjudication. No funds move."
+        },
+        {
+          "at": "2026-12-18T17:02:55Z",
+          "by": "codex",
+          "text": "Testing seller-only approval on managed sales and independent staff adjudication using temporary accounts."
+        },
+        {
+          "at": "2026-12-18T17:03:50Z",
+          "by": "codex",
+          "text": "Verify seller-only permissions and fix the two reproduced unapproved refund paths."
+        },
+        {
+          "at": "2026-12-18T17:04:43Z",
+          "by": "codex",
+          "text": "Red tests confirmed that full and partial refunds could bypass seller consent on managed sales. Both now require an agreed settlement or platform ruling. Approval, amount and appeal checks run before reversal. All 140 tests, 4 Playwright checks, typecheck, lint and build passed. Independent TokenRouter review requested."
+        },
+        {
+          "at": "2026-12-18T17:20:02Z",
+          "by": "codex",
+          "text": "Independent review found two concrete risks to reproduce. Staff may rule on cases involving their own sales and a reused payment request key may report a different operation as successful. Verify independent decisions, exact retries and managed partial refunds. Keep the managed rule scoped to managed orders."
+        },
+        {
+          "at": "2026-12-18T17:22:33Z",
+          "by": "codex",
+          "text": "Reproduced all six review regressions and verified fixes in 11 managed-order tests. A reused key for a different order, operation, amount or refund mode is rejected. Staff who bought or sold an item cannot decide its dispute or appeal. Added seller counteroffer controls and Arabic amount tests."
+        },
+        {
+          "at": "2026-12-18T17:25:04Z",
+          "by": "codex",
+          "text": "Managed sellers retain control over offers, price and voluntary settlements. Staff cannot rule on their own case or appeal. Unapproved managed refunds and mismatched payment retries are blocked. Added seller counteroffers and verified Arabic input. Review limits in RELEASE-READINESS.md including unchanged self-service refund policy and older receipt conflicts. Typecheck, lint, 148 project tests in 31 files, build and 4 Chromium checks passed with no skips. No real transactions."
+        },
+        {
+          "at": "2026-12-18T17:27:44Z",
+          "by": "codex",
+          "text": "Fresh read-only review requested from TokenRouter DeepSeek V4.1 Flash 1214 Free. Scope includes refund retries, independent decisions, managed approvals, seller counteroffers and DV-07 recovery evidence. Results pending."
+        },
+        {
+          "at": "2026-12-18T17:46:52Z",
+          "by": "codex",
+          "text": "Independent follow-up completed. 72 focused tests passed across 13 files. No recovery blocker found. Managed approval, party exclusion and successful refund retries passed. Remaining findings concern failed financial retries, changed non-refund inputs and Arabic price grouping. Full checks and Playwright were outside this review."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T17:03:50Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-09",
+      "title": "Protect financial retries before and after provider calls",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-18T17:46:52Z",
+      "by": "codex",
+      "desc": "Record request identity before the first attempt for refunds, collections, payouts and inspection fees. Reject changed inputs on reused keys. If a provider may have succeeded before local recording failed, reconcile before calling again. Prove with synthetic failures, changed amounts, old receipts and exact retries. No live payments.",
+      "notes": [
+        {
+          "at": "2026-12-18T18:24:00Z",
+          "by": "codex",
+          "text": "Reproduce key reuse and uncertain cash outcomes. Keep unresolved attempts locked for reconciliation even with a different key."
+        },
+        {
+          "at": "2026-12-18T18:26:21Z",
+          "by": "codex",
+          "text": "All eight financial regression tests now pass after locking uncertain attempts and matching stored request hashes. Added route-level changed-input checks for handover, payout and inspection. Corrected a TypeScript cleanup callback error found in the first full run."
+        },
+        {
+          "at": "2026-12-18T18:27:00Z",
+          "by": "codex",
+          "text": "All four financial operations now check request identity, retain provider receipts across local rollback and block uncertain retries even with fresh keys. Manual reconciliation is required. Final typecheck, lint, 158 tests in 32 files, build and 4 mobile tests passed."
+        },
+        {
+          "at": "2026-12-18T18:39:37Z",
+          "by": "codex",
+          "text": "TokenRouter review passed 47 focused tests and found two receipt issues. Both reproduced before fixes. Reserve manual receipts in the initial transaction and check pending references as well as cash records. Rejected local recording now warns staff immediately to reconcile. Focused tests passed."
+        },
+        {
+          "at": "2026-12-18T18:39:56Z",
+          "by": "codex",
+          "text": "Post-fix verification passed 159 tests in 32 files, 4 Chromium checks, typecheck, lint and build. No skips. Remaining operational limit documented. A payout lock covers one settlement, so check unresolved payouts before paying a replacement settlement for the same seller."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T18:24:00Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-10",
+      "title": "Accept correctly grouped Arabic prices in seller offers",
+      "state": "done",
+      "group": "DV",
+      "yolo": true,
+      "at": "2026-12-18T17:46:52Z",
+      "by": "codex",
+      "desc": "Verify that the displayed Arabic maximum of 100,000 shekels can be entered with the Arabic thousands separator. Reject malformed grouping without changing the amount. Test valid Arabic decimal prices and latest counteroffer display.",
+      "notes": [
+        {
+          "at": "2026-12-18T18:24:00Z",
+          "by": "codex",
+          "text": "Test grouping and seller display before changing the parser."
+        },
+        {
+          "at": "2026-12-18T18:26:22Z",
+          "by": "codex",
+          "text": "Unit and seller UI checks reproduced malformed thousands grouping and rejected maximum. Both passed after validating groups and preserving Arabic decimals."
+        },
+        {
+          "at": "2026-12-18T18:27:00Z",
+          "by": "codex",
+          "text": "The seller form accepts ١٠٠٬٠٠٠, preserves Arabic decimal prices, rejects malformed grouping and shows the current counteroffer. All checks passed, including 158 project tests and four mobile checks. Independent review follows."
+        },
+        {
+          "at": "2026-12-18T18:39:37Z",
+          "by": "codex",
+          "text": "Reviewer confirmed Arabic price grouping. A buyer counteroffer was misattributed to the seller in the cart. Reproduced, changed the wording to latest counteroffer and verified the displayed price."
+        },
+        {
+          "at": "2026-12-18T18:39:56Z",
+          "by": "codex",
+          "text": "Full post-fix suite passed 159 tests and 4 Chromium checks, typecheck, lint and build. No skips."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T18:24:00Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-11",
+      "title": "Block replacement payouts while a seller payment is unresolved",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-18T18:42:30Z",
+      "by": "codex",
+      "desc": "Reject a new payment for the same seller after an earlier uncertain payout, even when its settlement is invalidated. Test fresh keys, manual receipts, other sellers and successful payouts.",
+      "notes": [
+        {
+          "at": "2026-12-18T18:43:55Z",
+          "by": "codex",
+          "text": "Implemented on direct request. Both pending and failed payout cases reproduced with HTTP 200 before correction and now return 409 even with fresh keys, no key or a new manual receipt. The check runs in the payment transaction and includes invalidated batches. Other sellers can still receive payment."
+        },
+        {
+          "at": "2026-12-18T18:45:00Z",
+          "by": "codex",
+          "text": "Verified implementation including Arabic warning on the affected row. All three new regression checks failed before correction and passed afterward. Final result 162 tests in 34 files, 4 mobile tests, typecheck, lint and build passed. No skips. Recovery workflow proposals DV-12 and DV-13 follow. Board status remains proposed pending human action."
+        },
+        {
+          "at": "2026-12-18T19:09:29Z",
+          "by": "codex",
+          "text": "Close out the verified payout guard before starting the queue."
+        },
+        {
+          "at": "2026-12-18T19:09:29Z",
+          "by": "codex",
+          "text": "Previously verified 162 tests and four browser checks. Seller-wide guard and Arabic warning cover invalidated settlements."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T19:09:29Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-12",
+      "title": "Show unresolved payments to authorized staff",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-11"],
+      "at": "2026-12-18T18:44:41Z",
+      "by": "codex",
+      "desc": "Add a read-only Arabic queue for pending and legacy failed collections, inspection fees, refunds and seller payouts. Show amount, time, receipt if known, affected record and related replacement settlements. Link from a blocked payout. Verify staff access, privacy and no duplicate financial activity.",
+      "notes": [
+        {
+          "at": "2026-12-18T19:09:29Z",
+          "by": "codex",
+          "text": "Staff-only, read-only queue inside admin with a link from failed payouts."
+        },
+        {
+          "at": "2026-12-18T19:10:37Z",
+          "by": "codex",
+          "text": "Staff-only Arabic queue covers four operation types and lists current replacement settlements. Guest and buyer access denied. Both rollback integration cases and the warning link UI test passed."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T19:09:29Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-13",
+      "title": "Reconcile unresolved payments with evidence and an audit trail",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-12"],
+      "yolo": true,
+      "at": "2026-12-18T18:44:41Z",
+      "by": "codex",
+      "desc": "Define who may verify payment evidence and record a resolution. Simulate confirmed paid, confirmed unpaid and unknown outcomes, including invalidated settlements. Preserve the original attempt and record actor, evidence and reason. Prove ledger and cash match exactly once, no provider call on reconciliation, and unresolved cases remain blocked. No live transactions.",
+      "notes": [
+        {
+          "at": "2026-12-18T19:10:38Z",
+          "by": "codex",
+          "text": "Administrators verify receipts and evidence. Unknown outcomes remain blocked. Reuse accounting writes without contacting a payment provider."
+        },
+        {
+          "at": "2026-12-18T19:14:20Z",
+          "by": "codex",
+          "text": "Seven focused checks passed. Simulated rollback recovery for collection, inspection, partial refund and invalidated payout calls the provider once in total for each original payment. Confirmed unpaid allows a new payment. Unknown leaves the operation blocked. Verified access, receipt and amount checks, history and duplicate resolution rejection."
+        },
+        {
+          "at": "2026-12-18T19:14:42Z",
+          "by": "codex",
+          "text": "Admins can record paid, unpaid or unknown outcomes with evidence and immutable history. Simulated recovery passed for all four operations, including an invalidated payout and a 28.50 shekel recovery balance. Active and incomplete legacy records remain protected. Typecheck, lint, 166 project tests in 34 files, build and 4 mobile tests passed, none skipped. Operator guide updated. Independent review follows."
+        },
+        {
+          "at": "2026-12-18T19:34:06Z",
+          "by": "codex",
+          "text": "Independent review ran 47 focused checks. Reproduced five additional failures covering three legacy payment types, direct courier cancellation and unrelated settlement allocations. Addressing these before handoff."
+        },
+        {
+          "at": "2026-12-18T19:35:34Z",
+          "by": "codex",
+          "text": "All three independent review findings fixed. Missing or damaged collection, refund and inspection request records cannot release payment locks. Courier cancellation waits for collection review. Only statements sharing original ledger entries are replaced. All 10 recovery tests, 171 total project tests, 4 Chromium tests, typecheck, lint and build passed. No skips. Reviewer tested the earlier version, final fixes verified locally."
+        }
+      ],
+      "started": {
+        "at": "2026-12-18T19:10:38Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-14",
+      "title": "Rehearse marketplace journeys locally with simulated buyers, sellers and staff",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-19T06:39:15Z",
+      "by": "codex",
+      "desc": "Exercise checkout, fulfillment, inspection, donation and refund with real browser sessions against temporary data. No people, money or fieldwork.",
+      "notes": [
+        {
+          "at": "2026-12-19T06:40:26Z",
+          "by": "codex",
+          "text": "Proceeding on direct instruction with four synthetic sessions in the mobile test server. Browser actions plus local API checks for charges and balances."
+        },
+        {
+          "at": "2026-12-19T06:41:29Z",
+          "by": "codex",
+          "text": "Four-account built-server rehearsal passed. Corrected an initial test assumption: commissions in the return window are pending. Verified fee entries, hold, refund, managed proceeds, inspection and donation privacy."
+        },
+        {
+          "at": "2026-12-19T06:45:06Z",
+          "by": "codex",
+          "text": "Verified separate temporary databases per test. The four sessions completed a shop refund, managed sale, inspection release and private handover. No fieldwork or live transactions. See RELEASE-READINESS.md."
+        },
+        {
+          "at": "2026-12-19T07:08:45Z",
+          "by": "codex",
+          "text": "Independent review verified the accounting and privacy flows. Fixed login overwriting seeded identities and added checks for the hold, refund receipt and reversal, stock release, inspection receipt, outsider access and unchanged cash and ledger entries. Four-account Chromium test passes. Staff fee UI tracked in DV-16."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T07:07:43Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-15",
+      "title": "Audit Arabic mobile shopping and operator screens",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-14"],
+      "at": "2026-12-19T06:39:15Z",
+      "by": "codex",
+      "desc": "Inspect mobile RTL layouts, tap targets, labels, money and narrow screens. Correct reproducible issues and retain browser checks.",
+      "notes": [
+        {
+          "at": "2026-12-19T06:41:29Z",
+          "by": "codex",
+          "text": "Captured mobile views at 320 and 390 pixels. Reproduced undersized controls on all five routes and missing mobile statement access. The home page pushes inventory down and product measurements precede price on narrow screens."
+        },
+        {
+          "at": "2026-12-19T06:46:04Z",
+          "by": "codex",
+          "text": "Fixed phone navigation, control sizes, first listing visibility, price placement, measurement access and Arabic discount wrapping. Verified 320 and 390 px screenshots. Typecheck, lint, 171 tests, build and six Chromium tests passed. No skips. Physical phones and other browsers unverified. Independent review next."
+        },
+        {
+          "at": "2026-12-19T07:10:56Z",
+          "by": "codex",
+          "text": "Addressed independent review findings. Checked 8 signed-in screens at 320, 390 and 768 px, including label tap areas, links and seller statement access. Added a separate desktop scrollbar check at 768 px. Typecheck, lint, 171 tests, build and 7 Chromium tests passed without skips. Staff inspection fee entry tracked separately in DV-16."
+        },
+        {
+          "at": "2026-12-19T07:22:17Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T07:22:17Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-16",
+      "title": "Allow staff to record inspection fees from the admin screen",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-19T07:07:48Z",
+      "by": "codex",
+      "desc": "The fee collection API has no operator control. Add an explicit receipt confirmation with amount and custodian, test duplicate prevention and show recorded receipts. Use simulated payments only.",
+      "notes": [
+        {
+          "at": "2026-12-19T07:24:09Z",
+          "by": "codex",
+          "text": "Starting the authorized pair. The staff list currently drops unpaid requests after decline. Keep outstanding requester fees available without changing the response format."
+        },
+        {
+          "at": "2026-12-19T07:27:13Z",
+          "by": "codex",
+          "text": "Implemented staff collection for outstanding requester fees, including after decline. The Arabic form requires the exact amount, custodian and confirmation. Verified the receipt and duplicate rejection in Chromium. Typecheck, lint, build, 173 tests and 7 browser tests passed. No live payments."
+        },
+        {
+          "at": "2026-12-19T07:27:18Z",
+          "by": "codex",
+          "text": "Implemented Arabic staff cash recording with a required custodian, matching amount and confirmation. Outstanding fees stay available after decline. Chromium verified a simulated receipt and duplicate rejection. Typecheck, lint, build, 173 tests and 7 browser tests passed."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T07:27:18Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-17",
+      "title": "Show buyers their inspection fee status and receipt",
+      "state": "done",
+      "group": "DV",
+      "deps": ["DV-16"],
+      "yolo": true,
+      "at": "2026-12-19T07:24:09Z",
+      "by": "codex",
+      "desc": "Show the amount, who owes the fee and the recorded receipt in private inspection history, including after decline. Verify a different account cannot see the receipt. Simulated data only.",
+      "notes": [
+        {
+          "at": "2026-12-19T07:24:15Z",
+          "by": "codex",
+          "text": "Paired with DV-16 for one independent review. The buyer history already returns the fee status and receipt, so no new API is needed."
+        },
+        {
+          "at": "2026-12-19T07:27:14Z",
+          "by": "codex",
+          "text": "Buyer history now shows the inspection reference, payer, fee status and receipt. Tested post-decline receipt visibility, unrelated buyer isolation, seller liability and waiver. All 173 tests and 7 Chromium tests passed. Paired with DV-16 for independent review."
+        },
+        {
+          "at": "2026-12-19T07:27:22Z",
+          "by": "codex",
+          "text": "Implemented private buyer inspection fee status, amount, payer and matching receipt after decline. Verified unrelated buyer isolation and seller-paid and waived cases. All 173 tests and 7 browser tests passed. Independent review paired with DV-16."
+        },
+        {
+          "at": "2026-12-19T07:43:15Z",
+          "by": "codex",
+          "text": "Independent review follow-up. Hid buyer receipts from sellers, added expiry refresh and visible decision errors, and covered waived fees without an assigned payer."
+        },
+        {
+          "at": "2026-12-19T07:43:43Z",
+          "by": "codex",
+          "text": "Combined DV-16 and DV-17 independent review fixes verified. Staff retain the latest 30 receipts, collection requires pending status, retries return the same receipt, and Arabic form errors are accessible. Verified seller privacy and automatic expiry. Typecheck, lint, build, 175 tests across 35 files and 7 Chromium tests passed. No skips. Physical devices and screen readers untested."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T07:27:22Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-18",
+      "title": "Set up private GitHub repository and automated checks",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T07:48:56Z",
+      "by": "codex",
+      "notes": [
+        {
+          "at": "2026-12-19T07:49:29Z",
+          "by": "codex",
+          "text": "Created the private repository and verified visibility before upload. Added main branch and pull request checks. Local data and credentials stay outside Git."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+# Jenin Marketplace release readiness
+
+The local build passed all 11 scenarios in [the MVP scope](06-mvp-scope.md). **Real-money launch remains on hold.** These results cover simulated transactions and browser tests. They provide no evidence of real courier performance, payment processing or shop capacity.
+
+## Repeat the checks
+
+The verified environment used Node.js 22.24.0 and pnpm 12.29.0. On a fresh machine, install dependencies with `pnpm.cmd install --frozen-lockfile` and Chromium with `pnpm.cmd exec playwright install chromium`. Run these commands from the project root in order.
+
+```powershell
+pnpm.cmd typecheck
+pnpm.cmd lint
+pnpm.cmd test
+pnpm.cmd build
+pnpm.cmd test:mobile
+```
+
+The verified run passed type checking, lint, 175 tests across 35 files, the client and server build, and seven Chromium tests. No tests failed or were skipped. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+
+## Acceptance evidence
+
+The table names the test files under [integration](tests/integration), [UI](tests/ui) and [mobile](tests/mobile). Each row combines the relevant checks. Only the browser scenarios below ran in Chromium.
+
+| Check | Verified outcome | Test files |
+| --- | --- | --- |
+| 1 | Guests find garments by Arabic search. Transactions require phone verification. | dv01-mvp-checks, marketplace.spec |
+| 2 | A ₪200 merchant item at ₪170 meets the 15% discount and leaves ₪161.50 before optional costs. ₪180 fails. | dv01-mvp-checks |
+| 3 | Checkout expiry releases the relevant variant units. A submitted order keeps its reservation. | dv02-mvp-checks, dv02-concurrency-and-clocks |
+| 4 | The donor chooses privately. Applicants stay private and commercial fees do not apply. | dv05a-donations-api, dv05-private-catalog |
+| 5 | A managed ₪100 sale leaves ₪80 before transport without an extra inspection charge. Failed inspections assign the fee to the responsible party. | dv03-mvp-checks, dv03-hardening-regressions |
+| 6 | Delayed combined orders offer buyer choices without surprise charges. The two seven-day periods have separate clocks. | dv03-mvp-checks, dv03-hardening-regressions |
+| 7 | Disputes freeze proceeds. Full refunds reverse commission. Weekly statements reconcile, including recovery after payout. | dv04-disputes-api, dv04a-refund-routes-and-reconciliation, dv03-hardening-regressions |
+| 8 | Buyers see individual and merchant return terms before checkout. Justified refusal carries no penalty. | rtl-storefront, dv04-disputes-page, dv04-disputes-api |
+| 9 | Seller verification and garment inspection are separate. Public views exclude personal contacts and donation history. | dv01-mvp-checks, dv03-hardening-regressions, dv05-private-catalog, dv04c-blind-reviews |
+| 10 | An inspection request leaves stock available until confirmation. Checkout, decline and expiry follow separate paths. | dv02-mvp-checks, dv03-mvp-checks |
+| 11 | The same owner can list a personal jacket. Simple shop listings require approval and the minimum discount. Mixed orders split by channel. | dv01-mvp-checks, dv03-hardening-regressions |
+
+Additional tests cover concurrent SQLite writes from separate threads, controlled expiry times, removal of photo location metadata, request origin checks, upgrades from a populated synthetic version 1 database, private reviews, saved searches, notification timing and all nine staff reports.
+
+## Browser and operating limits
+
+The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. Physical device installation and other browsers remain unverified.
+
+### Local marketplace rehearsal and Arabic mobile audit
+
+Each browser test starts with its own temporary database. The [four-account rehearsal](tests/mobile/rehearsal.ts) uses separate sessions for a buyer, shop, managed seller and administrator. It checks a ₪170 shop sale, the ₪8.50 fee, a dispute hold and full refund. A ₪100 managed sale leaves ₪80 pending for its owner. After the buyer declines and stock is released, staff record a simulated ₪5 inspection fee in the Arabic admin screen. The test checks amount validation, confirmation, replay of the same request, rejection of a second collection and receipt visibility after staff reload. It matches the receipt in buyer history and checks that neither the seller’s inspection list nor the shop’s own buyer history contains that reference. Staff can see the 30 most recent inspection receipts alongside active requests and unpaid fees. Separate tests cover collection after decision expiry, waived fees and the buyer’s countdown and error messages. It also checks that an unrelated account cannot open a reserved donation. The free handover leaves seller proceeds unchanged. This exercise provides no evidence of real demand or delivery capacity.
+
+The [signed-in mobile audit](tests/mobile/marketplace.spec.ts) captures the home, product, seller listings, statement, notification, cart, staff and donation screens at 320, 390 and 768 pixels wide. It checks for horizontal page overflow and a minimum size of 44 by 44 pixels for visible header and navigation links, main links, buttons, selects and inputs, using labels for checkboxes and radio buttons. A separate 768-pixel desktop browser test checks guest and staff navigation with space reserved for a scrollbar. The compact header and search area bring the first listing into view. The product page shows the price before the measurements and links directly to them. The account links wrap into rows on narrow screens. The audit opens seller statements at each width.
+
+Development phone codes and simulated cash records support local testing. Notifications use the local inbox. Daily delivery targets 09:00 in Asia/Hebron and respects quiet hours. No external messaging or live payment delivery was tested. Commercial reports assign refunds to the original sale period, so a later refund can change an earlier period's figures.
+
+## Restore rehearsal (DV-07)
+
+Run `pnpm.cmd exec vitest run tests/integration/dv07-recovery.test.ts` to repeat the [isolated rehearsal](tests/integration/dv07-recovery.test.ts). It creates synthetic accounts, photos and transactions, then removes its temporary folders. The following procedure describes the steps it tests.
+
+1. Pause writes to both the database and uploads. Record order totals, reservations, active holds and unread message counts for comparison.
+2. Use SQLite's online backup operation (`await sqlite.backup(destination)`) to create a standalone `jenin.db` in an empty backup folder. Copy the matching `uploads` tree while writes remain paused. Copying the open database file alone can miss recent transactions in the write-ahead log. Protect the backup like the original because it includes private messages and sessions.
+3. Close the source. Copy the backup folder to a new empty restore directory. Preserve both the original and backup. Open the restored database with the same application version and point image storage at the restored uploads.
+4. Check that `PRAGMA integrity_check` returns `ok` and `PRAGMA foreign_key_check` returns no rows. Compare orders, ledger, cash records, reservations, complaints, holds, photo records and donation requests to the baseline.
+5. Check the restored app with the test recipient and an unrelated user. The recipient should see the same donation thumbnail and unread messages. The other user must be denied the photo, reserved donation and dispute. Stop if any check fails and keep the original intact.
+
+The rehearsal recovered one active reserved unit and a ₪114 hold against a ₪120 sale. It tests local restoration only. Automated off-site backups and recovery of a live shop were outside this exercise.
+
+## Managed seller permissions (DV-08)
+
+The [managed role tests](tests/integration/dv08-managed-roles.test.ts) cover these first-release limits using simulated cash.
+
+| Action | Who may decide | Verification |
+| --- | --- | --- |
+| Respond to a buyer offer | Seller | Staff acceptance and counteroffers fail. The seller can accept or counter on their turn. The [seller controls](tests/ui/dv08-offers.test.tsx) accept Arabic digits and hide during the buyer’s turn. |
+| Set the asking price | Seller | Staff intake can update the estimate. An attempted price override leaves the seller's price unchanged. There is no separate price editing route. |
+| Agree to a voluntary settlement | Buyer and seller | Only the other party can accept a proposal. Staff cannot sign for the seller. |
+| Approve a voluntary refund | Seller through agreement with the buyer | Both full and partial managed refunds without approval fail before cash or ledger changes. |
+| Resolve a platform dispute | Staff under the dispute process | Staff can rule after the response period and record the approved amount. A buyer or seller with staff privileges cannot decide their own case or appeal. |
+
+The approval requirement applies to managed sales. For a voluntary refund, use a complaint proposal and have the other party accept it. The platform also supports a ruling after review. There is no standalone seller refund authorization or price editing screen. Self-service orders retain the existing staff refund process covered by [refund tests](tests/integration/dv04a-refund-routes-and-reconciliation.test.ts).
+
+Storage, inspection, a suggested minimum and seller silence confer no authority to act for the seller. Responsibility for mistakes remains open.
+
+## Financial retries and price entry (DV-09 and DV-10)
+
+For collections, refunds, seller payouts and inspection fees, repeat the original details and request key exactly. The [retry tests](tests/integration/dv09-retries.test.ts) check that a completed request returns the same receipt. Changed requests and older records without enough matching information return a conflict.
+
+If the provider outcome is unknown or a local write fails after a provider call, further attempts on that operation and record are blocked even with a new key. Compare the provider record and receipt, local cash entries and ledger before any further action. Preserve the pending record. Use the administrator review process below. Manual receipts remain reserved even after a rollback. Manual investigation is required.
+
+## Replacement payouts (DV-11)
+
+Staff can prepare a replacement statement after a refund or dispute changes a seller’s balance. The system blocks payment while any earlier payout for that seller is pending or marked failed, even if the earlier settlement was invalidated. A fresh request key or manual receipt cannot bypass the block. The [admin warning](tests/ui/dv11-payout-warning.test.tsx) appears beside the affected settlement. Other sellers can still be paid.
+
+The [replacement payout test](tests/integration/dv11-replacement-payout.test.ts) simulates a successful provider response followed by a local recording failure, then a partial refund and replacement statement. Preserve the receipt and investigate the payment before taking further action.
+
+Seller offers accept grouped amounts such as ١٠٠٬٠٠٠ and decimal amounts such as ٩٥٫٥٠. A group after a thousands separator must have three digits. The form rejects ٩٥٬٥٠ to avoid misreading the price.
+
+## Reviewing uncertain payments (DV-12 and DV-13)
+
+Open **دفعات تحتاج إلى مراجعة** on the admin page or follow **مراجعة الدفعات** beside a blocked payout. Staff can inspect amounts, timestamps, record IDs, known receipts and related ready settlements. Only administrators can record decisions and see the latest 100 audit entries.
+
+Check the provider statement independently against local receipts, cash entries and ledger balances. Enter an evidence reference and reason. Keep personal information and credentials out of both fields.
+
+| Evidence | Decision and effect |
+| --- | --- |
+| Inconclusive | Choose **غير محسومة**. A note is added and further payments remain blocked. |
+| The provider confirms no payment | Choose **تأكد عدم الدفع**. The attempt stays in history. A new request with a fresh key is permitted, subject to the usual checks. No money moves automatically. |
+| The provider confirms payment | Choose **تأكد الدفع**. Enter the exact receipt and amount in shekels. This records the original transaction locally without contacting the provider. For an invalidated payout, the original payment is recognized, only replacement statements using the same ledger entries are cancelled and later refunds remain in the seller balance. |
+
+Final decisions cannot be edited or repeated. The audit stores the original attempt, actor, time, amount, evidence reference and reason. An active request cannot be resolved. A pending record left without an error by a process interruption also remains blocked for investigation. Collections, inspection fees and refunds without verifiable original request details stay blocked for both paid and unpaid decisions. Record an unknown outcome to document the investigation. Cancellation is blocked while an order collection is unresolved, so the original handover can still be recorded.
+
+The [isolated tests](tests/integration/dv11-replacement-payout.test.ts) simulate local recording failure for all four operations, verify the original provider call count and check the audit trail. No live payment integration was exercised.
+
+## Before operating with real customers
+
+- Obtain written confirmation covering registration, tax and the permitted payment and settlement arrangements. Keep real money handling disabled.
+- Obtain signed courier terms covering city and village prices, failed delivery and return costs.
+- Measure available owner hours against actual workload, including time spent on items that never sell.
+- Decide who covers costs when the shop makes a measurement or description error. Keep delegated seller actions disabled.
+
+The original planning and Phase 2 documents describe the evidence needed. No external approvals, field visits, pilot sales or deployment are implied by this technical review.

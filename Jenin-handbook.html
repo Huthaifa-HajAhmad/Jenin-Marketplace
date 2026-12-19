@@ -1,0 +1,1876 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jenin | Clothing marketplace planning handbook</title><style>
+*{box-sizing:border-box}
+:root{--ink:#192f32;--bay:#125a52;--muted:#526466;--line:#d6e0dc;--clay:#994325}
+body{margin:0;background:#f7f6f1;color:var(--ink);font:16px/1.65 'Segoe UI',Tahoma,sans-serif}
+a{color:var(--bay);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--clay)}
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:clamp(20px,4vw,64px);max-width:1320px;margin:auto;padding:36px 3vw}
+aside{position:sticky;top:20px;align-self:start;max-height:95vh;overflow:auto}
+header{background:#143e3c;color:white;padding:21px;border-radius:14px 14px 0 0}
+header strong{display:block;font:32px Georgia,serif;margin-top:6px}
+header span,footer span{font-size:11px;letter-spacing:2px;font-weight:700}
+header span{color:#ffdab2}
+nav{display:grid;background:#fff;padding:12px 10px;border-radius:0 0 14px 14px;border:1px solid var(--line)}
+nav a{display:block;text-decoration:none;font-size:14px;font-weight:600;padding:8px;border-radius:5px}
+nav a:hover,.jump a:hover{background:#f3e8da}
+small{color:var(--clay);padding-right:12px;font-variant-numeric:tabular-nums}
+aside p{font-size:13px;color:var(--muted);padding:0 12px}
+article{background:#fff;margin:0 0 28px;border-radius:14px;padding:clamp(20px,4vw,58px);border:1px solid var(--line);scroll-margin:16px}
+article:first-child{border-top:6px solid var(--clay)}
+h1{font:clamp(30px,3.3vw,48px)/1.16 Georgia,serif;color:#123f3b;letter-spacing:-.7px;margin:0 0 24px}
+h2{font-size:23px;line-height:1.28;margin:38px 0 14px;color:var(--bay);border-top:1px solid var(--line);padding-top:20px}
+h3{font-size:18px;margin-top:28px}
+bdi{font-family:Tahoma,'Segoe UI',sans-serif;line-height:1.8}
+bdi+ bdi{margin-inline-start:2px}
+li{margin-bottom:7px}
+li::marker{color:var(--clay);font-weight:bold}
+ul,ol{padding-left:24px}
+.scroll{overflow-x:auto;margin:18px 0 24px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.52}
+th{color:#fff;background:#174c47;text-align:left}
+td,th{padding:11px 13px;vertical-align:top;border-bottom:1px solid var(--line)}
+td:first-child{font-weight:600;min-width:92px}
+tr:nth-child(even){background:#f1f6f3}
+tr:target{background:#f9e4bf}
+tr[id]{scroll-margin-top:18px}
+tr[id] td:first-child{color:var(--clay);min-width:56px}
+footer{display:flex;justify-content:space-between;color:var(--muted);margin:28px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px}
+.jump{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.jump a{text-decoration:none;text-align:center;background:#e4efea;border-radius:4px;padding:5px 0;font-size:14px}
+@media(max-width:900px){main{display:block;padding:14px}aside{position:static;max-height:none}nav{grid-template-columns:1fr 1fr}nav a{font-size:13px;padding:5px}small{padding-right:5px}td,th{padding:8px}article{padding:18px}body{font-size:15px}table{min-width:440px}}
+@page{size:A4;margin:17mm}
+@media print{body{background:white;color:#111;font-size:10pt;line-height:1.4}main{display:block;padding:0}aside,footer,.jump{display:none}article,article:first-child{border:0;padding:0;margin:0}article+article{break-before:page}h1{font-size:24pt}h2{font-size:15pt;margin-top:18px;padding-top:12px}h1,h2,h3{break-after:avoid}tr,li{break-inside:avoid}thead{display:table-header-group}.scroll{overflow:visible}table{min-width:0;font-size:9pt}td,th{padding:5px;min-width:0!important}th{color:#123f3b;background:#e4efea;border-top:1px solid}a{color:inherit}}
+</style></head><body><main><aside id="index"><header><span>PLANNING HANDBOOK</span><strong>Jenin &nbsp; <bdi lang="ar" dir="rtl">جنين</bdi></strong></header><nav aria-label="Contents"><a href="#chapter-00"><small>00</small>Overview</a><a href="#chapter-01"><small>01</small>Project vision</a><a href="#chapter-02"><small>02</small>Business rules</a><a href="#chapter-03"><small>03</small>Product requirements</a><a href="#chapter-04"><small>04</small>Business model</a><a href="#chapter-05"><small>05</small>Operations</a><a href="#chapter-06"><small>06</small>First release</a><a href="#chapter-07"><small>07</small>60 decisions</a><a href="#chapter-08"><small>08</small>Risk register</a><a href="#chapter-09"><small>09</small>Research &amp; validation</a><a href="#chapter-10"><small>10</small>Roadmap</a></nav><p>13 December 2026 &middot; Version 1.1<br>Find any term with Ctrl+F or ⌘F. Use Print to save a PDF.</p></aside><div><article id="chapter-00"><h1>Jenin clothing marketplace</h1>
+<p><strong>Planning handbook · 13 December 2026 · Version 1.1</strong></p>
+<p>An Arabic-first mobile marketplace for personal resale, merchant discounts and private donations in Jenin Governorate, Palestine. The commercial goal is a sustainable income for the owner. Start with the resources already available and a cash budget of <strong>₪0</strong>.</p>
+<p><strong>Ownership decision, Q58.</strong> The brother who works in clothing is the intended sole business owner. His sibling develops and maintains the platform as a contribution. Confirm the owner's operational commitments, software rights and formal arrangements before launch.</p>
+<h2>Start here</h2>
+<p>For the owner, read the vision, fee rules and operating guide. For a pilot, start with research and the risk register. For design and development, use the product requirements and scope. For any individual choice, look up its number in the decision register.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Document</th>
+<th scope="col">What it contains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#chapter-01">01 · Project vision</a></td>
+<td>People, purpose, ownership, alternatives and boundaries</td>
+</tr>
+<tr>
+<td><a href="#chapter-02">02 · Business requirements</a></td>
+<td>Fees, seller proceeds, payments, returns, service levels</td>
+</tr>
+<tr>
+<td><a href="#chapter-03">03 · Product requirements</a></td>
+<td>Access, Arabic experience, listing standards, measurements, moderation</td>
+</tr>
+<tr>
+<td><a href="#chapter-04">04 · Business model canvas</a></td>
+<td>Nine parts of the business model, costs and income examples</td>
+</tr>
+<tr>
+<td><a href="#chapter-05">05 · Operational workflows</a></td>
+<td>Shop, couriers, deadlines, donations, complaints and settlements</td>
+</tr>
+<tr>
+<td><a href="#chapter-06">06 · MVP scope</a></td>
+<td>Minimum viable product, phased releases and acceptance scenarios</td>
+</tr>
+<tr>
+<td><a href="#chapter-07">07 · Decision register</a></td>
+<td>All 60 topics with original numbering, status and limits</td>
+</tr>
+<tr>
+<td><a href="#chapter-08">08 · Risk register</a></td>
+<td>Practical risks, leads, unresolved details and conflicting requirements</td>
+</tr>
+<tr>
+<td><a href="#chapter-09">09 · Research and validation</a></td>
+<td>Interviews, pilot design, evidence to collect and primary sources</td>
+</tr>
+<tr>
+<td><a href="#chapter-10">10 · Development roadmap</a></td>
+<td>Sequence, customer acquisition, targets and expansion conditions</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Commercial baseline</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Decision</th>
+<th scope="col">Starting point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard sales</td>
+<td>5% seller commission on actual sale price</td>
+</tr>
+<tr>
+<td>Managed sales</td>
+<td>20% total including inspection, ₪30 minimum estimated value</td>
+</tr>
+<tr>
+<td>Optional inspection</td>
+<td>₪5 per item, responsibility depends on findings</td>
+</tr>
+<tr>
+<td>Shop offers</td>
+<td>At least 15% below a credible regular price</td>
+</tr>
+<tr>
+<td>Donations</td>
+<td>Free items and no commission, donor chooses privately</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>Free shop pickup, customer-paid home delivery, seller-funded inbound transport</td>
+</tr>
+<tr>
+<td>Payouts</td>
+<td>Weekly once eligible, free cash collection, actual electronic fees disclosed</td>
+</tr>
+</tbody>
+</table></div>
+<h2>How to read this record</h2>
+<p>The 60 topics form a planning baseline. Some record context or assumptions. Items marked proposed, illustrative, subject to confirmation or pending remain open. The <a href="#chapter-07">decision register</a> records intent, the <a href="#chapter-08">risk register</a> flags unresolved points and the detailed chapters explain operations. If those differ, resolve the issue explicitly before implementation.</p>
+<p><strong>First practical check.</strong> Sit down with the owner, confirm the premises and available hours, then walk a ₪100 order from listing through handover and weekly payment. A standard sale produces just ₪5 before costs. Measure the work and confirm that the payment and collection arrangements are viable.</p>
+<p><strong>Inspection reservations.</strong> Once the seller confirms an inspection request, the item is reserved for that buyer throughout the inspection and for a short decision period afterward. The exact duration is open.</p>
+<p><strong>Personal and shop listings.</strong> Shop owners may list their own clothes separately. All shop inventory follows merchant rules.</p>
+<p><strong>Open for the pilot.</strong> The <a href="#chapter-08">risk register</a> tracks which decisions the owner may make on a managed seller’s behalf and who covers mistakes.</p>
+<p>No launch, legal approval, bank or courier agreement, technical trial, customer pilot or profitability has been claimed. The source documents are editable Markdown. The single-file HTML handbook and ZIP are snapshots of this version.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 00</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-01"><h1>01 / Project vision</h1>
+<p><strong>Make it easy to buy, sell or give away wearable clothing in Jenin, while creating a viable income for a local clothing trader.</strong></p>
+<p>The project has no public name yet. “Jenin clothing marketplace” is a working description. The long-term product is a cross-platform mobile app for Arabic speakers. The starting cash budget is <strong>₪0</strong>. Time, shop space, shipping, software distribution and support all have costs that need measuring.</p>
+<h2>Why start here</h2>
+<p>The family reports tighter household budgets, reduced access to merchandise and unsold shop stock. They believe attitudes toward secondhand clothing are changing. Those observations motivate a local test. They do not establish demand or willingness to pay. Begin in Jenin Governorate in the West Bank, including nearby towns and villages where delivery is practical.</p>
+<p>A shopper might compare three options for the same occasion. A neighbor offers a dress worn once, a shop discounts last season’s stock, and a donor offers a dress for free. Each should be easy to find and accurately described. Nobody should have to explain financial hardship publicly.</p>
+<h2>Three ways to participate</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Service</th>
+<th scope="col">Arabic label</th>
+<th scope="col">Value to the participant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Personal resale</td>
+<td><bdi dir="rtl" lang="ar">إعادة البيع</bdi></td>
+<td>Sell unused, worn-once, older or outgrown clothing and recover some of its value.</td>
+</tr>
+<tr>
+<td>Merchant discounts</td>
+<td><bdi dir="rtl" lang="ar">العروض والتصفيات</bdi></td>
+<td>Move clearance stock, odd sizes, discontinued lines and discounted current items.</td>
+</tr>
+<tr>
+<td>Donations</td>
+<td><bdi dir="rtl" lang="ar">التبرعات</bdi></td>
+<td>Give directly to a chosen recipient with dignity and without commission.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sellers choose <strong><bdi dir="rtl" lang="ar">بيع بنفسك</bdi></strong> for self-service or <strong><bdi dir="rtl" lang="ar">خلّيها علينا</bdi></strong> for managed resale. The owner’s clothing experience supports pricing, inspection and physical collection. A standalone pricing service, <strong><bdi dir="rtl" lang="ar">سعّرلي</bdi></strong>, remains an idea to test. No separate fee has been approved.</p>
+<h2>Ownership and responsibilities</h2>
+<p><strong>The brother is the intended sole owner of the business.</strong> His sibling contributes the application and its maintenance to help him establish it. Equal partnership, shared equity and a separate technology licensing business were considered. None was selected. Confirm actual ownership documents, ongoing commitments, rights to the software and account access before commercial operation.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Responsibility</th>
+<th scope="col">Working assignment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Product, software, maintenance, security and data protection</td>
+<td>Contributing sibling</td>
+</tr>
+<tr>
+<td>Merchants, inspection, stock, courier contacts, shop operations and cash collection</td>
+<td>Owner</td>
+</tr>
+<tr>
+<td>Support, marketing, strategy and financial oversight</td>
+<td>Both contribute, with the owner accountable for the business</td>
+</tr>
+</tbody>
+</table></div>
+<p>Roles are a planning assumption until the owner confirms them. His intended shop is the preferred hub. A partner’s existing premises are a possibility, with no operating agreement confirmed. Use a replaceable pickup location so the service can move.</p>
+<h2>Approaches considered</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Approach</th>
+<th scope="col">Benefit</th>
+<th scope="col">Constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct listings only</td>
+<td>Little handling or storage</td>
+<td>Difficult to collect commissions on private cash exchanges.</td>
+</tr>
+<tr>
+<td>Manage every item</td>
+<td>Consistent inspection and presentation</td>
+<td>Requires storage and staff time before knowing demand.</td>
+</tr>
+<tr>
+<td>Chosen combination</td>
+<td>Sellers normally retain stock and can purchase professional help</td>
+<td>Requires clear handovers, fees and responsibilities.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use a manual pilot to learn which tasks need software. The app should make buying more convenient through visible measurements, controlled payments, optional inspection, consolidated collection and fair complaints handling.</p>
+<h2>Boundaries and principles</h2>
+<ul>
+<li>Protect personal identities where practical. Explain what must be disclosed for delivery and business obligations.</li>
+<li>Show the final buyer cost and the seller’s expected earnings before commitment. Keep platform transactions within authorized channels.</li>
+<li>Give personal listings fair visibility alongside merchants. Avoid paid placement initially.</li>
+<li>Keep free items clean and wearable under the same standards as paid items.</li>
+<li>Focus on fashion. Other goods, electrical devices and electronics are future possibilities after the clothing business works.</li>
+<li>Avoid dependence on paid advertising, paid artificial intelligence or speculative scale. Any unavoidable spending needs a funding decision.</li>
+</ul>
+<p>Success means buyers complete purchases, sellers return, donations reach recipients privately and the owner earns enough after costs and time. The <a href="#chapter-10">roadmap</a> gives the proposed tests. See <a href="#chapter-07">Q01–Q12 and Q58</a> for the decisions behind this direction.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 01</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-02"><h1>02 / Business requirements</h1>
+<p><strong>Operating rules for the Jenin pilot and initial release</strong> · Q09–Q14, Q19–Q30, Q39–Q50</p>
+<p>Amounts are in Israeli shekels (₪). Rates are agreed starting points to test. Before trading, confirm local requirements and provider terms through the <a href="#chapter-09">validation plan</a>.</p>
+<h2>Fees and eligibility</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Activity</th>
+<th scope="col">Starting rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registration, listing, renewal, browsing</td>
+<td>Free. No subscription or paid promotion at launch.</td>
+</tr>
+<tr>
+<td>Standard individual or merchant sale</td>
+<td>Seller pays 5% of the final agreed item price on successful sale. No sale commission on a failed or fully refunded order.</td>
+</tr>
+<tr>
+<td>Managed resale</td>
+<td>Seller pays 20% total on a successful sale. Includes standard commission and inspection. No upfront listing fee. Minimum estimated selling price ₪30. Owner may decline.</td>
+</tr>
+<tr>
+<td>Optional physical inspection</td>
+<td>₪5 per item, charged once for the inspection. The requester pays unless a material mismatch makes the seller responsible.</td>
+</tr>
+<tr>
+<td>Donation</td>
+<td>Item and platform service free. No commission. Free collection. Optional delivery is paid by the recipient. Decide how any requested extra inspection fits this promise.</td>
+</tr>
+<tr>
+<td>Minimums</td>
+<td>No minimum standard listing price, shop collection value or donation amount. Courier conditions may limit delivery. Encourage bundles for inexpensive goods.</td>
+</tr>
+<tr>
+<td>Inbound transport to hub</td>
+<td>Seller arranges drop-off at no platform charge or chooses paid pickup. Show cost before confirmation and deduct it from earnings.</td>
+</tr>
+<tr>
+<td>Outbound transport</td>
+<td>Free authorized shop pickup. Buyer pays home delivery. No initial subsidy. Confirm each extra shipment charge separately.</td>
+</tr>
+<tr>
+<td>Weekly payout</td>
+<td>Cash collection free. Seller pays actual electronic transfer fees shown upfront. No platform markup. Consider a free threshold later.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Standard calculation.</strong> A merchant lists a ₪200 item at the minimum discount of 15%. The buyer pays ₪170 before delivery. Commission is ₪8.50 and the seller earns ₪161.50 before other agreed costs.</p>
+<p><strong>Managed calculation.</strong> A managed item sold for ₪100 earns the seller ₪80 before transport. The owner receives ₪20 gross, including inspection. Do not deduct another 5% or ₪5.</p>
+<p><strong>Negotiation.</strong> The seller sets fixed or negotiable pricing and may set a private minimum. Buyers submit offers. Sellers accept, reject or counter. Offers last 24 hours. Display the checkout deadline after acceptance. The exact deadline and the relationship to the 10-minute stock reservation still need a decision.</p>
+<h2>Fairness between shops and individuals</h2>
+<p>Shops must show their real reference price and a discount of at least 15%. Calculate the discount automatically for each applicable price. Allow clearance, older collections, discontinued products, remaining sizes and current discounts. Exclude unrestricted full-price commercial listings. Individuals set their own prices.</p>
+<p>Shop owners may list their own clothing separately under individual rules. All shop inventory follows merchant verification, discount, fulfillment and return rules, including when the owner also sells personal clothes.</p>
+<p>Verify shops manually, spot-check reference prices and accept reports. Require corrections and restrict repeated confirmed abuse. An inflated reference price can defeat an automated percentage check. Determine acceptable proof in the pilot.</p>
+<p>Separate individual and merchant filters and home sections. Limit consecutive results from one seller. Avoid automatic ranking preference for merchants. Advanced inventory controls alone never change account type.</p>
+<h2>Payment control and settlements</h2>
+<p>The buyer places every order through the platform. The initial design is cash at an authorized shop or collection by a contracted courier that reports and remits each payment. A personal bank account and courier contacts exist. Neither confirms a permitted settlement arrangement. Verify provider capability, contracts, custody of money and reconciliation first.</p>
+<p>The weekly process applies to both seller types. Eligible completed sales enter the next run after the relevant return period. Hold disputed amounts separately. Exclude refunds and unsettled sales. Keep the seller’s selected payout method changeable for future runs. Cash and bank transfer are planned where available, with local wallets later. A minimum payout is not planned unless provider costs require one. Voluntary deferral is a possible future option.</p>
+<p>The seller sees held amounts, available earnings, next payment, gross sales, commissions, service costs and payment history. This is an earnings statement. The scope excludes a stored-value wallet.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Illustrative weekly statement</th>
+<th scope="col" style="text-align:right">Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gross orders recorded</td>
+<td style="text-align:right">₪1,200.00</td>
+</tr>
+<tr>
+<td>Refunded</td>
+<td style="text-align:right">−₪150.00</td>
+</tr>
+<tr>
+<td>Still pending eligibility</td>
+<td style="text-align:right">−₪200.00</td>
+</tr>
+<tr>
+<td>Eligible standard sales</td>
+<td style="text-align:right">₪850.00</td>
+</tr>
+<tr>
+<td>5% commission</td>
+<td style="text-align:right">−₪42.50</td>
+</tr>
+<tr>
+<td>Two seller-paid inspections</td>
+<td style="text-align:right">−₪10.00</td>
+</tr>
+<tr>
+<td>Payment before any transfer fee</td>
+<td style="text-align:right"><strong>₪797.50</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The pending ₪200 can enter a later run once eligible. Reconcile shop receipts, courier records, refunds and seller payouts separately for each order. See <a href="#chapter-05">handover and payment steps</a>.</p>
+<h2>Inspection and returns</h2>
+<p>For a buyer-requested inspection, the seller’s confirmation starts an exclusive reservation for that buyer. Keep the item reserved throughout inspection and for a short decision period after the buyer receives the report. The duration remains open. The separate 10-minute checkout timer begins only at checkout.</p>
+<p>Inspect only on request or when managing the sale. Check condition, listing photographs, measurements, stains, fading, tears, stitching, buttons, zippers, repairs and disclosed flaws. Provide a short dated report. Reuse it only while the condition remains verifiable. A report does not guarantee authenticity or a flawless garment.</p>
+<p>If the item matches, the requester pays the inspection fee even if the buyer changes their mind. Disclosed defects alone do not move the charge to the seller. Material misdescription shifts the charge to the seller. The buyer may withdraw or renegotiate. Require correction before republication. Collection when a sale fails needs a workable method.</p>
+<p>For managed sales, the pilot will determine which offers the owner may accept without consulting the seller and who covers costs caused by the owner’s listing or measurement errors.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Reason</th>
+<th scope="col">Proposed buyer remedy</th>
+<th scope="col">Proposed cost allocation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Undisclosed damage, wrong product, material description or measurement error</td>
+<td>Common return protection across seller types</td>
+<td>Responsible seller covers return transport for seller errors.</td>
+</tr>
+<tr>
+<td>Accurate description, poor fit or change of mind, private sale</td>
+<td>Individual seller discretion, subject to applicable rights</td>
+<td>Buyer pays voluntary return transport.</td>
+</tr>
+<tr>
+<td>Accurate description, poor fit or change of mind, merchant</td>
+<td>Proposed 48 hours from receipt, pending confirmation</td>
+<td>Buyer pays voluntary return transport.</td>
+</tr>
+<tr>
+<td>Courier error or damage</td>
+<td>Investigate under custody record and applicable rights</td>
+<td>Follow confirmed carrier terms and legal obligations.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Display terms before purchase. Keep returned goods in their received condition, accounting for reported defects. Reverse the commission on a full refund. Resolve partial refunds and late claims explicitly before launch. The 48-hour proposal must never override a legal remedy.</p>
+<h2>Governance and service levels</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Event</th>
+<th scope="col">Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirm and prepare</td>
+<td>Merchants 12 and 48 hours. Individuals 24 and 72 hours. Proposed common start is order placement. Separate preparation from courier travel.</td>
+</tr>
+<tr>
+<td>Consolidation</td>
+<td>Up to seven days for grouping goods. Buyer chooses what to do if incomplete. Confirm start point and expiry behavior.</td>
+</tr>
+<tr>
+<td>Collection</td>
+<td>Separate seven days after complete order is ready. Alert on readiness and remind on days 3, 5 and 6. Consider justified extensions.</td>
+</tr>
+<tr>
+<td>Complaint</td>
+<td>Collect evidence, hold the disputed amount, allow 48 hours for response, then administrator decision if unresolved. Allow one additional review.</td>
+</tr>
+<tr>
+<td>Custody</td>
+<td>Seller before handover and for poor packing, carrier during transport, platform while stored, buyer for damage they cause after receipt. Confirm agreements and law.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not penalize legitimate refusals, closures, emergencies or movement restrictions. Document each handover and explain any decision to both parties. The <a href="#chapter-05">workflow guide</a> separates agreed rules from proposed thresholds.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 02</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-03"><h1>03 / Product requirements</h1>
+<p><strong>Cross-platform mobile app for buyers, donors and sellers, with an administrative dashboard.</strong> Q09–Q18, Q31–Q37, Q43–Q55. See the <a href="#chapter-06">release scope</a> for timing.</p>
+<h2>Who can do what</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Person</th>
+<th scope="col">Capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Guest</td>
+<td>Browse, search and view products without signing in.</td>
+</tr>
+<tr>
+<td>Registered adult</td>
+<td>Save favorites, searches and preferences. Offer multiple sign-in paths.</td>
+</tr>
+<tr>
+<td>Phone-verified adult</td>
+<td>Message, make offers, buy, sell, request inspections, donate or request a donation.</td>
+</tr>
+<tr>
+<td>Approved merchant</td>
+<td>Publish discounted inventory with original prices after business review.</td>
+</tr>
+<tr>
+<td>Shop operator</td>
+<td>Receive and label items, inspect, manage listings, assemble orders, record cash and hand over packages.</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Review accounts and listings, handle reports, disputes, exceptions and settlement records.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Adults 18+ only for accounts initially, pending local review. Parents can list children’s clothing. Phone access proves neither identity nor age. Avoid routine identity document collection unless justified. Decide age checks and business documentation before launch.</p>
+<p>Prioritize phone registration. Consider email, Google and later Apple sign-in. Require phone verification regardless of sign-in method for transactions, including donations. Evaluate Palestinian users with +970 and +972 numbers, account recovery and accessible alternatives. Avoid repeated verification on ordinary trusted sessions. See <a href="#chapter-09">verification research</a>.</p>
+<p>Use an alias for individuals and a platform-specific shop name for merchants. Show seller type, general area, verification, ratings, completed sale count and active listings. Keep real names, numbers, business identity and exact addresses private by default. Disclose required business information and necessary delivery details only under the approved policy. Recognizable goods can reveal identity.</p>
+<h2>Create a listing</h2>
+<p>Let shop owners list personal clothing separately from shop inventory. Show buyers which type of listing they are viewing. Apply individual rules to personal items and merchant rules to all shop stock, regardless of the editing mode.</p>
+<ol>
+<li>Choose <strong><bdi dir="rtl" lang="ar">للبيع</bdi></strong> or <strong><bdi dir="rtl" lang="ar">للتبرع</bdi></strong>, category and condition. For a sale, select self-service or request management.</li>
+<li>Add real photographs, description, defects and measurements. Show category-specific illustrated instructions.</li>
+<li>Add sizes, colors, quantities and optional variation-specific prices and photographs. Use one measurement set per size only for the same cut and dimensions.</li>
+<li>Set price and negotiation preference. For merchants, record reference price and calculated discount. For donations omit prices and offers.</li>
+<li>Select available drop-off, courier, pickup and management options. Show the expected proceeds and charges. Preview and submit for moderation.</li>
+</ol>
+<p>Default to simple mode for individuals and advanced mode for merchants. Both can switch. Track units separately for every size and color combination. Support a quick stock adjustment for a physical shop sale using <strong><bdi dir="rtl" lang="ar">تم البيع خارج التطبيق</bdi></strong>. This applies to independently sold inventory and must not bypass an existing platform order.</p>
+<h3>Buyer inspection status</h3>
+<p>Show the buyer when the seller confirms the request and reserves the selected item for them. Keep other buyers from purchasing that item through inspection and the short decision period that follows. Show the report, decision deadline and options to proceed or decline. Keep the 10-minute checkout countdown separate.</p>
+<h3>Eligibility and condition</h3>
+<ul>
+<li>Allow clean, wearable everyday, formal, occasion, wedding, traditional Palestinian, children’s and sports clothing, shoes, bags, accessories, hijabs and scarves.</li>
+<li>Socks and permitted underwear must be new and sealed. <strong>Exclude bras and swimwear entirely</strong>, including new goods and donations.</li>
+<li>Allow altered or repaired clothing with measurements and full disclosure. Reject unhygienic, unusable, misleading and counterfeit items. Unbranded goods are eligible.</li>
+<li>Use the same quality rules for donations. Free items receive the same respectful presentation as paid items.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Condition</th>
+<th scope="col">Arabic</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New with tags</td>
+<td><bdi dir="rtl" lang="ar">جديد مع التاغ</bdi></td>
+<td>Unworn with original tags</td>
+</tr>
+<tr>
+<td>New without tags</td>
+<td><bdi dir="rtl" lang="ar">جديد بدون تاغ</bdi></td>
+<td>Unworn, tags removed</td>
+</tr>
+<tr>
+<td>Worn once</td>
+<td><bdi dir="rtl" lang="ar">لبسة واحدة</bdi></td>
+<td>Worn on one occasion</td>
+</tr>
+<tr>
+<td>Like new</td>
+<td><bdi dir="rtl" lang="ar">كالجديد</bdi></td>
+<td>No noticeable signs of use</td>
+</tr>
+<tr>
+<td>Excellent</td>
+<td><bdi dir="rtl" lang="ar">ممتاز</bdi></td>
+<td>Minimal signs of use</td>
+</tr>
+<tr>
+<td>Good</td>
+<td><bdi dir="rtl" lang="ar">جيد</bdi></td>
+<td>Noticeable wear, fully usable</td>
+</tr>
+<tr>
+<td>Fair</td>
+<td><bdi dir="rtl" lang="ar">مقبول</bdi></td>
+<td>Visible wear or disclosed minor flaws</td>
+</tr>
+</tbody>
+</table></div>
+<p>Require explicit disclosure of stains (<bdi dir="rtl" lang="ar">بقع</bdi>), tears (<bdi dir="rtl" lang="ar">تمزقات</bdi>), fading (<bdi dir="rtl" lang="ar">بهتان اللون</bdi>), missing buttons, broken zippers, alterations, repairs and other defects, or <strong><bdi dir="rtl" lang="ar">لا يوجد عيوب معروفة</bdi></strong>. Require photographs of visible flaws regardless of grade.</p>
+<h3>Photography and measurements</h3>
+<p>Use flat arrangements, hangers, mannequins and authorized illustrative catalog images. Require at least one actual-item photo. Label catalog images. Exclude personal photographs, selfies, identifying information, contact details and misleading edits. Remove embedded location data. Clarify treatment of licensed modeled catalog images before publication.</p>
+<p>The following category map is a starting specification. Test with local sellers before finalizing it. Measurements are in centimeters. Distinguish flat width from circumference in both the label and diagram. Support letter sizes, European, UK and US sizes, child age, shoe sizes, custom sizing and <strong><bdi dir="rtl" lang="ar">فري سايز</bdi></strong>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Category</th>
+<th scope="col">Primary, required</th>
+<th scope="col">Detailed, optional</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shirts and T-shirts</td>
+<td>Chest width, length</td>
+<td>Shoulder width, sleeve</td>
+</tr>
+<tr>
+<td>Trousers and jeans</td>
+<td>Waist, inseam</td>
+<td>Hip, thigh, rise</td>
+</tr>
+<tr>
+<td>Dresses</td>
+<td>Chest, waist, length</td>
+<td>Hip, shoulder, sleeve</td>
+</tr>
+<tr>
+<td>Skirts</td>
+<td>Waist, length</td>
+<td>Hip, hem width</td>
+</tr>
+<tr>
+<td>Jackets</td>
+<td>Chest width, length</td>
+<td>Shoulders, sleeves</td>
+</tr>
+<tr>
+<td>Abayas</td>
+<td>Length, chest width</td>
+<td>Sleeves, shoulders</td>
+</tr>
+<tr>
+<td>Children’s garments</td>
+<td>Relevant width and length</td>
+<td>Other relevant dimensions</td>
+</tr>
+<tr>
+<td>Shoes</td>
+<td>Labeled size</td>
+<td>Inside length and width</td>
+</tr>
+<tr>
+<td>Bags</td>
+<td>Width and height</td>
+<td>Depth and strap length</td>
+</tr>
+<tr>
+<td>Scarves and hijabs</td>
+<td>Length and width</td>
+<td>None required beyond these</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sample flat chest guide in Arabic — <strong><bdi dir="rtl" lang="ar">قِس المسافة من تحت الإبط إلى الإبط الآخر والقطعة مفرودة</bdi>.</strong> Later, let buyers save measurements of garments they like and compare them with listings. Present results as estimates.</p>
+<h2>Search and Arabic experience</h2>
+<p>Use a right-to-left layout, Arabic-first copy, shekels, centimeters, both ٠١٢٣ and 0123, and English brand search. Keep translations separate so additional languages can follow. Use plain standard Arabic for fees, instructions, policy and navigation. Use warm Palestinian phrasing for greetings and optional promotions, for example <strong><bdi dir="rtl" lang="ar">أهلاً وسهلاً فيك</bdi>!</strong></p>
+<p>Offer categories, search and an optional personalized feed without compulsory preference setup. Include individual sellers, merchant clearance, new arrivals, nearby items, worn once, new with tags, inspected, under ₪50, donations, recently viewed and suggested items. Avoid dominance by a single shop.</p>
+<p>Filters include category, price, size, garment measurements, condition, color, brand, location, seller type, sale or donation, inspection, negotiability and discount. Start with rules and Arabic synonym groups such as <bdi dir="rtl" lang="ar">بنطلون</bdi> / <bdi dir="rtl" lang="ar">بنطال</bdi>, <bdi dir="rtl" lang="ar">جاكيت</bdi> / <bdi dir="rtl" lang="ar">جاكيتة</bdi> / <bdi dir="rtl" lang="ar">سترة</bdi>, <bdi dir="rtl" lang="ar">حذاء</bdi> / <bdi dir="rtl" lang="ar">كندرة</bdi> / <bdi dir="rtl" lang="ar">جزمة</bdi>, <bdi dir="rtl" lang="ar">تيشيرت</bdi> / <bdi dir="rtl" lang="ar">تي شيرت</bdi> / T-shirt and <bdi dir="rtl" lang="ar">فستان عرس</bdi> / <bdi dir="rtl" lang="ar">فستان زفاف</bdi>.</p>
+<p>Launch with private saved searches, matching alerts, favorites and price drops. Later allow public wanted posts with budget, area, size, condition and color, linked to available items. Never publish donation requests.</p>
+<h2>Messaging, feedback and moderation</h2>
+<p>Combine structured questions, measurement and photo requests, formal offers and restricted text chat. Sample prompts include <strong><bdi dir="rtl" lang="ar">هل القطعة متوفرة؟</bdi></strong>, <strong><bdi dir="rtl" lang="ar">ممكن صورة إضافية؟</bdi></strong> and <strong><bdi dir="rtl" lang="ar">شو قياسات القطعة؟</bdi></strong>. Keep added photographs on the listing. Initially exclude voice, video, documents and external links in chat.</p>
+<p>Detect obvious contact sharing in Arabic and Latin scripts, including phone formats, links, usernames, email and messaging requests. Apply the policy to text, profiles, listings, images and reviews. Preserve ordinary measurements and prices. Give a helpful warning and edit option, review repeat incidents and allow appeals. Human review handles images initially. Later consider automatic text extraction. No guarantee of perfect prevention.</p>
+<p>Review the first three individual listings, merchant accounts and initial merchant listings. Apply basic checks to subsequent listings, hold suspicious content and review previously penalized sellers. Staff publish managed stock. Allow <strong><bdi dir="rtl" lang="ar">الإبلاغ عن المنتج</bdi></strong>. Pilot staff may review every listing. Verify suspicious high-value brand claims separately from garment condition.</p>
+<p>Distinguish <strong><bdi dir="rtl" lang="ar">بائع موثّق</bdi></strong> from <strong><bdi dir="rtl" lang="ar">منتج مفحوص</bdi></strong>. Allow feedback from verified transactions only. Keep submissions hidden until both respond or the proposed seven-day period ends. Publish seller feedback on accuracy, condition, communication, preparation and overall experience. Allow public replies and review challenges. Keep buyer feedback internal, separate documented reliability from subjective opinion and never penalize a legitimate return. Exclude personal details and donation activity. Assess courier performance separately.</p>
+<h2>Notifications and account views</h2>
+<p>Include a read/unread inbox and mobile notifications for orders, messages, offers, payouts, inventory, collection, disputes, donations, discovery and account security. Offer category preferences, quiet hours and optional digests. Hide sensitive financial and donation details on the lock screen by default. No unsolicited WhatsApp marketing.</p>
+<p>Use email for recovery or reports where available. Evaluate WhatsApp for verification and essential alerts, SMS later if viable. The seller view shows <strong><bdi dir="rtl" lang="ar">الرصيد المعلّق</bdi></strong>, <strong><bdi dir="rtl" lang="ar">المبلغ المستحق</bdi></strong>, <strong><bdi dir="rtl" lang="ar">الدفعة القادمة</bdi></strong>, <strong><bdi dir="rtl" lang="ar">إجمالي المبيعات</bdi></strong>, <strong><bdi dir="rtl" lang="ar">العمولات والرسوم</bdi></strong> and <strong><bdi dir="rtl" lang="ar">سجل الدفعات</bdi></strong>. Include a clear order history, inspection report, return and complaint actions.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 03</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-04"><h1>04 / Business model canvas</h1>
+<p><strong>One local business, three ways to obtain clothing and two ways to sell it.</strong> The planned owner is the clothing trader. The contributor develops and maintains the app.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Business model area</th>
+<th scope="col">Starting position</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Customers</td>
+<td>Budget-conscious Arabic-speaking shoppers in Jenin, personal sellers, shops clearing inventory, donors and recipients.</td>
+</tr>
+<tr>
+<td>Value offered</td>
+<td>Affordable fashion, disclosed condition and measurements, private participation, optional inspection, easier collection and help selling.</td>
+</tr>
+<tr>
+<td>Channels</td>
+<td>Mobile marketplace, local hub, merchants, community networks, social content, referrals and participating shop QR codes.</td>
+</tr>
+<tr>
+<td>Relationships</td>
+<td>Private communication, clear pricing, human help, reviews, managed resale, dispute resolution and donor choice.</td>
+</tr>
+<tr>
+<td>Income</td>
+<td>Standard 5%, managed 20% inclusive, eligible optional inspections ₪5. Donations and listings free.</td>
+</tr>
+<tr>
+<td>Resources</td>
+<td>Owner expertise, merchant and courier contacts, developer time, planned premises, potential partner location and existing bank relationship.</td>
+</tr>
+<tr>
+<td>Activities</td>
+<td>Recruit sellers, moderate listings, inspect on request, manage selected sales, collect, consolidate, deliver, resolve disputes and settle weekly.</td>
+</tr>
+<tr>
+<td>Partners</td>
+<td>Participating shops, approved delivery companies, suitable payment providers, possible host shop and future charity partners.</td>
+</tr>
+<tr>
+<td>Costs</td>
+<td>Owner time, development, support, space, packing, losses, payment charges, failed deliveries, verification, hosting, storage, app distribution and compliance.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>What one sale contributes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col" style="text-align:right">Final price</th>
+<th scope="col" style="text-align:right">Standard gross commission</th>
+<th scope="col" style="text-align:right">Managed gross fee including inspection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">₪50</td>
+<td style="text-align:right">₪2.50</td>
+<td style="text-align:right">₪10</td>
+</tr>
+<tr>
+<td style="text-align:right">₪100</td>
+<td style="text-align:right">₪5</td>
+<td style="text-align:right">₪20</td>
+</tr>
+<tr>
+<td style="text-align:right">₪200</td>
+<td style="text-align:right">₪10</td>
+<td style="text-align:right">₪40</td>
+</tr>
+<tr>
+<td style="text-align:right">₪500</td>
+<td style="text-align:right">₪25</td>
+<td style="text-align:right">₪100</td>
+</tr>
+</tbody>
+</table></div>
+<p>The starting managed threshold is ₪30. At that price the business earns ₪6 gross for inspection, listing, storage and handling. Time a real item through that process before relying on this threshold.</p>
+<p><strong>Monthly fee revenue</strong> equals 5% of completed standard merchandise value plus 20% of completed managed merchandise value plus ₪5 per separately billable inspection. Adjust for reversals. Exclude donations, duplicated inspection fees, seller funds and transport charges passed to carriers.</p>
+<p>Subtract transaction costs, losses and fixed costs to estimate operating income. Record owner time separately and calculate income per hour. Agree on the minimum acceptable income with the owner. Track volunteer development time so the real cost of maintaining the service is visible.</p>
+<h2>Volume sensitivity</h2>
+<p>Illustration only. Each completed sale is ₪100 at the standard rate with no refunds, additional services or costs.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col" style="text-align:right">Monthly sales</th>
+<th scope="col" style="text-align:right">Merchandise value</th>
+<th scope="col" style="text-align:right">Gross fees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">30</td>
+<td style="text-align:right">₪3,000</td>
+<td style="text-align:right">₪150</td>
+</tr>
+<tr>
+<td style="text-align:right">100</td>
+<td style="text-align:right">₪10,000</td>
+<td style="text-align:right">₪500</td>
+</tr>
+<tr>
+<td style="text-align:right">150</td>
+<td style="text-align:right">₪15,000</td>
+<td style="text-align:right">₪750</td>
+</tr>
+<tr>
+<td style="text-align:right">300</td>
+<td style="text-align:right">₪30,000</td>
+<td style="text-align:right">₪1,500</td>
+</tr>
+<tr>
+<td style="text-align:right">500</td>
+<td style="text-align:right">₪50,000</td>
+<td style="text-align:right">₪2,500</td>
+</tr>
+<tr>
+<td style="text-align:right">1,000</td>
+<td style="text-align:right">₪100,000</td>
+<td style="text-align:right">₪5,000</td>
+</tr>
+<tr>
+<td style="text-align:right">2,000</td>
+<td style="text-align:right">₪200,000</td>
+<td style="text-align:right">₪10,000</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Commercial question.</strong> With 500 such monthly sales the business earns ₪2,500 before any costs. A single unrecovered ₪30 round trip consumes the commission from six ₪100 sales. Actual courier prices are unknown. Track completed, failed and returned orders alongside revenue.</p>
+<h2>Zero-budget constraint</h2>
+<p>Begin with existing resources and no assumed paid acquisition. No funding has been committed for couriers, failed shipments, verification, legal work, publishing or other expenses. Establish who pays each unavoidable cost and when cash moves. Keep a record of both zero-price and paid alternatives. If no funded compliant route exists, continue interviews and simulated order tests until it does.</p>
+<p>See <a href="#chapter-09">pilot research</a> and <a href="#chapter-10">performance targets</a>.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 04</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-05"><h1>05 / Operational workflows</h1>
+<p><strong>Desk guide for the owner and support team.</strong> Use these flows for a rehearsal before handling customer funds. Each recorded transition should identify the order, item or variant, responsible person, time and outcome.</p>
+<h2>1. Intake and listing</h2>
+<ol>
+<li>Confirm the seller’s eligibility, phone verification, listing mode and merchant status. Verify merchant identity privately.</li>
+<li>Apply the <a href="#chapter-03">listing policy</a>. Collect real-item photos, condition, measurements, available quantity, defects and fulfillment choices.</li>
+<li>For managed sales, agree on intake condition, price, estimated value, storage and return arrangements. The owner may decline. Record inspection and take photographs before publication. Authority to accept offers and responsibility for operator mistakes remain open for the pilot.</li>
+<li>Show price, fees, optional pickup costs and expected earnings. An inspection, managed service or negotiated price can change the estimate.</li>
+<li>Moderate according to seller history, then publish. Sellers normally retain the item. An away mode to pause new orders while honoring existing orders is proposed.</li>
+<li>Remind the seller before expiry. Archive after 60 days for personal or managed sales, 30 for merchant or donation listings. Reconfirm stock before free renewal. Arrange return or renewal for managed stock. Resolve overlapping listing types before automation.</li>
+</ol>
+<h2>2. Discovery through checkout</h2>
+<p><strong>When a buyer requests inspection before checkout</strong></p>
+<ul>
+<li>A request alone leaves the item available. Once the seller confirms the inspection request, reserve the selected item exclusively for the requester.</li>
+<li>Keep it reserved during inspection. Give the buyer a short decision period after they receive the report. Its length is still open.</li>
+<li>If the buyer proceeds, carry the reservation into normal checkout. If they decline or the decision period expires, release the hold. Correct any inaccurate listing before making it available again.</li>
+</ul>
+<p><strong>Standard checkout</strong></p>
+<ol>
+<li>Allow browsing, filtering and favorites without holding inventory. Buyers can ask questions, make a permitted offer or request inspection after verification.</li>
+<li>Group the shopping cart by seller. Show item availability, delivery choices, expected timing and charges. Each seller receives a separate order even when delivery is combined.</li>
+<li>Reserve only the selected quantities and variants at checkout for <strong>10 minutes</strong>. Show the countdown and warn before expiry.</li>
+<li>Expiry releases the checkout hold. Submission converts it to an order reservation pending seller confirmation. Never release already sold or physically unavailable stock.</li>
+<li>Prompt sellers to confirm inventory, then mark units allocated. Remove sold units after successful handover. On cancellation recheck availability before releasing. Record unrelated physical shop sales promptly.</li>
+<li>If a seller misses a deadline, notify buyer and seller. Proposed handling is automatic cancellation for missed confirmation and a penalty-free cancellation option for a missed preparation deadline. Allow justified exceptions.</li>
+</ol>
+<h3>Clocks to keep separate</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Clock</th>
+<th scope="col">Duration</th>
+<th scope="col">Trigger and qualification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Offer</td>
+<td>24 hours</td>
+<td>Offer submission. Accepted-offer checkout deadline still open.</td>
+</tr>
+<tr>
+<td>Buyer inspection</td>
+<td>Inspection plus a short decision period</td>
+<td>Seller confirms the inspection request. Decision period follows the report. Exact duration open.</td>
+</tr>
+<tr>
+<td>Checkout</td>
+<td>10 minutes</td>
+<td>Checkout begins. Only chosen variants reserved.</td>
+</tr>
+<tr>
+<td>Merchant confirmation / ready</td>
+<td>12 / 48 hours</td>
+<td>Count both from order placement as a working assumption.</td>
+</tr>
+<tr>
+<td>Individual confirmation / ready</td>
+<td>24 / 72 hours</td>
+<td>Same working assumption. Courier travel excluded.</td>
+</tr>
+<tr>
+<td>Consolidation</td>
+<td>Up to 7 days</td>
+<td>Proposed start when the first item reaches the hub. Confirm with owner.</td>
+</tr>
+<tr>
+<td>Customer collection</td>
+<td>7 days</td>
+<td>Starts when the complete or revised order is ready and customer is notified.</td>
+</tr>
+<tr>
+<td>Merchant voluntary fit returns</td>
+<td>48 hours proposed</td>
+<td>Receipt. Final policy depends on applicable rights and owner approval.</td>
+</tr>
+<tr>
+<td>Dispute response</td>
+<td>48 hours</td>
+<td>Notice of complaint.</td>
+</tr>
+<tr>
+<td>Blind reviews</td>
+<td>7 days proposed</td>
+<td>Completion or earlier release when both submit.</td>
+</tr>
+<tr>
+<td>Payout</td>
+<td>Weekly</td>
+<td>Eligible, cleared, undisputed amounts only. Set a cutoff and weekday.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>3. Choose the physical route</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Route</th>
+<th scope="col">Handover and payment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shop pickup</td>
+<td>Seller or paid inbound courier delivers to the shop. Staff record custody. Customer collects free of pickup charges and pays through the shop.</td>
+</tr>
+<tr>
+<td>Direct approved courier</td>
+<td>Courier collects from seller, delivers to customer, records payment and remits it under contract. No automatic owner inspection.</td>
+</tr>
+<tr>
+<td>Hub to home</td>
+<td>Staff receive items, record condition, package them and give them to the approved courier. Customer pays agreed outbound cost.</td>
+</tr>
+<tr>
+<td>Managed resale</td>
+<td>Owner already holds goods. Use the chosen pickup or courier route. Include inspection in the fee.</td>
+</tr>
+<tr>
+<td>Personal seller delivery</td>
+<td>Outside the initial operating assumption. Reconsider only with a workable payment method, consent and privacy terms.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Independent cash collection by sellers is excluded. Full prepayment, a commission-only deposit and prepaid seller balances were discussed as possible alternatives. None is approved for launch. Commission-only prepayment would change the rule against direct payments.</p>
+<h2>4. Consolidate an order</h2>
+<p>Record each arrival, identify its seller order, notify the buyer and keep items together. If a seller is late, let the buyer wait within the window, cancel the missing item, authorize separate delivery or collect available goods. Recalculate the total and obtain agreement for any additional charge.</p>
+<p>For a ₪25 shirt, ₪45 jeans and ₪60 jacket, the merchandise total is ₪130. At an illustrative ₪15 per delivery, separate shipment totals ₪175, one combined delivery ₪145 and shop collection ₪130. These assume the sellers cover transport to the hub. Confirm real quotes before displaying any price.</p>
+<p>At consolidation expiry, contact the buyer for a decision. Escalate silence to the owner pending a final rule. Once ready, start the separate collection clock, send reminders on days 3, 5 and 6, and allow justified extensions. After the deadline arrange cancellation and return under agreed terms. Confirm who covers each cost.</p>
+<h2>5. Inspect, refuse or return</h2>
+<ul>
+<li>A buyer or seller can request a ₪5 inspection. Record condition, discrepancies, evidence, cost and who pays. Allow a withdrawal or a revised price if material issues emerge. Correct the listing before reuse.</li>
+<li>Confirm orders before dispatch. Offer cancellation before dispatch as a working rule. Check courier rules for buyer inspection at the doorstep.</li>
+<li>For a failed handover, record contact attempts and evidence. Separate seller faults, carrier error, buyer actions and external disruption. Seek repayment of unjustified costs only under disclosed enforceable terms.</li>
+<li>The agreed response to repeated unjustified refusals is advance payment of delivery fees. A proposed 90-day sequence is warning, prepayment, temporary cash-on-delivery restriction, then manual review. Allow appeals, legitimate exceptions and shop pickup when appropriate. Confirm how to collect advance charges and cover return transport.</li>
+<li>For returns, compare the order record and photos with the item. Follow the <a href="#chapter-02">return and inspection rules</a>. Preserve any statutory rights.</li>
+</ul>
+<h2>6. Resolve a dispute</h2>
+<p>Record the complaint, reason, requested remedy and evidence privately. Keep the disputed amount pending. Give the other party 48 hours to respond. Permit a documented agreement. Otherwise an administrator reviews handovers, messages, relevant photographs and listing details, and gives a reasoned decision.</p>
+<p>Possible outcomes include full or partial refund, return, exchange, compensation or dismissal. Allow one additional review. Confirm who reviews complaints about the owner’s own handling and who pays refunds after settlement. Preserve the result for payment adjustment and appeal.</p>
+<h2>7. Complete and reconcile</h2>
+<p>Match shop and courier receipts with each seller order. Record receipt, charges, custody, returns and delivery outcome. Mark eligible after the applicable window and any dispute. Give users the blind review opportunity. Never publish donation activity.</p>
+<p>Once a week, reconcile each seller’s opening pending balance, new receipts, reversals, deductions, newly eligible proceeds, paid amounts and closing pending balance. Notify the seller of the statement and method. Confirm actual cash handover or transfer before marking paid. Investigate differences before completing the affected payout.</p>
+<h2>8. Donate privately</h2>
+<p>The donor chooses <strong><bdi dir="rtl" lang="ar">للتبرع</bdi></strong>, supplies the same honest description and photographs, then reviews private requests. Require verified accounts without a public explanation of need. The donor selects a recipient and reserves the item. Arrange free collection or recipient-paid delivery. No commission or public donation review. Confirm handover privately and close the listing. Charity partnerships and seasonal drives remain future options.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 05</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-06"><h1>06 / Minimum viable product scope</h1>
+<p><strong>Q56.</strong> The minimum viable product (MVP) is the first usable release that can test the business. The chosen approach combines a small manual pilot with focused mobile development. This document distinguishes the full release commitment from a smaller first rehearsal. A rehearsal can run before every feature is available.</p>
+<h2>Phase 0 · Manual validation</h2>
+<p>Interview the owner, shops, personal sellers, donors and buyers. Obtain genuine listing permission. Confirm premises, routes, charges, payout arrangements and minimum operating requirements. Rehearse the whole journey with sample records. Run real transactions only once the operational and legal checks are satisfied.</p>
+<p>Start with existing resources. The owner can record reservations, inspections, custody, cash, issues and settlement manually. Preserve private records outside public listings. Track actual effort and costs. See the <a href="#chapter-09">pilot plan</a>.</p>
+<h2>Phase 1 · Initial public release</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Capability</th>
+<th scope="col">Minimum useful result</th>
+<th scope="col">Manual support allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arabic mobile experience</td>
+<td>Right-to-left on Android and iOS, category navigation, readable Arabic and prices</td>
+<td>Review language with local users.</td>
+</tr>
+<tr>
+<td>Registration and verification</td>
+<td>Guests browse. Adults create accounts. Phone verification gates all transactions.</td>
+<td>Check merchant evidence manually.</td>
+</tr>
+<tr>
+<td>Accounts</td>
+<td>Private identity, public alias, fair shop and individual discovery</td>
+<td>Review shops and investigate price reports.</td>
+</tr>
+<tr>
+<td>Listings</td>
+<td>Publish eligible garments with photos, condition, defects, measurements and expiry</td>
+<td>Review first listings and reports.</td>
+</tr>
+<tr>
+<td>Variations</td>
+<td>Switch modes, manage quantities by size and color, adjust physical stock</td>
+<td>Seller confirms actual availability.</td>
+</tr>
+<tr>
+<td>Discovery</td>
+<td>Search, synonyms, filters, favorites, saved searches, price and match alerts</td>
+<td>Curate initial home sections.</td>
+</tr>
+<tr>
+<td>Donations</td>
+<td>Donor chooses a verified recipient privately. No item charge or commission.</td>
+<td>Staff coordinate collection.</td>
+</tr>
+<tr>
+<td>Communication</td>
+<td>Restricted text, structured questions, offers, counteroffers and final price</td>
+<td>Review flagged content.</td>
+</tr>
+<tr>
+<td>Cart and checkout</td>
+<td>Group by seller, show fees and hold exact variants for 10 minutes</td>
+<td>Resolve offline stock conflicts.</td>
+</tr>
+<tr>
+<td>Orders</td>
+<td>Confirm, prepare, hand over, track, cancel and notify</td>
+<td>Staff update exceptions.</td>
+</tr>
+<tr>
+<td>Pickup and shipping</td>
+<td>Free collection, approved shipping and buyer choice on delays</td>
+<td>Staff arrange courier and combine at the hub.</td>
+</tr>
+<tr>
+<td>Inspection and management</td>
+<td>Request service, display report and assign approved fees</td>
+<td>Owner inspects, takes photos and sells on behalf of clients.</td>
+</tr>
+<tr>
+<td>Money</td>
+<td>Transparent fees, confirmed cash records, seller statement, eligible weekly payouts</td>
+<td>Reconcile collections and pay manually under approved arrangements.</td>
+</tr>
+<tr>
+<td>Trust</td>
+<td>Blind reviews, listing reports, restricted identities, private buyer reliability</td>
+<td>Moderate reports and appeals.</td>
+</tr>
+<tr>
+<td>Returns and disputes</td>
+<td>Record evidence, status, remedy and disputed amount</td>
+<td>Administrators decide and document.</td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>In-app inbox, push alerts and category preferences</td>
+<td>Handle critical exceptions directly.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td>Review people, listings, inventory, orders, inspections, custody, complaints and settlement</td>
+<td>One operating team can manage the pilot.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Minimum end-to-end checks before release</h3>
+<ol>
+<li>A guest can find a garment using Arabic terms but cannot transact without phone verification.</li>
+<li>A merchant’s ₪200 item discounted to ₪170 passes the 15% rule and shows ₪161.50 seller proceeds before optional costs. A ₪180 offer as the initial merchant price fails the discount rule.</li>
+<li>A person can list two variants. An expired checkout restores only the units still available. An order submitted in time remains reserved.</li>
+<li>A donated item has no sale fees or public applicant list. The donor picks a recipient privately.</li>
+<li>A managed ₪100 sale pays ₪80 before transport with no extra inspection charge. A failed inspection identifies the correct payer.</li>
+<li>A delayed seller in a combined order triggers buyer choices without a surprise fee. Both seven-day windows are distinguishable.</li>
+<li>A complaint keeps the disputed amount out of settlement. A fully refunded sale no longer earns commission. The weekly statement reconciles.</li>
+<li>An individual and merchant can see their applicable return terms before checkout. A justified refusal leaves buyer reliability intact.</li>
+<li>A shopper can distinguish seller verification from product inspection. Personal contact details and donation activity stay off public profiles.</li>
+<li>Two buyers want the same garment. A request alone leaves it available. After seller confirmation, only the requester can proceed during inspection and the short decision period. Verify checkout, decline and expiry separately.</li>
+<li>A shop owner lists a personal jacket and shop stock. The jacket follows individual rules. The stock still requires merchant approval and at least a 15% discount, even in simple mode.</li>
+</ol>
+<p>These are planned acceptance checks for a future product. No application has been built or tested.</p>
+<h2>Phase 2 · Automate work proven useful</h2>
+<p>Consider courier integration, automated consolidation, advanced merchant inventory, managed-sale workflows, deeper financial reports, digital payments, public wanted posts, saved garment measurements, smarter recommendations and image text detection. Keep the corresponding basic functions in Phase 1 where listed.</p>
+<h2>Phase 3 · Expand carefully</h2>
+<p>Evaluate charity partnerships, more pickup locations and governorates, language support and other resale categories. Expand geographically before major category expansion. Electronics and appliances require separate condition, inspection and return policies.</p>
+<h2>Scope discipline</h2>
+<p>Do not assume every Phase 1 control needs a custom system on day one. Test the simplest complete purchase first. Keep a record of manual costs and recurring failures. Use that evidence to order development without silently dropping any approved capability.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 06</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-07"><h1>07 / Decision register</h1><div class="jump"><a href="#Q01">01</a><a href="#Q02">02</a><a href="#Q03">03</a><a href="#Q04">04</a><a href="#Q05">05</a><a href="#Q06">06</a><a href="#Q07">07</a><a href="#Q08">08</a><a href="#Q09">09</a><a href="#Q10">10</a><a href="#Q11">11</a><a href="#Q12">12</a><a href="#Q13">13</a><a href="#Q14">14</a><a href="#Q15">15</a><a href="#Q16">16</a><a href="#Q17">17</a><a href="#Q18">18</a><a href="#Q19">19</a><a href="#Q20">20</a><a href="#Q21">21</a><a href="#Q22">22</a><a href="#Q23">23</a><a href="#Q24">24</a><a href="#Q25">25</a><a href="#Q26">26</a><a href="#Q27">27</a><a href="#Q28">28</a><a href="#Q29">29</a><a href="#Q30">30</a><a href="#Q31">31</a><a href="#Q32">32</a><a href="#Q33">33</a><a href="#Q34">34</a><a href="#Q35">35</a><a href="#Q36">36</a><a href="#Q37">37</a><a href="#Q38">38</a><a href="#Q39">39</a><a href="#Q40">40</a><a href="#Q41">41</a><a href="#Q42">42</a><a href="#Q43">43</a><a href="#Q44">44</a><a href="#Q45">45</a><a href="#Q46">46</a><a href="#Q47">47</a><a href="#Q48">48</a><a href="#Q49">49</a><a href="#Q50">50</a><a href="#Q51">51</a><a href="#Q52">52</a><a href="#Q53">53</a><a href="#Q54">54</a><a href="#Q55">55</a><a href="#Q56">56</a><a href="#Q57">57</a><a href="#Q58">58</a><a href="#Q59">59</a><a href="#Q60">60</a></div>
+<p><strong>13 December 2026 · Planning baseline · 60 entries</strong></p>
+<p>Each number identifies one planning topic. <strong>Decision</strong> records a chosen direction. <strong>Context</strong> explains the reasoning. <strong>Assumption</strong> needs evidence. <strong>Provisional</strong> marks a working rule or a question that still has an open part. Detailed policies live in the linked chapters. An agreed direction does not certify feasibility.</p>
+<h2>01–10 · Purpose and participants</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Status</th>
+<th scope="col">Decision and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr id="Q01">
+<td>Q01</td>
+<td>Decision</td>
+<td>Start in Jenin Governorate, West Bank, Palestine. Expand only after the local operation works.</td>
+</tr>
+<tr id="Q02">
+<td>Q02</td>
+<td>Context</td>
+<td>Help a clothing trader earn a living as household budgets and merchandise supply come under pressure. Test the scale of that demand.</td>
+</tr>
+<tr id="Q03">
+<td>Q03</td>
+<td>Decision</td>
+<td>Start with commission-based resale between users. Offer optional professional selling through the owner.</td>
+</tr>
+<tr id="Q04">
+<td>Q04</td>
+<td>Provisional</td>
+<td>The owner has a bank account in Jenin. Its suitability for business receipts, holding funds and payouts remains unverified.</td>
+</tr>
+<tr id="Q05">
+<td>Q05</td>
+<td>Assumption</td>
+<td>The owner plans a shop. A partner has premises. Permission, space, staffing and terms for using either location remain open.</td>
+</tr>
+<tr id="Q06">
+<td>Q06</td>
+<td>Assumption</td>
+<td>Plan around an active owner managing daily operations. Confirm his capacity, availability and agreement directly.</td>
+</tr>
+<tr id="Q07">
+<td>Q07</td>
+<td>Assumption</td>
+<td>Local acceptance of secondhand clothing may be growing. Protect privacy and test actual buying and selling behavior.</td>
+</tr>
+<tr id="Q08">
+<td>Q08</td>
+<td>Context</td>
+<td>Study <bdi dir="rtl" lang="ar">شو بدك من فلسطين</bdi>, <bdi dir="rtl" lang="ar">السوق المفتوح</bdi> and <bdi dir="rtl" lang="ar">سوق فلسطين</bdi>. Test whether local service justifies a commission.</td>
+</tr>
+<tr id="Q09">
+<td>Q09</td>
+<td>Decision</td>
+<td>Donors choose privately among requests. No proof of poverty, public recipient list or commission. Charity partnerships later.</td>
+</tr>
+<tr id="Q10">
+<td>Q10</td>
+<td>Decision</td>
+<td>Welcome individuals and clothing shops with discounted stock. Shop owners may list personal clothes separately under individual rules. All shop inventory follows merchant rules. Protect individual visibility. Dedicated commercial secondhand wholesalers are outside the initial focus.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>11–20 · Commercial rules and access</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Status</th>
+<th scope="col">Decision and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr id="Q11">
+<td>Q11</td>
+<td>Decision</td>
+<td>Merchants offer clearance, old stock and genuinely discounted current lines. Exclude regular full-price shop stock.</td>
+</tr>
+<tr id="Q12">
+<td>Q12</td>
+<td>Decision</td>
+<td>Start at 15% off the regular price. Verify merchants, check selected offers and accept price reports.</td>
+</tr>
+<tr id="Q13">
+<td>Q13</td>
+<td>Decision</td>
+<td>Seller pays 5% of the final standard sale price. Show all fees and net proceeds upfront. Listing and donation are free.</td>
+</tr>
+<tr id="Q14">
+<td>Q14</td>
+<td>Decision</td>
+<td>Keep orders and payments inside approved channels. Plan for cash at collection and courier collection, then approved digital options.</td>
+</tr>
+<tr id="Q15">
+<td>Q15</td>
+<td>Decision</td>
+<td>Combine structured inquiries and formal offers with filtered in-app text. Restrict sharing contact details.</td>
+</tr>
+<tr id="Q16">
+<td>Q16</td>
+<td>Decision</td>
+<td>Use aliases and platform store names. Keep personal details private subject to required disclosures.</td>
+</tr>
+<tr id="Q17">
+<td>Q17</td>
+<td>Decision</td>
+<td>Offer multiple registration paths. Prioritize phone access and investigate WhatsApp. No provider has been selected.</td>
+</tr>
+<tr id="Q18">
+<td>Q18</td>
+<td>Decision</td>
+<td>Require verified phones for all transactions, including donations. Allow browsing without an account.</td>
+</tr>
+<tr id="Q19">
+<td>Q19</td>
+<td>Decision</td>
+<td>Free authorized pickup. Buyer or donation recipient pays optional home delivery. Delivery contacts are available. Rates and coverage are pending.</td>
+</tr>
+<tr id="Q20">
+<td>Q20</td>
+<td>Decision</td>
+<td>Sellers keep stock until purchase unless they choose managed storage. Allow drop-off, paid collection or approved direct courier delivery.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>21–30 · Inspection, settlements and reliability</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Status</th>
+<th scope="col">Decision and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr id="Q21">
+<td>Q21</td>
+<td>Provisional</td>
+<td>Preserve payment control. Assume seller-to-shop and approved couriers for launch. Personal delivery to a buyer remains unresolved.</td>
+</tr>
+<tr id="Q22">
+<td>Q22</td>
+<td>Decision</td>
+<td>Owner inspects on request or for managed resale. Once the seller confirms a buyer’s request, reserve the item for that buyer through inspection and a short decision period afterward. Exact duration open. Buyer inspection at delivery depends on the courier agreement.</td>
+</tr>
+<tr id="Q23">
+<td>Q23</td>
+<td>Decision</td>
+<td>Optional professional inspection costs ₪5 per item. Include it in managed resale.</td>
+</tr>
+<tr id="Q24">
+<td>Q24</td>
+<td>Decision</td>
+<td>Seller pays for material misdescription. Otherwise requester pays. Allow renegotiation. Collection after a failed sale is unresolved.</td>
+</tr>
+<tr id="Q25">
+<td>Q25</td>
+<td>Provisional</td>
+<td>Common mismatch protections, more flexible fit returns for shops. The proposed merchant 48-hour window and individual discretion require confirmation.</td>
+</tr>
+<tr id="Q26">
+<td>Q26</td>
+<td>Decision</td>
+<td>Weekly payouts for individuals and merchants after eligibility. Keep disputed amounts pending.</td>
+</tr>
+<tr id="Q27">
+<td>Q27</td>
+<td>Decision</td>
+<td>Sellers choose from available cash, bank and later wallet options. Confirm provider support.</td>
+</tr>
+<tr id="Q28">
+<td>Q28</td>
+<td>Decision</td>
+<td>Cash collection free. Seller pays actual electronic transfer charges. Consider free transfers above a future threshold.</td>
+</tr>
+<tr id="Q29">
+<td>Q29</td>
+<td>Decision</td>
+<td>Confirm orders, track unjustified refusals privately and require advance delivery fees for repeat cases. Exact thresholds remain provisional.</td>
+</tr>
+<tr id="Q30">
+<td>Q30</td>
+<td>Decision</td>
+<td>Merchant confirmation within 12 hours and readiness within 48. Individuals get 24 and 72 hours respectively.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>31–40 · Reputation, inventory and delivery</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Status</th>
+<th scope="col">Decision and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr id="Q31">
+<td>Q31</td>
+<td>Decision</td>
+<td>Blind mutual reviews. Public seller feedback and private buyer records. Protect donation activity.</td>
+</tr>
+<tr id="Q32">
+<td>Q32</td>
+<td>Decision</td>
+<td>Accept clean, wearable clothing in all eligible conditions with honest defect disclosure and photographs.</td>
+</tr>
+<tr id="Q33">
+<td>Q33</td>
+<td>Decision</td>
+<td>Socks and permitted underwear must be new and sealed. Exclude bras and swimwear entirely, including donations.</td>
+</tr>
+<tr id="Q34">
+<td>Q34</td>
+<td>Decision</td>
+<td>Flat, hanger, mannequin and authorized catalog images. Require actual-item evidence. No personal photos.</td>
+</tr>
+<tr id="Q35">
+<td>Q35</td>
+<td>Decision</td>
+<td>Require primary measurements by category. Make detailed measurements optional. Use centimeters and illustrated guidance.</td>
+</tr>
+<tr id="Q36">
+<td>Q36</td>
+<td>Decision</td>
+<td>Simple default for individuals, advanced default for shops. Both can switch and use variants.</td>
+</tr>
+<tr id="Q37">
+<td>Q37</td>
+<td>Decision</td>
+<td>Reserve the selected quantities for 10 minutes at checkout. Keep this timer separate from the inspection reservation in Q22. No cart or favorites hold.</td>
+</tr>
+<tr id="Q38">
+<td>Q38</td>
+<td>Decision</td>
+<td>Shared cart, separate seller orders, individual shipping, consolidated shipping or pickup at the central shop.</td>
+</tr>
+<tr id="Q39">
+<td>Q39</td>
+<td>Decision</td>
+<td>Seller covers getting goods to the central shop. No drop-off fee. Optional pickup costs disclosed and deducted.</td>
+</tr>
+<tr id="Q40">
+<td>Q40</td>
+<td>Decision</td>
+<td>Buyer controls incomplete orders. Start with seven days maximum for consolidation. Extra shipping needs consent.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>41–50 · Operations and governance</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Status</th>
+<th scope="col">Decision and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr id="Q41">
+<td>Q41</td>
+<td>Decision</td>
+<td>Managed resale costs 20% total on successful sale, including inspection and standard commission. Owner may decline unsuitable stock. Authority to accept offers and responsibility for operator errors remain open for the pilot.</td>
+</tr>
+<tr id="Q42">
+<td>Q42</td>
+<td>Decision</td>
+<td>No minimum for regular listings, shop pickup or donations. Start managed sales at ₪30 estimated value. Courier limits may apply.</td>
+</tr>
+<tr id="Q43">
+<td>Q43</td>
+<td>Decision</td>
+<td>Fixed or negotiable per listing. Optional private floor, 24-hour offers, limited checkout opportunity.</td>
+</tr>
+<tr id="Q44">
+<td>Q44</td>
+<td>Decision</td>
+<td>Active for 60 days for individuals and managed stock, 30 for merchants and donations. Remind, archive and allow free confirmed renewal.</td>
+</tr>
+<tr id="Q45">
+<td>Q45</td>
+<td>Decision</td>
+<td>Seven days to collect once complete and ready. Reminders on days 3, 5, 6. Allow justified extensions.</td>
+</tr>
+<tr id="Q46">
+<td>Q46</td>
+<td>Decision</td>
+<td>Hold disputed amount, collect evidence, allow 48 hours to respond, resolve or escalate to an administrator, allow one further review.</td>
+</tr>
+<tr id="Q47">
+<td>Q47</td>
+<td>Decision</td>
+<td>Assign responsibility by documented custody, subject to law and contracts. Account for inadequate packaging separately.</td>
+</tr>
+<tr id="Q48">
+<td>Q48</td>
+<td>Decision</td>
+<td>Prohibit replicas and counterfeits. Selectively request brand evidence. Clothing inspection does not authenticate brands.</td>
+</tr>
+<tr id="Q49">
+<td>Q49</td>
+<td>Decision</td>
+<td>Graduated moderation. Review first three individual listings, verify merchants and initial listings, flag risks and allow reports.</td>
+</tr>
+<tr id="Q50">
+<td>Q50</td>
+<td>Decision</td>
+<td>Adults 18+ for accounts and transactions, public browsing. Review age policy locally. Phone verification does not prove age.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>51–60 · Experience, ownership and growth</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Status</th>
+<th scope="col">Decision and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr id="Q51">
+<td>Q51</td>
+<td>Decision</td>
+<td>Arabic first, right-to-left, ready for translation. Shekels, metric units, both numeral styles, English brand search.</td>
+</tr>
+<tr id="Q52">
+<td>Q52</td>
+<td>Decision</td>
+<td>Simple standard Arabic for instructions and policies. Warm Palestinian dialect for conversational copy.</td>
+</tr>
+<tr id="Q53">
+<td>Q53</td>
+<td>Decision</td>
+<td>Categories, Arabic search, detailed filters and optional personalized discovery. Start with straightforward rules.</td>
+</tr>
+<tr id="Q54">
+<td>Q54</td>
+<td>Decision</td>
+<td>Private saved searches, matches and price alerts first. Public wanted posts and seller responses later. Donation requests stay private.</td>
+</tr>
+<tr id="Q55">
+<td>Q55</td>
+<td>Decision</td>
+<td>Configurable channels. In-app and push first, email as needed, WhatsApp subject to testing, SMS later if feasible.</td>
+</tr>
+<tr id="Q56">
+<td>Q56</td>
+<td>Decision</td>
+<td>Run a manual pilot alongside a focused initial mobile release. Phase in automation and expansion.</td>
+</tr>
+<tr id="Q57">
+<td>Q57</td>
+<td>Decision</td>
+<td>Use merchant relationships, community referrals and organic content. Obtain real inventory before broad promotion.</td>
+</tr>
+<tr id="Q58">
+<td>Q58</td>
+<td>Decision</td>
+<td>Option A. The brother is the intended sole business owner. His sibling contributes development and maintenance. No shared ownership was selected.</td>
+</tr>
+<tr id="Q59">
+<td>Q59</td>
+<td>Decision</td>
+<td>Measure sales, actual income, owner time, marketplace activity, service quality and social impact. Numerical goals are provisional.</td>
+</tr>
+<tr id="Q60">
+<td>Q60</td>
+<td>Decision</td>
+<td>Expand on sustained profitability, reliable operations, local demand and readiness. Trial thresholds are in the roadmap.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For exact terms see <a href="#chapter-02">business requirements</a>, <a href="#chapter-03">product requirements</a> and <a href="#chapter-05">workflows</a>. The <a href="#chapter-08">risk register</a> tracks unresolved decisions and practical limits.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 07</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-08"><h1>08 / Risk register</h1>
+<p>These are planning judgments. Priority reflects what could stop a real transaction or make the pilot misleading. A suggested lead owns the next check, pending agreement with the owner. No item is treated as resolved by writing it down.</p>
+<h2>Before accepting money or goods</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Risk and consequence</th>
+<th scope="col">Suggested lead and evidence needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td>Owner availability or shop access is assumed. The service could promise pickup without premises.</td>
+<td>Owner confirms hours, capacity, permission, storage, staffing and which partner responsibilities are real.</td>
+</tr>
+<tr>
+<td>R02</td>
+<td>Company, tax, disclosure or consumer obligations could conflict with pseudonyms, return rules or private sale assumptions.</td>
+<td>Owner obtains local guidance on registration, seller roles, returns, receipts, taxes, public identity and complaints.</td>
+</tr>
+<tr>
+<td>R03</td>
+<td>A bank account alone may not support collecting and distributing customer funds.</td>
+<td>Owner confirms the approved payment path, weekly payouts, reversals, recordkeeping, transfer costs and handling of unclaimed balances.</td>
+</tr>
+<tr>
+<td>R04</td>
+<td>Courier contacts may lack cash collection, inspection, liability or return terms.</td>
+<td>Owner obtains route and charge schedules, settlement timing, delivery evidence and written loss terms.</td>
+</tr>
+<tr>
+<td>R05</td>
+<td>Unfunded setup, support and distribution costs breach the ₪0 budget.</td>
+<td>Contributor lists unavoidable costs, available alternatives and any funding gaps before committing to services.</td>
+</tr>
+<tr>
+<td>R06</td>
+<td>Custody disputes or merchandise loss expose the business to claims.</td>
+<td>Owner agrees handover evidence, liability and compensation limits, packaging rules and a claim process before intake.</td>
+</tr>
+<tr>
+<td>R07</td>
+<td>Mandatory phone verification may be too costly or unavailable on some numbers.</td>
+<td>Contributor tests both number formats, real provider eligibility, hidden numbers, fallback and recovery.</td>
+</tr>
+<tr>
+<td>R08</td>
+<td>Shop operator decides a claim about their own service.</td>
+<td>Owner names an independent reviewer or another documented appeal path.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Pilot risks to measure</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">ID</th>
+<th scope="col">Risk</th>
+<th scope="col">What to record or test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R09</td>
+<td>Small commissions cannot cover handling.</td>
+<td>Time per standard, managed, donated and failed order. Revenue per owner hour after costs.</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>Merchants crowd out individuals or inflate discounts.</td>
+<td>Search visibility by seller, actual reference prices, complaints, invalid offers and merchant retention.</td>
+</tr>
+<tr>
+<td>R11</td>
+<td>People bypass payment or reveal identity.</td>
+<td>Attempted contact exchanges, mistaken message blocks, recognizable packaging and disclosure needs.</td>
+</tr>
+<tr>
+<td>R12</td>
+<td>Poor fit, missing defects or inconsistent measurement instructions cause returns.</td>
+<td>Reasons for returns, time to list, inspection outcomes and differences between garment widths and circumferences.</td>
+</tr>
+<tr>
+<td>R13</td>
+<td>Offline sales leave unavailable stock.</td>
+<td>Stock mismatches, missed confirmations, preparation times and effect of pauses or quick edits.</td>
+</tr>
+<tr>
+<td>R14</td>
+<td>Low-price delivery erodes demand.</td>
+<td>Abandonment after shipping quote, failed trips, refund delays, return fees and inbound seller cost.</td>
+</tr>
+<tr>
+<td>R15</td>
+<td>Consolidation plus collection can occupy space for two separate weeks.</td>
+<td>Arrival time, capacity, late sellers, missed pickups, extensions and actual storage days.</td>
+</tr>
+<tr>
+<td>R16</td>
+<td>Private donation requests or reliability records expose sensitive information.</td>
+<td>Who can see evidence, review outcomes, incorrect reports, appeals and data retention.</td>
+</tr>
+<tr>
+<td>R17</td>
+<td>Circumstances outside users’ control cause unjustified penalties.</td>
+<td>Route disruption, closures, attempted contact, corrected decisions and alternative handover options.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Inspection reservations, merchant listings and managed sales</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Case</th>
+<th scope="col">Status</th>
+<th scope="col">Rule or pilot question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inspection before checkout (Q20–Q24, Q37)</td>
+<td>Decided</td>
+<td>Seller confirmation reserves the item for the requester through inspection and a short decision period. Test the duration and transport arrangements.</td>
+</tr>
+<tr>
+<td>Shop owners with personal clothing (Q10–Q12, Q25, Q36)</td>
+<td>Decided</td>
+<td>Allow personal clothing to be listed separately under individual rules. Apply merchant rules to all shop inventory. Test how to distinguish the two in practice.</td>
+</tr>
+<tr>
+<td>Owner authority on managed sales (Q24, Q41, Q43)</td>
+<td>Open for the pilot</td>
+<td>Which offers may the owner accept without approval? Who pays when the operator makes a measurement or listing error? Compare an agreed minimum price at intake with seller approval of individual offers.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Decisions still needing confirmation</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Area</th>
+<th scope="col">Accepted direction</th>
+<th scope="col">Detail still open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Personal delivery</td>
+<td>Keep transactions controlled by the platform.</td>
+<td>Seller-to-buyer transport was never finally settled. Use authorized routes in the proposed pilot.</td>
+</tr>
+<tr>
+<td>Services</td>
+<td>Optional inspection ₪5, managed 20%, donations free.</td>
+<td>Recovery when the responsible seller has no proceeds, unsold managed costs, reinspection, inspection for donations and the standalone pricing idea.</td>
+</tr>
+<tr>
+<td>Refunds</td>
+<td>Protect against misdescription and differentiate voluntary fit policies.</td>
+<td>Merchant 48 hours, individual discretion, reporting window, partial refunds, courier fees and claims after payout.</td>
+</tr>
+<tr>
+<td>Clocks</td>
+<td>Seller confirmation and preparation limits, seven-day consolidation and separate collection.</td>
+<td>Define starts, exceptions, missed deadlines, accepted offer expiry and outcomes when buyers do not respond.</td>
+</tr>
+<tr>
+<td>Expiry</td>
+<td>Individual and managed 60 days, shop and donation 30.</td>
+<td>Decide precedence for managed merchant items and managed donations.</td>
+</tr>
+<tr>
+<td>Safety and privacy</td>
+<td>Adult participation, screened content, restricted chat and hidden identities.</td>
+<td>Age checks, minimum business evidence, required names and contact information, data retention and modeled catalog images.</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Repeat unjustified refusals trigger prepaid delivery.</td>
+<td>Thresholds, appeal reviewer, return-leg costs and actual prepayment channel.</td>
+</tr>
+<tr>
+<td>Settlements</td>
+<td>Eligible proceeds weekly by seller choice.</td>
+<td>Weekday, cutoff, minimum if required, payment provider, voluntary deferral and seller recovery if no proceeds.</td>
+</tr>
+<tr>
+<td>Technology</td>
+<td>Cross-platform Arabic-first app and administration.</td>
+<td>Brand, technology stack, hosting, distribution, staff access and implementation sequence after field evidence.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <a href="#chapter-09">validation activities</a> to resolve these items. Update the affected policy and register together when an owner decision changes the baseline.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 08</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-09"><h1>09 / Research and validation plan</h1>
+<p><strong>Purpose.</strong> Establish that households will use the service, merchants can support it and the owner can earn enough from the work. Interviews, provider responses, quotes, trials and real sales are outstanding. Keep provisional assumptions separate from observations.</p>
+<h2>Fieldwork in Jenin</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Interview or observation</th>
+<th scope="col">Ask for concrete evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner and shop partner</td>
+<td>Walk through a normal working day, available space, permitted activities, cash responsibilities, hours available, income needed, access to premises and ownership commitments.</td>
+</tr>
+<tr>
+<td>Merchants</td>
+<td>Ask for real examples of slow stock, historical prices, gross margin after a 15% discount and 5% commission, packaging and time to update inventory.</td>
+</tr>
+<tr>
+<td>Household sellers</td>
+<td>Observe one complete listing on an actual garment. Time photos and measurements. Ask what they would accept after fees and inbound transport.</td>
+</tr>
+<tr>
+<td>Buyers</td>
+<td>Reconstruct the last clothing purchase or failed secondhand search. Test a complete price including delivery, privacy, condition and return choices.</td>
+</tr>
+<tr>
+<td>Donors and recipients</td>
+<td>Privately test selection and pickup without asking participants to prove financial hardship or collecting unnecessary personal information.</td>
+</tr>
+<tr>
+<td>Courier contacts</td>
+<td>Quote actual routes, including from <bdi dir="rtl" lang="ar">يعبد</bdi> to <bdi dir="rtl" lang="ar">قباطية</bdi> and through Jenin. Ask about pickup, cash, refused deliveries, return trips, inspection, tracking, loss and remittance.</td>
+</tr>
+<tr>
+<td>Bank or approved provider</td>
+<td>Confirm business account requirements, payment collection authority, seller settlement, charge handling, refunds, fees and dates in writing.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Interview people outside the immediate family circle. Ask for permission before using photographs or listings. Preserve observed conduct and reasons for refusing a transaction alongside positive feedback.</p>
+<h2>Market checks</h2>
+<p>The following are leads from preliminary desk research. Repeat them locally before positioning or quoting competitor policies.</p>
+<ul>
+<li><a href="https://www.shobiddak.com/ar"><bdi dir="rtl" lang="ar">شو بدك من فلسطين</bdi></a> previously redirected to OpenSooq. Confirm whether it still represents a separate alternative.</li>
+<li><a href="https://ps.opensooq.com/ar/%D8%AC%D9%86%D9%8A%D9%86/%D9%85%D9%88%D8%B6%D8%A9-%D9%88%D8%A3%D8%B7%D9%81%D8%A7%D9%84/%D9%85%D9%84%D8%A7%D8%A8%D8%B3-%D9%86%D8%B3%D8%A7%D8%A6%D9%8A%D8%A9"><bdi dir="rtl" lang="ar">السوق المفتوح</bdi> in Jenin</a> showed new and used garments, including occasion wear. A listing alone cannot show sales volume.</li>
+<li><a href="https://souqps.com/faq/"><bdi dir="rtl" lang="ar">سوق فلسطين</bdi> FAQ</a> described free listings, no sales commission and direct buyer and seller coordination. Confirm this is the service intended locally.</li>
+<li>Compare local Facebook groups, Instagram accounts, WhatsApp communities and offline options with permission. Document search quality, listing friction, prices, visibility of actual sales, pickup, privacy, complaints and donation support. Dedicated donation flows remain unconfirmed.</li>
+</ul>
+<p>The central test is whether people choose the service and complete transactions at the agreed fees when free alternatives exist.</p>
+<h2>Legal and payment checks</h2>
+<p>Use the <a href="https://mjr.ogb.gov.ps/Decrees/Details/34072/">Palestinian Official Gazette entry</a> and the <a href="https://mjr.ogb.gov.ps/Decrees/Download/?d=%D8%B1%D9%82%D9%85-21-%D9%84%D8%B3%D9%86%D8%A9-2025-%D9%85-%D9%81%D9%84%D8%B3%D8%B7%D9%8A%D9%86&amp;p=f36fc50e-87e8-4e79-8dcb-54b9d2484b04.pdf">text of Decree-Law 21 of 2025 on electronic commerce</a> as starting sources. Articles 1 and 3 address definitions and scope, Article 14 addresses late delivery or nonconformity, and Article 15 covers store policies including exchange and return terms. Verify current rules, amendments and application locally.</p>
+<p>Obtain qualified Palestinian advice on the platform, merchant and individual seller roles, business registration, taxes, disclosures, age, data handling, complaints and whether an operator can receive, retain and distribute funds as planned. Check required remedies and refund times before publishing the proposed 48-hour merchant fit policy. Verify transport and storage liability and whether collecting from multiple sellers changes obligations. Establish who signs each agreement. A personal account alone is not evidence of authorization.</p>
+<h2>Phone verification feasibility</h2>
+<p>Evaluate outbound WhatsApp verification codes under <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/authentication-templates">Meta’s authentication templates</a> and <a href="https://business.whatsapp.com/products/platform-pricing">current platform pricing</a>. Ask for actual destination and provider costs. Avoid assuming a zero rate or inventing a +970 rate.</p>
+<p>An alternative considered was a user sending a one-time challenge to the business. Check platform permission and test whether the sender number is actually available. <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/">Meta’s business-scoped user ID documentation</a> describes cases where the business may receive an identifier without the number. A message without a matching number cannot prove control of the entered phone number.</p>
+<p>Test +970 and +972 formats, Android and iOS, Arabic numerals, users without WhatsApp, re-entry after losing access and delivery failure. Evaluate SMS or another supported phone method if needed. Email and social login can establish an account but do not satisfy mandatory phone verification. Record delivery rate, time, provider setup and cost. No approach has been tested yet.</p>
+<h2>Pilot design</h2>
+<p>An early small experiment proposed 20 sellers, 100 listings and 10 transactions. The adopted broader pilot targets are below. Treat both as learning goals, not prior results.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Measure</th>
+<th scope="col" style="text-align:right">Adopted pilot target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Participating merchants</td>
+<td style="text-align:right">5–10</td>
+</tr>
+<tr>
+<td>Individual sellers</td>
+<td style="text-align:right">20–30</td>
+</tr>
+<tr>
+<td>Genuine listings</td>
+<td style="text-align:right">150–300</td>
+</tr>
+<tr>
+<td>Donation listings</td>
+<td style="text-align:right">10–20</td>
+</tr>
+<tr>
+<td>Pilot customers</td>
+<td style="text-align:right">50–100</td>
+</tr>
+<tr>
+<td>Completed test transactions</td>
+<td style="text-align:right">10–20</td>
+</tr>
+</tbody>
+</table></div>
+<p>Record whether donated items are included in listing totals. Track simulations separately from paid transactions. Use rehearsal scenarios for a normal shop pickup, direct courier sale, multi-seller delay, managed sale, donation, refusal, mismatch and weekly settlement. Complete paid trials only under confirmed arrangements.</p>
+<h3>Three pilot scenarios</h3>
+<ul>
+<li>Follow a buyer-requested inspection from seller confirmation through the report and the buyer’s decision. Measure how long buyers need to respond and who handles transport. Keep the separate 10-minute checkout clock unchanged.</li>
+<li>Ask a shop owner to list a personal garment and a piece of shop inventory. Check that each shows the correct pricing, fulfillment and return rules.</li>
+<li>For a managed sale, rehearse an offer below the asking price and a return caused by an operator’s incorrect measurement. Leave the authority and cost rules open until the owner and participating sellers have evaluated both cases.</li>
+</ul>
+<h3>Minimum pilot record</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Group</th>
+<th scope="col">Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Order</td>
+<td>Anonymous order reference, seller type, item category, listing and final prices, discount, selected service</td>
+</tr>
+<tr>
+<td>Effort</td>
+<td>Minutes for intake, photos, support, packing, storage days, handover, dispute and payout</td>
+</tr>
+<tr>
+<td>Costs</td>
+<td>Commission, inspection, actual transport both ways, payment fee, loss or refund, net contribution</td>
+</tr>
+<tr>
+<td>Outcome</td>
+<td>Dates, fulfillment route, paid or simulated, completion or failure reason, return, dispute, payout status</td>
+</tr>
+<tr>
+<td>Learning</td>
+<td>Repeat intent, observed obstacle, suggested policy change, owner decision and next test</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before investing in development, compare results against the <a href="#chapter-04">business model</a>. Record actual transaction costs, owner income per hour, willingness to pay and the largest unmet need. If earnings or verification fail, revise the assumptions before expanding.</p>
+<h2>Further checks</h2>
+<p>Obtain publishing, hosting, media storage, verification, support and maintenance costs. Check name, trademark and domain availability after selecting candidates. Document which tasks require actual spending under the zero-budget constraint. No business registration, provider contract, trademark search or real customer trial is represented as complete.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 09</span><a href="#index">Back to contents &uarr;</a></footer></article><article id="chapter-10"><h1>10 / Development and launch roadmap</h1>
+<p><strong>Order of work, with no assumed launch date.</strong> The full marketplace remains the direction. Run small tests before committing the owner to permanent costs. The detailed sequencing below is a planning recommendation.</p>
+<h2>From planning to a working service</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Stage</th>
+<th scope="col">Work</th>
+<th scope="col">Evidence to carry forward</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Consolidate</td>
+<td>Review this baseline with the owner. Confirm role, target income, hours, premises and operating authority.</td>
+<td>Corrected decisions and named responsibilities.</td>
+</tr>
+<tr>
+<td>2. Check feasibility</td>
+<td>Research local demand, competitors, payments, privacy, delivery, applicable obligations and costs.</td>
+<td>Actual quotes, open issues and available channels.</td>
+</tr>
+<tr>
+<td>3. Rehearse</td>
+<td>Prepare real listings with permission, then simulate a full sale, donation, dispute and weekly payout.</td>
+<td>Measured time, cash movements and corrections.</td>
+</tr>
+<tr>
+<td>4. Pilot</td>
+<td>Run a small authorized trial with shops and households. Measure completion, fees, owner effort and refusals.</td>
+<td>Real evidence about demand and earnings.</td>
+</tr>
+<tr>
+<td>5. Define first release</td>
+<td>Revisit the approved feature set, agree which daily tasks remain manual, finalize policy gaps and economic model.</td>
+<td>Prioritized work, operating guide and affordable launch plan.</td>
+</tr>
+<tr>
+<td>6. Brand and design</td>
+<td>Select name after availability checks. Design right-to-left journeys for buyers, sellers, donors and staff. Test a prototype with local participants.</td>
+<td>Readable Arabic screens, low-friction listing and understandable fees.</td>
+</tr>
+<tr>
+<td>7. Technical planning</td>
+<td>Select mobile, server, database, identity, media, notification, admin and deployment approach within budget.</td>
+<td>Verified costs, data roles, provider trials and test strategy.</td>
+</tr>
+<tr>
+<td>8. Build and verify</td>
+<td>Deliver the smallest complete journey, then the rest of the initial scope. Test on real devices with Arabic and operational examples.</td>
+<td>Passing product checks, working support and reconciled test orders.</td>
+</tr>
+<tr>
+<td>9. Controlled launch</td>
+<td>Invite limited Jenin users, confirm stock immediately before launch and monitor each order.</td>
+<td>Completion and complaint records, owner feedback and actual margin.</td>
+</tr>
+<tr>
+<td>10. Improve and expand</td>
+<td>Automate costly repeated work. Expand only where performance supports it.</td>
+<td>Area-specific costs, demand and delivery agreements.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The future builder can choose implementation details within the accepted scope. No specific framework, paid provider, brand, hosting service or publishing account has been approved.</p>
+<h2>Suggested build sequence</h2>
+<ol>
+<li>Arabic browsing, categories, real listings, role controls, phone verification and staff review.</li>
+<li>Variants, expiry, inventory reservations, restricted questions, offers and checkout.</li>
+<li>Shop handover, cash records, delivery, inspections, managed stock and weekly statements.</li>
+<li>Returns, complaints, settlement adjustments, blind feedback and review appeals.</li>
+<li>Private donations, saved searches, alerts, basic personalization, reporting and remaining Phase 1 flows.</li>
+<li>Run the <a href="#chapter-06">acceptance scenarios</a> plus provider and field tests before public use.</li>
+</ol>
+<h2>Acquire supply before broad promotion</h2>
+<p>Start with the owner’s merchant network. Invite households to list unused clothing and occasion wear. Show the exact discount and proceeds to a shop before requesting listings. Use referrals, permitted local Facebook and WhatsApp groups, merchants’ audiences, Instagram, TikTok, universities, local initiatives, participating shop QR codes and willing local creators. Obtain permission for outreach and images. No paid campaign is assumed.</p>
+<p>Possible messages for testing include <strong><bdi dir="rtl" lang="ar">شو ممكن تشتري بـ</bdi> 50 <bdi dir="rtl" lang="ar">شيكل؟</bdi></strong>, <strong><bdi dir="rtl" lang="ar">جدّد خزانتك بتكلفة أقل</bdi></strong> and <strong><bdi dir="rtl" lang="ar">قطعة زيادة عندك، ممكن تفرّح غيرك</bdi></strong>. Focus on affordability and reuse without labeling recipients by income.</p>
+<h2>Initial performance goals</h2>
+<p>These are proposed checkpoints counted from public launch. They are neither forecasts nor actual results.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Measure</th>
+<th scope="col" style="text-align:right">Month 1</th>
+<th scope="col" style="text-align:right">Month 3</th>
+<th scope="col" style="text-align:right">Month 6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registered accounts</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">500</td>
+<td style="text-align:right">1,500</td>
+</tr>
+<tr>
+<td>Active sellers</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">250</td>
+</tr>
+<tr>
+<td>Participating merchants</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">30</td>
+</tr>
+<tr>
+<td>Available listings</td>
+<td style="text-align:right">200</td>
+<td style="text-align:right">750</td>
+<td style="text-align:right">2,000</td>
+</tr>
+<tr>
+<td>Monthly completed sales</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">150</td>
+<td style="text-align:right">500</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use a consistent reporting period and definitions. Proposed measures follow.</p>
+<ul>
+<li><strong>Commercial.</strong> Count completed paid sales, average item and order value, net merchandise value after refunds, fees by service, actual expenses, operating income, hours and earnings per owner hour.</li>
+<li><strong>Marketplace.</strong> Count sellers with current inventory, merchants as a subgroup, available listings, repeat buyers, time to sale and share of a listing group sold by a fixed date.</li>
+<li><strong>Operations.</strong> Track successful deliveries among attempted deliveries, cancellations, unjustified refusals, return and complaint rates, preparation time, customer satisfaction and settlement differences. Separate shop collection.</li>
+<li><strong>Social impact.</strong> Count completed donations and participating donors in aggregate. Estimate savings only when credible comparison prices exist. Avoid identifying recipients.</li>
+</ul>
+<h2>Expansion decision</h2>
+<p>Start in Jenin Governorate. Potential neighboring areas include Tubas, Nablus and Tulkarm. Expand to the rest of the West Bank in stages. Test other categories after geographic replication. Other Arabic-speaking markets require independent research.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th scope="col">Proposed readiness measure</th>
+<th scope="col">Starting test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operating profit</td>
+<td>Three consecutive profitable months, after recording operating costs and owner effort</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>At least 95% successful</td>
+</tr>
+<tr>
+<td>Disputes</td>
+<td>Below 5% of completed or attempted paid orders, with one denominator agreed before reporting</td>
+</tr>
+<tr>
+<td>Payments</td>
+<td>Consistently reconciled weekly statements</td>
+</tr>
+<tr>
+<td>Retention</td>
+<td>Demonstrated repeat purchasing</td>
+</tr>
+<tr>
+<td>New area demand</td>
+<td>At least five committed local merchants and credible buyer interest</td>
+</tr>
+<tr>
+<td>Readiness</td>
+<td>Delivery coverage confirmed, operational capacity available and legal requirements met</td>
+</tr>
+</tbody>
+</table></div>
+<p>Report raw counts with percentages, especially for small samples. Confirm reporting periods, denominators and minimum sustainable income before using these thresholds. The owner decides on expansion after reviewing evidence.</p>
+<footer><span>JENIN &nbsp; / &nbsp; 10</span><a href="#index">Back to contents &uarr;</a></footer></article></div></main></body></html>

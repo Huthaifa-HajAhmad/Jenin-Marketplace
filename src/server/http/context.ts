@@ -1,0 +1,141 @@
+import type Database from 'better-sqlite3';
+import type { Context, MiddlewareHandler } from 'hono';
+import { getCookie } from 'hono/cookie';
+import type { CashCollectionProvider } from '../adapters/cash-collection';
+import type { ImageStorageProvider } from '../adapters/image-storage';
+import { maskPhoneE164, type PhoneVerificationProvider } from '../adapters/phone-verification';
+import type { AppDb } from '../db/connection';
+import { users } from '../db/schema';
+import { getUserBySessionToken } from '../services/auth-service';
+
+export const SESSION_COOKIE_NAME = 'jenin_session';
+
+export interface AppDependencies {
+  db: AppDb;
+  sqlite: Database.Database;
+  otpProvider: PhoneVerificationProvider;
+  imageStorage: ImageStorageProvider;
+  cashProvider?: CashCollectionProvider;
+  webDistDir?: string;
+  now?: () => Date;
+  config?: {
+    inspectionDecisionHours?: number;
+    inspectionCompletionHours?: number;
+    acceptedOfferCheckoutHours?: number;
+    returnWindowHours?: number;
+    defaultParcelDeliveryFeeAgorot?: number;
+    defaultBankTransferFeeAgorot?: number;
+    trustProxy?: boolean;
+    trustedOrigins?: string[];
+  };
+}
+
+export type DbUser = typeof users.$inferSelect;
+
+export function toAuthUserDto(user: DbUser) {
+  return {
+    id: user.id,
+    aliasName: user.aliasName,
+    area: user.area,
+    role: user.role,
+    phoneMasked: maskPhoneE164(user.phoneE164),
+    phoneVerified: user.phoneVerified,
+    isAdultConfirmed: user.isAdultConfirmed,
+    isApprovedMerchant: user.isApprovedMerchant,
+    merchantApplicationStatus: user.merchantApplicationStatus,
+    shopName: user.shopName,
+    isFlagged: user.isFlagged,
+  };
+}
+
+export function resolveCookieSecure(c: Context, deps: AppDependencies): boolean {
+  if (deps.config?.trustProxy) {
+    const proto = c.req.header('x-forwarded-proto');
+    if (proto) return proto.split(',')[0]?.trim() === 'https';
+  }
+  return c.req.url.startsWith('https://');
+}
+
+export function getAuthenticatedUser(c: Context, deps: AppDependencies): DbUser | null {
+  const token = getCookie(c, SESSION_COOKIE_NAME);
+  const now = (deps.now ?? (() => new Date()))();
+  return getUserBySessionToken(deps.db, token, now);
+}
+
+export function requireVerifiedPhone(c: Context, deps: AppDependencies): DbUser | Response {
+  const user = getAuthenticatedUser(c, deps);
+  if (!user || !user.phoneVerified || !user.isAdultConfirmed) {
+    return c.json(
+      {
+        error: 'توثيق رقم الهاتف (+970 / +972) وتأكيد العمر 18+ مطلوبان لإتمام هذه العملية.',
+        code: 'PHONE_VERIFICATION_REQUIRED',
+      },
+      403,
+    );
+  }
+  return user;
+}
+
+export function requireStaff(c: Context, deps: AppDependencies): DbUser | Response {
+  const user = getAuthenticatedUser(c, deps);
+  if (!user) {
+    return c.json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' }, 401);
+  }
+  if (user.role !== 'staff' && user.role !== 'admin') {
+    return c.json({ error: 'هذه الصلاحية مخصصة لفريق الإدارة فقط.' }, 403);
+  }
+  return user;
+}
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export function createCsrfOriginMiddleware(deps: AppDependencies): MiddlewareHandler {
+  return async (c, next) => {
+    if (!MUTATING_METHODS.has(c.req.method.toUpperCase()) || !c.req.path.startsWith('/api/')) {
+      return next();
+    }
+
+    const trustedSet = new Set(deps.config?.trustedOrigins ?? []);
+    const requestOrigin = new URL(c.req.url).origin;
+    const allowedOrigins = new Set<string>([requestOrigin, ...trustedSet]);
+    if (process.env.NODE_ENV !== 'production') {
+      allowedOrigins.add('http://localhost:5173');
+      allowedOrigins.add('http://127.0.0.1:5173');
+    }
+
+    const originHeader = c.req.header('origin');
+    if (originHeader !== undefined) {
+      let parsedOrigin: string;
+      try {
+        parsedOrigin = new URL(originHeader).origin;
+      } catch {
+        return c.json({ error: 'مصدر الطلب غير صالح.' }, 403);
+      }
+      if (!allowedOrigins.has(parsedOrigin)) {
+        return c.json({ error: 'طلب مرفوض لعدم تطابق مصدر الحماية (CSRF).' }, 403);
+      }
+      return next();
+    }
+
+    const refererHeader = c.req.header('referer');
+    if (refererHeader) {
+      let refererOrigin: string;
+      try {
+        refererOrigin = new URL(refererHeader).origin;
+      } catch {
+        return c.json({ error: 'مرجع الطلب غير صالح.' }, 403);
+      }
+      if (!allowedOrigins.has(refererOrigin)) {
+        return c.json({ error: 'طلب مرفوض لعدم تطابق مرجع الحماية (CSRF).' }, 403);
+      }
+      return next();
+    }
+
+    const secFetchSite = c.req.header('sec-fetch-site');
+    if (secFetchSite === 'cross-site') {
+      return c.json({ error: 'طلب غير مصرّح به عبر مصدر خارجي.' }, 403);
+    }
+
+    return next();
+  };
+}

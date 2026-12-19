@@ -1,0 +1,229 @@
+const ARABIC_INDIC_ZERO = 0x0660;
+const EXTENDED_ARABIC_INDIC_ZERO = 0x06f0;
+
+/**
+ * Converts Eastern Arabic (٠-٩) and Persian (۰-۹) digits to ASCII 0-9.
+ */
+export function normalizeDigits(input: string): string {
+  let out = '';
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    if (code >= ARABIC_INDIC_ZERO && code <= ARABIC_INDIC_ZERO + 9) {
+      out += String(code - ARABIC_INDIC_ZERO);
+    } else if (code >= EXTENDED_ARABIC_INDIC_ZERO && code <= EXTENDED_ARABIC_INDIC_ZERO + 9) {
+      out += String(code - EXTENDED_ARABIC_INDIC_ZERO);
+    } else {
+      out += input[i] ?? '';
+    }
+  }
+  return out;
+}
+
+const ARABIC_DIACRITICS_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const DIRECTIONAL_MARKS_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+/**
+ * Normalizes Arabic and Latin text for search indexing and query matching
+ * while preserving the original user-facing strings elsewhere.
+ */
+export function normalizeArabicSearch(input: string): string {
+  const digits = normalizeDigits(input).replace(DIRECTIONAL_MARKS_RE, '');
+  const folded = digits
+    .replace(ARABIC_DIACRITICS_RE, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/t[\s-]+shirt/gi, 'tshirt')
+    .toLowerCase();
+
+  return folded
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export const ARABIC_SYNONYM_GROUPS: readonly (readonly string[])[] = [
+  ['بنطلون', 'بنطال', 'سروال'],
+  ['جاكيت', 'جاكيتة', 'سترة', 'معطف', 'بليزر'],
+  ['حذاء', 'كندرة', 'جزمة', 'شوز', 'بوط'],
+  ['تيشيرت', 'تي شيرت', 't-shirt', 'tshirt'],
+  ['قميص', 'بلوزة'],
+  ['فستان عرس', 'فستان زفاف'],
+  ['عباية', 'عباءة', 'جلباب'],
+  ['شال', 'حجاب', 'طرحة', 'منديل'],
+  ['شنطة', 'حقيبة', 'شنتة'],
+  ['تنورة', 'جيبة'],
+];
+
+const NORMALIZED_SYNONYM_GROUPS: readonly (readonly string[])[] = ARABIC_SYNONYM_GROUPS.map((group) => {
+  const set = new Set<string>();
+  for (const term of group) {
+    const norm = normalizeArabicSearch(term);
+    if (norm) set.add(norm);
+  }
+  return [...set];
+});
+
+const PHRASE_SYNONYMS: readonly { phrase: string; group: readonly string[] }[] = NORMALIZED_SYNONYM_GROUPS.flatMap(
+  (group) =>
+    group
+      .filter((term) => term.includes(' '))
+      .map((phrase) => ({ phrase, group })),
+).sort((a, b) => b.phrase.length - a.phrase.length);
+
+const TOKEN_SYNONYM_MAP: ReadonlyMap<string, readonly string[]> = (() => {
+  const map = new Map<string, Set<string>>();
+  for (const group of NORMALIZED_SYNONYM_GROUPS) {
+    for (const term of group) {
+      if (term.includes(' ')) continue;
+      let existing = map.get(term);
+      if (!existing) {
+        existing = new Set<string>();
+        map.set(term, existing);
+      }
+      for (const candidate of group) {
+        existing.add(candidate);
+      }
+    }
+  }
+  const frozen = new Map<string, readonly string[]>();
+  for (const [k, v] of map.entries()) {
+    frozen.set(k, [...v]);
+  }
+  return frozen;
+})();
+
+/**
+ * Expands a search string into AND-ed groups of OR-ed normalized synonym variants.
+ */
+export function expandSearchGroups(rawQuery: string): string[][] {
+  let working = normalizeArabicSearch(rawQuery);
+  if (!working) return [];
+
+  const groups: string[][] = [];
+
+  for (const entry of PHRASE_SYNONYMS) {
+    const padded = ` ${working} `;
+    const target = ` ${entry.phrase} `;
+    if (padded.includes(target)) {
+      groups.push([...entry.group]);
+      working = padded.replace(target, ' ').replace(/\s+/g, ' ').trim();
+    }
+  }
+
+  if (working) {
+    for (const token of working.split(' ')) {
+      if (!token) continue;
+      const expanded = TOKEN_SYNONYM_MAP.get(token);
+      groups.push(expanded ? [...expanded] : [token]);
+    }
+  }
+
+  return groups;
+}
+
+export interface ParsedPalestinePhone {
+  e164: string;
+  prefix: '+970' | '+972';
+  nationalNumber: string;
+}
+
+/**
+ * Parses and normalizes +970 / +972 numbers (and local 05x inputs),
+ * supporting Arabic-Indic and Latin numerals.
+ */
+export function parsePalestinePhone(rawInput: string): ParsedPalestinePhone | null {
+  const cleaned = normalizeDigits(rawInput)
+    .replace(DIRECTIONAL_MARKS_RE, '')
+    .replace(/[\s\-().]/g, '')
+    .trim();
+
+  if (!cleaned) return null;
+
+  let prefix: '+970' | '+972' | null = null;
+  let rest = '';
+
+  if (cleaned.startsWith('+970')) {
+    prefix = '+970';
+    rest = cleaned.slice(4);
+  } else if (cleaned.startsWith('00970')) {
+    prefix = '+970';
+    rest = cleaned.slice(5);
+  } else if (cleaned.startsWith('970') && cleaned.length >= 12) {
+    prefix = '+970';
+    rest = cleaned.slice(3);
+  } else if (cleaned.startsWith('+972')) {
+    prefix = '+972';
+    rest = cleaned.slice(4);
+  } else if (cleaned.startsWith('00972')) {
+    prefix = '+972';
+    rest = cleaned.slice(5);
+  } else if (cleaned.startsWith('972') && cleaned.length >= 12) {
+    prefix = '+972';
+    rest = cleaned.slice(3);
+  } else if (/^05[69]\d{7}$/.test(cleaned)) {
+    prefix = '+970';
+    rest = cleaned.slice(1);
+  } else if (/^05[023458]\d{7}$/.test(cleaned)) {
+    prefix = '+972';
+    rest = cleaned.slice(1);
+  } else {
+    return null;
+  }
+
+  if (rest.startsWith('0') && rest.length === 10) {
+    rest = rest.slice(1);
+  }
+
+  if (!/^5\d{8}$/.test(rest)) {
+    return null;
+  }
+
+  return {
+    e164: `${prefix}${rest}`,
+    prefix,
+    nationalNumber: `0${rest}`,
+  };
+}
+
+/**
+ * Parses a decimal shekel price (e.g. "161.50" or "١٧٠") into integer agorot.
+ */
+export function parseShekelsToAgorot(rawInput: string | number): number | null {
+  if (typeof rawInput === 'number') {
+    if (!Number.isFinite(rawInput) || rawInput < 0) return null;
+    return Math.round(rawInput * 100);
+  }
+
+  const normalized = normalizeDigits(rawInput)
+    .replace(DIRECTIONAL_MARKS_RE, '')
+    .trim()
+    .replace(/^(?:₪|شيكل)\s*|\s*(?:₪|شيكل)$/g, '')
+    .replace(/٫/g, '.')
+    .trim();
+
+  if (!/^(?:\d+|\d{1,3}([,٬])\d{3}(?:\1\d{3})*)(?:\.\d{1,2})?$/.test(normalized)) {
+    return null;
+  }
+
+  const [wholePart = '0', fracPart = ''] = normalized.replace(/[,٬]/g, '').split('.');
+  const agorot = Number.parseInt(wholePart, 10) * 100 + Number.parseInt(fracPart.padEnd(2, '0'), 10);
+  return Number.isSafeInteger(agorot) ? agorot : null;
+}
+
+/**
+ * Formats integer agorot into shekels (e.g. 16150 -> "₪161.50").
+ */
+export function formatShekels(agorot: number, options?: { alwaysDecimals?: boolean }): string {
+  const safe = Math.trunc(agorot);
+  const sign = safe < 0 ? '−' : '';
+  const abs = Math.abs(safe);
+  const whole = Math.floor(abs / 100);
+  const cents = abs % 100;
+  if (cents === 0 && !options?.alwaysDecimals) {
+    return `${sign}₪${whole}`;
+  }
+  return `${sign}₪${whole}.${String(cents).padStart(2, '0')}`;
+}
