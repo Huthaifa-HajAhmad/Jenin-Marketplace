@@ -12,6 +12,7 @@ export function AuthPage() {
   const { data } = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const user = data?.user ?? null;
 
+  const [confirming, setConfirming] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [aliasName, setAliasName] = useState('');
@@ -69,6 +70,7 @@ export function AuthPage() {
       qc.removeQueries({ predicate: query => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
       qc.setQueryData(['me'], { user: null });
+      setConfirming(false);
       setOtpResponse(null);
       setPhone('');
       setAliasName('');
@@ -143,10 +145,18 @@ export function AuthPage() {
             <summary className="cursor-pointer py-3 font-bold">الخصوصية وحذف الحساب</summary>
             <p>سيُحذف رقم هاتفك وبيانات ملفك وبحوثك المحفوظة، وتُؤرشف إعلاناتك وتُسجّل الخروج من كل الأجهزة.</p>
             <p>تبقى سجلات المعاملات والرسائل والصور والنسخ الاحتياطية. أكمل معاملاتك المعلّقة أولاً. لا يمكن التراجع عن الحذف.</p>
-            <button type="button" className="min-h-11 rounded-xl bg-red-800 px-4 text-white"
-              disabled={logoutMutation.isPending} onClick={() => {
-                if (window.confirm('هل تؤكد حذف حسابك نهائياً؟')) logoutMutation.mutate(true);
-              }}>حذف الحساب نهائياً</button>
+            {confirming ? (
+              <div role="group" aria-label="تأكيد حذف الحساب">
+                <p>هل تؤكد حذف حسابك نهائياً؟</p>
+                <button type="button" className="min-h-11 px-4" disabled={logoutMutation.isPending}
+                  onClick={() => setConfirming(false)}>إلغاء الحذف</button>
+                <button type="button" className="min-h-11 rounded-xl bg-red-800 px-4 text-white"
+                  disabled={logoutMutation.isPending} onClick={() => logoutMutation.mutate(true)}>تأكيد حذف الحساب</button>
+              </div>
+            ) : (
+              <button type="button" className="min-h-11 rounded-xl bg-red-800 px-4 text-white"
+                onClick={() => setConfirming(true)}>حذف الحساب نهائياً</button>
+            )}
           </details>
         )}
         {logoutMutation.error && <p role="alert">{logoutMutation.error.message}</p>}

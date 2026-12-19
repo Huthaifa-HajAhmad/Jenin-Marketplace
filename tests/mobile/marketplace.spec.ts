@@ -119,11 +119,11 @@ test('Arabic account deletion requires confirmation and signs out', async ({ bro
     await page.goto('/auth');
     await page.getByText('الخصوصية وحذف الحساب').click();
     const remove = page.getByRole('button', { name: 'حذف الحساب نهائياً' });
-    page.once('dialog', dialog => dialog.dismiss());
     await remove.click();
+    await page.getByRole('button', { name: 'إلغاء الحذف' }).click();
     await expect(remove).toBeVisible();
-    page.once('dialog', dialog => dialog.accept());
     await remove.click();
+    await page.getByRole('button', { name: 'تأكيد حذف الحساب' }).click();
     await expect(page.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toHaveCount(0);
     expect(await (await page.request.get('/api/auth/me')).json()).toEqual({ user: null });
   } finally {

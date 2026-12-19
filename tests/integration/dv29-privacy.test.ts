@@ -1,3 +1,4 @@
+import { purgeExpiredAuth } from '../../src/server/services/auth-service';
 import fs from 'node:fs';
 import { expect, it, onTestFinished } from 'vitest';
 import { createIsolatedNotificationApp, verifyTestUser, type IsolatedHandle } from './dv05b-test-helpers';
@@ -28,4 +29,19 @@ it('requires confirmation, protects open activity and removes access from every 
   expect(sqlite.prepare('SELECT phone_e164,alias_name FROM users WHERE id=?').get(userId))
     .toEqual({ phone_e164: 'deleted-' + userId, alias_name: 'حساب محذوف' });
   expect((await login()).userId).not.toBe(userId);
+});
+
+it('purges expired credentials without another phone request and preserves live sessions', async () => {
+  const handles: IsolatedHandle[] = [];
+  const { app, bundle: { sqlite } } = createIsolatedNotificationApp(handles);
+  onTestFinished(() => {
+    sqlite.close();
+    fs.rmSync(handles[0]!.tmpDir, { recursive: true, force: true });
+  });
+  await verifyTestUser(app, '+970599777213', 'سارة');
+  purgeExpiredAuth(sqlite, new Date('2026-12-10T10:11:00Z'));
+  expect(sqlite.prepare('SELECT COUNT(*) FROM otp_challenges').pluck().get()).toBe(0);
+  expect(sqlite.prepare('SELECT COUNT(*) FROM sessions').pluck().get()).toBe(1);
+  purgeExpiredAuth(sqlite, new Date('2027-01-10T10:00:00Z'));
+  expect(sqlite.prepare('SELECT COUNT(*) FROM sessions').pluck().get()).toBe(0);
 });

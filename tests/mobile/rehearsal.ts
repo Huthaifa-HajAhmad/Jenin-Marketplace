@@ -57,7 +57,13 @@ async function balance(page: Page, pending: number, fee: number, disputedHeldAgo
 
 async function sales(buyer: Page, shop: Page, admin: Page, owner: Page) {
   const id = await buy(buyer, 'dress_merchant');
-  for (const page of [buyer, shop, admin]) {
+  await buyer.goto('/auth');
+  await buyer.getByText('الخصوصية وحذف الحساب').click();
+  await buyer.getByRole('button', { name: 'حذف الحساب نهائياً' }).click();
+  await buyer.getByRole('button', { name: 'تأكيد حذف الحساب' }).click();
+  await expect(buyer.getByRole('alert')).toContainText('أكمل المعاملات المعلّقة');
+  await expect(buyer.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible();
+  for (const page of [shop, admin]) {
     const deletion = await page.request.delete('/api/auth/account', { data: { confirm: true } });
     expect(deletion.status()).toBe(page === admin ? 403 : 409);
   }

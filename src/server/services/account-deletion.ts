@@ -1,22 +1,26 @@
+import { expireStaleHolds } from './inventory-service';
 import type Database from 'better-sqlite3';
 
 // Keep the internal user ID for transaction history. Deleting the row would cascade to orders.
 const pending = `
   SELECT 1 FROM orders WHERE @id IN (buyer_id,seller_id) AND
     (status NOT IN ('completed','cancelled') OR is_disputed=1 OR
-     (status='completed' AND refunded_at IS NULL AND
-      julianday(handed_over_at) + return_window_hours / 24.0 > julianday(@now)))
+     (status='completed' AND payment_status <> 'refunded' AND (handed_over_at IS NULL OR
+      julianday(handed_over_at) + return_window_hours / 24.0 > julianday(@now))))
   UNION ALL SELECT 1 FROM dispute_cases WHERE @id IN (buyer_id,seller_id)
-    AND (status <> 'decided' OR refund_processing_status='pending_cash_refund')
+    AND (status NOT IN ('decided','mutual_agreement','final_closed') OR refund_processing_status='pending_cash_refund')
   UNION ALL SELECT 1 FROM dispute_holds WHERE seller_id=@id AND status='active'
   UNION ALL SELECT 1 FROM weekly_settlements WHERE seller_id=@id AND status='ready'
-  UNION ALL SELECT 1 FROM ledger_entries e WHERE seller_id=@id AND NOT EXISTS
+  UNION ALL SELECT 1 FROM ledger_entries e WHERE seller_id=@id AND entry_type <> 'payout_disbursed' AND NOT EXISTS
     (SELECT 1 FROM settlement_allocations a WHERE a.ledger_entry_id=e.id AND a.status='active')
   UNION ALL SELECT 1 FROM inspection_requests WHERE @id IN (requester_id,seller_id)
-    AND (status IN ('requested','confirmed_reserved','report_ready') OR fee_collection_status='pending')
+    AND (status IN ('confirmed_reserved','report_ready') OR
+      (requester_id=@id AND fee_payer='requester' AND fee_collection_status='pending'))
   UNION ALL SELECT 1 FROM donation_requests WHERE @id IN (requester_id,donor_id) AND status IN ('pending','selected')
   UNION ALL SELECT 1 FROM offers WHERE @id IN (buyer_id,seller_id)
-    AND status IN ('pending','countered') AND expires_at>@now
+    AND ((status IN ('pending','countered') AND expires_at>@now)
+      OR (status='accepted' AND consumed_by_order_id IS NULL AND consumed_at IS NULL
+          AND (accepted_checkout_expires_at IS NULL OR accepted_checkout_expires_at>@now)))
   UNION ALL SELECT 1 FROM inventory_reservations r JOIN listings l ON l.id=r.listing_id
     WHERE @id IN (r.holder_user_id,l.seller_id) AND r.status='active' AND (r.expires_at IS NULL OR r.expires_at>@now)
   UNION ALL SELECT 1 FROM review_challenges WHERE challenger_id=@id AND status='open'
@@ -26,7 +30,12 @@ export function deleteAccount(sqlite: Database.Database, id: string, now: string
   return sqlite.transaction(() => {
     const eligible = sqlite.prepare(`SELECT phone_e164 FROM users WHERE id=? AND role='user'
       AND phone_verified=1 AND is_flagged=0 AND merchant_application_status!='pending'`).pluck().get(id);
-    if (!eligible || sqlite.prepare(pending).get({ id, now })) return false;
+    if (!eligible) return false;
+    expireStaleHolds(sqlite, now);
+    if (sqlite.prepare(pending).get({ id, now })) return false;
+    // Unconfirmed requests have no hold or fee. Close them so they cannot be confirmed after deletion.
+    sqlite.prepare(`UPDATE inspection_requests SET status='expired', updated_at=?
+      WHERE status='requested' AND ? IN (requester_id,seller_id)`).run(now, id);
     for (const table of ['sessions', 'favorites', 'saved_searches', 'notification_preferences', 'cart_items']) {
       sqlite.prepare('DELETE FROM ' + table + ' WHERE user_id=?').run(id);
     }

@@ -1,3 +1,4 @@
+import { purgeExpiredAuth } from './services/auth-service';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { LocalDiskImageStorage } from './adapters/image-storage';
@@ -14,6 +15,8 @@ const uploadsDir = path.join(dataDir, 'uploads');
 const webDistDir = path.resolve('dist/web');
 
 const { sqlite, db } = openDatabase(dbPath);
+purgeExpiredAuth(sqlite, new Date());
+setInterval(() => purgeExpiredAuth(sqlite, new Date()), 60 * 60 * 1000).unref();
 const otpProvider = new DevPhoneVerificationAdapter({
   isProduction: process.env.NODE_ENV === 'production',
 });

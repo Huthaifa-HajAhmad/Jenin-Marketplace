@@ -1212,6 +1212,11 @@
           "at": "2026-12-19T21:55:10Z",
           "by": "codex",
           "text": "Self-service profile deletion and sign-out implemented. Verification tests passed. Independent review started."
+        },
+        {
+          "at": "2026-12-19T22:11:25Z",
+          "by": "codex",
+          "text": "Fixed deletion eligibility for settled payouts, resolved disputes, partial refunds, accepted offers and inspection fees. Added startup and hourly credential cleanup. All 11 privacy tests passed."
         }
       ]
     },
@@ -1232,6 +1237,11 @@
           "at": "2026-12-19T21:56:09Z",
           "by": "codex",
           "text": "All 13 routes audited at 320, 390 and 768 pixels. Fixed dispute filter overflow and upload label size. 207 tests and 51 browser checks passed."
+        },
+        {
+          "at": "2026-12-19T22:11:25Z",
+          "by": "codex",
+          "text": "Replaced browser confirmation with Arabic controls and tested cancel, blocked and successful deletion. All 218 project tests and 51 browser tests passed."
         }
       ]
     },

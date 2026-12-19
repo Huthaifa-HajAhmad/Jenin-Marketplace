@@ -28,6 +28,12 @@ export interface AuthServiceDeps {
   now?: () => Date;
 }
 
+export function purgeExpiredAuth(sqlite: Database.Database, now: Date) {
+  const cutoff = now.toISOString();
+  sqlite.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(cutoff);
+  sqlite.prepare('DELETE FROM otp_challenges WHERE expires_at <= ?').run(cutoff);
+}
+
 export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   const parsed = parsePalestinePhone(rawPhone);
   if (!parsed) {
@@ -39,8 +45,7 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   }
 
   const now = (deps.now ?? (() => new Date()))();
-  deps.sqlite.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString());
-  deps.sqlite.prepare('DELETE FROM otp_challenges WHERE expires_at <= ?').run(now.toISOString());
+  purgeExpiredAuth(deps.sqlite, now);
   const windowStartIso = new Date(now.getTime() - OTP_RATE_LIMIT_WINDOW_MS).toISOString();
   const recentRow = deps.sqlite
     .prepare(
