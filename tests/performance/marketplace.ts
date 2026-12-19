@@ -11,7 +11,7 @@ import { seedDatabase } from '../../src/server/db/seed';
 import { createApp } from '../../src/server/http/app';
 import { normalizeArabicSearch } from '../../src/shared/arabic/normalize';
 
-function populate({ db, sqlite }: DatabaseBundle, count: number) {
+export function populate({ db, sqlite }: DatabaseBundle, count: number) {
   const templates = ['lst_seed_dress_merchant', 'lst_seed_jacket_personal_of_merchant'].map(id => ({
     source: db.select().from(listings).where(eq(listings.id, id)).get()!,
     variant: db.select().from(listingVariants).where(eq(listingVariants.listingId, id)).get()!,

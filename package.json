@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:mobile": "playwright test",
     "benchmark": "tsx tests/performance/run.ts",
+    "benchmark:concurrent": "tsx tests/performance/run-concurrent.ts",
     "db:generate": "drizzle-kit generate",
     "seed": "tsx src/server/db/seed.ts"
   },

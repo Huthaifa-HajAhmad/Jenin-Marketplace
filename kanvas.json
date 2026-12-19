@@ -1053,7 +1053,7 @@
     {
       "id": "DV-25",
       "title": "Measure performance on a larger simulated marketplace",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T18:34:01Z",
       "by": "codex",
@@ -1093,7 +1093,7 @@
     {
       "id": "DV-26",
       "title": "Add operational health checks and private error reporting",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T18:34:01Z",
       "by": "codex",
@@ -1127,6 +1127,66 @@
       ],
       "started": {
         "at": "2026-12-19T18:56:01Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-27",
+      "title": "Measure simultaneous buyer, seller and checkout requests",
+      "state": "review",
+      "group": "DV",
+      "at": "2026-12-19T19:13:52Z",
+      "by": "codex",
+      "desc": "Run independent local servers against one temporary database and verify competing reservations, search and seller results.",
+      "notes": [
+        {
+          "at": "2026-12-19T19:14:44Z",
+          "by": "codex",
+          "text": "Plan: Exercise two buyers competing for stock while a seller reads listings and a buyer searches through local HTTP servers sharing SQLite."
+        },
+        {
+          "at": "2026-12-19T19:19:43Z",
+          "by": "codex",
+          "text": "30 rounds passed with one hold linked to the winning session and one conflict per round, plus 30 seller reads and 30 searches. Independent review started."
+        },
+        {
+          "at": "2026-12-19T19:20:35Z",
+          "by": "codex",
+          "text": "Added two-server checkout and read benchmark. All 30 rounds returned one correct reservation and one conflict. Verified typecheck, lint, 206 tests, build and 48 browser tests."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T19:14:44Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-28",
+      "title": "Reduce catalog query work while preserving result order",
+      "state": "review",
+      "group": "DV",
+      "at": "2026-12-19T19:13:52Z",
+      "by": "codex",
+      "desc": "Measure before and after, preserve seller diversity and page totals, and load detail only for the requested page.",
+      "notes": [
+        {
+          "at": "2026-12-19T19:14:44Z",
+          "by": "codex",
+          "text": "Plan: Preserve ordering and counts, index lookup keys and compare benchmark runs. Baseline medians in milliseconds were 46.86 browse, 23.90 search, 0.44 detail and 69.84 mixed."
+        },
+        {
+          "at": "2026-12-19T19:19:43Z",
+          "by": "codex",
+          "text": "Migration 8 and page-only detail loading reduced local median browse to 3.54 ms and search to 3.29 ms. Independent review started."
+        },
+        {
+          "at": "2026-12-19T19:20:35Z",
+          "by": "codex",
+          "text": "Indexed variants and photos and limited listing details to the selected page. Verified cross-page order, totals and filters. Both benchmarks, typecheck, lint, 206 tests, build and 48 browser tests passed."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T19:14:44Z",
         "by": "codex"
       }
     }

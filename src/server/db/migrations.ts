@@ -608,6 +608,16 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       `);
     },
   },
+  {
+    version: 8,
+    name: 'catalog_listing_lookups',
+    apply(sqlite) {
+      sqlite.exec(`
+        CREATE INDEX idx_variants_listing ON listing_variants(listing_id);
+        CREATE INDEX idx_photos_listing ON listing_photos(listing_id);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

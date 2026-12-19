@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 204 tests across 39 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 206 tests across 41 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -57,6 +57,22 @@ Run `pnpm benchmark` from the project root. It creates a temporary SQLite databa
 The benchmark requests the first 40 sales out of 1,003, searches for `صيفي` among 500 matching listings, and opens a product. It measures each request separately, then starts all three together and measures how long the entire batch takes. Each scenario runs once to warm up and 30 times for measurement. The median averages the two middle times. The 95th percentile is the 29th fastest time out of 30.
 
 Timings include application handling, request logging, response parsing and result checks. All requests use one process and one SQLite connection. The mixed batch does not measure independent shoppers across multiple connections. Network transfer, image downloads and rendering are excluded. Compare runs on the same machine under similar load. The test suite exercises a smaller catalog and checks correctness without imposing a machine-specific speed limit.
+
+## Concurrent reservations and catalog queries (DV-27 and DV-28)
+
+Run `pnpm benchmark:concurrent` to start two local servers with separate connections to one temporary database. Each of 30 rounds sends two buyers to reserve the same last unit while a seller checks inventory and a buyer searches in Arabic. The benchmark checks for one successful checkout, one HTTP 409 conflict, exactly one reservation for the winning buyer and session, and successful reads with the expected counts. It measures the four requests together, including response parsing. Overlapping requests do not guarantee simultaneous database writes.
+
+Catalog queries still scan matching IDs and seller information to count results and preserve seller order across pages. They load photos, variants and seller counts only for the requested page. Migration 8 indexes photo and variant lookups by listing.
+
+On the same local machine, 30-run medians in milliseconds were as follows. These measurements describe the test data and machine only.
+
+| Scenario | Before DV-28 | After DV-28 |
+| --- | ---: | ---: |
+| Browse | 46.86 | 3.54 |
+| Arabic search | 23.90 | 3.29 |
+| Product detail | 0.44 | 0.38 |
+| Mixed batch | 69.84 | 6.95 |
+| Concurrent requests | 35.13 | 7.68 |
 
 ## Server monitoring (DV-26)
 

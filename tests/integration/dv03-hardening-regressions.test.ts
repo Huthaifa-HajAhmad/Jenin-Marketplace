@@ -1234,7 +1234,7 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     handles.push({ bundle, tmpDir });
     const { sqlite, db } = bundle;
     expect(sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').pluck().all())
-      .toEqual([1, 2, 3, 4, 5, 6, 7]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(db.select().from(users).get()).toMatchObject({ id: 'seller', aliasName: 'بائع' });
     expect(db.select().from(listings).get()).toMatchObject({
       id: 'item', sellerId: 'seller', priceAgorot: 12000, expectedProceedsAgorot: 11400,

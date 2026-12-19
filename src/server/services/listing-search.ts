@@ -10,7 +10,10 @@ import {
   type PublicSellerSummary,
 } from '../../domain/listings/rules';
 import type { ListingType, SellerChannel, ServiceMode } from '../../domain/pricing/fees';
-import { expandSearchGroups } from '../../shared/arabic/normalize';
+import { catalogPage, type SearchListingsParams } from './catalog-page';
+import { listingRows, type JoinedListingRow } from './listing-rows';
+
+export { buildFtsMatchQuery, type SearchListingsParams } from './catalog-page';
 
 export interface PublicListingPhoto {
   id: string;
@@ -66,60 +69,6 @@ export interface PublicListingDto {
   seller: PublicSellerSummary;
 }
 
-export interface SearchListingsParams {
-  q?: string;
-  category?: string;
-  sellerChannel?: 'all' | SellerChannel;
-  listingType?: 'all' | ListingType;
-  condition?: string;
-  area?: string;
-  minPriceAgorot?: number;
-  maxPriceAgorot?: number;
-  inspectedOnly?: boolean;
-  negotiableOnly?: boolean;
-  minDiscountPct?: number;
-  limit?: number;
-  offset?: number;
-}
-
-interface JoinedListingRow {
-  id: string;
-  seller_id: string;
-  seller_channel: SellerChannel;
-  listing_type: ListingType;
-  service_mode: ServiceMode;
-  category: string;
-  title_ar: string;
-  description_ar: string;
-  brand: string | null;
-  color_ar: string;
-  size_label: string;
-  size_type: string;
-  condition: ConditionGrade;
-  is_sealed: number;
-  no_known_defects: number;
-  defects_json: string;
-  defect_details: string | null;
-  measurements_json: string;
-  price_agorot: number;
-  regular_price_agorot: number | null;
-  discount_pct: number | null;
-  is_negotiable: number;
-  fulfillment_options_json: string;
-  area: string;
-  moderation_status: ModerationStatus;
-  is_inspected: number;
-  has_catalog_photo: number;
-  expires_at: string;
-  created_at: string;
-  alias_name: string;
-  shop_name: string | null;
-  seller_area: string;
-  is_approved_merchant: number;
-  completed_sales_count: number;
-  active_listings_count: number;
-}
-
 interface PhotoRow {
   id: string;
   listing_id: string;
@@ -139,64 +88,6 @@ interface VariantRow {
   is_inspected: number;
   active_reserved_qty: number;
   inspection_reserved_count: number;
-}
-
-function escapeFtsTerm(term: string): string {
-  return term.replace(/"/g, '""');
-}
-
-export function buildFtsMatchQuery(rawQuery: string): string | null {
-  const groups = expandSearchGroups(rawQuery);
-  if (groups.length === 0) return null;
-
-  const groupExprs = groups.map((variants) => {
-    const terms = variants.map((variant) => {
-      const tokens = variant.split(' ').filter(Boolean);
-      if (tokens.length > 1) {
-        return `"${escapeFtsTerm(tokens.join(' '))}"*`;
-      }
-      return `"${escapeFtsTerm(variant)}"*`;
-    });
-    return terms.length === 1 ? terms[0]! : `(${terms.join(' OR ')})`;
-  });
-
-  return groupExprs.join(' AND ');
-}
-
-/**
- * Interleaves listings so no single merchant shop holds more than 2 consecutive slots.
- */
-function preventShopDominance(items: PublicListingDto[]): PublicListingDto[] {
-  const remaining = [...items];
-  const ordered: PublicListingDto[] = [];
-
-  while (remaining.length > 0) {
-    const prev1 = ordered[ordered.length - 1];
-    const prev2 = ordered[ordered.length - 2];
-    const blockedMerchantId =
-      prev1 &&
-      prev2 &&
-      prev1.sellerChannel === 'merchant' &&
-      prev2.sellerChannel === 'merchant' &&
-      prev1.seller.id === prev2.seller.id
-        ? prev1.seller.id
-        : null;
-
-    let pickIndex = 0;
-    if (blockedMerchantId) {
-      const altIndex = remaining.findIndex(
-        (item) => !(item.sellerChannel === 'merchant' && item.seller.id === blockedMerchantId),
-      );
-      if (altIndex !== -1) {
-        pickIndex = altIndex;
-      }
-    }
-
-    const [picked] = remaining.splice(pickIndex, 1);
-    if (picked) ordered.push(picked);
-  }
-
-  return ordered;
 }
 
 function mapRowsToDtos(
@@ -325,106 +216,11 @@ export function searchPublicListings(
   now = new Date(),
 ): { items: PublicListingDto[]; total: number } {
   const nowIso = now.toISOString();
-  const conditions: string[] = [
-    "l.moderation_status = 'active'",
-    `(l.listing_type = 'sale' OR NOT EXISTS (
-      SELECT 1 FROM donation_requests d
-      WHERE d.listing_id = l.id AND d.status IN ('selected', 'completed')
-    ))`,
-    'l.expires_at > ?',
-  ];
-  const args: unknown[] = [nowIso];
-
-  const variantFilters: string[] = [
-    `(lv.physical_stock - COALESCE((
-      SELECT SUM(r.qty)
-      FROM inventory_reservations r
-      WHERE r.variant_id = lv.id AND r.status = 'active' AND (r.expires_at IS NULL OR r.expires_at > ?)
-    ), 0)) > 0`,
-  ];
-  args.push(nowIso);
-
-  if (params.minPriceAgorot !== undefined) {
-    variantFilters.push('COALESCE(lv.variant_price_agorot, l.price_agorot) >= ?');
-    args.push(params.minPriceAgorot);
-  }
-  if (params.maxPriceAgorot !== undefined) {
-    variantFilters.push('COALESCE(lv.variant_price_agorot, l.price_agorot) <= ?');
-    args.push(params.maxPriceAgorot);
-  }
-
-  conditions.push(
-    `EXISTS (SELECT 1 FROM listing_variants lv WHERE lv.listing_id = l.id AND ${variantFilters.join(' AND ')})`,
-  );
-
-  const ftsQuery = params.q ? buildFtsMatchQuery(params.q) : null;
-  let ftsJoin = '';
-  if (ftsQuery) {
-    ftsJoin = 'INNER JOIN listings_fts fts ON fts.listing_id = l.id';
-    conditions.push('listings_fts MATCH ?');
-    args.push(ftsQuery);
-  }
-
-  if (params.category && params.category !== 'all') {
-    conditions.push('l.category = ?');
-    args.push(params.category);
-  }
-  if (params.sellerChannel && params.sellerChannel !== 'all') {
-    conditions.push('l.seller_channel = ?');
-    args.push(params.sellerChannel);
-  }
-  if (params.listingType && params.listingType !== 'all') {
-    conditions.push('l.listing_type = ?');
-    args.push(params.listingType);
-  }
-  if (params.condition && params.condition !== 'all') {
-    conditions.push('l.condition = ?');
-    args.push(params.condition);
-  }
-  if (params.area && params.area.trim()) {
-    conditions.push('l.area = ?');
-    args.push(params.area.trim());
-  }
-  if (params.inspectedOnly) {
-    conditions.push('l.is_inspected = 1');
-  }
-  if (params.negotiableOnly) {
-    conditions.push('l.is_negotiable = 1');
-  }
-  if (params.minDiscountPct !== undefined && params.minDiscountPct > 0) {
-    conditions.push('l.discount_pct >= ?');
-    args.push(params.minDiscountPct);
-  }
-
-  const sql = `
-    SELECT
-      l.*,
-      u.alias_name,
-      u.shop_name,
-      u.area AS seller_area,
-      u.is_approved_merchant,
-      u.completed_sales_count,
-      (
-        SELECT COUNT(*)
-        FROM listings l2
-        WHERE l2.seller_id = u.id AND l2.moderation_status = 'active' AND l2.expires_at > ? AND l2.listing_type = 'sale'
-      ) AS active_listings_count
-    FROM listings l
-    INNER JOIN users u ON u.id = l.seller_id
-    ${ftsJoin}
-    WHERE ${conditions.join(' AND ')}
-    ORDER BY l.created_at DESC
-  `;
-
-  const rows = sqlite.prepare(sql).all(nowIso, ...args) as JoinedListingRow[];
-  const dtos = preventShopDominance(mapRowsToDtos(sqlite, rows, nowIso));
-
-  const offset = Math.max(0, params.offset ?? 0);
-  const limit = Math.min(100, Math.max(1, params.limit ?? 40));
-  return {
-    items: dtos.slice(offset, offset + limit),
-    total: dtos.length,
-  };
+  return sqlite.transaction(() => {
+    const { ids, total } = catalogPage(sqlite, params, nowIso);
+    const rows = listingRows(sqlite, ids, nowIso);
+    return { items: mapRowsToDtos(sqlite, rows, nowIso), total };
+  })();
 }
 
 export function getPublicListingById(
@@ -434,25 +230,7 @@ export function getPublicListingById(
   now = new Date(),
 ): PublicListingDto | null {
   const nowIso = now.toISOString();
-  const row = sqlite
-    .prepare(
-      `SELECT
-        l.*,
-        u.alias_name,
-        u.shop_name,
-        u.area AS seller_area,
-        u.is_approved_merchant,
-        u.completed_sales_count,
-        (
-          SELECT COUNT(*)
-          FROM listings l2
-          WHERE l2.seller_id = u.id AND l2.moderation_status = 'active' AND l2.expires_at > ? AND l2.listing_type = 'sale'
-        ) AS active_listings_count
-      FROM listings l
-      INNER JOIN users u ON u.id = l.seller_id
-      WHERE l.id = ?`,
-    )
-    .get(nowIso, listingId) as JoinedListingRow | undefined;
+  const [row] = listingRows(sqlite, [listingId], nowIso);
 
   if (!row || (row.listing_type === 'donation' && !viewer)) return null;
 
