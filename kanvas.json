@@ -1133,7 +1133,7 @@
     {
       "id": "DV-27",
       "title": "Measure simultaneous buyer, seller and checkout requests",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T19:13:52Z",
       "by": "codex",
@@ -1168,7 +1168,7 @@
     {
       "id": "DV-28",
       "title": "Reduce catalog query work while preserving result order",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T19:13:52Z",
       "by": "codex",
@@ -1199,6 +1199,66 @@
         "at": "2026-12-19T19:14:44Z",
         "by": "codex"
       }
+    },
+    {
+      "id": "DV-29",
+      "title": "Privacy controls, account deletion and data retention",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T19:51:03Z",
+      "by": "codex",
+      "notes": [
+        {
+          "at": "2026-12-19T21:55:10Z",
+          "by": "codex",
+          "text": "Self-service profile deletion and sign-out implemented. Verification tests passed. Independent review started."
+        }
+      ]
+    },
+    {
+      "id": "DV-30",
+      "title": "Audit Arabic consistency and complete marketplace journeys",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T19:51:03Z",
+      "by": "codex",
+      "notes": [
+        {
+          "at": "2026-12-19T19:51:53Z",
+          "by": "codex",
+          "text": "Audit all thirteen routes on three viewport widths and browser engines, then run the multi-account journeys."
+        },
+        {
+          "at": "2026-12-19T21:56:09Z",
+          "by": "codex",
+          "text": "All 13 routes audited at 320, 390 and 768 pixels. Fixed dispute filter overflow and upload label size. 207 tests and 51 browser checks passed."
+        }
+      ]
+    },
+    {
+      "id": "DV-31",
+      "title": "Automate backups and monitor recovery",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T19:51:03Z",
+      "by": "codex",
+      "notes": [
+        {
+          "at": "2026-12-19T21:55:10Z",
+          "by": "codex",
+          "text": "Plan daily snapshots in a dedicated directory, restore verification and a separate freshness check."
+        }
+      ]
+    },
+    {
+      "id": "DV-32",
+      "title": "Rehearse private staging with simulated providers",
+      "state": "todo",
+      "group": "DV",
+      "deps": ["DV-29", "DV-30", "DV-31"],
+      "yolo": true,
+      "at": "2026-12-19T19:51:03Z",
+      "by": "codex"
     }
   ]
 }

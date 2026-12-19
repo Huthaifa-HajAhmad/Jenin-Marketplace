@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import { expect, it, onTestFinished } from 'vitest';
+import { createIsolatedNotificationApp, verifyTestUser, type IsolatedHandle } from './dv05b-test-helpers';
+
+it('requires confirmation, protects open activity and removes access from every device', async () => {
+  const handles: IsolatedHandle[] = [];
+  const { app, bundle: { sqlite } } = createIsolatedNotificationApp(handles);
+  onTestFinished(() => {
+    sqlite.close();
+    fs.rmSync(handles[0]!.tmpDir, { recursive: true, force: true });
+  });
+  const phone = '+970599777212';
+  const login = () => verifyTestUser(app, phone, 'سارة');
+  const { cookie, userId } = await login();
+  const other = await login();
+  const remove = (confirm = true) => app.request('/api/auth/account', {
+    method: 'DELETE', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm }),
+  });
+  expect((await remove(false)).status).toBe(400);
+  sqlite.prepare("UPDATE users SET merchant_application_status='pending' WHERE id=?").run(userId);
+  expect((await remove()).status).toBe(409);
+  sqlite.prepare("UPDATE users SET merchant_application_status='none' WHERE id=?").run(userId);
+  expect((await remove()).status).toBe(200);
+  expect((await remove()).status).toBe(401);
+  const me = await app.request('/api/auth/me', { headers: { cookie: other.cookie } });
+  expect(await me.json()).toEqual({ user: null });
+  expect(sqlite.prepare('SELECT 1 FROM otp_challenges WHERE phone_e164=?').get(phone)).toBeUndefined();
+  expect(sqlite.prepare('SELECT phone_e164,alias_name FROM users WHERE id=?').get(userId))
+    .toEqual({ phone_e164: 'deleted-' + userId, alias_name: 'حساب محذوف' });
+  expect((await login()).userId).not.toBe(userId);
+});

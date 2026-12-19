@@ -698,7 +698,7 @@ export function CreateListingPage() {
               <Camera className="h-4 w-4 text-[#295b42]" aria-hidden="true" />
               <span>صور القطعة الحقيقية (يُحذف الموقع الجغرافي تلقائياً)</span>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#1b211d] px-3 py-1.5 text-xs font-semibold text-white">
+            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1b211d] px-3 py-1.5 text-xs font-semibold text-white">
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isUploading ? 'جاري المعالجة...' : 'رفع صورة'}</span>
               <input

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, LogOut, Phone, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { fetchMe, logout, requestOtp, verifyOtp } from '@web/lib/api';
+import { deleteAccount, fetchMe, logout, requestOtp, verifyOtp } from '@web/lib/api';
 
 export function AuthPage() {
   const phoneInput = useRef<HTMLInputElement>(null);
@@ -64,12 +64,16 @@ export function AuthPage() {
   }, [verifyMutation.isSuccess]);
 
   const logoutMutation = useMutation({
-    mutationFn: logout,
+    mutationFn: (remove: boolean) => remove ? deleteAccount() : logout(),
     onSuccess: () => {
       qc.removeQueries({ predicate: query => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
       qc.setQueryData(['me'], { user: null });
       setOtpResponse(null);
+      setPhone('');
+      setAliasName('');
+      setArea('');
+      setCode('');
     },
   });
 
@@ -127,13 +131,25 @@ export function AuthPage() {
           ) : null}
           <button
             type="button"
-            onClick={() => logoutMutation.mutate()}
+            onClick={() => logoutMutation.mutate(false)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#e4dfd4] px-4 py-2.5 text-sm font-medium text-[#4c5750] hover:bg-[#f2ede3]"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>تسجيل الخروج</span>
           </button>
         </div>
+        {user.role === 'user' && (
+          <details className="text-sm">
+            <summary className="cursor-pointer py-3 font-bold">الخصوصية وحذف الحساب</summary>
+            <p>سيُحذف رقم هاتفك وبيانات ملفك وبحوثك المحفوظة، وتُؤرشف إعلاناتك وتُسجّل الخروج من كل الأجهزة.</p>
+            <p>تبقى سجلات المعاملات والرسائل والصور والنسخ الاحتياطية. أكمل معاملاتك المعلّقة أولاً. لا يمكن التراجع عن الحذف.</p>
+            <button type="button" className="min-h-11 rounded-xl bg-red-800 px-4 text-white"
+              disabled={logoutMutation.isPending} onClick={() => {
+                if (window.confirm('هل تؤكد حذف حسابك نهائياً؟')) logoutMutation.mutate(true);
+              }}>حذف الحساب نهائياً</button>
+          </details>
+        )}
+        {logoutMutation.error && <p role="alert">{logoutMutation.error.message}</p>}
       </div>
     );
   }

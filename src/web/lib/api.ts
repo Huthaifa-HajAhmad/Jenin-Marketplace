@@ -158,6 +158,10 @@ export function verifyOtp(payload: {
   });
 }
 
+export function deleteAccount() {
+  return apiFetch<{ ok: boolean }>('/api/auth/account', { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
+}
+
 export function logout() {
   return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
 }

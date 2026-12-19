@@ -1,3 +1,5 @@
+import { deleteAccount } from '../../services/account-deletion';
+import { z } from 'zod';
 import type { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
@@ -70,6 +72,19 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     });
 
     return c.json({ user: toAuthUserDto(result.user) });
+  });
+
+  app.delete('/api/auth/account', async (c) => {
+    const confirmation = z.object({ confirm: z.literal(true) }).safeParse(await c.req.json().catch(() => null));
+    const user = getAuthenticatedUser(c, deps);
+    if (!user) return c.json({ error: 'سجّل الدخول أولاً.' }, 401);
+    if (user.role !== 'user') return c.json({ error: 'لا يمكن حذف حساب الإدارة.' }, 403);
+    if (!confirmation.success) return c.json({ error: 'أكّد حذف الحساب.' }, 400);
+    if (!deleteAccount(deps.sqlite, user.id, (deps.now ?? (() => new Date()))().toISOString())) {
+      return c.json({ error: 'تعذّر الحذف. أكمل المعاملات المعلّقة أو راجع الإدارة.' }, 409);
+    }
+    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+    return c.json({ ok: true });
   });
 
   app.post('/api/auth/logout', (c) => {

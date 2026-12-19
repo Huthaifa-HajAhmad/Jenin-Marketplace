@@ -653,7 +653,7 @@ export function DisputesPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             <label htmlFor="dispute-status-filter" className="text-xs text-[#4c5750]">
               تصفية الحالة:
             </label>
@@ -661,7 +661,7 @@ export function DisputesPage() {
               id="dispute-status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg border border-[#c9c1b0] bg-[#ffffff] px-2.5 py-1.5 text-xs text-[#1b211d]"
+              className="min-w-0 max-w-full rounded-lg border border-[#c9c1b0] bg-[#ffffff] px-2.5 py-1.5 text-xs text-[#1b211d]"
             >
               <option value="all">جميع الحالات</option>
               {DISPUTE_STATUSES.map((st) => (

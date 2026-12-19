@@ -147,6 +147,24 @@ test.describe('desktop browser', () => {
   });
 });
 
+test('Arabic account deletion requires confirmation and signs out', async ({ browser }) => {
+  const page = await account(browser, origin, '+970599777211', 320);
+  try {
+    await page.goto('/auth');
+    await page.getByText('الخصوصية وحذف الحساب').click();
+    const remove = page.getByRole('button', { name: 'حذف الحساب نهائياً' });
+    page.once('dialog', dialog => dialog.dismiss());
+    await remove.click();
+    await expect(remove).toBeVisible();
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    await expect(page.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toHaveCount(0);
+    expect(await (await page.request.get('/api/auth/me')).json()).toEqual({ user: null });
+  } finally {
+    await page.context().close();
+  }
+});
+
 test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
   test.setTimeout(60000);
   const page = await account(browser, origin, '+970599000001', 320);
@@ -156,9 +174,13 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
       for (const [route, content] of [
         ['/', 'فستان سهرة مطرز'], ['/items/lst_seed_dress_merchant', 'أضف إلى السلة'],
         ['/my-listings', 'إعلاناتي وحالة الاعتماد'], ['/statement', 'كشف حساب الأرباح والدفعات'],
+        ['/auth', 'حسابك موثّق وجاهز'], ['/sell', 'إضافة قطعة جديدة'], ['/reports', 'لوحة التقارير الإدارية'],
+        ['/disputes', 'الشكاوى والنزاعات الخاصة'], ['/reviews', 'التقييمات المتبادلة'],
         ['/notifications', 'الإشعارات والبحث المحفوظ'], ['/cart', 'سلة الشراء'], ['/admin', 'التسويات الأسبوعية'], ['/donations', 'عباية سوداء'],
       ] as const) {
         await page.goto(route);
+        await expect(page.locator('html')).toHaveAttribute('lang', /^ar/);
+        await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
         await expect(page.locator('main').getByText(content).first()).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         if (route === '/') {
@@ -178,7 +200,7 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         await page.screenshot({ path: info.outputPath(file) });
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), file).toBeLessThanOrEqual(width);
         const small = await page.locator('header a:visible, nav a:visible, main a:visible, main button:visible, main select:visible, main input:visible').evaluateAll(nodes =>
-          nodes.map(n => n.matches('[type="checkbox"],[type="radio"]') ? n.closest('label') ?? n : n)
+          nodes.map(n => n.matches('[type="checkbox"],[type="radio"],[type="file"]') ? n.closest('label') ?? n : n)
             .filter(n => n.getBoundingClientRect().height < 44 || n.getBoundingClientRect().width < 44)
             .map(n => n.textContent?.trim().slice(0, 32)));
         expect.soft(small, file).toEqual([]);

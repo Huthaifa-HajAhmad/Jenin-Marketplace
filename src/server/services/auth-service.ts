@@ -39,6 +39,8 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   }
 
   const now = (deps.now ?? (() => new Date()))();
+  deps.sqlite.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString());
+  deps.sqlite.prepare('DELETE FROM otp_challenges WHERE expires_at <= ?').run(now.toISOString());
   const windowStartIso = new Date(now.getTime() - OTP_RATE_LIMIT_WINDOW_MS).toISOString();
   const recentRow = deps.sqlite
     .prepare(
