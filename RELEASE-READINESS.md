@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 175 tests across 35 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 191 tests across 37 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -49,6 +49,34 @@ Each browser test starts with its own temporary database. The [four-account rehe
 The [signed-in mobile audit](tests/mobile/marketplace.spec.ts) captures the home, product, seller listings, statement, notification, cart, staff and donation screens at 320, 390 and 768 pixels wide. It checks for horizontal page overflow and a minimum size of 44 by 44 pixels for visible header and navigation links, main links, buttons, selects and inputs, using labels for checkboxes and radio buttons. A separate 768-pixel desktop browser test checks guest and staff navigation with space reserved for a scrollbar. The compact header and search area bring the first listing into view. The product page shows the price before the measurements and links directly to them. The account links wrap into rows on narrow screens. The audit opens seller statements at each width.
 
 Development phone codes and simulated cash records support local testing. Notifications use the local inbox. Daily delivery targets 09:00 in Asia/Hebron and respects quiet hours. No external messaging or live payment delivery was tested. Commercial reports assign refunds to the original sale period, so a later refund can change an earlier period's figures.
+
+## Production configuration
+
+Run `pnpm build` followed by `pnpm check:production` from the project root. The check reads environment variables and looks for the server bundle, web entry page and service worker. It does not open storage or start a listener. It exits with an error while the app uses development phone codes and simulated cash collection. Setting `NODE_ENV=production` also blocks startup before database changes. Never expose the development server to customers.
+
+| Setting | Meaning |
+| --- | --- |
+| `NODE_ENV` | Defaults to `development`. Other accepted values are `test` and `production`. |
+| `HOST`, `PORT` | Local defaults are `127.0.0.1` and `3001`. Choose a fixed port from 1 to 65535 for production. Zero asks the system to pick a port during local tests. |
+| `DATA_DIR` | Defaults to `data`. Plan an absolute path on persistent private storage for production. |
+| `TRUSTED_ORIGINS` | Comma-separated web origins. Production requires HTTPS. Omit paths, credentials, query strings and fragments. |
+| `TRUST_PROXY` | Defaults to `false`. Set to `true` only behind a trusted proxy. |
+| `ALLOW_DEV_SEED` | Leave unset or `false` for production. |
+
+The check does not verify hosting, network configuration, provider contracts or operating permissions.
+
+## Backup and restore (DV-24)
+
+Stop the server and other writers first. The database and photos must stay unchanged until backup completes. Use private storage outside the repository and web root. The destination's parent must exist. Both commands require a new destination folder.
+
+```powershell
+pnpm.cmd backup D:\private\jenin-snapshot
+pnpm.cmd restore D:\private\jenin-snapshot D:\private\jenin-restored
+```
+
+Backup reads `jenin.db` and `uploads` from `DATA_DIR` or the local `data` folder. It uses SQLite's backup operation, checks database integrity and relationships, checks all photo references and compares file contents using SHA-256 checksums. The final `manifest.json` records those checksums. Restore checks the backup before copying and verifies the new copy. A mismatch or missing photo stops the command. Leave any failed destination unused and retry with a new name.
+
+Keep both the original and backup. Test the restored copy with the same app version before switching `DATA_DIR`. These commands do not schedule transfers, encrypt backups or replace a separate protected copy. Backups contain private messages, sessions and photos.
 
 ## Restore rehearsal (DV-07)
 

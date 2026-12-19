@@ -6,6 +6,10 @@ Use Node.js 22.24.0 and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then
 `pnpm build` and `pnpm start`. Open http://127.0.0.1:3001. The server uses local
 storage and development phone verification. Keep it on your machine.
 
+Run `pnpm check:production` to list launch blockers without opening the database.
+The current build deliberately fails this check. See the [configuration and backup
+instructions](RELEASE-READINESS.md#production-configuration) before copying data.
+
 See [release readiness](RELEASE-READINESS.md) for test commands and launch limits.
 GitHub Actions runs the checks on pull requests and pushes to `main`.
 Use a separate branch for each change and open a pull request into `main`.

@@ -898,7 +898,7 @@
     {
       "id": "DV-21",
       "title": "Run marketplace checks in Firefox and WebKit alongside Chromium",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T17:08:41Z",
       "by": "codex",
@@ -933,7 +933,7 @@
     {
       "id": "DV-22",
       "title": "Automate accessibility checks for buyers, sellers and staff",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T17:08:41Z",
       "by": "codex",
@@ -972,6 +972,66 @@
       ],
       "started": {
         "at": "2026-12-19T17:12:34Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-23",
+      "title": "Check production configuration and deployment readiness",
+      "state": "review",
+      "group": "DV",
+      "at": "2026-12-19T18:09:29Z",
+      "by": "codex",
+      "desc": "Validate server settings before opening storage and report launch blockers without deploying.",
+      "notes": [
+        {
+          "at": "2026-12-19T18:11:48Z",
+          "by": "codex",
+          "text": "Plan: Validate startup settings before opening the database and report launch blockers without running the server."
+        },
+        {
+          "at": "2026-12-19T18:12:52Z",
+          "by": "codex",
+          "text": "Verified production checks exit before storage access and report development phone verification and simulated cash as blockers."
+        },
+        {
+          "at": "2026-12-19T18:14:59Z",
+          "by": "codex",
+          "text": "Startup now checks configuration before opening storage. The production check reports missing build files, unsuitable production settings and unavailable live providers. Launch remains blocked. Type checking, lint, build, 191 tests and 48 browser checks passed locally."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T18:11:48Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-24",
+      "title": "Automate database and upload backup and recovery checks",
+      "state": "review",
+      "group": "DV",
+      "at": "2026-12-19T18:09:30Z",
+      "by": "codex",
+      "desc": "Create a standalone backup, restore into a new directory, and verify SQLite and all uploaded files.",
+      "notes": [
+        {
+          "at": "2026-12-19T18:11:49Z",
+          "by": "codex",
+          "text": "Plan: Snapshot SQLite, verify uploaded photos, restore into a new folder and run the existing recovery rehearsal."
+        },
+        {
+          "at": "2026-12-19T18:12:52Z",
+          "by": "codex",
+          "text": "The command-line rehearsal restored 10 seeded images. SQLite also created temporary journal files in the backup. Added a test for a standalone archive."
+        },
+        {
+          "at": "2026-12-19T18:14:59Z",
+          "by": "codex",
+          "text": "Added backup and restore commands with SQLite checks, photo reference checks and file checksums. Recovered all 10 sample uploads, started the restored server and retrieved a thumbnail. Verified rejection of modified files, missing thumbnails and occupied destinations. No live data or off-site storage used."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T18:11:49Z",
         "by": "codex"
       }
     }

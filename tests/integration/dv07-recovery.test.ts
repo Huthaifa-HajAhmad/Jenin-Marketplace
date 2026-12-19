@@ -5,6 +5,7 @@ import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
 import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { openDatabase, type DatabaseBundle } from '../../src/server/db/connection';
 import { createApp } from '../../src/server/http/app';
+import { createBackup, restoreBackup } from '../../src/server/backup';
 import {
   createApprovedTestListing, createIsolatedNotificationApp, verifyTestUser, type IsolatedHandle,
 } from './dv05b-test-helpers';
@@ -93,13 +94,11 @@ it('restores active reservations, dispute holds, private photos and the unread i
   const access = await checkAccess(app, ids, buyer, outsider);
   const records = snapshot(bundle);
   const backup = path.join(root, 'backup');
-  fs.mkdirSync(backup);
-  await bundle.sqlite.backup(path.join(backup, 'jenin.db'));
-  fs.cpSync(path.join(root, 'uploads'), path.join(backup, 'uploads'), { recursive: true });
+  await createBackup(bundle.sqlite, path.join(root, 'uploads'), backup);
   bundle.sqlite.close();
 
   const tmpDir = path.join(root, 'restored');
-  fs.cpSync(backup, tmpDir, { recursive: true });
+  await restoreBackup(backup, tmpDir);
   const restored = openDatabase(path.join(tmpDir, 'jenin.db'));
   handles.push({ tmpDir, bundle: restored });
   expect(restored.sqlite.pragma('integrity_check', { simple: true })).toBe('ok');
