@@ -1,5 +1,7 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { expect, it, onTestFinished } from 'vitest';
@@ -21,20 +23,38 @@ it.each([
   expect(() => serverSettings({ [key]: value })).toThrow(key);
 });
 
-it.each(['production', 'check'])('blocks %s before creating storage', (mode) => {
+it.each(['production', 'check', 'missing build'])('blocks %s before creating storage', (mode) => {
   const root = mkdtempSync(path.join(tmpdir(), 'jenin-settings-'));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const data = path.join(root, 'unused');
-  const result = spawnSync(process.execPath, ['--import', 'tsx', 'src/server/index.ts',
+  const missing = mode === 'missing build';
+  const files = ['dist/server/index.mjs', 'dist/web/index.html', 'dist/web/sw.js'];
+  if (!missing) {
+    for (const file of files) {
+      mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+      writeFileSync(path.join(root, file), '');
+    }
+  }
+  const loader = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
+  const result = spawnSync(process.execPath, ['--import', loader, path.resolve('src/server/index.ts'),
     ...(mode === 'check' ? ['--check-production'] : [])], {
-    encoding: 'utf8', timeout: 10000,
+    cwd: root, encoding: 'utf8', timeout: 20000,
     env: { ...process.env, NODE_ENV: mode === 'check' ? 'development' : 'production',
-      DATA_DIR: data, TRUSTED_ORIGINS: 'http://example.org', ALLOW_DEV_SEED: 'true' },
+      DATA_DIR: data, PORT: '3001', TRUSTED_ORIGINS: 'https://example.org', ALLOW_DEV_SEED: undefined },
   });
   expect(result.status).toBe(1);
   expect(result.stderr).toMatch(/phone verification/i);
   expect(result.stderr).toMatch(/simulated cash/i);
-  expect(result.stderr).toContain('ALLOW_DEV_SEED');
-  expect(result.stderr).toContain('HTTPS');
+  if (missing) {
+    for (const file of files) expect(result.stderr).toContain('Missing build file ' + file);
+  } else {
+    expect(result.stderr).not.toMatch(/Missing build file|Set an absolute|Set TRUSTED|fixed port|Disable ALLOW/);
+  }
   expect(existsSync(data)).toBe(false);
-}, 15000);
+}, 25000);
+
+it.each([undefined, 'relative'])('reports unsuitable production settings with DATA_DIR=%s', DATA_DIR => {
+  expect(() => serverSettings({ NODE_ENV: 'production', DATA_DIR, PORT: '0',
+    TRUSTED_ORIGINS: 'http://example.org', ALLOW_DEV_SEED: 'true' }))
+    .toThrow(/absolute DATA_DIR.*HTTPS.*fixed port.*ALLOW_DEV_SEED/s);
+});

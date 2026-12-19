@@ -8,11 +8,14 @@ const origin = z.string().trim().refine(value => {
     && url.pathname === '/' && !url.search && !url.hash;
 }, 'Expected an HTTP or HTTPS origin without credentials or a path').transform(value => new URL(value).origin);
 
-const environment = z.object({
+export const storageSettings = z.object({
+  DATA_DIR: z.string().trim().min(1).default('data'),
+});
+
+const environment = storageSettings.extend({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.string().regex(/^\d+$/).default('3001').transform(Number).pipe(z.number().max(65535)),
-  DATA_DIR: z.string().trim().min(1).optional(),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   TRUSTED_ORIGINS: z.string().transform(value => value.split(',')).pipe(z.array(origin)).optional(),
   ALLOW_DEV_SEED: z.enum(['true', 'false']).optional(),
@@ -26,7 +29,7 @@ export function serverSettings(env: NodeJS.ProcessEnv) {
   const settings = parsed.data;
   if (settings.NODE_ENV === 'production') checkProduction(settings);
   return {
-    hostname: settings.HOST, port: settings.PORT, dataDir: path.resolve(settings.DATA_DIR ?? 'data'),
+    hostname: settings.HOST, port: settings.PORT, dataDir: path.resolve(settings.DATA_DIR),
     trustProxy: settings.TRUST_PROXY === 'true', trustedOrigins: settings.TRUSTED_ORIGINS,
   };
 }
@@ -36,7 +39,7 @@ function checkProduction(settings: z.infer<typeof environment>) {
     'Development phone verification cannot run in production.',
     'Simulated cash collection cannot process real payments.',
   ];
-  if (!settings.DATA_DIR || !path.isAbsolute(settings.DATA_DIR)) blockers.push('Set an absolute DATA_DIR.');
+  if (!path.isAbsolute(settings.DATA_DIR)) blockers.push('Set an absolute DATA_DIR.');
   if (!settings.TRUSTED_ORIGINS?.every(value => value.startsWith('https://'))) {
     blockers.push('Set TRUSTED_ORIGINS to HTTPS origins.');
   }

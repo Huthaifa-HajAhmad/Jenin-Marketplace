@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 191 tests across 37 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 195 tests across 37 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -83,8 +83,8 @@ Keep both the original and backup. Test the restored copy with the same app vers
 Run `pnpm.cmd exec vitest run tests/integration/dv07-recovery.test.ts` to repeat the [isolated rehearsal](tests/integration/dv07-recovery.test.ts). It creates synthetic accounts, photos and transactions, then removes its temporary folders. The following procedure describes the steps it tests.
 
 1. Pause writes to both the database and uploads. Record order totals, reservations, active holds and unread message counts for comparison.
-2. Use SQLite's online backup operation (`await sqlite.backup(destination)`) to create a standalone `jenin.db` in an empty backup folder. Copy the matching `uploads` tree while writes remain paused. Copying the open database file alone can miss recent transactions in the write-ahead log. Protect the backup like the original because it includes private messages and sessions.
-3. Close the source. Copy the backup folder to a new empty restore directory. Preserve both the original and backup. Open the restored database with the same application version and point image storage at the restored uploads.
+2. Run `pnpm backup <new-backup-folder>` while writes remain paused. Wait for confirmation that the standalone database and photos were verified and the checksum manifest was written.
+3. Run `pnpm restore <backup-folder> <new-restore-folder>`. Restore verifies checksums, database integrity, foreign keys and photo references before creating the new folder and again after copying. Preserve both the original and backup. Open the restored copy with the same application version and point image storage at the restored uploads.
 4. Check that `PRAGMA integrity_check` returns `ok` and `PRAGMA foreign_key_check` returns no rows. Compare orders, ledger, cash records, reservations, complaints, holds, photo records and donation requests to the baseline.
 5. Check the restored app with the test recipient and an unrelated user. The recipient should see the same donation thumbnail and unread messages. The other user must be denied the photo, reserved donation and dispute. Stop if any check fails and keep the original intact.
 

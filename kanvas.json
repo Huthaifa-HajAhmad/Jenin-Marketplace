@@ -998,6 +998,11 @@
           "at": "2026-12-19T18:14:59Z",
           "by": "codex",
           "text": "Startup now checks configuration before opening storage. The production check reports missing build files, unsuitable production settings and unavailable live providers. Launch remains blocked. Type checking, lint, build, 191 tests and 48 browser checks passed locally."
+        },
+        {
+          "at": "2026-12-19T18:27:08Z",
+          "by": "codex",
+          "text": "Review follow-up. Added startup tests with all expected build paths present, missing files, and invalid production settings. Both entry points refuse production before creating storage."
         }
       ],
       "started": {
@@ -1028,6 +1033,16 @@
           "at": "2026-12-19T18:14:59Z",
           "by": "codex",
           "text": "Added backup and restore commands with SQLite checks, photo reference checks and file checksums. Recovered all 10 sample uploads, started the restored server and retrieved a thumbnail. Verified rejection of modified files, missing thumbnails and occupied destinations. No live data or off-site storage used."
+        },
+        {
+          "at": "2026-12-19T18:27:08Z",
+          "by": "codex",
+          "text": "Review follow-up. Restore now checks database integrity and photo references before creating the destination. Added command-line tests and shared the server data directory validation. Updated the recovery steps."
+        },
+        {
+          "at": "2026-12-19T18:28:39Z",
+          "by": "codex",
+          "text": "Verified both tasks after review. All 195 project tests and 48 browser tests passed locally, along with type checking, lint and build. The backup still requires paused writes."
         }
       ],
       "started": {

@@ -19,11 +19,11 @@ function copyUploads(source: string, destination: string, names: string[]) {
   }
 }
 
-function checkDatabase(directory: string, names: string[]) {
-  const db = new Database(path.join(directory, 'jenin.db'), { fileMustExist: true });
+function checkDatabase(directory: string, names: string[], newSnapshot = false) {
+  const db = new Database(path.join(directory, 'jenin.db'), { fileMustExist: true, readonly: !newSnapshot });
   try {
     // Keep the snapshot in one file. The app enables its normal journal when it opens a restore.
-    db.pragma('journal_mode = DELETE');
+    if (newSnapshot) db.pragma('journal_mode = DELETE');
     if (db.pragma('integrity_check', { simple: true }) !== 'ok' || db.prepare('PRAGMA foreign_key_check').get()) {
       throw new Error('Database integrity check failed.');
     }
@@ -53,7 +53,7 @@ export async function createBackup(db: Database.Database, uploads: string, desti
   const names = uploadNames(uploads);
   fs.mkdirSync(destination, { mode: 0o700 });
   await db.backup(path.join(destination, 'jenin.db'));
-  checkDatabase(destination, names);
+  checkDatabase(destination, names, true);
   const expected = await inventory(destination, uploads, names);
   const copies = path.join(destination, 'uploads');
   copyUploads(uploads, copies, names);
@@ -66,6 +66,7 @@ export async function restoreBackup(source: string, destination: string) {
   const names = uploadNames(uploads);
   const expected = fs.readFileSync(path.join(source, 'manifest.json'), 'utf8');
   if (await inventory(source, uploads, names) !== expected) throw new Error('Backup mismatch.');
+  checkDatabase(source, names);
   fs.mkdirSync(destination, { mode: 0o700 });
   fs.copyFileSync(path.join(source, 'jenin.db'), path.join(destination, 'jenin.db'));
   const restored = path.join(destination, 'uploads');
