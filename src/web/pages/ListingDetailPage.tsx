@@ -412,7 +412,7 @@ export function ListingDetailPage() {
                           value={offerInput}
                           onChange={(e) => setOfferInput(e.target.value)}
                           placeholder="قيمة عرضك بالشيكل (٢٤ ساعة)"
-                          className="flex-1 rounded-xl border border-[#c9c1b0] bg-[#faf8f4] px-3 py-2 text-xs"
+                          className="min-w-0 flex-1 rounded-xl border border-[#c9c1b0] bg-[#faf8f4] px-3 py-2 text-xs"
                         />
                         <button
                           type="button"
@@ -458,7 +458,7 @@ export function ListingDetailPage() {
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder="اسأل عن القياس أو الحالة..."
-                        className="flex-1 rounded-lg border border-[#c9c1b0] bg-[#ffffff] px-3 py-1.5 text-xs"
+                        className="min-w-0 flex-1 rounded-lg border border-[#c9c1b0] bg-[#ffffff] px-3 py-1.5 text-xs"
                       />
                       <button
                         type="button"

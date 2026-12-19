@@ -798,8 +798,27 @@
           "at": "2026-12-19T07:49:29Z",
           "by": "codex",
           "text": "Created the private repository and verified visibility before upload. Added main branch and pull request checks. Local data and credentials stay outside Git."
+        },
+        {
+          "at": "2026-12-19T07:50:51Z",
+          "by": "codex",
+          "text": "Verified a fresh clone from GitHub on Windows. Frozen install, type checking, lint, 175 tests in 35 files, production build and all 7 Chromium checks passed. No skipped tests."
+        },
+        {
+          "at": "2026-12-19T07:52:57Z",
+          "by": "codex",
+          "text": "Linux Chromium exposed horizontal scrolling in the signed-in Arabic audit (GitHub issue #1). Allow the offer, chat and merchant proof fields to shrink beside their buttons. Repeat both suites."
         }
       ]
+    },
+    {
+      "id": "DV-19",
+      "title": "Check Arabic keyboard navigation and screen reader labels",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T07:50:51Z",
+      "by": "codex",
+      "desc": "Follow sign-in, checkout and inspection receipts using the keyboard. Check focus order, Arabic names for controls and announcements of errors. Record what still needs a real device or screen reader."
     }
   ]
 }
