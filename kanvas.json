@@ -1053,7 +1053,7 @@
     {
       "id": "DV-25",
       "title": "Measure performance on a larger simulated marketplace",
-      "state": "proposed",
+      "state": "review",
       "group": "DV",
       "at": "2026-12-19T18:34:01Z",
       "by": "codex",
@@ -1073,13 +1073,27 @@
           "at": "2026-12-19T18:51:20Z",
           "by": "codex",
           "text": "Review follow-up. Corrected the median, added mixed batches, varied listings and search text, included request logging and moved database setup inside cleanup. Verified 186 logged requests. Median times were 47.87 ms for browse, 24.51 ms for search, 0.43 ms for details and 72.57 ms for all three together on one connection."
+        },
+        {
+          "at": "2026-12-19T18:56:01Z",
+          "by": "codex",
+          "text": "Plan: Verify the benchmark measurements and recorded review fixes."
+        },
+        {
+          "at": "2026-12-19T18:56:01Z",
+          "by": "codex",
+          "text": "Verified 1,003 sale listings and 186 logged requests including warmups and mixed batches. Local checks and GitHub Actions passed. The mixed batch uses one database connection."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-19T18:56:01Z",
+        "by": "codex"
+      }
     },
     {
       "id": "DV-26",
       "title": "Add operational health checks and private error reporting",
-      "state": "proposed",
+      "state": "review",
       "group": "DV",
       "at": "2026-12-19T18:34:01Z",
       "by": "codex",
@@ -1099,8 +1113,22 @@
           "at": "2026-12-19T18:51:20Z",
           "by": "codex",
           "text": "Review follow-up. Added private error categories and tested empty files and successful and unmatched request privacy. Request logging now runs independently of the web root. All 204 project tests and 48 browser tests passed locally. Type checking, lint and build passed."
+        },
+        {
+          "at": "2026-12-19T18:56:01Z",
+          "by": "codex",
+          "text": "Plan: Verify the monitoring and privacy test results against GitHub Actions."
+        },
+        {
+          "at": "2026-12-19T18:56:01Z",
+          "by": "codex",
+          "text": "Verified health responses, private request logs and error categories. All 204 project tests and 48 browser tests passed locally and on Linux. Monitoring runs locally without external alerts."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-19T18:56:01Z",
+        "by": "codex"
+      }
     }
   ]
 }
