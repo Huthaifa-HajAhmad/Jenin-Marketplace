@@ -165,7 +165,7 @@ export function AuthPage() {
         </label>
 
         {requestMutation.isError && (
-          <div role="alert" className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
+          <div role="alert" className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-(--accent-terracotta)">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{(requestMutation.error as Error).message}</span>
           </div>
@@ -242,7 +242,7 @@ export function AuthPage() {
           </label>
 
           {verifyMutation.isError && (
-            <div role="alert" className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
+            <div role="alert" className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-(--accent-terracotta)">
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{(verifyMutation.error as Error).message}</span>
             </div>

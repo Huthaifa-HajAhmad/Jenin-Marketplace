@@ -241,7 +241,7 @@ export function ListingDetailPage() {
                   {item.defects.map((d) => (
                     <span
                       key={d}
-                      className="rounded-md border border-[#b4532e]/30 bg-[#fceee8] px-2 py-0.5 text-xs font-medium text-[#b4532e]"
+                      className="rounded-md border border-[#b4532e]/30 bg-[#fceee8] px-2 py-0.5 text-xs font-medium text-(--accent-terracotta)"
                     >
                       {DEFECT_LABELS_AR[d] ?? d}
                     </span>
@@ -288,7 +288,7 @@ export function ListingDetailPage() {
                   </span>
                 )}
                 {displayedDiscountPct !== null && (
-                  <span className="rounded-full bg-[#fceee8] px-2.5 py-0.5 text-xs font-bold text-[#a34825]">
+                  <span className="rounded-full bg-[#fceee8] px-2.5 py-0.5 text-xs font-bold text-(--accent-terracotta)">
                     خصم <bdi dir="ltr">{displayedDiscountPct}%</bdi>
                   </span>
                 )}
@@ -372,7 +372,7 @@ export function ListingDetailPage() {
                   <div className="rounded-xl bg-[#eaf3ee] p-3 text-xs text-[#295b42]">{actionNotice}</div>
                 )}
                 {actionError && (
-                  <div className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-(--accent-terracotta)">
                     <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{actionError}</span>
                   </div>
@@ -409,6 +409,7 @@ export function ListingDetailPage() {
                         <input
                           type="text"
                           inputMode="decimal"
+                          aria-label="قيمة عرضك بالشيكل"
                           value={offerInput}
                           onChange={(e) => setOfferInput(e.target.value)}
                           placeholder="قيمة عرضك بالشيكل (٢٤ ساعة)"
@@ -455,6 +456,7 @@ export function ListingDetailPage() {
                     <div className="flex gap-2">
                       <input
                         type="text"
+                        aria-label="رسالة للبائع"
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder="اسأل عن القياس أو الحالة..."
@@ -532,7 +534,7 @@ export function ListingDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowReportForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#b4532e] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-(--accent-terracotta) hover:underline"
               >
                 <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>الإبلاغ عن المنتج</span>
@@ -541,6 +543,7 @@ export function ListingDetailPage() {
               {showReportForm && (
                 <div className="mt-3 space-y-2.5 rounded-xl border border-[#e4dfd4] bg-[#faf8f4] p-3">
                   <select
+                    aria-label="سبب البلاغ"
                     value={reportReason}
                     onChange={(e) => setReportReason(e.target.value)}
                     className="w-full rounded-lg border border-[#c9c1b0] bg-[#ffffff] px-2.5 py-1.5 text-xs"
@@ -554,13 +557,14 @@ export function ListingDetailPage() {
                   </select>
                   <textarea
                     rows={2}
+                    aria-label="تفاصيل البلاغ"
                     value={reportDetails}
                     onChange={(e) => setReportDetails(e.target.value)}
                     placeholder="اكتب تفاصيل البلاغ..."
                     className="w-full rounded-lg border border-[#c9c1b0] bg-[#ffffff] p-2 text-xs"
                   />
                   {reportMutation.isError && (
-                    <div className="flex items-center gap-1 text-xs text-[#b4532e]">
+                    <div className="flex items-center gap-1 text-xs text-(--accent-terracotta)">
                       <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{(reportMutation.error as Error).message}</span>
                     </div>

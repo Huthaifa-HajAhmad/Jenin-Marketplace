@@ -110,13 +110,13 @@ export function PrivateBuyerAndModerationSection({
                 </div>
                 <div className="rounded-lg bg-white p-2.5 border border-[#e4dfd4]">
                   <div className="text-[#4c5750]">رفض غير مبرّر</div>
-                  <div className="font-bold text-[#b4532e]">
+                  <div className="font-bold text-(--accent-terracotta)">
                     {privateBuyerData.documentedReliability.unjustifiedRefusalCount}
                   </div>
                 </div>
                 <div className="rounded-lg bg-white p-2.5 border border-[#e4dfd4]">
                   <div className="text-[#4c5750]">حالات مؤثرة فعلياً</div>
-                  <div className="font-bold text-[#b4532e]">
+                  <div className="font-bold text-(--accent-terracotta)">
                     {privateBuyerData.documentedReliability.penalizedIncidentCount}
                   </div>
                 </div>
@@ -183,7 +183,7 @@ export function PrivateBuyerAndModerationSection({
                         اعتراض من {ch.challengerDisplayName} ضد تقييم {ch.reviewerAlias} (
                         {ch.overallRating} / 5)
                       </span>
-                      <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#b4532e]">
+                      <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-(--accent-terracotta)">
                         {REVIEW_CHALLENGE_STATUS_LABELS_AR[ch.status]}
                       </span>
                     </div>

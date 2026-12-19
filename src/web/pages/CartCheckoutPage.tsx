@@ -224,11 +224,11 @@ export function CartCheckoutPage() {
       {activeSession && (
         <section className="rounded-2xl border border-[#b4532e]/40 bg-[#fceee8] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-[#b4532e]">
+            <div className="flex items-center gap-2 font-bold text-(--accent-terracotta)">
               <Clock className="h-5 w-5" aria-hidden="true" />
               <span>حجز الدفع النشط — مؤقت ١٠ دقائق</span>
             </div>
-            <span className="rounded-full bg-[#ffffff] px-3 py-1 text-sm font-bold text-[#b4532e]">
+            <span className="rounded-full bg-[#ffffff] px-3 py-1 text-sm font-bold text-(--accent-terracotta)">
               <bdi dir="ltr" className="tabular-nums">
                 {formatDeadlineCountdown(activeSession.expiresAt, nowMs)}
               </bdi>
@@ -238,7 +238,7 @@ export function CartCheckoutPage() {
             المقاسات المطلوبة محجوزة باسمك الآن. اضغط تأكيد لإرسال طلب منفصل لكل بائع قبل انتهاء العداد.
           </p>
           {submitCheckoutMutation.isError && (
-            <div role="alert" className="flex items-center gap-1.5 text-xs text-[#b4532e]">
+            <div role="alert" className="flex items-center gap-1.5 text-xs text-(--accent-terracotta)">
               <AlertCircle className="h-4 w-4" aria-hidden="true" />
               <span>{(submitCheckoutMutation.error as Error).message}</span>
             </div>
@@ -297,7 +297,7 @@ export function CartCheckoutPage() {
                             type="button"
                             aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
                             onClick={() => removeMutation.mutate(item.cartItemId)}
-                            className="text-[#b4532e] hover:opacity-80"
+                            className="text-(--accent-terracotta) hover:opacity-80"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -335,7 +335,7 @@ export function CartCheckoutPage() {
                 ))}
               </div>
               {startCheckoutMutation.isError && (
-                <div role="alert" className="flex items-center gap-1.5 text-xs text-[#b4532e]">
+                <div role="alert" className="flex items-center gap-1.5 text-xs text-(--accent-terracotta)">
                   <AlertCircle className="h-4 w-4" aria-hidden="true" />
                   <span>{(startCheckoutMutation.error as Error).message}</span>
                 </div>
@@ -379,7 +379,7 @@ export function CartCheckoutPage() {
                   </p>
                 )}
                 {insp.status === 'report_ready' && insp.decisionExpiresAt && (
-                  <div className="flex items-center gap-2 text-xs text-[#b4532e] font-semibold">
+                  <div className="flex items-center gap-2 text-xs text-(--accent-terracotta) font-semibold">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
                       مهلة قرار الفحص متبقي لها:{' '}
@@ -402,7 +402,7 @@ export function CartCheckoutPage() {
                     <button
                       type="button"
                       onClick={() => inspectionDecisionMutation.mutate({ id: insp.id, action: 'decline' })}
-                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-[#b4532e]"
+                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-(--accent-terracotta)"
                     >
                       تراجع وتحرير القطعة
                     </button>
@@ -459,7 +459,7 @@ export function CartCheckoutPage() {
                     <button
                       type="button"
                       onClick={() => offerRespondMutation.mutate({ id: o.id, action: 'reject' })}
-                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-[#b4532e]"
+                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-(--accent-terracotta)"
                     >
                       رفض
                     </button>
@@ -520,7 +520,7 @@ export function CartCheckoutPage() {
                     {delayChoiceMutation.variables?.groupId === groupId && delayChoiceMutation.error && (
                       <p role="alert" className="text-red-800">تعذّر تحديث قرار التجميع. {delayChoiceMutation.error.message}</p>
                     )}
-                    <div className="font-semibold text-[#b4532e]">
+                    <div className="font-semibold text-(--accent-terracotta)">
                       تأخر أحد البائعين — اختر الإجراء المناسب بدون رسوم مفاجئة:
                     </div>
                     <div className="flex flex-wrap gap-2">

@@ -99,7 +99,7 @@ export function Layout() {
             <NavLink to="/reviews" className={navLinkClass}>تقييمات الطلبات</NavLink>
           </nav>
         )}
-        <div id="page-content" tabIndex={-1} className="scroll-mt-24">
+        <div id="page-content" tabIndex={-1} className="scroll-mt-48">
           <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
             <Outlet />
           </Suspense>

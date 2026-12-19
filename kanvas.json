@@ -953,6 +953,21 @@
           "at": "2026-12-19T17:15:01Z",
           "by": "codex",
           "text": "All nine axe scans passed across the buyer product page, merchant listings and staff dashboard after fixing badge contrast. Physical devices and screen reader speech remain untested."
+        },
+        {
+          "at": "2026-12-19T17:29:59Z",
+          "by": "codex",
+          "text": "Review found missing error and pending states, fields that relied on placeholders, and checks that could start before account data loaded. Added coverage for those states and the expanded report form."
+        },
+        {
+          "at": "2026-12-19T17:31:42Z",
+          "by": "codex",
+          "text": "All 18 focused browser tests passed across Chromium, Firefox and WebKit. Expanded coverage includes a disclosed defect, report and seller forms, verification and checkout errors, and pending listings. Fixed shortcut scrolling that left account links partially covered."
+        },
+        {
+          "at": "2026-12-19T17:33:08Z",
+          "by": "codex",
+          "text": "All four review findings addressed. Verified 175 project tests and 48 browser tests, including 21 axe scans across the three engines. Type checking, lint and production build passed. Physical devices and spoken screen reader output remain untested."
         }
       ],
       "started": {

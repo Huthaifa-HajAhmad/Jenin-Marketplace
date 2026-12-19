@@ -483,7 +483,7 @@ export function DisputesPage() {
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-3 text-xs text-[#b4532e]"
+          className="flex items-center gap-2 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-3 text-xs text-(--accent-terracotta)"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>
@@ -493,7 +493,7 @@ export function DisputesPage() {
       {/* Private Complaint Intake Section */}
       <section className="rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <FileWarning className="h-5 w-5 text-[#b4532e]" aria-hidden="true" />
+          <FileWarning className="h-5 w-5 text-(--accent-terracotta)" aria-hidden="true" />
           <h2 className="m-0 text-base font-bold text-[#1b211d]">فتح شكوى خاصة على طلب</h2>
         </div>
         <p className="m-0 text-xs text-[#4c5750]">
@@ -717,7 +717,7 @@ export function DisputesPage() {
                         {DISPUTE_STATUS_LABELS_AR[d.status]}
                       </span>
                       {d.holdActive && (
-                        <span className="rounded-md bg-[#fceee8] px-2 py-0.5 font-semibold text-[#b4532e]">
+                        <span className="rounded-md bg-[#fceee8] px-2 py-0.5 font-semibold text-(--accent-terracotta)">
                           التسوية معلّقة
                         </span>
                       )}
@@ -775,7 +775,7 @@ export function DisputesPage() {
                   <div
                     className={`rounded-xl border p-3 text-xs ${
                       activeDispute.holdActive
-                        ? 'border-[#b4532e]/40 bg-[#fceee8] text-[#b4532e]'
+                        ? 'border-[#b4532e]/40 bg-[#fceee8] text-(--accent-terracotta)'
                         : 'border-[#295b42]/30 bg-[#eaf3ee] text-[#295b42]'
                     }`}
                   >
@@ -842,7 +842,7 @@ export function DisputesPage() {
                   activeDispute.decidedRemedy &&
                   isRefundRemedy(activeDispute.decidedRemedy) && (
                     <div className="space-y-3 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-4 text-xs">
-                      <div className="font-bold text-[#b4532e]">
+                      <div className="font-bold text-(--accent-terracotta)">
                         تنفيذ الاسترداد النقدي المعلّق ({DISPUTE_REMEDY_LABELS_AR[activeDispute.decidedRemedy]})
                       </div>
                       <div className="text-[#1b211d]">
@@ -859,7 +859,7 @@ export function DisputesPage() {
                         </strong>
                       </div>
                       {activeDispute.status === 'appealed' ? (
-                        <p className="m-0 text-[#b4532e]">
+                        <p className="m-0 text-(--accent-terracotta)">
                           تنفيذ الاسترداد متوقف مؤقتاً لحين البت النهائي في الاستئناف المفتوح.
                         </p>
                       ) : (
@@ -1027,7 +1027,7 @@ export function DisputesPage() {
                 {activeDispute.canAppeal &&
                   (user.id === activeDispute.buyerId || user.id === activeDispute.sellerId) && (
                     <div className="space-y-2 rounded-xl border border-[#b4532e]/35 bg-[#fceee8] p-4">
-                      <div className="text-xs font-bold text-[#b4532e]">
+                      <div className="text-xs font-bold text-(--accent-terracotta)">
                         تقديم استئناف واحد على القرار
                       </div>
                       <textarea
@@ -1098,7 +1098,7 @@ export function DisputesPage() {
                       />
                       {activeDispute.status === 'open_awaiting_response' &&
                         !activeDispute.isResponseOverdue && (
-                          <label className="flex items-center gap-2 text-xs text-[#b4532e]">
+                          <label className="flex items-center gap-2 text-xs text-(--accent-terracotta)">
                             <input
                               type="checkbox"
                               checked={overrideWindow}
@@ -1120,7 +1120,7 @@ export function DisputesPage() {
 
                 {isStaff && activeDispute.status === 'appealed' && (
                   <div className="space-y-3 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-4">
-                    <div className="text-xs font-bold text-[#b4532e]">
+                    <div className="text-xs font-bold text-(--accent-terracotta)">
                       البت النهائي في الاستئناف
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1191,7 +1191,7 @@ export function DisputesPage() {
                         {detailData.buyerReliability.summary.tier === 'normal' ? (
                           <ShieldCheck className="h-4 w-4 text-[#295b42]" aria-hidden="true" />
                         ) : (
-                          <ShieldAlert className="h-4 w-4 text-[#b4532e]" aria-hidden="true" />
+                          <ShieldAlert className="h-4 w-4 text-(--accent-terracotta)" aria-hidden="true" />
                         )}
                         <span>سجل موثوقية المشتري الخاص (للإدارة فقط)</span>
                       </div>

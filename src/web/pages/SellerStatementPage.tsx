@@ -80,7 +80,7 @@ export function SellerStatementPage() {
       )}
 
       {recoverableFromSeller > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-3.5 text-xs text-[#b4532e]">
+        <div className="flex items-center gap-2 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-3.5 text-xs text-(--accent-terracotta)">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             يوجد رصيد تسوية سالب مستحق الاسترداد قدره <Money agorot={recoverableFromSeller} alwaysDecimals />{' '}
@@ -92,7 +92,7 @@ export function SellerStatementPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-4 space-y-1">
           <div className="text-xs text-[#4c5750]">الرصيد المعلّق</div>
-          <div className="text-2xl font-bold text-[#b4532e]">
+          <div className="text-2xl font-bold text-(--accent-terracotta)">
             <Money agorot={totalHeldAgorot} alwaysDecimals />
           </div>
           <div className="text-[11px] text-[#4c5750]">
@@ -229,7 +229,7 @@ export function SellerStatementPage() {
                     <td className="py-2 text-[#4c5750]">
                       {labelOrFallback(LEDGER_ENTRY_LABELS_AR, e.entryType)}
                     </td>
-                    <td className={`py-2 font-bold ${e.amountAgorot < 0 ? 'text-[#b4532e]' : 'text-[#295b42]'}`}>
+                    <td className={`py-2 font-bold ${e.amountAgorot < 0 ? 'text-(--accent-terracotta)' : 'text-[#295b42]'}`}>
                       <Money agorot={e.amountAgorot} alwaysDecimals />
                     </td>
                   </tr>

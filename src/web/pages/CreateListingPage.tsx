@@ -709,7 +709,7 @@ export function CreateListingPage() {
               />
             </label>
           </div>
-          {uploadError && <p className="m-0 text-xs text-[#b4532e]">{uploadError}</p>}
+          {uploadError && <p className="m-0 text-xs text-(--accent-terracotta)">{uploadError}</p>}
           {photos.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {photos.map((p) => (
@@ -725,7 +725,7 @@ export function CreateListingPage() {
         </div>
 
         {submitMutation.isError && (
-          <div className="flex items-center gap-2 rounded-xl bg-[#fceee8] p-3.5 text-xs text-[#b4532e]">
+          <div className="flex items-center gap-2 rounded-xl bg-[#fceee8] p-3.5 text-xs text-(--accent-terracotta)">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{(submitMutation.error as Error).message}</span>
           </div>
@@ -754,7 +754,7 @@ export function CreateListingPage() {
                   className={`rounded-xl p-3 text-xs ${
                     discountPreview.valid
                       ? 'bg-[#eaf3ee] text-[#295b42]'
-                      : 'bg-[#fceee8] text-[#b4532e]'
+                      : 'bg-[#fceee8] text-(--accent-terracotta)'
                   }`}
                 >
                   {discountPreview.valid ? (
@@ -778,7 +778,7 @@ export function CreateListingPage() {
                 <span className="text-[#4c5750]">
                   {serviceMode === 'managed' ? 'رسوم البيع المُدار (٢٠٪ شاملة الفحص)' : 'عمولة المنصة (٥٪)'}
                 </span>
-                <span className="font-bold text-[#b4532e]">
+                <span className="font-bold text-(--accent-terracotta)">
                   <Money agorot={proceedsPreview.feeAgorot} alwaysDecimals />
                 </span>
               </div>
@@ -789,7 +789,7 @@ export function CreateListingPage() {
                 </span>
               </div>
               {!proceedsPreview.valid && proceedsPreview.error && (
-                <p className="m-0 text-xs text-[#b4532e]">{proceedsPreview.error}</p>
+                <p className="m-0 text-xs text-(--accent-terracotta)">{proceedsPreview.error}</p>
               )}
               <p className="m-0 text-xs text-[#4c5750]">
                 قبل تكلفة إرسال البائع الاختيارية إن وُجدت. لا يتم احتساب عمولة في حال إلغاء الطلب أو إرجاعه بالكامل.

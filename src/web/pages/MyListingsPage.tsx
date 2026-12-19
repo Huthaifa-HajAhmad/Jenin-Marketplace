@@ -143,7 +143,7 @@ export function MyListingsPage() {
       {!user.isApprovedMerchant && (
         <section className="rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-5 space-y-3">
           <div className="flex items-center gap-2 text-base font-bold text-[#1b211d]">
-            <Store className="h-5 w-5 text-[#b4532e]" aria-hidden="true" />
+            <Store className="h-5 w-5 text-(--accent-terracotta)" aria-hidden="true" />
             <span>تقديم طلب توثيق محل (عروض وتصفيات)</span>
           </div>
           {user.merchantApplicationStatus === 'pending' ? (
@@ -154,6 +154,7 @@ export function MyListingsPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <input
                 type="text"
+                aria-label="اسم المحل بالمنصة"
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
                 placeholder="اسم المحل بالمنصة"
@@ -161,6 +162,7 @@ export function MyListingsPage() {
               />
               <input
                 type="text"
+                aria-label="عنوان / منطقة المحل"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
                 placeholder="عنوان / منطقة المحل"
@@ -169,6 +171,7 @@ export function MyListingsPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
+                  aria-label="وصف المحل أو إثبات النشاط"
                   value={proofNote}
                   onChange={(e) => setProofNote(e.target.value)}
                   placeholder="وصف المحل أو إثبات النشاط"
@@ -234,7 +237,7 @@ export function MyListingsPage() {
                     )}
                   </div>
                   {item.moderationNote && (
-                    <div className="text-xs text-[#b4532e]">ملاحظة الإدارة: {item.moderationNote}</div>
+                    <div className="text-xs text-(--accent-terracotta)">ملاحظة الإدارة: {item.moderationNote}</div>
                   )}
                   {(item.variants ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -273,13 +276,13 @@ export function MyListingsPage() {
                   </span>
                 )}
                 {item.moderationStatus === 'pending_review' && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fceee8] px-3 py-1 text-[#b4532e]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fceee8] px-3 py-1 text-(--accent-terracotta)">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>بانتظار المراجعة</span>
                   </span>
                 )}
                 {item.moderationStatus === 'archived' && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f2ede3] px-3 py-1 text-[#b4532e]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f2ede3] px-3 py-1 text-(--accent-terracotta)">
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{item.archiveReason === 'expired' ? 'منتهي الصلاحية' : 'مؤرشف إدارياً'}</span>
                   </span>
@@ -370,7 +373,7 @@ export function MyListingsPage() {
                     <button
                       type="button"
                       onClick={() => cancelOrderMutation.mutate(ord.id)}
-                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1 font-semibold text-[#b4532e]"
+                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1 font-semibold text-(--accent-terracotta)"
                     >
                       إلغاء
                     </button>

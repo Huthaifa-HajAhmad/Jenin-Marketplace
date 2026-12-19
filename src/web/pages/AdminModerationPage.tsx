@@ -169,7 +169,7 @@ export function AdminModerationPage() {
 
   if (!isStaff) {
     return (
-      <div className="rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-6 text-sm text-[#b4532e]">
+      <div className="rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-6 text-sm text-(--accent-terracotta)">
         هذه الصفحة مخصصة لفريق الإدارة والمراجعة فقط.
       </div>
     );
@@ -237,7 +237,7 @@ export function AdminModerationPage() {
                   <button
                     type="button"
                     onClick={() => listingMutation.mutate({ id: item.id, decision: 'reject' })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-[#b4532e]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-(--accent-terracotta)"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>رفض</span>
@@ -279,7 +279,7 @@ export function AdminModerationPage() {
                   <button
                     type="button"
                     onClick={() => merchantMutation.mutate({ id: m.id, decision: 'reject' })}
-                    className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-[#b4532e]"
+                    className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-(--accent-terracotta)"
                   >
                     رفض
                   </button>
@@ -292,7 +292,7 @@ export function AdminModerationPage() {
 
       <section className="rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-5 w-5 text-[#b4532e]" aria-hidden="true" />
+          <ShieldAlert className="h-5 w-5 text-(--accent-terracotta)" aria-hidden="true" />
           <h2 className="m-0 text-base font-bold text-[#1b211d]">البلاغات ({reports?.items.length ?? 0})</h2>
         </div>
         {(reports?.items.length ?? 0) === 0 ? (
@@ -459,7 +459,7 @@ export function AdminModerationPage() {
                     <button
                       type="button"
                       onClick={() => disputeMutation.mutate(ord.id)}
-                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-[#b4532e]"
+                      className="rounded-lg border border-[#b4532e]/40 px-3 py-1.5 text-xs font-semibold text-(--accent-terracotta)"
                     >
                       تعليق نزاع
                     </button>
@@ -519,7 +519,7 @@ export function AdminModerationPage() {
                 </button>
               )}
               {markPaidMutation.variables === st.id && markPaidMutation.error && (
-                <div className="w-full text-[#b4532e]">
+                <div className="w-full text-(--accent-terracotta)">
                   <p role="alert">{markPaidMutation.error.message}</p>
                   <a href="#payment-review" className="underline">مراجعة الدفعات</a>
                 </div>

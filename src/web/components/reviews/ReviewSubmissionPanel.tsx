@@ -213,7 +213,7 @@ export function ReviewSubmissionPanel({
               </div>
             )}
             {pubRev.challenge && (
-              <div className="mt-2 rounded-lg bg-[#fceee8] p-2.5 text-xs text-[#b4532e]">
+              <div className="mt-2 rounded-lg bg-[#fceee8] p-2.5 text-xs text-(--accent-terracotta)">
                 <strong>حالة الاعتراض:</strong>{' '}
                 {REVIEW_CHALLENGE_STATUS_LABELS_AR[pubRev.challenge.status]} —{' '}
                 {REVIEW_CHALLENGE_CATEGORY_LABELS_AR[pubRev.challenge.category]}
@@ -247,7 +247,7 @@ export function ReviewSubmissionPanel({
 
           {activeOrder.canChallenge && (
             <div className="space-y-2 border-t border-[#e4dfd4] pt-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#b4532e]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-(--accent-terracotta)">
                 <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>الاعتراض على التقييم (مراجعة إدارية)</span>
               </div>
@@ -278,7 +278,7 @@ export function ReviewSubmissionPanel({
                 type="button"
                 disabled={isSubmittingChallenge || form.challengeReasonAr.trim().length < 5}
                 onClick={() => onSubmitChallenge(pubRev.id)}
-                className="rounded-xl border border-[#b4532e] bg-[#fceee8] px-3.5 py-1.5 text-xs font-semibold text-[#b4532e] disabled:opacity-50"
+                className="rounded-xl border border-[#b4532e] bg-[#fceee8] px-3.5 py-1.5 text-xs font-semibold text-(--accent-terracotta) disabled:opacity-50"
               >
                 تقديم اعتراض للمراجعة
               </button>

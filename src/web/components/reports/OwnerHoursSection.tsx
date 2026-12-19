@@ -185,7 +185,7 @@ export function OwnerHoursSection({
                 <div className="flex items-center gap-3">
                   <span className="font-semibold text-[#1b211d]">{entry.durationMinutes} دقيقة</span>
                   {entry.expenseAgorot > 0 && (
-                    <span className="text-[#b4532e]">
+                    <span className="text-(--accent-terracotta)">
                       مصروف: <Money agorot={entry.expenseAgorot} />
                     </span>
                   )}
@@ -194,7 +194,7 @@ export function OwnerHoursSection({
                     aria-label={`حذف سجل ${entry.workDate}`}
                     disabled={isDeletingId === entry.id}
                     onClick={() => onDeleteEntry(entry.id)}
-                    className="rounded-lg border border-[#e4dfd4] p-1 text-[#b4532e] hover:bg-[#fceee8] disabled:opacity-50"
+                    className="rounded-lg border border-[#e4dfd4] p-1 text-(--accent-terracotta) hover:bg-[#fceee8] disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

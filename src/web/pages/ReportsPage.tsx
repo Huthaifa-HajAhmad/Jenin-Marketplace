@@ -202,7 +202,7 @@ export function ReportsPage() {
       )}
 
       {(errorMsg || reportsError) && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-3 text-xs text-[#b4532e]">
+        <div className="flex items-center gap-2 rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-3 text-xs text-(--accent-terracotta)">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMsg || (reportsError as Error).message}</span>
         </div>

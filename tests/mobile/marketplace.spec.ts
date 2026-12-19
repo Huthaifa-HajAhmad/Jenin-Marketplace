@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { checkAccessibility, checkReportForm, checkSellerForm } from './accessibility';
 import { keyboardSignIn, tabTo } from './keyboard';
 import { account, rehearse, signIn } from './rehearsal';
 import { test, expect, type Page } from '@playwright/test';
@@ -228,6 +228,7 @@ test('opening a checkout link keeps the skip link first and announces submission
   await tabTo(page, submit);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
+  await checkAccessibility(page);
 });
 
 test('skip link works while the donations page loads', async ({ page }) => {
@@ -246,8 +247,13 @@ test('skip link works while the donations page loads', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
 });
 
-test.describe('simulated API errors', () => {
+test.describe('simulated API responses', () => {
   test.use({ serviceWorkers: 'block' });
+
+  test('Arabic accessibility for buyer with disclosed defects and report form', async ({ page }) => {
+    await signIn(page, '+970599777444', origin);
+    await checkReportForm(page, origin);
+  });
 
   test('cart announces reservation and removal errors and focuses successful removal', async ({ page }) => {
     await signIn(page, '+970599000001', origin);
@@ -273,19 +279,16 @@ test.describe('simulated API errors', () => {
 });
 
 for (const [role, phone, route, content] of [
-  ['buyer', '+970599777444', '/items/lst_seed_dress_merchant', 'فستان سهرة مطرز'],
+  ['individual seller', '+972521234567', '/my-listings', 'معطف شتوي صوف'],
   ['seller', '+970599111222', '/my-listings', 'فستان سهرة مطرز'],
-  ['staff', '+970599000001', '/admin', 'التسويات الأسبوعية'],
+  ['staff', '+970599000001', '/admin', 'معطف شتوي صوف'],
 ] as const) {
   test(`Arabic accessibility for ${role}`, async ({ page }) => {
     await signIn(page, phone, origin);
     await page.goto(origin + route);
     await expect(page.getByText(content, { exact: false }).first()).toBeVisible();
-    const result = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(result.violations.flatMap(rule => rule.nodes.map(node =>
-      [rule.id, node.target, node.failureSummary]))).toEqual([]);
+    if (role === 'individual seller') await checkSellerForm(page);
+    await checkAccessibility(page);
   });
 }
 

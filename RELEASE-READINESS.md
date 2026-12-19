@@ -38,9 +38,9 @@ Additional tests cover concurrent SQLite writes from separate threads, controlle
 
 ## Browser and operating limits
 
-The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 15 tests per engine. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
+The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 16 tests per engine. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
 
-The automated axe checks cover a buyer’s product page, the seller’s listings and the staff dashboard. They test applicable WCAG A and AA rules through 2.2. Manual screen reader checks and testing on physical devices are still needed.
+Each engine runs seven automated axe scans. They cover invalid phone and verification code errors, a checkout submission error, an open product report with a simulated defect, merchant listings, a pending listing with the shop application form, and the staff dashboard with a pending item. They test applicable WCAG A and AA rules through 2.2. Manual screen reader checks and testing on physical devices are still needed.
 
 ### Local marketplace rehearsal and Arabic mobile audit
 

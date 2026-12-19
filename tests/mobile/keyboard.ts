@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { checkAccessibility } from './accessibility';
 
 export async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
@@ -18,6 +19,7 @@ export async function keyboardSignIn(page: Page) {
   await expect(page.getByRole('button', { name: 'إرسال رمز التحقق' })).toBeFocused();
   await keys.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
+  await checkAccessibility(page);
   await expect(page.getByLabel('رقم الهاتف')).toBeFocused();
   await keys.press('ControlOrMeta+a');
   await keys.type('0599887766');
@@ -31,6 +33,7 @@ export async function keyboardSignIn(page: Page) {
   await tabTo(page, page.getByRole('button', { name: 'تأكيد الرمز والدخول' }));
   await keys.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
+  await checkAccessibility(page);
   await expect(input).toBeFocused();
   await keys.press('Shift+Tab');
   await keys.press('Shift+Tab');

@@ -29,7 +29,7 @@ export function SellerOffer({ offer }: { offer: OfferDto }) {
         <fieldset disabled={reply.isPending} className="flex flex-wrap items-center gap-2">
           <button type="button" className="rounded-lg bg-[#295b42] px-3 py-2 text-white"
             onClick={() => reply.mutate({ action: 'accept' })}>قبول</button>
-          <button type="button" className="rounded-lg border px-3 py-2 text-[#b4532e]"
+          <button type="button" className="rounded-lg border px-3 py-2 text-(--accent-terracotta)"
             onClick={() => reply.mutate({ action: 'reject' })}>رفض</button>
           <input aria-label="السعر المقابل بالشيكل" inputMode="decimal" placeholder="السعر المقابل بالشيكل"
             className="w-36 rounded-lg border p-2" value={price} onChange={e => setPrice(e.target.value)} />

@@ -253,7 +253,7 @@ export function HomePage() {
         </div>
 
         {isError && (
-          <div className="rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-4 text-sm text-[#b4532e]">
+          <div className="rounded-xl border border-[#b4532e]/40 bg-[#fceee8] p-4 text-sm text-(--accent-terracotta)">
             {(error as Error).message}
           </div>
         )}
