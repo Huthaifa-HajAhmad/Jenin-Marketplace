@@ -823,7 +823,7 @@
     {
       "id": "DV-19",
       "title": "Check Arabic keyboard navigation and screen reader labels",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T07:50:51Z",
       "by": "codex",
@@ -868,7 +868,7 @@
     {
       "id": "DV-20",
       "title": "Skip repeated navigation with the keyboard",
-      "state": "proposed",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T07:59:20Z",
       "by": "codex",
@@ -883,8 +883,82 @@
           "at": "2026-12-19T08:13:55Z",
           "by": "codex",
           "text": "Independent review found the skip target disappeared during loading. Moved it outside the loading boundary and added a delayed donations page test."
+        },
+        {
+          "at": "2026-12-19T09:13:11Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-19T09:13:11Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-21",
+      "title": "Run marketplace checks in Firefox and WebKit alongside Chromium",
+      "state": "review",
+      "group": "DV",
+      "at": "2026-12-19T17:08:41Z",
+      "by": "codex",
+      "desc": "Exercise the browser suite on all three engines locally and on GitHub.",
+      "notes": [
+        {
+          "at": "2026-12-19T17:09:02Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-19T17:12:11Z",
+          "by": "codex",
+          "text": "All three browser engines are installed. First cross-browser run passed 31 of 45 checks. Investigating Firefox offline simulation, WebKit tab order and mocked checkout requests."
+        },
+        {
+          "at": "2026-12-19T17:12:34Z",
+          "by": "codex",
+          "text": "Plan: Run all marketplace checks on all three engines locally and on GitHub."
+        },
+        {
+          "at": "2026-12-19T17:15:01Z",
+          "by": "codex",
+          "text": "All 15 scenarios passed in Chromium, Firefox and WebKit on Windows. Firefox uses a touch viewport and a stopped local server for offline checks. Chromium also checks installation diagnostics. Type checking, lint, build and 175 project tests passed."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T17:12:34Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-22",
+      "title": "Automate accessibility checks for buyers, sellers and staff",
+      "state": "review",
+      "group": "DV",
+      "at": "2026-12-19T17:08:41Z",
+      "by": "codex",
+      "desc": "Check Arabic screens against automated accessibility rules and fix confirmed failures.",
+      "notes": [
+        {
+          "at": "2026-12-19T17:12:11Z",
+          "by": "codex",
+          "text": "All engines measured 4.39 to 1 contrast on merchant and discount badges, below the 4.5 to 1 minimum. Darkened the badge text and added automated checks for each role."
+        },
+        {
+          "at": "2026-12-19T17:12:34Z",
+          "by": "codex",
+          "text": "Plan: Check Arabic buyer, seller and staff pages with axe and verify contrast fixes."
+        },
+        {
+          "at": "2026-12-19T17:15:01Z",
+          "by": "codex",
+          "text": "All nine axe scans passed across the buyer product page, merchant listings and staff dashboard after fixing badge contrast. Physical devices and screen reader speech remain untested."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T17:12:34Z",
+        "by": "codex"
+      }
     }
   ]
 }

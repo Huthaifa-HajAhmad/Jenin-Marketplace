@@ -23,7 +23,7 @@ export function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f4] text-[#1b211d]">
-      <a href="#page-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-50 focus:bg-white focus:p-3">
+      <a tabIndex={0} href="#page-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-50 focus:bg-white focus:p-3">
         انتقل إلى محتوى الصفحة
       </a>
       <header className="sticky top-0 z-30 border-b border-[#e4dfd4] bg-[#ffffff]/95 backdrop-blur-sm">

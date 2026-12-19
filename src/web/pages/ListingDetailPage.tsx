@@ -288,7 +288,7 @@ export function ListingDetailPage() {
                   </span>
                 )}
                 {displayedDiscountPct !== null && (
-                  <span className="rounded-full bg-[#fceee8] px-2.5 py-0.5 text-xs font-bold text-[#b4532e]">
+                  <span className="rounded-full bg-[#fceee8] px-2.5 py-0.5 text-xs font-bold text-[#a34825]">
                     خصم <bdi dir="ltr">{displayedDiscountPct}%</bdi>
                   </span>
                 )}

@@ -4,7 +4,7 @@ The local build passed all 11 scenarios in [the MVP scope](06-mvp-scope.md). **R
 
 ## Repeat the checks
 
-The verified environment used Node.js 22.24.0 and pnpm 12.29.0. On a fresh machine, install dependencies with `pnpm.cmd install --frozen-lockfile` and Chromium with `pnpm.cmd exec playwright install chromium`. Run these commands from the project root in order.
+The verified environment used Node.js 22.24.0 and pnpm 12.29.0. On a fresh machine, install dependencies with `pnpm.cmd install --frozen-lockfile` and the browsers with `pnpm.cmd exec playwright install chromium firefox webkit`. Run these commands from the project root in order.
 
 ```powershell
 pnpm.cmd typecheck
@@ -14,11 +14,11 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 175 tests across 35 files, the client and server build, and seven Chromium tests. No tests failed or were skipped. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 175 tests across 35 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
-The table names the test files under [integration](tests/integration), [UI](tests/ui) and [mobile](tests/mobile). Each row combines the relevant checks. Only the browser scenarios below ran in Chromium.
+The table names the test files under [integration](tests/integration), [UI](tests/ui) and [mobile](tests/mobile). Each row combines the relevant checks. Browser scenarios run in Chromium, Firefox and WebKit.
 
 | Check | Verified outcome | Test files |
 | --- | --- | --- |
@@ -38,7 +38,9 @@ Additional tests cover concurrent SQLite writes from separate threads, controlle
 
 ## Browser and operating limits
 
-The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. Physical device installation and other browsers remain unverified.
+The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 15 tests per engine. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
+
+The automated axe checks cover a buyer’s product page, the seller’s listings and the staff dashboard. They test applicable WCAG A and AA rules through 2.2. Manual screen reader checks and testing on physical devices are still needed.
 
 ### Local marketplace rehearsal and Arabic mobile audit
 

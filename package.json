@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:mobile": "playwright test tests/mobile --workers=1 --output=dist/mobile-results",
+    "test:mobile": "playwright test",
     "db:generate": "drizzle-kit generate",
     "seed": "tsx src/server/db/seed.ts"
   },
@@ -34,6 +34,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.21.0",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "^4.0.9",

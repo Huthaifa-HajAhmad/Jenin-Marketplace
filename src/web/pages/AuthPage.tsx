@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { fetchMe, logout, requestOtp, verifyOtp } from '@web/lib/api';
 
 export function AuthPage() {
+  const phoneInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const qc = useQueryClient();
@@ -24,6 +25,7 @@ export function AuthPage() {
 
   const requestMutation = useMutation({
     mutationFn: () => requestOtp(phone),
+    onError: () => phoneInput.current?.focus(),
     onSuccess: (res) => {
       setCode('');
       verifyMutation.reset();
@@ -40,6 +42,7 @@ export function AuthPage() {
   }, [otpResponse]);
 
   const verifyMutation = useMutation({
+    onError: () => codeInput.current?.select(),
     mutationFn: () =>
       verifyOtp({
         phone,
@@ -151,6 +154,7 @@ export function AuthPage() {
         <label className="block space-y-1 text-sm">
           <span className="font-medium text-[#1b211d]">رقم الهاتف</span>
           <input
+            ref={phoneInput}
             type="tel"
             dir="ltr"
             value={phone}

@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { keyboardSignIn, tabTo } from './keyboard';
 import { account, rehearse, signIn } from './rehearsal';
 import { test, expect, type Page } from '@playwright/test';
@@ -27,16 +28,19 @@ test.beforeEach(async () => {
   origin = String(line).match(/http:\/\/127\.0\.0\.1:\d+/)![0];
 });
 
-test.afterEach(async () => {
-  if (server && server.exitCode === null) {
+async function stopServer() {
+  if (server && server.exitCode === null && server.signalCode === null) {
     const stopped = once(server, 'exit');
     server.kill();
     await stopped;
   }
+}
+
+test.afterEach(async () => {
+  await stopServer();
   if (directory) rmSync(directory, { recursive: true, force: true });
 });
 
-test.use({ isMobile: true, hasTouch: true, locale: 'ar-PS', viewport: { width: 360, height: 800 } });
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', route => route.abort());
 });
@@ -75,7 +79,7 @@ for (const width of [360, 390]) {
   });
 }
 
-test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page, context }) => {
+test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page, context, browserName }) => {
   await page.goto(origin + '/donations');
   await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
   await page.getByPlaceholder(/970599/).fill('٠59٩88٧٧66');
@@ -97,7 +101,8 @@ test('mixed phone and code digits unlock private donation browsing without offli
     fetch(path).then(response => response.ok, () => false))), urls);
   expect(await reachable()).toEqual([true, true, true]);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await context.setOffline(true);
+  if (browserName === 'firefox') await stopServer();
+  else await context.setOffline(true);
   await page.goto(origin + '/donations');
   await expect(page.getByText(/لا يوجد اتصال/)).toBeVisible();
   expect(await reachable()).toEqual([false, false, false]);
@@ -108,14 +113,17 @@ test('mixed phone and code digits unlock private donation browsing without offli
   expect(cached.filter(url => /\/(api|uploads|donations)\b/.test(url))).toEqual([]);
 });
 
-test('Chromium recognizes the installable Arabic app and offline fallback', async ({ page, context }) => {
+test('Arabic app manifest and offline fallback', async ({ page, context, browserName }) => {
   await page.goto(origin);
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload();
-  const cdp = await context.newCDPSession(page);
-  expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
-  await context.setOffline(true);
+  if (browserName === 'chromium') {
+    const cdp = await context.newCDPSession(page);
+    expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
+  }
+  if (browserName === 'firefox') await stopServer();
+  else await context.setOffline(true);
   await page.goto(origin + '/notifications');
   await expect(page.getByText(/لا يوجد اتصال/)).toBeVisible();
   await checkLayout(page);
@@ -197,8 +205,9 @@ test('keyboard shortcut skips navigation at phone and desktop widths', async ({ 
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(origin + '/auth');
-    await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'انتقل إلى محتوى الصفحة' });
+    await expect(skip).toBeAttached();
+    await page.keyboard.press('Tab');
     await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport();
     await page.keyboard.press('Enter');
@@ -237,27 +246,48 @@ test('skip link works while the donations page loads', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
 });
 
-test('cart announces reservation and removal errors and focuses successful removal', async ({ page }) => {
-  await signIn(page, '+970599000001', origin);
-  await page.goto(origin + '/items/lst_seed_dress_merchant');
-  const added = page.waitForResponse(r => r.url().endsWith('/cart/items'));
-  await page.getByRole('button', { name: /أضف إلى السلة/ }).click();
-  expect((await added).ok()).toBe(true);
-  await page.goto(origin + '/cart');
-  await page.route('**/api/checkout/start', route =>
-    route.fulfill({ status: 409, json: { error: 'تعذّر الحجز' } }));
-  await page.getByRole('button', { name: /حجز القطع لمدة/ }).click();
-  await expect(page.getByRole('alert')).toContainText('تعذّر الحجز');
-  await page.route('**/api/cart/items/*', route =>
-    route.fulfill({ status: 409, json: { error: 'تعذّرت الإزالة' } }), { times: 1 });
-  const remove = page.getByRole('button', { name: /إزالة من السلة/ });
-  await tabTo(page, remove);
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('alert').filter({ hasText: 'تعذّرت الإزالة' })).toBeVisible();
-  await remove.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: /تمت إزالة/ })).toBeFocused();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+test.describe('simulated API errors', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('cart announces reservation and removal errors and focuses successful removal', async ({ page }) => {
+    await signIn(page, '+970599000001', origin);
+    await page.goto(origin + '/items/lst_seed_dress_merchant');
+    const added = page.waitForResponse(r => r.url().endsWith('/cart/items'));
+    await page.getByRole('button', { name: /أضف إلى السلة/ }).click();
+    expect((await added).ok()).toBe(true);
+    await page.goto(origin + '/cart');
+    await page.route('**/api/checkout/start', route =>
+      route.fulfill({ status: 409, json: { error: 'تعذّر الحجز' } }));
+    await page.getByRole('button', { name: /حجز القطع لمدة/ }).click();
+    await expect(page.getByRole('alert')).toContainText('تعذّر الحجز');
+    await page.route('**/api/cart/items/*', route =>
+      route.fulfill({ status: 409, json: { error: 'تعذّرت الإزالة' } }), { times: 1 });
+    const remove = page.getByRole('button', { name: /إزالة من السلة/ });
+    await tabTo(page, remove);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert').filter({ hasText: 'تعذّرت الإزالة' })).toBeVisible();
+    await remove.press('Enter');
+    await expect(page.getByRole('status').filter({ hasText: /تمت إزالة/ })).toBeFocused();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
 });
+
+for (const [role, phone, route, content] of [
+  ['buyer', '+970599777444', '/items/lst_seed_dress_merchant', 'فستان سهرة مطرز'],
+  ['seller', '+970599111222', '/my-listings', 'فستان سهرة مطرز'],
+  ['staff', '+970599000001', '/admin', 'التسويات الأسبوعية'],
+] as const) {
+  test(`Arabic accessibility for ${role}`, async ({ page }) => {
+    await signIn(page, phone, origin);
+    await page.goto(origin + route);
+    await expect(page.getByText(content, { exact: false }).first()).toBeVisible();
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(result.violations.flatMap(rule => rule.nodes.map(node =>
+      [rule.id, node.target, node.failureSummary]))).toEqual([]);
+  });
+}
 
 test('four accounts rehearse sales, refund, inspection and private handover', async ({ browser }) => {
   test.setTimeout(60000);

@@ -3,7 +3,8 @@ import { expect, type Browser, type Page } from '@playwright/test';
 
 export async function account(browser: Browser, origin: string, phone: string, width = 360) {
   const page = await browser.newPage({
-    baseURL: origin, viewport: { width, height: 800 }, locale: 'ar-PS', isMobile: true, hasTouch: true,
+    baseURL: origin, viewport: { width, height: 800 }, locale: 'ar-PS',
+    isMobile: browser.browserType().name() !== 'firefox', hasTouch: true,
   });
   page.setDefaultTimeout(4500);
   await page.route('https://**/*', route => route.abort());

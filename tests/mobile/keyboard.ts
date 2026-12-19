@@ -18,7 +18,7 @@ export async function keyboardSignIn(page: Page) {
   await expect(page.getByRole('button', { name: 'إرسال رمز التحقق' })).toBeFocused();
   await keys.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
-  await tabTo(page, page.getByLabel('رقم الهاتف'));
+  await expect(page.getByLabel('رقم الهاتف')).toBeFocused();
   await keys.press('ControlOrMeta+a');
   await keys.type('0599887766');
   await keys.press('Tab');
@@ -31,7 +31,10 @@ export async function keyboardSignIn(page: Page) {
   await tabTo(page, page.getByRole('button', { name: 'تأكيد الرمز والدخول' }));
   await keys.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
-  await tabTo(page, page.getByLabel('رقم الهاتف'));
+  await expect(input).toBeFocused();
+  await keys.press('Shift+Tab');
+  await keys.press('Shift+Tab');
+  await expect(page.getByLabel('رقم الهاتف')).toBeFocused();
   await keys.press('ControlOrMeta+a');
   await keys.type('0599887767');
   await keys.press('Tab');
