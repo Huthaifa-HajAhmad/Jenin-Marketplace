@@ -23,6 +23,9 @@ export function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f4] text-[#1b211d]">
+      <a href="#page-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-50 focus:bg-white focus:p-3">
+        انتقل إلى محتوى الصفحة
+      </a>
       <header className="sticky top-0 z-30 border-b border-[#e4dfd4] bg-[#ffffff]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-4 sm:py-3">
           <Link to="/" className="flex items-center gap-2.5 text-[#1b211d] no-underline">
@@ -97,7 +100,9 @@ export function Layout() {
           </nav>
         )}
         <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
-          <Outlet />
+          <div id="page-content" tabIndex={-1} className="scroll-mt-24">
+            <Outlet />
+          </div>
         </Suspense>
       </main>
 

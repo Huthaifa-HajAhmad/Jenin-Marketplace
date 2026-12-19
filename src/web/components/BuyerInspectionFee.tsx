@@ -11,10 +11,10 @@ export function BuyerInspectionFee({ inspection }: { inspection: Fee }) {
   if (feePayer === 'seller') return <p>يتحمّل البائع رسوم الفحص {amount} بسبب عدم المطابقة.</p>;
   if (feeCollectionStatus === 'collected_cash') {
     return (
-      <p className="break-all text-sm text-[#295b42]">
+      <section tabIndex={0} aria-label="إيصال رسوم الفحص" className="break-all text-sm text-[#295b42]">
         تم استلام رسوم الفحص {amount} نقداً.
         {feeReceiptRef && <> رقم الإيصال: <bdi dir="ltr">{feeReceiptRef}</bdi></>}
-      </p>
+      </section>
     );
   }
   if (feeCollectionStatus !== 'pending') return null;

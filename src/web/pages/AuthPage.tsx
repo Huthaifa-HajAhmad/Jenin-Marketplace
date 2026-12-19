@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, LogOut, Phone, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchMe, logout, requestOtp, verifyOtp } from '@web/lib/api';
 
 export function AuthPage() {
+  const heading = useRef<HTMLHeadingElement>(null);
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['me'], queryFn: fetchMe });
   const user = data?.user ?? null;
@@ -48,6 +49,10 @@ export function AuthPage() {
     },
   });
 
+  useEffect(() => {
+    if (verifyMutation.isSuccess) heading.current?.focus();
+  }, [verifyMutation.isSuccess]);
+
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
@@ -63,7 +68,7 @@ export function AuthPage() {
       <div className="mx-auto max-w-lg rounded-2xl border border-[#e4dfd4] bg-[#ffffff] p-6 space-y-5">
         <div className="flex items-center gap-2.5 text-[#295b42]">
           <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-          <h1 className="m-0 text-xl font-bold text-[#1b211d]">حسابك موثّق وجاهز</h1>
+          <h1 ref={heading} tabIndex={-1} className="m-0 text-xl font-bold text-[#1b211d]">حسابك موثّق وجاهز</h1>
         </div>
 
         <dl className="grid grid-cols-2 gap-3 text-sm m-0">
@@ -149,7 +154,7 @@ export function AuthPage() {
         </label>
 
         {requestMutation.isError && (
-          <div className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
+          <div role="alert" className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{(requestMutation.error as Error).message}</span>
           </div>
@@ -184,6 +189,7 @@ export function AuthPage() {
             <input
               type="text"
               dir="ltr"
+              autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="123456"
@@ -225,7 +231,7 @@ export function AuthPage() {
           </label>
 
           {verifyMutation.isError && (
-            <div className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
+            <div role="alert" className="flex items-center gap-1.5 rounded-xl bg-[#fceee8] p-3 text-xs text-[#b4532e]">
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{(verifyMutation.error as Error).message}</span>
             </div>

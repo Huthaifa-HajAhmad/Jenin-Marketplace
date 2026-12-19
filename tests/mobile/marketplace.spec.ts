@@ -1,3 +1,4 @@
+import { keyboardSignIn, tabTo } from './keyboard';
 import { account, rehearse, signIn } from './rehearsal';
 import { test, expect, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -185,6 +186,39 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
       await checkLayout(page);
     }
   } finally { await page.close(); }
+});
+
+test('Arabic keyboard sign-in announces errors and follows verification steps', async ({ page }) => {
+  await page.goto(origin + '/auth');
+  await keyboardSignIn(page);
+});
+
+test('keyboard shortcut skips navigation at phone and desktop widths', async ({ page }) => {
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(origin + '/auth');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'انتقل إلى محتوى الصفحة' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('رقم الهاتف')).toBeFocused();
+  }
+});
+
+test('opening a checkout link keeps the skip link first and announces submission errors', async ({ page }) => {
+  await signIn(page, '+970599000001', origin);
+  const expiresAt = new Date(Date.now() + 600000).toISOString();
+  await page.goto(origin + '/cart?session=missing&expiresAt=' + expiresAt);
+  const submit = page.getByRole('button', { name: /تأكيد وإرسال الطلبات/ });
+  await expect(submit).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'انتقل إلى محتوى الصفحة' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await tabTo(page, submit);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
 });
 
 test('four accounts rehearse sales, refund, inspection and private handover', async ({ browser }) => {

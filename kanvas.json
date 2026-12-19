@@ -789,7 +789,7 @@
     {
       "id": "DV-18",
       "title": "Set up private GitHub repository and automated checks",
-      "state": "proposed",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T07:48:56Z",
       "by": "codex",
@@ -808,17 +808,68 @@
           "at": "2026-12-19T07:52:57Z",
           "by": "codex",
           "text": "Linux Chromium exposed horizontal scrolling in the signed-in Arabic audit (GitHub issue #1). Allow the offer, chat and merchant proof fields to shrink beside their buttons. Repeat both suites."
+        },
+        {
+          "at": "2026-12-19T07:58:14Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-19T07:58:14Z",
+        "by": "human"
+      }
     },
     {
       "id": "DV-19",
       "title": "Check Arabic keyboard navigation and screen reader labels",
-      "state": "proposed",
+      "state": "review",
       "group": "DV",
       "at": "2026-12-19T07:50:51Z",
       "by": "codex",
-      "desc": "Follow sign-in, checkout and inspection receipts using the keyboard. Check focus order, Arabic names for controls and announcements of errors. Record what still needs a real device or screen reader."
+      "desc": "Follow sign-in, checkout and inspection receipts using the keyboard. Check focus order, Arabic names for controls and announcements of errors. Record what still needs a real device or screen reader.",
+      "notes": [
+        {
+          "at": "2026-12-19T07:59:10Z",
+          "by": "codex",
+          "text": "Plan: Exercise Arabic keyboard flows in Chromium and verify focus, control names and error announcements."
+        },
+        {
+          "at": "2026-12-19T08:00:23Z",
+          "by": "codex",
+          "text": "Three new tests failed before changes. Sign-in errors lacked alerts, the shortcut was missing and checkout confirmation did not receive focus."
+        },
+        {
+          "at": "2026-12-19T08:01:35Z",
+          "by": "codex",
+          "text": "All three keyboard checks now pass in Chromium, including checkout and a paid receipt after reload. Independent review requested for the pair."
+        },
+        {
+          "at": "2026-12-19T08:03:51Z",
+          "by": "codex",
+          "text": "Keyboard sign-in, checkout and paid inspection receipts pass in Chromium. Arabic errors use alerts and checkout updates use a status message. Type checking, lint, build, 175 project tests and 10 Chromium tests passed. Physical devices and spoken screen reader output remain unverified."
+        }
+      ],
+      "started": {
+        "at": "2026-12-19T07:59:10Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "DV-20",
+      "title": "Skip repeated navigation with the keyboard",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T07:59:20Z",
+      "by": "codex",
+      "desc": "Add an Arabic shortcut to move directly to the page content on mobile and desktop. Test focus and keyboard order.",
+      "notes": [
+        {
+          "at": "2026-12-19T08:03:03Z",
+          "by": "codex",
+          "text": "Implemented the Arabic shortcut. Verified it at 360 and 1280 pixels and on a direct checkout link. A direct visit originally jumped to the submit button. It now leaves the shortcut first."
+        }
+      ]
     }
   ]
 }

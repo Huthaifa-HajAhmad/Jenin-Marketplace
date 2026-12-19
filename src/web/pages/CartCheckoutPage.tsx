@@ -204,12 +204,14 @@ export function CartCheckoutPage() {
         <h1 className="m-0 text-2xl font-bold text-[#1b211d]">السلة، الفحوصات، والطلبات</h1>
       </div>
 
-      {notice && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#295b42]/30 bg-[#eaf3ee] p-3.5 text-sm text-[#295b42]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{notice}</span>
-        </div>
-      )}
+      <div role="status" className={notice ? undefined : 'sr-only'}>
+        {notice && (
+          <div className="flex items-center gap-2 rounded-xl border border-[#295b42]/30 bg-[#eaf3ee] p-3.5 text-sm text-[#295b42]">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{notice}</span>
+          </div>
+        )}
+      </div>
 
       {activeSession && (
         <section className="rounded-2xl border border-[#b4532e]/40 bg-[#fceee8] p-5 space-y-3">
@@ -228,13 +230,14 @@ export function CartCheckoutPage() {
             المقاسات المطلوبة محجوزة باسمك الآن. اضغط تأكيد لإرسال طلب منفصل لكل بائع قبل انتهاء العداد.
           </p>
           {submitCheckoutMutation.isError && (
-            <div className="flex items-center gap-1.5 text-xs text-[#b4532e]">
+            <div role="alert" className="flex items-center gap-1.5 text-xs text-[#b4532e]">
               <AlertCircle className="h-4 w-4" aria-hidden="true" />
               <span>{(submitCheckoutMutation.error as Error).message}</span>
             </div>
           )}
           <button
             type="button"
+            autoFocus={startCheckoutMutation.isSuccess || inspectionDecisionMutation.isSuccess}
             disabled={submitCheckoutMutation.isPending}
             onClick={() => submitCheckoutMutation.mutate(activeSession.checkoutSessionId)}
             className="rounded-xl bg-[#295b42] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#1f4733]"
@@ -281,7 +284,7 @@ export function CartCheckoutPage() {
                           </span>
                           <button
                             type="button"
-                            aria-label="إزالة من السلة"
+                            aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
                             onClick={() => removeMutation.mutate(item.cartItemId)}
                             className="text-[#b4532e] hover:opacity-80"
                           >
@@ -321,7 +324,7 @@ export function CartCheckoutPage() {
                 ))}
               </div>
               {startCheckoutMutation.isError && (
-                <div className="flex items-center gap-1.5 text-xs text-[#b4532e]">
+                <div role="alert" className="flex items-center gap-1.5 text-xs text-[#b4532e]">
                   <AlertCircle className="h-4 w-4" aria-hidden="true" />
                   <span>{(startCheckoutMutation.error as Error).message}</span>
                 </div>

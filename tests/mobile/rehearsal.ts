@@ -1,3 +1,4 @@
+import { tabTo } from './keyboard';
 import { expect, type Browser, type Page } from '@playwright/test';
 
 export async function account(browser: Browser, origin: string, phone: string, width = 360) {
@@ -30,10 +31,16 @@ async function buy(page: Page, item: string) {
   await page.goto('/items/lst_seed_' + item);
   await act(page, /أضف إلى السلة/, '/cart/items');
   await page.getByRole('link', { name: 'السلة', exact: true }).click();
-  await act(page, /حجز القطع لمدة/, '/checkout/start');
-  const result = await act(page, /تأكيد وإرسال الطلبات/, '/submit');
+  await tabTo(page, page.getByRole('radio', { name: /استلام مجاني/ }));
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /حجز القطع لمدة/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /تأكيد وإرسال الطلبات/ })).toBeFocused();
+  const submitted = page.waitForResponse(r => r.url().endsWith('/submit'));
+  await page.keyboard.press('Enter');
+  const result = await (await submitted).json();
   expect(result.orders).toHaveLength(1);
-  await expect(page.getByText(/طلب بنجاح/)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /طلب بنجاح/ })).toBeVisible();
   return result.orders[0].id as string;
 }
 
@@ -125,6 +132,8 @@ async function inspection(buyer: Page, shop: Page, admin: Page) {
   await buyer.reload();
   await expect(buyer.getByText(inspection.id, { exact: true })).toBeVisible();
   await expect(buyer.getByText(fee.receiptRef, { exact: true })).toBeVisible();
+  await tabTo(buyer, buyer.getByRole('region', { name: /إيصال رسوم الفحص/ }));
+  await expect(buyer.locator(':focus')).toContainText(fee.receiptRef);
   await expect(buyer.getByText(/رسوم الفحص المستحقة عليك/)).toHaveCount(0);
   const seller = await shop.request.get('/api/seller/inspections');
   expect(seller.ok()).toBe(true);
