@@ -40,7 +40,7 @@ async function buy(page: Page, item: string) {
   await page.keyboard.press('Enter');
   const result = await (await submitted).json();
   expect(result.orders).toHaveLength(1);
-  await expect(page.getByRole('status').filter({ hasText: /طلب بنجاح/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /طلب بنجاح/ })).toBeFocused();
   return result.orders[0].id as string;
 }
 
@@ -126,6 +126,7 @@ async function inspection(buyer: Page, shop: Page, admin: Page) {
   await buyer.goto('/cart');
   await expect(buyer.getByText(/رسوم الفحص المستحقة عليك/)).toBeVisible();
   await act(buyer, /تراجع وتحرير القطعة/, inspection.id + '/decide');
+  await expect(buyer.getByRole('status').filter({ hasText: /تم إلغاء طلب الفحص/ })).toBeFocused();
   expect(await stock()).toBe(1);
   await admin.reload();
   const fee = await recordFee(admin, inspection.id);
@@ -133,7 +134,7 @@ async function inspection(buyer: Page, shop: Page, admin: Page) {
   await expect(buyer.getByText(inspection.id, { exact: true })).toBeVisible();
   await expect(buyer.getByText(fee.receiptRef, { exact: true })).toBeVisible();
   await tabTo(buyer, buyer.getByRole('region', { name: /إيصال رسوم الفحص/ }));
-  await expect(buyer.locator(':focus')).toContainText(fee.receiptRef);
+  await expect(buyer.locator(':focus')).toHaveAccessibleName('إيصال رسوم الفحص ' + fee.receiptRef);
   await expect(buyer.getByText(/رسوم الفحص المستحقة عليك/)).toHaveCount(0);
   const seller = await shop.request.get('/api/seller/inspections');
   expect(seller.ok()).toBe(true);

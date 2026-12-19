@@ -2,9 +2,10 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function tabTo(page: Page, target: Locator) {
   await expect(target).toBeVisible();
-  for (let n = 0; n < 30; n++) {
-    await page.keyboard.press('Tab');
+  const limit = await page.locator('a, button, input, select, textarea, [tabindex]').count() + 2;
+  for (let n = 0; n < limit; n++) {
     if (await target.evaluate(node => node === document.activeElement)) return;
+    await page.keyboard.press('Tab');
   }
   await expect(target).toBeFocused();
 }
@@ -22,8 +23,23 @@ export async function keyboardSignIn(page: Page) {
   await keys.type('0599887766');
   await keys.press('Tab');
   await keys.press('Enter');
-  await expect(page.getByRole('textbox', { name: /رمز التحقق/ })).toBeFocused();
-  await keys.type(await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText());
+  const input = page.getByRole('textbox', { name: /رمز التحقق/ });
+  const devCode = page.getByText(/رمز التطوير المحلي/).locator('../..').locator('bdi');
+  await expect(input).toBeFocused();
+  const wrong = (Number(await devCode.innerText()) + 1) % 1000000;
+  await keys.type(String(wrong).padStart(6, '0'));
+  await tabTo(page, page.getByRole('button', { name: 'تأكيد الرمز والدخول' }));
+  await keys.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
+  await tabTo(page, page.getByLabel('رقم الهاتف'));
+  await keys.press('ControlOrMeta+a');
+  await keys.type('0599887767');
+  await keys.press('Tab');
+  await keys.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await keys.type(await devCode.innerText());
   for (const label of [/الاسم المستعار/, /البلدة/, /أؤكد أن عمري/, /تأكيد الرمز والدخول/]) {
     await keys.press('Tab');
     await expect(page.locator(':focus')).toHaveAccessibleName(label);

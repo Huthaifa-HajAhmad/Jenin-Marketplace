@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { fetchMe, logout, requestOtp, verifyOtp } from '@web/lib/api';
 
 export function AuthPage() {
+  const codeInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['me'], queryFn: fetchMe });
@@ -24,6 +25,8 @@ export function AuthPage() {
   const requestMutation = useMutation({
     mutationFn: () => requestOtp(phone),
     onSuccess: (res) => {
+      setCode('');
+      verifyMutation.reset();
       setOtpResponse({
         phoneE164: res.phoneE164,
         maskedDestination: res.maskedDestination,
@@ -31,6 +34,10 @@ export function AuthPage() {
       });
     },
   });
+
+  useEffect(() => {
+    if (otpResponse) codeInput.current?.focus();
+  }, [otpResponse]);
 
   const verifyMutation = useMutation({
     mutationFn: () =>
@@ -189,7 +196,7 @@ export function AuthPage() {
             <input
               type="text"
               dir="ltr"
-              autoFocus
+              ref={codeInput}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="123456"

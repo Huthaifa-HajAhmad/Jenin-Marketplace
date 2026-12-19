@@ -1,6 +1,6 @@
 import { BuyerInspectionFee } from '@web/components/BuyerInspectionFee';
 import { ReturnTerms } from '@web/components/ReturnTerms';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Clock, Lock, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -51,7 +51,11 @@ export function CartCheckoutPage() {
     return sid && exp ? { checkoutSessionId: sid, expiresAt: exp } : null;
   });
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [notice, setNotice] = useState<string | null>(null);
+  const status = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState<{ text: string; focus?: boolean } | null>(null);
+  useEffect(() => {
+    if (notice?.focus) status.current?.focus();
+  }, [notice]);
   const [splitConsentByGroup, setSplitConsentByGroup] = useState<Record<string, boolean>>({});
 
   const { data: cartData } = useQuery({
@@ -117,7 +121,7 @@ export function CartCheckoutPage() {
         consentedExtraFeeAgorot: p.consentedExtraFeeAgorot,
       }),
     onSuccess: () => {
-      setNotice('تم تحديث قرار التجميع بنجاح.');
+      setNotice({ text: 'تم تحديث قرار التجميع بنجاح.', focus: true });
       qc.invalidateQueries({ queryKey: ['consolidation-group'] });
       qc.invalidateQueries({ queryKey: ['buyer-orders'] });
     },
@@ -125,14 +129,18 @@ export function CartCheckoutPage() {
 
   const removeMutation = useMutation({
     mutationFn: removeCartItem,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['cart'] }),
+    onSuccess: () => {
+      startCheckoutMutation.reset();
+      setNotice({ text: 'تمت إزالة القطعة من السلة.', focus: true });
+      return qc.invalidateQueries({ queryKey: ['cart'] });
+    },
   });
 
   const startCheckoutMutation = useMutation({
     mutationFn: () => startCheckout({ fulfillmentMethod }),
     onSuccess: (res) => {
       setActiveSession({ checkoutSessionId: res.checkoutSessionId, expiresAt: res.expiresAt });
-      setNotice('تم حجز الكميات المختارة لمدة ١٠ دقائق. أكمل الإرسال قبل انتهاء المؤقت.');
+      setNotice({ text: 'تم حجز الكميات المختارة لمدة ١٠ دقائق. أكمل الإرسال قبل انتهاء المؤقت.' });
       qc.invalidateQueries({ queryKey: ['listings'] });
     },
   });
@@ -141,7 +149,7 @@ export function CartCheckoutPage() {
     mutationFn: (sessionId: string) => submitCheckout(sessionId),
     onSuccess: (res) => {
       setActiveSession(null);
-      setNotice(`تم إرسال ${res.orders.length} طلب بنجاح! كل بائع استلم طلباً مستقلاً ضمن نفس المجموعة.`);
+      setNotice({ text: `تم إرسال ${res.orders.length} طلب بنجاح! كل بائع استلم طلباً مستقلاً ضمن نفس المجموعة.`, focus: true });
       qc.invalidateQueries({ queryKey: ['cart'] });
       qc.invalidateQueries({ queryKey: ['buyer-orders'] });
       qc.invalidateQueries({ queryKey: ['listings'] });
@@ -155,9 +163,9 @@ export function CartCheckoutPage() {
     onSuccess: (res) => {
       if (res.checkoutSessionId && res.expiresAt) {
         setActiveSession({ checkoutSessionId: res.checkoutSessionId, expiresAt: res.expiresAt });
-        setNotice('تم تحويل حجز الفحص إلى حجز دفع لمدة ١٠ دقائق.');
+        setNotice({ text: 'تم تحويل حجز الفحص إلى حجز دفع لمدة ١٠ دقائق.' });
       } else {
-        setNotice('تم إلغاء طلب الفحص وتحرير القطعة.');
+        setNotice({ text: 'تم إلغاء طلب الفحص وتحرير القطعة.', focus: true });
       }
       qc.invalidateQueries({ queryKey: ['buyer-inspections'] });
       qc.invalidateQueries({ queryKey: ['listings'] });
@@ -174,7 +182,7 @@ export function CartCheckoutPage() {
       addToCart({ listingId: p.listingId, variantId: p.variantId, quantity: 1, offerId: p.offerId }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['cart'] });
-      setNotice('تمت إضافة العرض المقبول إلى السلة.');
+      setNotice({ text: 'تمت إضافة العرض المقبول إلى السلة.' });
     },
   });
 
@@ -204,11 +212,11 @@ export function CartCheckoutPage() {
         <h1 className="m-0 text-2xl font-bold text-[#1b211d]">السلة، الفحوصات، والطلبات</h1>
       </div>
 
-      <div role="status" className={notice ? undefined : 'sr-only'}>
+      <div ref={status} role="status" tabIndex={-1} className={notice ? 'scroll-mt-24' : 'sr-only'}>
         {notice && (
           <div className="flex items-center gap-2 rounded-xl border border-[#295b42]/30 bg-[#eaf3ee] p-3.5 text-sm text-[#295b42]">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{notice}</span>
+            <span>{notice.text}</span>
           </div>
         )}
       </div>
@@ -274,6 +282,9 @@ export function CartCheckoutPage() {
                           <Link to={`/items/${item.listingId}`} className="font-semibold text-[#1b211d] no-underline hover:underline">
                             {item.titleAr}
                           </Link>
+                          {removeMutation.variables === item.cartItemId && removeMutation.error && (
+                            <p role="alert" className="text-red-800">تعذّرت إزالة القطعة. {removeMutation.error.message}</p>
+                          )}
                           <div className="text-xs text-[#4c5750]">
                             المقاس: <bdi dir="ltr">{item.sizeLabel}</bdi> • اللون: {item.colorAr} • الكمية: {item.quantity} (المتاح: {item.availableStock})
                           </div>
@@ -413,6 +424,12 @@ export function CartCheckoutPage() {
                   <div className="font-bold">
                     {o.listingTitle} (<bdi dir="ltr">{o.sizeLabel}</bdi>)
                   </div>
+                  {addOfferToCartMutation.variables?.offerId === o.id && addOfferToCartMutation.error && (
+                    <p role="alert" className="text-red-800">تعذّرت إضافة العرض. {addOfferToCartMutation.error.message}</p>
+                  )}
+                  {offerRespondMutation.variables?.id === o.id && offerRespondMutation.error && (
+                    <p role="alert" className="text-red-800">تعذّر الرد على العرض. {offerRespondMutation.error.message}</p>
+                  )}
                   <div className="text-xs text-[#4c5750]">
                     عرضك: <Money agorot={o.offeredPriceAgorot} />
                     {o.counterPriceAgorot !== null && (
@@ -500,6 +517,9 @@ export function CartCheckoutPage() {
                 </div>
                 {grp.status === 'delayed_buyer_choice' && (
                   <div className="space-y-2 pt-1">
+                    {delayChoiceMutation.variables?.groupId === groupId && delayChoiceMutation.error && (
+                      <p role="alert" className="text-red-800">تعذّر تحديث قرار التجميع. {delayChoiceMutation.error.message}</p>
+                    )}
                     <div className="font-semibold text-[#b4532e]">
                       تأخر أحد البائعين — اختر الإجراء المناسب بدون رسوم مفاجئة:
                     </div>

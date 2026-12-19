@@ -221,6 +221,44 @@ test('opening a checkout link keeps the skip link first and announces submission
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
 });
 
+test('skip link works while the donations page loads', async ({ page }) => {
+  let resume!: () => void;
+  const paused = new Promise<void>(resolve => { resume = resolve; });
+  await page.route('**/DonationsPage*.js', async route => {
+    await paused;
+    await route.continue();
+  });
+  await page.goto(origin + '/donations', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('جارٍ التحميل…')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#page-content')).toBeFocused();
+  resume();
+  await expect(page.getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
+});
+
+test('cart announces reservation and removal errors and focuses successful removal', async ({ page }) => {
+  await signIn(page, '+970599000001', origin);
+  await page.goto(origin + '/items/lst_seed_dress_merchant');
+  const added = page.waitForResponse(r => r.url().endsWith('/cart/items'));
+  await page.getByRole('button', { name: /أضف إلى السلة/ }).click();
+  expect((await added).ok()).toBe(true);
+  await page.goto(origin + '/cart');
+  await page.route('**/api/checkout/start', route =>
+    route.fulfill({ status: 409, json: { error: 'تعذّر الحجز' } }));
+  await page.getByRole('button', { name: /حجز القطع لمدة/ }).click();
+  await expect(page.getByRole('alert')).toContainText('تعذّر الحجز');
+  await page.route('**/api/cart/items/*', route =>
+    route.fulfill({ status: 409, json: { error: 'تعذّرت الإزالة' } }), { times: 1 });
+  const remove = page.getByRole('button', { name: /إزالة من السلة/ });
+  await tabTo(page, remove);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert').filter({ hasText: 'تعذّرت الإزالة' })).toBeVisible();
+  await remove.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: /تمت إزالة/ })).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('four accounts rehearse sales, refund, inspection and private handover', async ({ browser }) => {
   test.setTimeout(60000);
   await rehearse(browser, origin);

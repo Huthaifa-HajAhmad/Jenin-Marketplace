@@ -848,6 +848,16 @@
           "at": "2026-12-19T08:03:51Z",
           "by": "codex",
           "text": "Keyboard sign-in, checkout and paid inspection receipts pass in Chromium. Arabic errors use alerts and checkout updates use a status message. Type checking, lint, build, 175 project tests and 10 Chromium tests passed. Physical devices and spoken screen reader output remain unverified."
+        },
+        {
+          "at": "2026-12-19T08:12:26Z",
+          "by": "codex",
+          "text": "Independent review found gaps in repeated phone verification, receipt names, cart error messages and focus after actions. Added keyboard and error tests."
+        },
+        {
+          "at": "2026-12-19T08:14:28Z",
+          "by": "codex",
+          "text": "Addressed all six review findings across DV-19 and DV-20. Verified repeated code requests, wrong-code and cart alerts, focus after checkout, removal and decline, unique receipt names, and the shortcut during loading. Type checking, lint, build, 175 tests and 12 Chromium tests passed. Spoken output and physical devices remain untested."
         }
       ],
       "started": {
@@ -868,6 +878,11 @@
           "at": "2026-12-19T08:03:03Z",
           "by": "codex",
           "text": "Implemented the Arabic shortcut. Verified it at 360 and 1280 pixels and on a direct checkout link. A direct visit originally jumped to the submit button. It now leaves the shortcut first."
+        },
+        {
+          "at": "2026-12-19T08:13:55Z",
+          "by": "codex",
+          "text": "Independent review found the skip target disappeared during loading. Moved it outside the loading boundary and added a delayed donations page test."
         }
       ]
     }

@@ -99,11 +99,11 @@ export function Layout() {
             <NavLink to="/reviews" className={navLinkClass}>تقييمات الطلبات</NavLink>
           </nav>
         )}
-        <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
-          <div id="page-content" tabIndex={-1} className="scroll-mt-24">
+        <div id="page-content" tabIndex={-1} className="scroll-mt-24">
+          <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
             <Outlet />
-          </div>
-        </Suspense>
+          </Suspense>
+        </div>
       </main>
 
       <footer className="border-t border-[#e4dfd4] bg-[#ffffff] py-5 max-lg:pb-24 text-xs text-[#4c5750]">
