@@ -19,6 +19,7 @@ import { registerAuthRoutes } from './routes/auth-routes';
 import { registerCommerceRoutes } from './routes/commerce-routes';
 import { registerFulfillmentRoutes } from './routes/fulfillment-routes';
 import { registerListingRoutes } from './routes/listing-routes';
+import { registerOperations } from './operations';
 
 export type { AppDependencies } from './context';
 
@@ -73,15 +74,13 @@ export function createApp(deps: AppDependencies): Hono {
   const app = new Hono();
   const cashProvider = deps.cashProvider ?? new SimulatedCashCollectionAdapter();
 
-  app.use('/api/*', createCsrfOriginMiddleware(deps));
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store');
     await next();
   });
 
-  app.get('/api/health', (c) => {
-    return c.json({ ok: true, service: 'jenin-marketplace' });
-  });
+  registerOperations(app, deps);
+  app.use('/api/*', createCsrfOriginMiddleware(deps));
 
   registerAuthRoutes(app, deps);
   registerListingRoutes(app, deps);

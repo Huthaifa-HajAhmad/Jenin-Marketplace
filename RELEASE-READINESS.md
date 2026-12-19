@@ -14,7 +14,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 195 tests across 37 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 200 tests across 39 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -49,6 +49,26 @@ Each browser test starts with its own temporary database. The [four-account rehe
 The [signed-in mobile audit](tests/mobile/marketplace.spec.ts) captures the home, product, seller listings, statement, notification, cart, staff and donation screens at 320, 390 and 768 pixels wide. It checks for horizontal page overflow and a minimum size of 44 by 44 pixels for visible header and navigation links, main links, buttons, selects and inputs, using labels for checkboxes and radio buttons. A separate 768-pixel desktop browser test checks guest and staff navigation with space reserved for a scrollbar. The compact header and search area bring the first listing into view. The product page shows the price before the measurements and links directly to them. The account links wrap into rows on narrow screens. The audit opens seller statements at each width.
 
 Development phone codes and simulated cash records support local testing. Notifications use the local inbox. Daily delivery targets 09:00 in Asia/Hebron and respects quiet hours. No external messaging or live payment delivery was tested. Commercial reports assign refunds to the original sale period, so a later refund can change an earlier period's figures.
+
+## Catalog performance (DV-25)
+
+Run `pnpm benchmark` from the project root. It creates a temporary SQLite database with the five sample listings and adds 1,000 sale listings across 25 more shops. Each added listing has a stock variant and a photo record that reuses a sample image. The command removes its temporary data when finished.
+
+The benchmark requests the first 40 sales out of 1,003, searches for `صيفي` among 500 matching listings, and opens a product. It checks the results, warms up each scenario once and measures 30 sequential requests. The median is the middle response time. The 95th percentile is the time within which at least 95% of requests completed.
+
+These timings include application handling and parsing the response in the same process. They exclude network transfer, image downloads, rendering and simultaneous shoppers. Compare runs on the same machine under similar load. The test suite exercises a smaller catalog and checks correctness without imposing a machine-specific speed limit.
+
+## Server monitoring (DV-26)
+
+After `pnpm build` and `pnpm start`, request `http://127.0.0.1:3001/api/health` using the configured host and port. A healthy server returns HTTP 200 and `ok: true`. HTTP 503 means a dependency check failed. Check the server's error output for a `health_failed` event.
+
+- `database` means the server could not query photo records.
+- `uploads` means the first recorded thumbnail could not be read or was empty. The check skips this sample when there are no photos. Run the backup checks to verify every reference.
+- `web` means the built web entry page could not be read or was empty.
+
+The running server prints a JSON record per request with the time, HTTP method, route template, response status and elapsed milliseconds. A route template uses placeholders such as `/api/listings/:id`. Request records omit actual identifiers, query strings, cookies, bodies and exception text. Responses with status 500 or higher go to the error stream. Repeated failures warrant checking the affected route and the health result before resuming operations.
+
+These local checks do not test write access, verify external providers, send alerts or establish readiness for real payments.
 
 ## Production configuration
 

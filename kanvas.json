@@ -978,7 +978,7 @@
     {
       "id": "DV-23",
       "title": "Check production configuration and deployment readiness",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T18:09:29Z",
       "by": "codex",
@@ -1013,7 +1013,7 @@
     {
       "id": "DV-24",
       "title": "Automate database and upload backup and recovery checks",
-      "state": "review",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-19T18:09:30Z",
       "by": "codex",
@@ -1049,6 +1049,48 @@
         "at": "2026-12-19T18:11:49Z",
         "by": "codex"
       }
+    },
+    {
+      "id": "DV-25",
+      "title": "Measure performance on a larger simulated marketplace",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T18:34:01Z",
+      "by": "codex",
+      "desc": "Build an isolated catalog and measure browsing, Arabic search and item detail requests with correctness checks.",
+      "notes": [
+        {
+          "at": "2026-12-19T18:37:25Z",
+          "by": "codex",
+          "text": "Two benchmark runs each verified 30 requests per scenario against 1,003 sales and 500 Arabic matches. Local timing varies with machine load. No customer data used."
+        },
+        {
+          "at": "2026-12-19T18:39:03Z",
+          "by": "codex",
+          "text": "Implemented and checked locally. Median times across two runs ranged from 54.47 to 125.29 ms for browsing, 28.31 to 58.83 ms for search and 0.41 to 0.93 ms for details. These sequential checks exclude network time."
+        }
+      ]
+    },
+    {
+      "id": "DV-26",
+      "title": "Add operational health checks and private error reporting",
+      "state": "proposed",
+      "group": "DV",
+      "at": "2026-12-19T18:34:01Z",
+      "by": "codex",
+      "desc": "Verify database and upload availability, check the built app, and record request timing and failures without personal data. Keep production disabled.",
+      "notes": [
+        {
+          "at": "2026-12-19T18:37:25Z",
+          "by": "codex",
+          "text": "Verified the built server returned HTTP 200 on health and logged the listing route template without the identifier or query. Focused tests passed for database, thumbnail and web failures and private error handling."
+        },
+        {
+          "at": "2026-12-19T18:39:03Z",
+          "by": "codex",
+          "text": "Implemented and checked locally. Type checking, lint, build, 200 project tests and 48 browser tests passed. Health samples one thumbnail when available. Local logs only, no external alerts."
+        }
+      ]
     }
   ]
 }
