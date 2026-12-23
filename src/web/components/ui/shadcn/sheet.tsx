@@ -29,6 +29,7 @@ export function SheetContent({
   children,
   side = 'bottom',
   closeLabel = 'إغلاق',
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof SheetPrimitive.Content> & { side?: keyof typeof SIDES; closeLabel?: string }) {
   return (
@@ -44,6 +45,14 @@ export function SheetContent({
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          const active = document.activeElement;
+          const panel = event.currentTarget as HTMLElement | null;
+          if (active && active !== document.body && panel && !panel.contains(active)) {
+            event.preventDefault();
+          }
         }}
         className={cn(
           'fixed z-50 flex flex-col bg-surface text-ink shadow-raised outline-none duration-300 ease-out-strong data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:pointer-events-none',

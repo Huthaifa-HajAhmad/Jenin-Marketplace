@@ -198,7 +198,8 @@
   }
 }
 
-/* Radix Dialog keeps body pointer-events:none until its close animation unmounts; unlock taps as soon as a sheet closes. */
-body:has([data-slot="sheet-content"][data-state="closed"]):not(:has([data-slot="sheet-content"][data-state="open"])) {
-  pointer-events: auto !important;
+/* Radix DialogOverlay sets inline style="pointer-events: auto"; unlock taps immediately while a sheet fades/slides out. */
+[data-slot="sheet-overlay"][data-state="closed"],
+[data-slot="sheet-content"][data-state="closed"] {
+  pointer-events: none !important;
 }
