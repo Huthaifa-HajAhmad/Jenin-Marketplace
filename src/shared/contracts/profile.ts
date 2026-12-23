@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import './zod3-behaviour';
 
 /** Fields a signed-in account can edit at any time after onboarding. */
 export const updateProfileSchema = z.object({
@@ -8,5 +9,5 @@ export const updateProfileSchema = z.object({
 
 /** The onboarding's "tell us about yourself" step, sent once the visitor has signed in. */
 export const profileSchema = updateProfileSchema.extend({
-  isAdultConfirmed: z.literal(true, { message: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
+  isAdultConfirmed: z.literal(true, { error: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
 });

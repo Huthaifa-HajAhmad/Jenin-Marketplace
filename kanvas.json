@@ -2266,7 +2266,7 @@
     {
       "id": "PRF-01",
       "title": "Make the Add Item form safe to use on a phone",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T12:26:36Z",
       "by": "claude-code",
@@ -2296,7 +2296,7 @@
     {
       "id": "PRF-02",
       "title": "Make town names consistent in listings and filters",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T12:26:36Z",
       "by": "claude-code",
@@ -2326,7 +2326,7 @@
     {
       "id": "PRF-03",
       "title": "Update the photo-processing library (sharp) to 0.35.5 or later",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T12:26:36Z",
       "by": "claude-code",
@@ -2356,7 +2356,7 @@
     {
       "id": "PRF-04",
       "title": "Restore the missing spacing between headings and content",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T12:26:36Z",
       "by": "claude-code",
@@ -2386,7 +2386,7 @@
     {
       "id": "PRF-05",
       "title": "Support 200% text size on account and admin pages",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T12:26:36Z",
       "by": "claude-code",
@@ -2416,7 +2416,7 @@
     {
       "id": "PRF-06",
       "title": "Find why the offline-page test sometimes fails in Chromium",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T12:26:36Z",
       "by": "claude-code",
@@ -2446,7 +2446,7 @@
     {
       "id": "PRF-07",
       "title": "Upgrade zod to version 4",
-      "state": "doing",
+      "state": "review",
       "group": "PRF",
       "at": "2026-12-23T13:19:10Z",
       "by": "claude-code",
@@ -2461,6 +2461,11 @@
           "at": "2026-12-23T13:35:16Z",
           "by": "claude-code",
           "text": "Plan: record today's validation behaviour in tests, upgrade, compare."
+        },
+        {
+          "at": "2026-12-23T14:13:15Z",
+          "by": "claude-code",
+          "text": "Upgraded to zod 4.6.7; the audit reports no known vulnerabilities. 40 tests that passed on version 3 protect the answers users see. Remaining differences: an emoji counts as one character, and lists that are too long are refused without checking each item. The age message is now always in Arabic."
         }
       ],
       "started": {
@@ -2471,7 +2476,7 @@
     {
       "id": "PRF-08",
       "title": "Keep device notifications when sign-out fails",
-      "state": "doing",
+      "state": "review",
       "group": "PRF",
       "at": "2026-12-23T13:19:10Z",
       "by": "claude-code",
@@ -2486,6 +2491,11 @@
           "at": "2026-12-23T13:35:20Z",
           "by": "claude-code",
           "text": "Plan: remove notifications only as part of a successful sign-out."
+        },
+        {
+          "at": "2026-12-23T14:13:15Z",
+          "by": "claude-code",
+          "text": "Sign-out now sends this device's push address, and the server removes the session and that subscription together. If it fails, both stay. A member cannot remove another member's subscription."
         }
       ],
       "started": {

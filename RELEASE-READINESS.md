@@ -90,7 +90,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 395 tests across 76 files, the client and server build, and the cross-browser mobile suite (69 tests across Chromium, Firefox, and WebKit). The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 450 tests across 78 files, the client and server build, and the cross-browser mobile suite (72 tests across Chromium, Firefox, and WebKit). The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 

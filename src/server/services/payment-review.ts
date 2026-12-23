@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { wholeNumber } from '../../shared/contracts/zod3-behaviour';
 import { financialOperations } from '../db/schema';
 import type { AppDependencies } from '../http/context';
 import { completeOrderHandover } from './fulfillment-service';
@@ -17,7 +18,7 @@ const fields = {
 };
 export const paymentReviewSchema = z.discriminatedUnion('outcome', [
   z.object({ ...fields, outcome: z.literal('paid'), receipt: z.string().trim().min(1).max(80),
-    amountAgorot: z.number().int().nonnegative() }).strict(),
+    amountAgorot: wholeNumber().nonnegative() }).strict(),
   z.object({ ...fields, outcome: z.literal('unpaid') }).strict(),
   z.object({ ...fields, outcome: z.literal('unknown') }).strict(),
 ]);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wholeNumber } from './zod3-behaviour';
 import {
   CONDITION_GRADES,
   DEFECT_CODES,
@@ -59,8 +60,8 @@ const measurementsSchema = z
 export const listingVariantInputSchema = z.object({
   sizeLabel: z.string().trim().min(1).max(30),
   colorAr: z.string().trim().min(1).max(40),
-  physicalStock: z.number().int().min(1).max(999),
-  variantPriceAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
+  physicalStock: wholeNumber().min(1).max(999),
+  variantPriceAgorot: wholeNumber().positive().max(10_000_000).nullable().optional(),
 });
 
 export const createListingSchema = z.object({
@@ -81,10 +82,10 @@ export const createListingSchema = z.object({
   defects: z.array(z.enum(DEFECT_CODES)).max(DEFECT_CODES.length).default([]),
   defectDetails: z.string().trim().max(400).optional(),
   measurements: measurementsSchema.default({}),
-  priceAgorot: z.number().int().min(0).max(10_000_000),
-  regularPriceAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
-  estimatedValueAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
-  privateMinPriceAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
+  priceAgorot: wholeNumber().min(0).max(10_000_000),
+  regularPriceAgorot: wholeNumber().positive().max(10_000_000).nullable().optional(),
+  estimatedValueAgorot: wholeNumber().positive().max(10_000_000).nullable().optional(),
+  privateMinPriceAgorot: wholeNumber().positive().max(10_000_000).nullable().optional(),
   isNegotiable: z.boolean().default(false),
   fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).max(FULFILLMENT_OPTIONS.length),
   area: z.string().trim().min(2).max(40).default('جنين'),
@@ -96,9 +97,9 @@ export const createListingSchema = z.object({
 export const updateListingSchema = z.object({
   titleAr: z.string().trim().min(3, 'العنوان قصير جداً').max(120).optional(),
   descriptionAr: z.string().trim().min(5, 'الوصف قصير جداً').max(2000).optional(),
-  priceAgorot: z.number().int().positive().max(10_000_000).optional(),
-  originalPriceAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
-  physicalStock: z.number().int().min(0).max(999).optional(),
+  priceAgorot: wholeNumber().positive().max(10_000_000).optional(),
+  originalPriceAgorot: wholeNumber().positive().max(10_000_000).nullable().optional(),
+  physicalStock: wholeNumber().min(0).max(999).optional(),
   brand: z.string().trim().max(60).nullable().optional(),
   colorAr: z.string().trim().min(2, 'يرجى كتابة اللون').max(40).optional(),
   sizeLabel: z.string().trim().min(1, 'يرجى كتابة المقاس').max(30).optional(),
@@ -138,7 +139,7 @@ export const reportResolveSchema = z.object({
 });
 
 export const outsideSaleSchema = z.object({
-  quantity: z.number().int().min(1).max(999).default(1),
+  quantity: wholeNumber().min(1).max(999).default(1),
 });
 
 export const renewListingSchema = z.object({
@@ -169,18 +170,18 @@ export const sendMessageSchema = z.object({
 
 export const createOfferSchema = z.object({
   variantId: z.string().min(1),
-  offeredPriceAgorot: z.number().int().positive().max(10_000_000),
+  offeredPriceAgorot: wholeNumber().positive().max(10_000_000),
 });
 
 export const respondOfferSchema = z
   .object({
     action: z.enum(['accept', 'reject', 'counter']),
-    counterPriceAgorot: z.number().int().positive().max(10_000_000).optional(),
+    counterPriceAgorot: wholeNumber().positive().max(10_000_000).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.action === 'counter' && data.counterPriceAgorot === undefined) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['counterPriceAgorot'],
         message: 'يرجى إدخال السعر المقترح عند إرسال عرض مضاد.',
       });
@@ -190,7 +191,7 @@ export const respondOfferSchema = z
 export const addToCartSchema = z.object({
   listingId: z.string().min(1),
   variantId: z.string().min(1),
-  quantity: z.number().int().min(1).max(50).default(1),
+  quantity: wholeNumber().min(1).max(50).default(1),
   offerId: z.string().min(1).optional(),
 });
 
@@ -201,7 +202,7 @@ export const startCheckoutSchema = z.object({
       z.object({
         listingId: z.string().min(1),
         variantId: z.string().min(1),
-        quantity: z.number().int().min(1).max(50),
+        quantity: wholeNumber().min(1).max(50),
         offerId: z.string().min(1).optional(),
       }),
     )
@@ -215,22 +216,22 @@ export const cancelOrderSchema = z.object({
 });
 
 export const managedIntakeSchema = z.object({
-  estimatedValueAgorot: z.number().int().positive().max(10_000_000).optional(),
+  estimatedValueAgorot: wholeNumber().positive().max(10_000_000).optional(),
   note: z.string().trim().max(400).optional(),
 });
 
 export const handoverOrderSchema = z.object({
   custodian: z.enum(['shop', 'courier']).default('shop'),
-  actualCollectedAgorot: z.number().int().min(0).max(50_000_000),
-  deliveryFeeAgorot: z.number().int().min(0).max(1_000_000).default(0),
-  inboundCostAgorot: z.number().int().min(0).max(1_000_000).default(0),
+  actualCollectedAgorot: wholeNumber().min(0).max(50_000_000),
+  deliveryFeeAgorot: wholeNumber().min(0).max(1_000_000).default(0),
+  inboundCostAgorot: wholeNumber().min(0).max(1_000_000).default(0),
   receiptRef: z.string().trim().max(80).optional(),
   notes: z.string().trim().max(400).optional(),
   idempotencyKey: z.string().trim().min(4).max(120).optional(),
 });
 
 export const collectInspectionFeeSchema = z.object({
-  actualCollectedAgorot: z.number().int().positive().max(1_000_000),
+  actualCollectedAgorot: wholeNumber().positive().max(1_000_000),
   custodian: z.enum(['shop', 'courier']).default('shop'),
   receiptRef: z.string().trim().max(80).optional(),
   idempotencyKey: z.string().trim().min(4).max(120).optional(),
@@ -239,11 +240,11 @@ export const collectInspectionFeeSchema = z.object({
 export const delayChoiceSchema = z.object({
   choice: z.enum(['wait', 'cancel_missing', 'split_delivery', 'collect_available_now']),
   consentGiven: z.boolean().optional(),
-  consentedExtraFeeAgorot: z.number().int().min(0).max(1_000_000).optional(),
+  consentedExtraFeeAgorot: wholeNumber().min(0).max(1_000_000).optional(),
 });
 
 export const extendCollectionSchema = z.object({
-  extraDays: z.number().int().min(1).max(14),
+  extraDays: wholeNumber().min(1).max(14),
   reason: z.string().trim().min(3).max(400),
 });
 
@@ -254,7 +255,7 @@ export const disputeHoldSchema = z.object({
 export const fullRefundSchema = z.object({
   receiptRef: z.string().trim().min(1).max(80).optional(),
   reason: z.string().trim().min(3).max(400),
-  actualRefundedAgorot: z.number().int().min(0).max(50_000_000).optional(),
+  actualRefundedAgorot: wholeNumber().min(0).max(50_000_000).optional(),
   idempotencyKey: z.string().trim().min(4).max(120).optional(),
 });
 

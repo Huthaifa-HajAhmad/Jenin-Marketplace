@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { wholeNumber } from '../../../shared/contracts/zod3-behaviour';
 import {
   hebronDayRangeToUtcIso,
   normalizeReportPeriod,
@@ -32,14 +33,10 @@ const createOwnerHourSchema = z.object({
     .regex(DATE_RE, 'يرجى إدخال تاريخ عمل صحيح بصيغة YYYY-MM-DD.')
     .refine(isValidCalendarDate, 'تاريخ العمل غير صالح.'),
   category: z.enum(OWNER_HOUR_CATEGORIES),
-  durationMinutes: z
-    .number()
-    .int('المدة يجب أن تكون بالدقائق الصحيحة.')
+  durationMinutes: wholeNumber('المدة يجب أن تكون بالدقائق الصحيحة.')
     .min(1, 'المدة يجب أن تكون دقيقة واحدة على الأقل.')
     .max(1440, 'المدة اليومية لا يمكن أن تتجاوز 1440 دقيقة.'),
-  expenseAgorot: z
-    .number()
-    .int('المصروف يجب أن يكون قيمة صحيحة.')
+  expenseAgorot: wholeNumber('المصروف يجب أن يكون قيمة صحيحة.')
     .min(0, 'المصروف لا يمكن أن يكون سالباً.')
     .max(10_000_000, 'قيمة المصروف غير منطقية.')
     .optional(),
