@@ -197,3 +197,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Radix Dialog keeps body pointer-events:none until its close animation unmounts; unlock taps as soon as a sheet closes. */
+body:has([data-slot="sheet-content"][data-state="closed"]):not(:has([data-slot="sheet-content"][data-state="open"])) {
+  pointer-events: auto !important;
+}
