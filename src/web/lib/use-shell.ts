@@ -44,7 +44,8 @@ export function useShellAccount() {
   const isLoadingAuth = me.isPending && !me.data;
   const isUnavailable = me.isError && !me.data;
   const isStaff = user?.role === 'staff' || user?.role === 'admin';
-  const { data: counts } = useNavCounts(user?.id ?? null);
+  const navUserId = user?.phoneVerified && user?.isAdultConfirmed ? user.id : null;
+  const { data: counts } = useNavCounts(navUserId);
   return { me, user, isLoadingAuth, isUnavailable, isStaff, counts };
 }
 

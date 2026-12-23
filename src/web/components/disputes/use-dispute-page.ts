@@ -79,6 +79,13 @@ export function useDisputePage() {
   const [viewTab, setViewTab] = useState<DisputeViewTab>('mine');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
+  const orderIdParam = searchParams.get('orderId')?.trim() || null;
+  const [hasManualSelection, setHasManualSelection] = useState(false);
+  const [seenOrderParam, setSeenOrderParam] = useState(orderIdParam);
+  if (seenOrderParam !== orderIdParam) {
+    setSeenOrderParam(orderIdParam);
+    setHasManualSelection(false);
+  }
   const feedback = useActionFeedback();
   const lists = useDisputeLists(userId, statusFilter, verified, isStaff);
 
@@ -88,11 +95,12 @@ export function useDisputePage() {
   };
   const intake = useComplaintIntake(feedback, refresh);
   useOrderIdParam({
-    orderIdParam: searchParams.get('orderId')?.trim() || null,
+    orderIdParam,
     orders: lists.orders.data?.items,
     mine: lists.mine.data?.items,
     staff: lists.staff.data?.items,
     isStaff,
+    hasManualSelection,
     selectOrder: intake.setSelectedOrderId,
     selectDispute: setSelectedDisputeId,
     setViewTab,
@@ -116,9 +124,9 @@ export function useDisputePage() {
   };
   return {
     ...session, ...openCase, viewTab, statusFilter, feedback, lists, intake, actions,
-    changeTab: (nextTab: DisputeViewTab) => { setViewTab(nextTab); selectCase(null); },
-    changeStatusFilter: (nextStatus: string) => { setStatusFilter(nextStatus); selectCase(null); },
-    selectDispute: (disputeId: string) => selectCase(disputeId),
+    changeTab: (nextTab: DisputeViewTab) => { setHasManualSelection(true); setViewTab(nextTab); selectCase(null); },
+    changeStatusFilter: (nextStatus: string) => { setHasManualSelection(true); setStatusFilter(nextStatus); selectCase(null); },
+    selectDispute: (disputeId: string) => { setHasManualSelection(true); selectCase(disputeId); },
   };
 }
 

@@ -23,6 +23,7 @@ import {
   listSellerOwnListings,
   updateSellerListing,
 } from '../../services/listing-service';
+import { recordRateLimitHit } from '../../services/rate-limit';
 import {
   getAuthenticatedUser,
   requireVerifiedPhone,
@@ -109,6 +110,11 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
   app.post('/api/uploads/garment-photo', async (c) => {
     const userOrRes = requireVerifiedPhone(c, deps);
     if (userOrRes instanceof Response) return userOrRes;
+
+    const nowMs = (deps.now ?? (() => new Date()))().getTime();
+    if (!recordRateLimitHit(deps.sqlite, `upload:${userOrRes.id}`, nowMs, 60 * 60 * 1000, 40)) {
+      return c.json({ error: 'تم تجاوز الحد المسموح لرفع الصور مؤقتاً. انتظر قليلاً ثم أعد المحاولة.' }, 429);
+    }
 
     const body = await c.req.parseBody().catch(() => null);
     const candidate = body?.['file'] ?? body?.['photo'];

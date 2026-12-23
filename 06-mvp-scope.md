@@ -44,7 +44,7 @@ Start with existing resources. The owner can record reservations, inspections, c
 10. Two buyers want the same garment. A request alone leaves it available. After seller confirmation, only the requester can proceed during inspection and the short decision period. Verify checkout, decline and expiry separately.
 11. A shop owner lists a personal jacket and shop stock. The jacket follows individual rules. The stock still requires merchant approval and at least a 15% discount, even in simple mode.
 
-These are planned acceptance checks for a future product. No application has been built or tested.
+All 11 acceptance checks are automated and verified locally against simulated providers; see [release readiness](RELEASE-READINESS.md#acceptance-evidence) for test coverage and current results. Real-money public launch remains gated on the Phase 2 legal, payment, courier, and shop-capacity checks.
 
 ## Phase 2 · Automate work proven useful
 

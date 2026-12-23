@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
 import { saveProfile, type AuthUser } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
 
-export const TOWNS = ['جنين', 'قباطية', 'يعبد', 'عرابة', 'برقين', 'اليامون'] as const;
-export const OTHER_TOWN = 'أخرى';
+export { OTHER_TOWN, TOWNS };
 
 // New accounts get a placeholder name such as "مستخدم 1380" until they choose one.
 const PLACEHOLDER_ALIAS = /^مستخدم \d{4}$/;

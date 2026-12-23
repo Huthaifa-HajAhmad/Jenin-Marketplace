@@ -20,8 +20,18 @@ export interface CartSellerGroup {
   }>;
 }
 
+export interface BuyerFulfillmentRestriction {
+  codRestricted: boolean;
+  requiresDeliveryPrepayment: boolean;
+  shopPickupOnly: boolean;
+}
+
 export function fetchCart() {
-  return apiFetch<{ groups: CartSellerGroup[]; defaultParcelDeliveryFeeAgorot?: number }>('/api/cart');
+  return apiFetch<{
+    groups: CartSellerGroup[];
+    defaultParcelDeliveryFeeAgorot?: number;
+    buyerFulfillmentRestriction?: BuyerFulfillmentRestriction;
+  }>('/api/cart');
 }
 
 export function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, TriangleAlert } from 'lucide-react';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
-import { Badge, Button, Card } from '@web/components/ui';
+import { Badge, Button, Card, Money } from '@web/components/ui';
 import { formatCount, formatPalestineDateTime } from '@web/lib/formatters';
 import { downloadAdminBackup, fetchAdminSystemStatus } from '@web/lib/pilot-ops-api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -44,18 +44,37 @@ function Ltr({ children }: { children: ReactNode }) {
 
 type SystemStatus = Awaited<ReturnType<typeof fetchAdminSystemStatus>>;
 
+const BACKUP_STALE_MS = 24 * 60 * 60 * 1000;
+
+function isBackupStale(lastBackupAt: string | null): boolean {
+  if (!lastBackupAt) return true;
+  const ms = Date.parse(lastBackupAt);
+  return !Number.isFinite(ms) || Date.now() - ms > BACKUP_STALE_MS;
+}
+
 function SystemFacts({ data }: { data: SystemStatus }) {
+  const staleBackup = isBackupStale(data.lastBackupAt);
   return (
     <dl className="m-0 grid grid-cols-2 gap-2 lg:grid-cols-3">
       <Fact label="الإصدار"><Ltr>{data.version}</Ltr></Fact>
       <Fact label="توثيق واتساب">{data.whatsappAutoVerifyConfigured ? 'تلقائي عبر واتساب' : 'يدوي عبر الإدارة'}</Fact>
       <Fact label="تهيئة المشرف">{data.bootstrapTokenConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
+      <Fact label="إشعارات الجهاز">{data.pushConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
       <Fact label="مدة التشغيل">{formatUptime(data.uptimeSeconds)}</Fact>
       <Fact label="آخر نسخة احتياطية">
-        {data.lastBackupAt ? formatPalestineDateTime(data.lastBackupAt) : 'لا توجد نسخة بعد'}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span>{data.lastBackupAt ? formatPalestineDateTime(data.lastBackupAt) : 'لا توجد نسخة بعد'}</span>
+          {staleBackup && <Badge tone="accent" icon={TriangleAlert}>يلزم نسخ احتياطي</Badge>}
+        </span>
       </Fact>
       <Fact label="قاعدة البيانات">{renderBytesAr(data.dbSizeBytes)}</Fact>
       <Fact label="الصور المرفوعة">{renderBytesAr(data.uploadsBytes)}</Fact>
+      {data.operationalConfig && (
+        <>
+          <Fact label="رسوم الطرد الافتراضية"><Money agorot={data.operationalConfig.parcelDeliveryFeeAgorot} /></Fact>
+          <Fact label="رسوم التحويل البنكي"><Money agorot={data.operationalConfig.bankTransferFeeAgorot} /></Fact>
+        </>
+      )}
       {data.diskFreeBytes !== null && data.diskTotalBytes !== null && (
         <Fact label="المتاح على القرص">{renderBytesAr(data.diskFreeBytes)}</Fact>
       )}
@@ -100,7 +119,7 @@ export function SystemStatusCard({ userId }: { userId: string | null }) {
         <h2 id="queue-system-title" className="m-0 text-heading font-semibold text-ink">حالة النظام والنسخ الاحتياطي</h2>
         <Button variant="secondary" size="sm" disabled={backup.isPending} onClick={() => backup.mutate()}>
           <Download className="size-4" aria-hidden="true" />
-          تحميل نسخة احتياطية
+          تحميل نسخة كاملة
         </Button>
       </div>
 

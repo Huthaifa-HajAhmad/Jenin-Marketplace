@@ -162,3 +162,30 @@ export function removeFavoriteApi(listingId: string) {
     method: 'DELETE',
   });
 }
+
+export function fetchPushConfig(endpoint?: string) {
+  const qs = endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : '';
+  return apiFetch<{
+    enabled: boolean;
+    publicKey: string | null;
+    subscribedCount: number;
+    isCurrentDeviceSubscribed: boolean;
+  }>(`/api/notifications/push-config${qs}`);
+}
+
+export function subscribePushApi(payload: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}) {
+  return apiFetch<{ ok: boolean; id: string }>('/api/notifications/push-subscriptions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function unsubscribePushApi(endpoint: string) {
+  return apiFetch<{ removed: boolean }>('/api/notifications/push-subscriptions', {
+    method: 'DELETE',
+    body: JSON.stringify({ endpoint }),
+  });
+}

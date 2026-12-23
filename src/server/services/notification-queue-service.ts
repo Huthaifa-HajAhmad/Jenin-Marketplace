@@ -129,11 +129,32 @@ export function processNotificationQueue(
   sqlite: Database.Database,
   now = new Date(),
   recipientUserId?: string,
-): { processedCount: number; deliveredCount: number; deferredCount: number; suppressedCount: number } {
+): {
+  processedCount: number;
+  deliveredCount: number;
+  deferredCount: number;
+  suppressedCount: number;
+  deliveredItems: Array<NotificationItemDto & { recipientUserId: string }>;
+} {
   const nowIso = now.toISOString();
+  const whereUser = recipientUserId ? 'AND recipient_user_id = ?' : '';
+  const probeArgs: unknown[] = recipientUserId ? [nowIso, recipientUserId] : [nowIso];
+  // Avoid acquiring a BEGIN IMMEDIATE write lock when nothing is queued or due.
+  const hasPending = sqlite
+    .prepare(
+      `SELECT 1 FROM notification_events
+       WHERE (
+         delivery_status = 'queued'
+         OR (delivery_status IN ('deferred_quiet_hours', 'deferred_digest') AND (deliver_after_at IS NULL OR deliver_after_at <= ?))
+       ) ${whereUser}
+       LIMIT 1`,
+    )
+    .get(...probeArgs);
+  if (!hasPending) {
+    return { processedCount: 0, deliveredCount: 0, deferredCount: 0, suppressedCount: 0, deliveredItems: [] };
+  }
 
   const runTx = sqlite.transaction(() => {
-    const whereUser = recipientUserId ? 'AND recipient_user_id = ?' : '';
     const args: unknown[] = [nowIso];
     if (recipientUserId) args.push(recipientUserId);
 
@@ -152,6 +173,7 @@ export function processNotificationQueue(
     let deliveredCount = 0;
     let deferredCount = 0;
     let suppressedCount = 0;
+    const deliveredItems: Array<NotificationItemDto & { recipientUserId: string }> = [];
 
     const updateStmt = sqlite.prepare(
       `UPDATE notification_events
@@ -210,9 +232,20 @@ export function processNotificationQueue(
 
       updateStmt.run('delivered', null, nowIso, preview.lockScreenTitleAr, preview.lockScreenBodyAr, row.id);
       deliveredCount += 1;
+      deliveredItems.push({
+        ...mapNotifRow({
+          ...row,
+          delivery_status: 'delivered',
+          deliver_after_at: null,
+          delivered_at: nowIso,
+          lock_screen_title_ar: preview.lockScreenTitleAr,
+          lock_screen_body_ar: preview.lockScreenBodyAr,
+        }),
+        recipientUserId: row.recipient_user_id,
+      });
     }
 
-    return { processedCount: pending.length, deliveredCount, deferredCount, suppressedCount };
+    return { processedCount: pending.length, deliveredCount, deferredCount, suppressedCount, deliveredItems };
   });
 
   return runTx.immediate();

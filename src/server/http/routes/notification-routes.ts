@@ -19,6 +19,13 @@ import {
   processNotificationQueue,
   updateNotificationPreferences,
 } from '../../services/notification-queue-service';
+import {
+  countUserPushSubscriptions,
+  dispatchPushForNotifications,
+  hasUserPushSubscription,
+  removePushSubscription,
+  upsertPushSubscription,
+} from '../../services/push-subscription-service';
 import { requireVerifiedPhone, type AppDependencies } from '../context';
 
 const preferencesSchema = z.object({
@@ -71,6 +78,18 @@ const readAllSchema = z.object({
   category: z.string().trim().optional(),
 });
 
+const pushSubscriptionSchema = z.object({
+  endpoint: z.string().trim().url().max(2000),
+  keys: z.object({
+    p256dh: z.string().trim().min(40).max(200),
+    auth: z.string().trim().min(16).max(100),
+  }),
+});
+
+const pushUnsubscribeSchema = z.object({
+  endpoint: z.string().trim().url().max(2000),
+});
+
 export function registerNotificationRoutes(app: Hono, deps: AppDependencies): void {
   const nowFn = () => (deps.now ?? (() => new Date()))();
 
@@ -80,7 +99,12 @@ export function registerNotificationRoutes(app: Hono, deps: AppDependencies): vo
 
     const now = nowFn();
     evaluateSavedSearchMatches(deps.sqlite, now, { userId: userOrRes.id });
-    processNotificationQueue(deps.sqlite, now, userOrRes.id);
+    const queued = processNotificationQueue(deps.sqlite, now, userOrRes.id);
+    if (deps.pushProvider && queued.deliveredItems.length > 0) {
+      void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, queued.deliveredItems, now).catch(
+        () => undefined,
+      );
+    }
 
     const category = c.req.query('category') ?? undefined;
     const unreadOnly = c.req.query('unreadOnly') === 'true';
@@ -198,8 +222,56 @@ export function registerNotificationRoutes(app: Hono, deps: AppDependencies): vo
       userId: userOrRes.id,
       savedSearchId: searchId,
     });
-    processNotificationQueue(deps.sqlite, now, userOrRes.id);
+    const queued = processNotificationQueue(deps.sqlite, now, userOrRes.id);
+    if (deps.pushProvider && queued.deliveredItems.length > 0) {
+      void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, queued.deliveredItems, now).catch(
+        () => undefined,
+      );
+    }
     return c.json(matchRes);
+  });
+
+  app.get('/api/notifications/push-config', (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+    const enabled = Boolean(deps.config?.vapidPublicKey && deps.pushProvider);
+    const endpoint = c.req.query('endpoint')?.trim() ?? '';
+    return c.json({
+      enabled,
+      publicKey: enabled ? deps.config!.vapidPublicKey! : null,
+      subscribedCount: countUserPushSubscriptions(deps.sqlite, userOrRes.id),
+      isCurrentDeviceSubscribed:
+        enabled && endpoint ? hasUserPushSubscription(deps.sqlite, userOrRes.id, endpoint) : false,
+    });
+  });
+
+  app.post('/api/notifications/push-subscriptions', async (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+    const raw = await c.req.json().catch(() => null);
+    const parsed = pushSubscriptionSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'بيانات اشتراك إشعارات الجهاز غير صالحة.' }, 400);
+    }
+    const res = upsertPushSubscription(
+      deps.sqlite,
+      userOrRes.id,
+      { ...parsed.data, userAgent: c.req.header('user-agent') ?? null },
+      nowFn(),
+    );
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json({ ok: true, id: res.id }, 201);
+  });
+
+  app.delete('/api/notifications/push-subscriptions', async (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+    const raw = await c.req.json().catch(() => null);
+    const parsed = pushUnsubscribeSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'رابط الاشتراك غير صالح.' }, 400);
+    }
+    return c.json(removePushSubscription(deps.sqlite, userOrRes.id, parsed.data.endpoint));
   });
 
   app.get('/api/favorites', (c) => {

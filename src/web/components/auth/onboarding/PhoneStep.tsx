@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { parsePalestinePhone } from '@shared/arabic/normalize';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BIG_BUTTON, StepActions } from '@web/components/auth/onboarding/OnboardingFrame';
 import type { SignInState } from '@web/components/auth/use-sign-in';
@@ -15,7 +16,7 @@ export function PhoneStep({ s }: { s: SignInState }) {
   const inputId = useId();
   const hintId = useId();
   const digits = phoneDigits(s.phone);
-  const complete = digits >= MIN_PHONE_DIGITS;
+  const complete = parsePalestinePhone(s.phone) !== null;
   const showHint = digits > 0 && !complete;
   return (
     <form
@@ -43,7 +44,11 @@ export function PhoneStep({ s }: { s: SignInState }) {
       />
       {showHint && (
         <p id={hintId} className="m-0 mt-2 text-caption text-ink-muted">
-          اكتب الرقم كاملاً، مثل <bdi dir="ltr">0591234567</bdi>
+          {digits < MIN_PHONE_DIGITS ? (
+            <>اكتب الرقم كاملاً، مثل <bdi dir="ltr">0591234567</bdi></>
+          ) : (
+            <>أدخل رقماً فلسطينياً صالحاً، مثل <bdi dir="ltr">0591234567</bdi> أو <bdi dir="ltr">+970591234567</bdi></>
+          )}
         </p>
       )}
       <ErrorBanner className="mt-4" message={s.request.error?.message} />

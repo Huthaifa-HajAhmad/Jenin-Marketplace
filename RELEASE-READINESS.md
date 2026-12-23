@@ -90,7 +90,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 236 tests across 47 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 346 tests across 65 files, the client and server build, and the cross-browser mobile suite (60 tests across Chromium, Firefox, and WebKit). The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -180,8 +180,34 @@ Run `pnpm build` followed by `pnpm check:production` from the project root. The 
 | `ADMIN_BOOTSTRAP_TOKEN` | Required in production with `STAFF_WHATSAPP` (minimum 16 chars): secret used once from `/auth` on the operator's first device to confirm `ADMIN_PHONE` via `/api/auth/bootstrap-confirm` (rate-limited to 5 attempts / 10 min). |
 | `DEV_OTP_VISIBLE` | Must be unset or `false` with `STAFF_WHATSAPP` and in production. |
 | `ALLOW_DEV_SEED` | Leave unset or `false` for production. |
+| `DEFAULT_PARCEL_DELIVERY_FEE_AGOROT` | Optional integer (`0..100000`, default `2000`). Parcel delivery quote in agorot. |
+| `DEFAULT_BANK_TRANSFER_FEE_AGOROT` | Optional integer (`0..50000`, default `500`). Seller bank transfer fee in agorot. |
+| `INSPECTION_DECISION_HOURS` | Optional integer (`1..168`, default `24`). Buyer decision window after an inspection report. |
+| `INSPECTION_COMPLETION_HOURS` | Optional integer (`1..336`, default `72`). Deadline to complete a confirmed inspection. |
+| `ACCEPTED_OFFER_CHECKOUT_HOURS` | Optional integer (`1..168`, default `12`). Checkout window for an accepted offer. |
+| `RETURN_WINDOW_HOURS` | Optional integer (`1..336`, default `24`). Post-delivery return/complaint window override for personal sales (also acts as fallback for merchant sales if `MERCHANT_RETURN_WINDOW_HOURS` is unset). |
+| `MERCHANT_RETURN_WINDOW_HOURS` | Optional integer (`1..336`, default `48`). Post-delivery return/complaint window override for merchant sales. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional Web Push triple (all three required together; key pair validated at startup; `VAPID_SUBJECT` must start with `mailto:` or `https://`). Generate keys at ₪0 with `pnpm web-push:keys`. |
+| `MAINTENANCE_TOKEN` | Optional secret (min 16 chars) allowing an external cron to call `POST /api/admin/maintenance/run` with `Authorization: Bearer <token>` (rate-limited to 10 attempts / 10 min per client). |
 
 Once signed in on the first admin device, use `/admin` to confirm incoming WhatsApp/call verification references and to issue, look up, revoke, or clean up invitations without SSH.
+
+## Full-stack hardening updates (DV-49..DV-54)
+
+- **Security headers & persistent rate limits:** Every response carries `Content-Security-Policy` (`script-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and HTTPS-only `Strict-Transport-Security`. OTP decoy/bootstrap/phone attempts and photo uploads (`40/hr` per user) persist in SQLite `rate_limit_hits` (Migration 14) so container sleep or restarts do not reset limits.
+- **Instant nav counts & adult/staff guards:** `GET /api/nav-counts` processes queued notifications for the signed-in user immediately (and dispatches Web Push when configured). Both `requireStaff` and `/api/nav-counts` consistently require `phoneVerified` and `isAdultConfirmed`; the client shell skips `/api/nav-counts` until onboarding finishes.
+- **Post-onboarding profile editing:** Verified members can edit `aliasName` and `area` via `PATCH /api/auth/profile` and the inline **تعديل البيانات** form on `/auth` (contact-filter enforced). `POST /api/auth/profile` remains onboarding-only (`409` after completion).
+- **Full `.tar.gz` admin backup & restore:** `GET /api/admin/backup` streams a verified POSIX ustar `.tar.gz` archive containing `jenin.db`, `uploads/`, and SHA-256 `manifest.json` (`?format=sqlite` remains available and does not update the full-backup freshness indicator). `pnpm restore <archive.tar.gz> <new-folder>` caps decompression at 256 MiB and rejects path traversal, duplicate entries, absolute paths, and symlinks before restoring.
+- **Orphan-photo GC & serverless maintenance:** Uploads unlinked (`listing_id IS NULL`) for over 24 hours — plus unreferenced disk files older than 24 hours left behind by cascaded deletes — are purged via `imageStorage.delete()`. Maintenance runs at startup, hourly, lazily on incoming requests (throttled every 15 minutes when live), and on demand via `POST /api/admin/maintenance/run` (admin session or rate-limited `Bearer MAINTENANCE_TOKEN`).
+- **Zero-cost privacy-preserving Web Push:** Pure Node 22 RFC 8291 (`aes128gcm`) + RFC 8292 (VAPID) adapter allows only known push-service HTTPS hosts (`redirect: 'manual'`, no IP literals/localhost/custom ports), validates the VAPID key pair at startup, sends `lockScreenTitleAr` / `lockScreenBodyAr` (redacted by default when `lockScreenPrivateMode` is on), auto-prunes `404`/`410`/invalid-key subscriptions, unsubscribes on sign-out and account deletion, handles VAPID key rotation, and pairs with `sw.js` `push` / `notificationclick` handlers and the toggle in `/notifications`.
+- **Q29 checkout reliability enforcement:** Two unjustified refusals in 90 days trigger `requiresDeliveryPrepayment` (shop pickup only in `cash_only` mode); three trigger `codRestricted` (shop pickup only across payment modes). Checked in `/api/cart`, `startCheckout`, `submitCheckout`, and `FulfillmentChooser`.
+- **Physical Android + iOS & Arabic screen-reader QA checklist (manual before wider pilot):**
+  - [ ] Install PWA on Android Chrome and iOS Safari (`Add to Home Screen`); verify icon, RTL splash, and standalone header spacing.
+  - [ ] Enable Web Push in `/notifications` on a real device; verify lock-screen notifications hide garment names, prices, and donation details.
+  - [ ] Complete a full WhatsApp sign-in round-trip (`wa.me` handoff -> send reference -> return to tab -> auto-sign-in without flicker).
+  - [ ] Upload a live phone camera photo; confirm display/thumb conversion works and EXIF/GPS metadata is stripped.
+  - [ ] Edit alias and town via **تعديل البيانات** on `/auth` at 320px/390px with no horizontal overflow.
+  - [ ] Spot-check navigation, cart, listing forms, and error alerts with Arabic TalkBack (Android) and VoiceOver (iOS).
 
 ## Backup and restore (DV-24)
 
@@ -190,9 +216,10 @@ Stop the server and other writers first. The database and photos must stay uncha
 ```powershell
 pnpm.cmd backup D:\private\jenin-snapshot
 pnpm.cmd restore D:\private\jenin-snapshot D:\private\jenin-restored
+pnpm.cmd restore D:\private\jenin-marketplace-backup.tar.gz D:\private\jenin-restored
 ```
 
-Backup reads `jenin.db` and `uploads` from `DATA_DIR` or the local `data` folder. It uses SQLite's backup operation, checks database integrity and relationships, checks all photo references and compares file contents using SHA-256 checksums. The final `manifest.json` records those checksums. Restore checks the backup before copying and verifies the new copy. A mismatch or missing photo stops the command. Leave any failed destination unused and retry with a new name.
+Backup reads `jenin.db` and `uploads` from `DATA_DIR` or the local `data` folder. It uses SQLite's backup operation, checks database integrity and relationships, checks all photo references and compares file contents using SHA-256 checksums. The final `manifest.json` records those checksums. Restore accepts either a backup directory or a `.tar.gz` archive downloaded from `/admin`, checks the backup before copying and verifies the new copy. A mismatch or missing photo stops the command. Leave any failed destination unused and retry with a new name.
 
 Keep both the original and backup. Test the restored copy with the same app version before switching `DATA_DIR`. These commands do not schedule transfers, encrypt backups or replace a separate protected copy. Backups contain private messages, sessions and photos.
 

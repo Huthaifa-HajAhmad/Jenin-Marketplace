@@ -72,14 +72,14 @@ export function expireStaleHolds(sqlite: Database.Database, nowIso: string): voi
     .run(nowIso, nowIso);
 }
 
-export function archiveExpiredListings(sqlite: Database.Database, nowIso: string): void {
-  sqlite
+export function archiveExpiredListings(sqlite: Database.Database, nowIso: string): number {
+  return sqlite
     .prepare(
       `UPDATE listings
        SET moderation_status = 'archived', archive_reason = 'expired', updated_at = ?
        WHERE moderation_status = 'active' AND expires_at <= ?`,
     )
-    .run(nowIso, nowIso);
+    .run(nowIso, nowIso).changes;
 }
 
 export function getVariantAvailability(

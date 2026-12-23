@@ -12,6 +12,8 @@ Run `pnpm check:production` to validate pilot configuration without opening the 
 Unconfigured production runs stay blocked; invite-only pilots using `STAFF_WHATSAPP`,
 `PILOT_PAYMENTS`, `ADMIN_PHONE`, and `ADMIN_BOOTSTRAP_TOKEN` can start cleanly behind HTTPS
 (see [release readiness](RELEASE-READINESS.md#production-configuration) and [Dockerfile](Dockerfile)).
+Run `pnpm web-push:keys` to generate zero-cost VAPID keys for optional privacy-safe Web Push notifications.
+Server modules under `src/server/` are split into focused modules (`<=450` lines/file with barrel re-exports) alongside `src/web/` (`<=300` lines/file).
 
 See [release readiness](RELEASE-READINESS.md) for test commands and launch limits.
 GitHub Actions runs the checks on pull requests and pushes to `main`.

@@ -51,7 +51,7 @@ export async function downloadAdminBackup(): Promise<void> {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileName ?? `jenin-marketplace-${new Date().toISOString().slice(0, 10)}.sqlite`;
+  link.download = fileName ?? `jenin-marketplace-${new Date().toISOString().slice(0, 10)}.tar.gz`;
   document.body.append(link);
   link.click();
   link.remove();

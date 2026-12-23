@@ -13,6 +13,10 @@ interface PollInput {
  */
 export function useStaffConfirmationPoll({ waitsForStaff, stopped, isChecking, check }: PollInput) {
   const lastAutoCheckRef = useRef(0);
+  const checkRef = useRef(check);
+  useEffect(() => {
+    checkRef.current = check;
+  }, [check]);
   useEffect(() => {
     if (!waitsForStaff || stopped) return;
     const canCheck = () => document.visibilityState === 'visible' && !isChecking;
@@ -21,13 +25,13 @@ export function useStaffConfirmationPoll({ waitsForStaff, stopped, isChecking, c
       // Focus and visibility events often fire together; skip a second check within 1.5 seconds.
       if (canCheck() && nowMs - lastAutoCheckRef.current > 1_500) {
         lastAutoCheckRef.current = nowMs;
-        check({ auto: true });
+        checkRef.current({ auto: true });
       }
     };
     const timer = window.setInterval(() => {
       if (canCheck()) {
         lastAutoCheckRef.current = Date.now();
-        check({ auto: true });
+        checkRef.current({ auto: true });
       }
     }, 3_000);
     window.addEventListener('focus', recheck);
@@ -37,5 +41,5 @@ export function useStaffConfirmationPoll({ waitsForStaff, stopped, isChecking, c
       window.removeEventListener('focus', recheck);
       document.removeEventListener('visibilitychange', recheck);
     };
-  }, [waitsForStaff, stopped, isChecking, check]);
+  }, [waitsForStaff, stopped, isChecking]);
 }

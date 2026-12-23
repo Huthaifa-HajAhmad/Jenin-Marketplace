@@ -140,6 +140,7 @@ export function registerFulfillmentRoutes(
         cashProvider,
         now: deps.now,
         returnWindowHours: deps.config?.returnWindowHours,
+        merchantReturnWindowHours: deps.config?.merchantReturnWindowHours,
       },
       staffOrRes.id,
       c.req.param('id'),

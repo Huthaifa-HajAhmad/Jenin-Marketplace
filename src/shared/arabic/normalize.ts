@@ -21,6 +21,8 @@ export function normalizeDigits(input: string): string {
 
 const ARABIC_DIACRITICS_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const DIRECTIONAL_MARKS_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+const PHONE_INVISIBLE_RE = /[\u061C\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
+const PHONE_SEPARATORS_RE = /[\s\-()./\u2010-\u2015\u2212\uFE63\uFF0D]/g;
 
 /**
  * Normalizes Arabic and Latin text for search indexing and query matching
@@ -131,16 +133,20 @@ export interface ParsedPalestinePhone {
 }
 
 /**
- * Parses and normalizes +970 / +972 numbers (and local 05x inputs),
- * supporting Arabic-Indic and Latin numerals.
+ * Parses and normalizes +970 / +972 numbers (and local 05x / 5x inputs),
+ * supporting Arabic-Indic/Latin numerals, copy-paste marks, and Unicode hyphens.
  */
 export function parsePalestinePhone(rawInput: string): ParsedPalestinePhone | null {
-  const cleaned = normalizeDigits(rawInput)
-    .replace(DIRECTIONAL_MARKS_RE, '')
-    .replace(/[\s\-().]/g, '')
+  let cleaned = normalizeDigits(rawInput)
+    .replace(PHONE_INVISIBLE_RE, '')
+    .replace(/\uFF0B/g, '+')
+    .replace(PHONE_SEPARATORS_RE, '')
     .trim();
 
   if (!cleaned) return null;
+  if (cleaned.endsWith('+') && !cleaned.startsWith('+')) {
+    cleaned = `+${cleaned.slice(0, -1)}`;
+  }
 
   let prefix: '+970' | '+972' | null = null;
   let rest = '';
@@ -166,9 +172,15 @@ export function parsePalestinePhone(rawInput: string): ParsedPalestinePhone | nu
   } else if (/^05[69]\d{7}$/.test(cleaned)) {
     prefix = '+970';
     rest = cleaned.slice(1);
-  } else if (/^05[023458]\d{7}$/.test(cleaned)) {
+  } else if (/^05[01234578]\d{7}$/.test(cleaned)) {
     prefix = '+972';
     rest = cleaned.slice(1);
+  } else if (/^5[69]\d{7}$/.test(cleaned)) {
+    prefix = '+970';
+    rest = cleaned;
+  } else if (/^5[01234578]\d{7}$/.test(cleaned)) {
+    prefix = '+972';
+    rest = cleaned;
   } else {
     return null;
   }
@@ -189,18 +201,15 @@ export function parsePalestinePhone(rawInput: string): ParsedPalestinePhone | nu
 }
 
 /**
- * Returns equivalent Palestinian international formats for +970 / +972 mobile prefixes
- * (056/059 numbers are often normalized as +970 by local entry and +972 by WhatsApp).
+ * Returns equivalent +970 / +972 international formats for any valid Palestinian mobile number
+ * (local entry, accounts, and WhatsApp frequently differ on the country prefix).
  */
 export function palestinePhoneVariants(rawInput: string): string[] {
   const parsed = parsePalestinePhone(rawInput);
   if (!parsed) return [];
   const rest = parsed.nationalNumber.slice(1);
-  if (/^5[69]\d{7}$/.test(rest)) {
-    const alt = parsed.prefix === '+970' ? `+972${rest}` : `+970${rest}`;
-    return [parsed.e164, alt];
-  }
-  return [parsed.e164];
+  const alt = parsed.prefix === '+970' ? `+972${rest}` : `+970${rest}`;
+  return [parsed.e164, alt];
 }
 
 export function isSamePalestinePhone(a: string, b: string): boolean {

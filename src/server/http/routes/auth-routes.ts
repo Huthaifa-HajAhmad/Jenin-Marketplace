@@ -8,8 +8,8 @@ import {
   requestOtpSchema,
   verifyOtpSchema,
 } from '../../../shared/contracts/api';
-import { profileSchema } from '../../../shared/contracts/profile';
-import { profileTextError, saveProfile } from '../../services/profile-service';
+import { profileSchema, updateProfileSchema } from '../../../shared/contracts/profile';
+import { profileTextError, saveProfile, updateProfile } from '../../services/profile-service';
 import {
   deleteSessionByToken,
   requestPhoneOtp,
@@ -22,6 +22,7 @@ import {
   SESSION_COOKIE_NAME,
   getAuthenticatedUser,
   requireVerifiedPhone,
+  resolveClientKey,
   resolveCookieSecure,
   toAuthUserDto,
   type AppDependencies,
@@ -35,25 +36,6 @@ function authConfigMeta(deps: AppDependencies) {
     ...(deps.config?.staffWhatsapp ? { staffWhatsapp: deps.config.staffWhatsapp } : {}),
     ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
   };
-}
-
-type ClientKeyContext = {
-  req: { header: (name: string) => string | undefined };
-  env?: unknown;
-};
-
-function resolveClientKey(c: ClientKeyContext, deps: AppDependencies): string {
-  if (deps.config?.trustProxy) {
-    const hops = (c.req.header('x-forwarded-for') ?? '')
-      .split(',')
-      .map((hop) => hop.trim())
-      .filter(Boolean);
-    if (hops.length > 0) return hops[hops.length - 1]!;
-    return 'local';
-  }
-  const remoteAddress = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)
-    ?.incoming?.socket?.remoteAddress?.trim();
-  return remoteAddress || 'local';
 }
 
 export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
@@ -113,7 +95,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
       return c.json({ error: 'بيانات غير صالحة.' }, 400);
     }
     const now = (deps.now ?? (() => new Date()))();
-    if (!allowBootstrapAttempt(resolveClientKey(c, deps), now.getTime())) {
+    if (!allowBootstrapAttempt(deps.sqlite, resolveClientKey(c, deps), now.getTime())) {
       return c.json({ error: 'محاولات كثيرة. انتظر بضع دقائق.' }, 429);
     }
     const suppliedHash = Buffer.from(sha256Hex(parsed.data.token), 'utf8');
@@ -186,13 +168,23 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
   app.post('/api/auth/profile', async (c) => {
     const user = getAuthenticatedUser(c, deps);
     if (!user?.phoneVerified) return c.json({ error: 'سجّل الدخول أولاً.' }, 401);
-    // Only for the onboarding step: a finished profile changes its public name through sign-in.
+    // Onboarding step only; completed accounts edit via PATCH /api/auth/profile.
     if (user.isAdultConfirmed) return c.json({ error: 'ملفك الشخصي مكتمل.' }, 409);
     const parsed = profileSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
     const textError = profileTextError(parsed.data);
     if (textError) return c.json({ error: textError }, 400);
     return c.json({ user: toAuthUserDto(saveProfile(deps.db, user.id, parsed.data)) });
+  });
+
+  app.patch('/api/auth/profile', async (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+    const parsed = updateProfileSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
+    const textError = profileTextError(parsed.data);
+    if (textError) return c.json({ error: textError }, 400);
+    return c.json({ user: toAuthUserDto(updateProfile(deps.db, userOrRes.id, parsed.data)) });
   });
 
   app.post('/api/auth/logout', (c) => {

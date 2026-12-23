@@ -1,13 +1,12 @@
-import { purgeExpiredAuth } from './services/auth-service';
-import { archiveExpiredListings } from './services/inventory-service';
-import { processNotificationQueue } from './services/notification-queue-service';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { LocalDiskImageStorage } from './adapters/image-storage';
 import { DevPhoneVerificationAdapter, StaffChallengePhoneAdapter } from './adapters/phone-verification';
+import { VapidWebPushAdapter } from './adapters/web-push';
 import { openDatabase } from './db/connection';
 import { createApp } from './http/app';
 import { ensureBootstrapAdmin } from './services/invitations';
+import { runMaintenance } from './services/maintenance';
 import { serverSettings } from './settings';
 
 const {
@@ -25,6 +24,17 @@ const {
   whatsappAppSecret,
   whatsappAccessToken,
   whatsappPhoneNumberId,
+  defaultParcelDeliveryFeeAgorot,
+  defaultBankTransferFeeAgorot,
+  inspectionDecisionHours,
+  inspectionCompletionHours,
+  acceptedOfferCheckoutHours,
+  returnWindowHours,
+  merchantReturnWindowHours,
+  vapidPublicKey,
+  vapidPrivateKey,
+  vapidSubject,
+  maintenanceToken,
 } = serverSettings(
   process.argv.includes('--check-production') ? { ...process.env, NODE_ENV: 'production' } : process.env,
 );
@@ -40,26 +50,31 @@ const { sqlite, db } = openDatabase(dbPath);
 if (adminPhone) {
   ensureBootstrapAdmin(sqlite, adminPhone, new Date().toISOString());
 }
-const runPeriodicMaintenance = () => {
-  const now = new Date();
-  purgeExpiredAuth(sqlite, now);
-  archiveExpiredListings(sqlite, now.toISOString());
-  processNotificationQueue(sqlite, now);
-};
-runPeriodicMaintenance();
-setInterval(runPeriodicMaintenance, 60 * 60 * 1000).unref();
 const otpProvider = staffWhatsapp
   ? new StaffChallengePhoneAdapter()
   : new DevPhoneVerificationAdapter({
       isProduction: process.env.NODE_ENV === 'production',
     });
 const imageStorage = new LocalDiskImageStorage(uploadsDir);
+const pushProvider =
+  vapidPublicKey && vapidPrivateKey && vapidSubject
+    ? new VapidWebPushAdapter({ publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject })
+    : undefined;
+
+const runPeriodicMaintenance = () => {
+  void runMaintenance({ sqlite, imageStorage, pushProvider, uploadsDir }, new Date()).catch((err) => {
+    console.error('[maintenance] periodic run failed:', err instanceof Error ? err.name : 'error');
+  });
+};
+runPeriodicMaintenance();
+setInterval(runPeriodicMaintenance, 60 * 60 * 1000).unref();
 
 const app = createApp({
   db,
   sqlite,
   otpProvider,
   imageStorage,
+  pushProvider,
   webDistDir,
   config: {
     trustProxy,
@@ -74,6 +89,16 @@ const app = createApp({
     whatsappAppSecret,
     whatsappAccessToken,
     whatsappPhoneNumberId,
+    defaultParcelDeliveryFeeAgorot,
+    defaultBankTransferFeeAgorot,
+    inspectionDecisionHours,
+    inspectionCompletionHours,
+    acceptedOfferCheckoutHours,
+    returnWindowHours,
+    merchantReturnWindowHours,
+    vapidPublicKey,
+    maintenanceToken,
+    enableLazyMaintenance: true,
     dataDir,
   },
 });

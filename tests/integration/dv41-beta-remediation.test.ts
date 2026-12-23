@@ -304,13 +304,23 @@ describe('DV-41 Beta Remediation Regressions', () => {
     });
     expect(expReq.status).toBe(410);
 
-    // Online SQLite backup streams valid SQLite file and updates system-status lastBackupAt
+    // Full .tar.gz backup streams valid gzip archive and updates system-status lastBackupAt
     const backupRes = await app.request('/api/admin/backup', {
       headers: { Cookie: adminCookie },
     });
     expect(backupRes.status).toBe(200);
+    expect(backupRes.headers.get('content-type')).toBe('application/gzip');
     expect(backupRes.headers.get('cache-control')).toContain('no-store');
-    const bytes = new Uint8Array(await backupRes.arrayBuffer());
+    const gzBytes = new Uint8Array(await backupRes.arrayBuffer());
+    expect(gzBytes[0]).toBe(0x1f);
+    expect(gzBytes[1]).toBe(0x8b);
+
+    // Raw SQLite format remains available via ?format=sqlite
+    const sqliteBackupRes = await app.request('/api/admin/backup?format=sqlite', {
+      headers: { Cookie: adminCookie },
+    });
+    expect(sqliteBackupRes.status).toBe(200);
+    const bytes = new Uint8Array(await sqliteBackupRes.arrayBuffer());
     expect(Buffer.from(bytes.slice(0, 16)).toString('ascii')).toBe('SQLite format 3\0');
 
     const statusJson = (await (

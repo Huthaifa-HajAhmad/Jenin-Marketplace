@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorBanner } from '@web/components/admin/Banners';
+import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
+import { EditProfileForm } from '@web/components/auth/EditProfileForm';
 import { useEndSession } from '@web/components/auth/use-end-session';
 import { Badge, Button, Card } from '@web/components/ui';
 import { CountBadge } from '@web/components/ui/shell/CountBadge';
@@ -111,8 +112,16 @@ function AccountDeletion({ isPending, error, onDelete }: { isPending: boolean; e
 /** The signed-in user's account page: profile, account links, sign-out and account deletion. */
 export function AccountHub({ user }: { user: AuthUser }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
   useEffect(() => heading.current?.focus(), []);
   const end = useEndSession();
+  const closeEdit = (saved: boolean) => {
+    setEditing(false);
+    if (saved) setProfileSaved(true);
+    window.setTimeout(() => editButtonRef.current?.focus());
+  };
 
   return (
     <div className="mx-auto max-w-lg">
@@ -127,6 +136,27 @@ export function AccountHub({ user }: { user: AuthUser }) {
           حسابك موثّق وجاهز
         </h2>
         <ProfileSummary user={user} />
+        {profileSaved && !editing && <NoticeBanner>تم تحديث بيانات حسابك.</NoticeBanner>}
+        {editing ? (
+          <EditProfileForm
+            user={user}
+            onCancel={() => closeEdit(false)}
+            onSaved={() => closeEdit(true)}
+          />
+        ) : (
+          <Button
+            ref={editButtonRef}
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setProfileSaved(false);
+              setEditing(true);
+            }}
+            fullWidthOnMobile
+          >
+            تعديل البيانات
+          </Button>
+        )}
         <AccountRows user={user} />
         <Button
           variant="ghost"
