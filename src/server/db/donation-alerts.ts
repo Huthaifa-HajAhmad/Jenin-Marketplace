@@ -7,8 +7,8 @@ BEGIN
     title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar, action_path, created_at
   ) VALUES (
     'ntf_request_' || NEW.id, NEW.donor_id, 'donations', 'donation_private_update',
-    'donation_request', NEW.id, 'طلب جديد', 'راجع طلبات التبرع لاختيار المستلم.',
-    'سوق جنين للملابس', 'لديك تحديث خاص في سوق جنين', '/donations', NEW.created_at
+    'donation_request', NEW.id, 'طلب تبرع جديد', 'راجع طلبات التبرع لاختيار المستفيد.',
+    'سوق جنين للملابس', 'لديك تحديث خاص في سوق جنين', '/donations?tab=mine', NEW.created_at
   );
 END;
 
@@ -23,7 +23,7 @@ BEGIN
     CASE WHEN NEW.status = 'cancelled' THEN NEW.donor_id ELSE NEW.requester_id END,
     'donations', 'donation_private_update', 'donation_request', NEW.id,
     'تحديث طلب التبرع', 'راجع حالة الطلب في صفحة التبرعات.',
-    'سوق جنين للملابس', 'لديك تحديث خاص في سوق جنين', '/donations', NEW.updated_at
+    'سوق جنين للملابس', 'لديك تحديث خاص في سوق جنين', '/donations?tab=mine', NEW.updated_at
   );
 END;
 `;

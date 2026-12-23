@@ -26,12 +26,14 @@ for (const width of [360, 390]) {
     await page.getByRole('button', { name: 'تصفية' }).click();
     await page.getByLabel(/أعلى سعر/).fill('٩5');
     await expect(page.getByText(/فستان سهرة مطرز/)).toHaveCount(0);
+    await page.getByRole('button', { name: /عرض النتائج/ }).click();
     await page.getByRole('searchbox').fill('سترة');
-    await page.getByRole('button', { name: 'بحث' }).click();
+    await page.getByRole('searchbox').press('Enter');
     const jacket = page.getByRole('link', { name: /جاكيت جينز/ });
     await expect(jacket).toBeVisible();
     await checkLayout(page);
     await jacket.click();
+    await expect(page).toHaveURL(/\/items\//);
     await page.reload();
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /جاكيت جينز.*₪95/);
     const imageUrl = await page.locator('meta[property="og:image"]').getAttribute('content');
@@ -48,14 +50,14 @@ for (const width of [360, 390]) {
 test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page, context, browserName }) => {
   await page.goto(origin + '/donations');
   await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
-  await page.getByPlaceholder(/970599/).fill('٠59٩88٧٧66');
+  await page.getByPlaceholder(/970\s*599/).fill('٠59٩88٧٧66');
   await page.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
   const code = await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText({ timeout: 5000 });
   await page.getByPlaceholder('123456', { exact: true }).fill(code.replace(/^\d/, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!));
-  await page.getByLabel(/الاسم المستعار/).fill('حساب تجريبي');
+  await page.getByLabel(/اسم المستخدم/).fill('حساب تجريبي');
   await page.getByRole('button', { name: 'تأكيد الرمز والدخول' }).click();
   await expect(page.getByText('حسابك موثّق وجاهز')).toBeVisible();
-  await page.getByRole('link', { name: 'تبرعاتي', exact: true }).click();
+  await page.getByRole('navigation', { name: 'خدمات الحساب' }).getByRole('link', { name: 'تبرعاتي', exact: true }).click();
   await expect(page.getByText(/عباية سوداء/).first()).toBeVisible();
   await checkLayout(page);
   const preview = await page.request.get(origin + '/items/lst_seed_abaya_donation', { headers: { Accept: 'text/html' } });
@@ -105,9 +107,10 @@ test.describe('desktop browser', () => {
     await checkLayout(page);
     await expect(page.locator('header nav')).toBeHidden();
     await signIn(page, '+970599000001', origin);
+    await page.goto(origin + '/auth');
     await page.reload();
     await page.addStyleTag({ content: 'html { scrollbar-gutter: stable; }' });
-    await expect(page.locator('main nav a[href="/reports"]')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'خدمات الحساب' }).locator('a[href="/reports"]')).toBeVisible();
     await checkLayout(page);
     await expect(page.locator('header nav')).toBeHidden();
   });
@@ -139,10 +142,10 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
       await page.setViewportSize({ width, height: 780 });
       for (const [route, content] of [
         ['/', 'فستان سهرة مطرز'], ['/items/lst_seed_dress_merchant', 'أضف إلى السلة'],
-        ['/my-listings', 'إعلاناتي وحالة الاعتماد'], ['/statement', 'كشف حساب الأرباح والدفعات'],
-        ['/auth', 'حسابك موثّق وجاهز'], ['/sell', 'إضافة قطعة جديدة'], ['/reports', 'لوحة التقارير الإدارية'],
-        ['/disputes', 'الشكاوى والنزاعات الخاصة'], ['/reviews', 'التقييمات المتبادلة'],
-        ['/notifications', 'الإشعارات والبحث المحفوظ'], ['/cart', 'سلة الشراء'], ['/admin', 'التسويات الأسبوعية'], ['/donations', 'عباية سوداء'],
+        ['/my-listings', 'إعلاناتي'], ['/statement', 'كشف الحساب'],
+        ['/auth', 'حسابك موثّق وجاهز'], ['/sell', 'إضافة قطعة جديدة'], ['/reports', 'تقارير التشغيل'],
+        ['/disputes', 'الإرجاع والشكاوى'], ['/reviews', 'التقييمات'],
+        ['/notifications', 'الإشعارات'], ['/cart', 'سلة المشتريات'], ['/admin', 'التسويات الأسبوعية'], ['/donations', 'عباية سوداء'],
       ] as const) {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('lang', /^ar/);
@@ -152,11 +155,16 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         if (route === '/') {
           const card = page.locator('main a[href^="/items/"]').first();
           await expect.soft(card).toBeInViewport({ ratio: 0.25, timeout: 800 });
-          const discount = page.getByRole('tab', { name: /عروض المحلات/ }).locator('bdi');
-          await expect(discount).toHaveText('١٥٪+');
-          const lines = await discount.evaluate(node =>
-            new Set(Array.from(node.getClientRects(), rect => rect.top)).size);
-          expect(lines).toBe(1);
+          await expect(page.getByRole('tab', { name: 'محلات' })).toBeVisible();
+          const clipped = await page.getByRole('tab').evaluateAll(tabs => tabs.filter(t => t.scrollWidth > t.clientWidth + 1).map(t => t.textContent));
+          expect.soft(clipped, `tab text overflowing at ${width}px`).toEqual([]);
+          // The favourite heart and the photo label must never cover each other.
+          const overlaps = await page.locator('main [data-slot="photo-chip"]').evaluateAll(chips => chips.filter(chip => {
+            const heart = chip.closest('a')?.parentElement?.querySelector('button[aria-pressed]');
+            const [a, b] = [chip.getBoundingClientRect(), heart?.getBoundingClientRect()];
+            return b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          }).length);
+          expect.soft(overlaps, `heart over photo label at ${width}px`).toBe(0);
         }
         if (route.startsWith('/items')) {
           await expect.soft(page.getByRole('heading', { name: /فستان سهرة/ })).toBeInViewport({ timeout: 800 });
@@ -173,6 +181,9 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         if (route.startsWith('/items')) {
           await page.getByRole('link', { name: 'القياسات والحالة' }).click();
           await expect(page.locator('#measurements')).toBeInViewport();
+          // The main action stays reachable after scrolling to the end of the item.
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await expect(page.getByRole('button', { name: 'أضف إلى السلة' })).toBeInViewport();
         }
       }
       const statement = page.locator('main nav').getByRole('link', { name: 'كشف الحساب' });
@@ -232,7 +243,7 @@ test('skip link works while the donations page loads', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#page-content')).toBeFocused();
   resume();
-  await expect(page.getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
+  await expect(page.locator('#page-content').getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
 });
 
 test.describe('simulated API responses', () => {

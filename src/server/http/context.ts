@@ -7,6 +7,7 @@ import { maskPhoneE164, type PhoneVerificationProvider } from '../adapters/phone
 import type { AppDb } from '../db/connection';
 import { users } from '../db/schema';
 import { getUserBySessionToken } from '../services/auth-service';
+import type { PilotPaymentsMode } from '../settings';
 
 export const SESSION_COOKIE_NAME = 'jenin_session';
 
@@ -19,6 +20,16 @@ export interface AppDependencies {
   webDistDir?: string;
   now?: () => Date;
   config?: {
+    inviteOnly?: boolean;
+    staffWhatsapp?: string;
+    staffReceipts?: boolean;
+    pilotPayments?: PilotPaymentsMode;
+    adminPhone?: string;
+    adminBootstrapToken?: string;
+    whatsappWebhookVerifyToken?: string;
+    whatsappAppSecret?: string;
+    whatsappAccessToken?: string;
+    whatsappPhoneNumberId?: string;
     inspectionDecisionHours?: number;
     inspectionCompletionHours?: number;
     acceptedOfferCheckoutHours?: number;
@@ -27,6 +38,7 @@ export interface AppDependencies {
     defaultBankTransferFeeAgorot?: number;
     trustProxy?: boolean;
     trustedOrigins?: string[];
+    dataDir?: string;
   };
 }
 
@@ -51,7 +63,13 @@ export function toAuthUserDto(user: DbUser) {
 export function resolveCookieSecure(c: Context, deps: AppDependencies): boolean {
   if (deps.config?.trustProxy) {
     const proto = c.req.header('x-forwarded-proto');
-    if (proto) return proto.split(',')[0]?.trim() === 'https';
+    if (proto) {
+      const hops = proto
+        .split(',')
+        .map((hop) => hop.trim())
+        .filter(Boolean);
+      return hops.at(-1) === 'https';
+    }
   }
   return c.req.url.startsWith('https://');
 }

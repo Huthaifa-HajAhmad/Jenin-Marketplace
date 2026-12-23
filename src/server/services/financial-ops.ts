@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import type { AppDb } from '../db/connection';
 import { cashCollectionEvents, financialOperations } from '../db/schema';
+import { canonicalJson, canonicalReceiptKey, normalizeReceiptRef } from './receipt-ref';
 
 export type FinancialOperationType =
   | 'order_collection'
@@ -61,8 +62,10 @@ export async function executeIdempotentFinancialOp<
   }) => TResult | FinancialOpError;
 }): Promise<TResult | FinancialOpError> {
   const effectiveKey = params.idempotencyKey?.trim() || `${params.operationType}:${params.entityId}:${crypto.randomUUID()}`;
+  const normalizedManual = params.manualReceipt ? normalizeReceiptRef(params.manualReceipt) : undefined;
+  const manualKey = normalizedManual ? canonicalReceiptKey(normalizedManual) : undefined;
 
-  const requestHash = crypto.createHash('sha256').update(JSON.stringify(params.request)).digest('hex');
+  const requestHash = crypto.createHash('sha256').update(canonicalJson(params.request)).digest('hex');
 
   const phase1 = params.sqlite.transaction(() => {
     const existing = params.db.select().from(financialOperations)
@@ -86,11 +89,17 @@ export async function executeIdempotentFinancialOp<
         inArray(financialOperations.status, ['pending', 'failed']),
       )).get();
     if (unresolved) return conflict(reconcile);
-    if (params.manualReceipt) {
+    if (normalizedManual && manualKey) {
       const reserved = params.db.select({ id: financialOperations.id }).from(financialOperations)
-        .where(eq(financialOperations.providerRef, params.manualReceipt)).get();
+        .where(or(
+          eq(financialOperations.receiptKey, manualKey),
+          eq(financialOperations.providerRef, normalizedManual),
+        )).get();
       const recorded = params.db.select({ id: cashCollectionEvents.id }).from(cashCollectionEvents)
-        .where(eq(cashCollectionEvents.receiptRef, params.manualReceipt)).get();
+        .where(or(
+          eq(cashCollectionEvents.receiptKey, manualKey),
+          eq(cashCollectionEvents.receiptRef, normalizedManual),
+        )).get();
       if (reserved || recorded) return conflict('رقم الإيصال مستخدم مسبقاً في حركة مالية أخرى.');
     }
     const prep = params.prepareTx();
@@ -102,7 +111,8 @@ export async function executeIdempotentFinancialOp<
       operationType: params.operationType,
       entityId: params.entityId,
       status: 'pending',
-      providerRef: params.manualReceipt || null,
+      providerRef: normalizedManual || null,
+      receiptKey: manualKey || null,
       amountAgorot: prep.data.amountAgorot,
       resultJson: JSON.stringify({ requestHash, request: params.request }),
       createdAt: params.nowIso,
@@ -116,11 +126,18 @@ export async function executeIdempotentFinancialOp<
 
   const operation = eq(financialOperations.id, step.operationId);
   try {
-    const external = await params.runExternal(step.prepared);
+    const rawExternal = await params.runExternal(step.prepared);
+    const normalizedExternal = {
+      ...rawExternal,
+      receiptRef: normalizeReceiptRef(rawExternal.receiptRef),
+    };
     // Save the receipt separately so a local rollback cannot erase it.
-    params.db.update(financialOperations).set({ providerRef: external.receiptRef }).where(operation).run();
+    params.db.update(financialOperations).set({
+      providerRef: normalizedExternal.receiptRef,
+      receiptKey: canonicalReceiptKey(normalizedExternal.receiptRef),
+    }).where(operation).run();
     return params.sqlite.transaction(() => {
-      const committed = params.commitTx({ operationId: step.operationId, external, prepared: step.prepared });
+      const committed = params.commitTx({ operationId: step.operationId, external: normalizedExternal, prepared: step.prepared });
       if (!committed.ok) throw new RecordingRejected(committed);
       params.db.update(financialOperations).set({
         status: 'succeeded',

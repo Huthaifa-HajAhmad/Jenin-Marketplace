@@ -1,0 +1,22 @@
+# Jenin Marketplace (سوق جنين للملابس)
+
+## Purpose
+Private, invite-only Arabic RTL clothing marketplace serving Jenin households and local partner shops.
+
+## Channels
+- **Personal resale (5% fee):** Individual sellers list pre-owned or unworn clothing with measurements and condition disclosures. Personal sales carry a 24-hour post-delivery window for complaints and seller-approved discretionary returns (`DEFAULT_PERSONAL_RETURN_WINDOW_HOURS = 24`).
+- **Managed resale (`خلّيها علينا`, 20% fee):** Marketplace staff handle intake, photography, pricing guidance, inspection, and handover.
+- **Merchant deals (15%+ discount):** Verified local shops offer stock discounted at least 15% off the regular shop price (new/sealed is enforced for `socks_sealed`) with optional shop pickup or hub consolidation.
+- **Private donations (0% fee):** Dignified, commission-free clothing donations with strict donor/recipient privacy and no public applicant lists or profile badges.
+
+## Pilot Operating Rules
+- **Access:** Invite-only (`INVITE_ONLY=true`) with individual hash-stored tokens (7-day expiry while unclaimed) and staff-confirmed phone verification.
+- **Payments:** Cash at the hub/shop (`PILOT_PAYMENTS=cash_only` during pilot); online bank transfer remains gated behind approval.
+- **Privacy & Security:** GPS/EXIF metadata stripped from all uploaded images. Notification lock-screen previews hide sensitive item names, amounts, and donation details by default. No third-party font or analytics requests.
+- **Locale:** Arabic (`ar`, `dir="rtl"`), `Asia/Hebron` time zone, Western digits (`0-9`) with `<bdi dir="ltr">` bidi isolation for currency (`₪`), phone numbers, IDs, and mixed Latin/Arabic strings.
+- **Zero-clutter UX:** Cut taglines, redundant helper text, and repeated disclaimers. Layouts should explain themselves through hierarchy, clear labels, empty states with actions, and progressive disclosure.
+
+## Engineering Experience Principles
+- **UX:** Tactile, cohesive Modern Levantine design system, single-tap mobile flows, honest disabled states, wake-up resilience on serverless sleep.
+- **DX:** Tailwind v4 `@theme` tokens as the single source of truth, thin UI primitives (`src/web/components/ui/`), centralized HTTP/query-key/image-upload helpers, strict TypeScript + ESLint + Vitest + Playwright verification.
+- **AX:** Clean module boundaries, accurate Arabic/English domain semantics, explicit contracts (`src/shared/contracts/api.ts`), zero dead dependencies/routes, self-documenting `DESIGN.md` and `PRODUCT.md`.

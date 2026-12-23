@@ -1,6 +1,9 @@
 import type { SellerChannel } from '@domain/pricing/fees';
-import { toArabicIndicDigits } from '@web/lib/formatters';
 
+/**
+ * Return rules for one listing or order. An order stores a snapshot of the
+ * policy (code and hours) at purchase time; that snapshot wins over the channel default.
+ */
 export function ReturnTerms({
   channel,
   returnPolicyCode,
@@ -21,16 +24,14 @@ export function ReturnTerms({
       ? Math.trunc(returnWindowHours)
       : null;
 
+  const fitRule = isMerchantPolicy
+    ? `المقاس غير المناسب أو تغيير الرأي: الإرجاع للمحل خلال ${snapshotHours ?? 48} ساعة من الاستلام.`
+    : `المقاس غير المناسب أو تغيير الرأي: الإرجاع بموافقة البائع خلال ${snapshotHours ?? 24} ساعة من الاستلام.`;
+
   return (
-    <p className="text-sm leading-6 text-[#4c5750]">
-      <strong>سياسة الإرجاع</strong> · إذا ظهر عيب غير معلن أو كانت القطعة أو قياساتها تخالف الوصف، يتحمّل البائع تكلفة الإرجاع عند ثبوت الخطأ.
-      {' '}
-      {isMerchantPolicy
-        ? `للمقاس غير المناسب أو تغيير الرأي، المهلة المقترحة للإرجاع من المحل ${toArabicIndicDigits(snapshotHours ?? 48)} ساعة من الاستلام.`
-        : snapshotHours
-          ? `للمقاس غير المناسب أو تغيير الرأي، الإرجاع بموافقة البائع (المهلة المسجّلة في الطلب ${toArabicIndicDigits(snapshotHours)} ساعة من الاستلام).`
-          : 'للمقاس غير المناسب أو تغيير الرأي، الإرجاع بموافقة البائع.'}
-      {' '}يتحمّل المشتري تكلفة النقل في الإرجاع الاختياري.
+    <p className="m-0 text-caption text-ink-muted">
+      <strong className="font-semibold text-ink">الإرجاع</strong> · عيب غير معلن أو اختلاف عن الوصف يتحمّل البائع تكلفة إرجاعه.{' '}
+      {fitRule} النقل في الإرجاع الاختياري على المشتري.
     </p>
   );
 }

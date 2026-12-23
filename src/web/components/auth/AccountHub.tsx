@@ -1,0 +1,151 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ErrorBanner } from '@web/components/admin/Banners';
+import { useEndSession } from '@web/components/auth/use-end-session';
+import { Badge, Button, Card } from '@web/components/ui';
+import { CountBadge } from '@web/components/ui/shell/CountBadge';
+import type { AuthUser } from '@web/lib/api';
+import { ACCOUNT_NAV, navCount } from '@web/lib/navigation';
+import { useNavCounts } from '@web/lib/use-shell';
+
+function ProfileSummary({ user }: { user: AuthUser }) {
+  const accountTypeLabel =
+    user.role === 'admin'
+      ? 'مشرف المنصة'
+      : user.role === 'staff'
+        ? 'فريق الإدارة'
+        : user.isApprovedMerchant
+          ? `محل موثّق${user.shopName ? ` (${user.shopName})` : ''}`
+          : 'حساب شخصي';
+  const tiles: Array<[string, ReactNode]> = [
+    ['اسم المستخدم', user.aliasName],
+    ['رقم الهاتف الموثّق', <bdi key="phone" dir="ltr" className="whitespace-nowrap tabular-nums">{user.phoneMasked}</bdi>],
+    ['المنطقة', user.area],
+    ['حالة الحساب', accountTypeLabel],
+  ];
+  return (
+    <dl className="m-0 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+      {tiles.map(([label, value]) => (
+        <div key={label} className="rounded-tile bg-sunken p-3">
+          <dt className="text-caption text-ink-muted">{label}</dt>
+          <dd className="m-0 text-subhead font-semibold text-ink [overflow-wrap:anywhere]">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function AccountRows({ user }: { user: AuthUser }) {
+  const idPrefix = useId();
+  const isStaff = user.role !== 'user';
+  const { data: counts } = useNavCounts(user.id);
+  const accountNav = ACCOUNT_NAV.filter((item) => isStaff || !item.staffOnly);
+  const adminRow = accountNav.find((item) => item.to === '/admin');
+  const otherAccountNav = accountNav.filter((item) => item.to !== '/admin');
+  const rows = [
+    ...(isStaff && adminRow ? [adminRow] : []),
+    { to: '/sell', label: 'أضف قطعة جديدة', icon: PlusCircle, count: undefined },
+    { to: '/my-listings', label: 'إعلاناتي', icon: Layers, count: undefined },
+    ...otherAccountNav,
+  ];
+  return (
+    <nav aria-label="خدمات حسابي">
+      <ul className="m-0 list-none divide-y divide-line p-0">
+        {rows.map((row) => {
+          const countId = `${idPrefix}${row.to.replace('/', '-')}`;
+          const count = navCount(row.count, counts, isStaff);
+          return (
+            <li key={row.to}>
+              <Link
+                to={row.to}
+                aria-describedby={count > 0 ? countId : undefined}
+                className="flex min-h-14 items-center gap-3 text-subhead font-medium text-ink no-underline"
+              >
+                <row.icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+                <span className="flex-1">{row.label}</span>
+                <CountBadge count={count} descriptionId={countId} />
+                <ChevronLeft className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function AccountDeletion({ isPending, error, onDelete }: { isPending: boolean; error: string | undefined; onDelete: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <details className="border-t border-line pt-3">
+      <summary className="flex min-h-11 cursor-pointer items-center text-subhead font-semibold text-ink">
+        الخصوصية وحذف الحساب
+      </summary>
+      <div className="space-y-3 pt-2">
+        <ul className="m-0 space-y-1 ps-5 text-caption text-ink-muted">
+          <li>يُحذف رقم هاتفك وملفك وبحوثك المحفوظة، وتُؤرشف إعلاناتك، وتُسجَّل خروجك من كل الأجهزة.</li>
+          <li>تبقى سجلات المعاملات والرسائل والصور والنسخ الاحتياطية.</li>
+          <li>أكمل معاملاتك المعلّقة أولاً. لا يمكن التراجع عن الحذف.</li>
+        </ul>
+        {confirming ? (
+          <div role="group" aria-label="تأكيد حذف الحساب" className="grid gap-2 sm:flex">
+            <Button variant="secondary" disabled={isPending} onClick={() => setConfirming(false)} fullWidthOnMobile>
+              إلغاء الحذف
+            </Button>
+            <Button variant="danger" disabled={isPending} onClick={onDelete} fullWidthOnMobile>
+              تأكيد حذف الحساب
+            </Button>
+          </div>
+        ) : (
+          <Button variant="danger" onClick={() => setConfirming(true)} fullWidthOnMobile>
+            حذف الحساب نهائياً
+          </Button>
+        )}
+        <ErrorBanner message={error} />
+      </div>
+    </details>
+  );
+}
+
+/** The signed-in user's account page: profile, account links, sign-out and account deletion. */
+export function AccountHub({ user }: { user: AuthUser }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  const end = useEndSession();
+
+  return (
+    <div className="mx-auto max-w-lg">
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="m-0 text-title font-bold text-ink">حسابي</h1>
+          {user.role === 'admin' && <Badge tone="brand" icon={ShieldCheck}>مشرف المنصة</Badge>}
+          {user.role === 'staff' && <Badge tone="info" icon={ShieldCheck}>فريق الإدارة</Badge>}
+        </div>
+        <h2 ref={heading} tabIndex={-1} className="m-0 flex items-center gap-2 text-heading font-semibold text-brand">
+          <CheckCircle2 className="size-5" aria-hidden="true" />
+          حسابك موثّق وجاهز
+        </h2>
+        <ProfileSummary user={user} />
+        <AccountRows user={user} />
+        <Button
+          variant="ghost"
+          className="text-danger! hover:bg-danger-soft!"
+          disabled={end.isPending}
+          onClick={() => end.mutate(false)}
+          fullWidthOnMobile
+        >
+          تسجيل الخروج
+        </Button>
+        {end.variables === false && <ErrorBanner message={end.error?.message} />}
+        {user.role === 'user' && (
+          <AccountDeletion
+            isPending={end.isPending}
+            error={end.variables === true ? end.error?.message : undefined}
+            onDelete={() => end.mutate(true)}
+          />
+        )}
+      </Card>
+    </div>
+  );
+}

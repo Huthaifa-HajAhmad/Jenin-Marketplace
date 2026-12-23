@@ -6,6 +6,8 @@ import {
   OFFER_EXPIRY_HOURS,
 } from '../../domain/inventory/rules';
 import { inspectChatMessage } from '../../domain/messaging/contact-filter';
+import type { SellerChannel } from '../../domain/pricing/fees';
+import type { ThreadSummary } from '../../shared/contracts/api';
 import type { AppDb } from '../db/connection';
 import {
   blockedMessageAttempts,
@@ -120,23 +122,105 @@ export function sendThreadMessage(
   return { ok: true as const, threadId: thread.id, message };
 }
 
-export function listUserThreads(deps: MessagingOffersDeps, userId: string) {
-  const rows = deps.db
-    .select({
-      id: threads.id,
-      listingId: threads.listingId,
-      listingTitle: listings.titleAr,
-      buyerId: threads.buyerId,
-      sellerId: threads.sellerId,
-      updatedAt: threads.updatedAt,
-    })
-    .from(threads)
-    .innerJoin(listings, eq(threads.listingId, listings.id))
-    .where(or(eq(threads.buyerId, userId), eq(threads.sellerId, userId)))
-    .orderBy(desc(threads.updatedAt))
-    .all();
+export function listUserThreads(
+  deps: MessagingOffersDeps,
+  userId: string,
+  listingId?: string,
+): ThreadSummary[] {
+  const args: unknown[] = [userId, userId];
+  let listingFilter = '';
+  if (listingId && listingId.trim()) {
+    listingFilter = 'AND t.listing_id = ?';
+    args.push(listingId.trim());
+  }
 
-  return rows;
+  const rows = deps.sqlite
+    .prepare(
+      `SELECT
+        t.id,
+        t.listing_id AS listingId,
+        l.title_ar AS listingTitleAr,
+        l.seller_channel AS listingChannel,
+        t.buyer_id AS buyerId,
+        t.seller_id AS sellerId,
+        t.updated_at AS updatedAt,
+        b.alias_name AS buyerAlias,
+        s.alias_name AS sellerAlias,
+        s.shop_name AS sellerShopName,
+        s.is_approved_merchant AS sellerIsApprovedMerchant,
+        (
+          SELECT p.thumb_key FROM listing_photos p
+          WHERE p.listing_id = l.id
+          ORDER BY p.sort_order ASC, p.created_at ASC
+          LIMIT 1
+        ) AS listingThumbKey,
+        (
+          SELECT m.body_ar FROM messages m
+          WHERE m.thread_id = t.id
+          ORDER BY m.created_at DESC, m.rowid DESC
+          LIMIT 1
+        ) AS lastMessageBody,
+        (
+          SELECT m.created_at FROM messages m
+          WHERE m.thread_id = t.id
+          ORDER BY m.created_at DESC, m.rowid DESC
+          LIMIT 1
+        ) AS lastMessageAt,
+        (
+          SELECT COUNT(*) FROM messages m
+          WHERE m.thread_id = t.id
+        ) AS messageCount
+       FROM threads t
+       INNER JOIN listings l ON l.id = t.listing_id
+       INNER JOIN users b ON b.id = t.buyer_id
+       INNER JOIN users s ON s.id = t.seller_id
+       WHERE (t.buyer_id = ? OR t.seller_id = ?) ${listingFilter}
+       ORDER BY COALESCE(lastMessageAt, t.updated_at) DESC`,
+    )
+    .all(...args) as Array<{
+    id: string;
+    listingId: string;
+    listingTitleAr: string;
+    listingChannel: SellerChannel;
+    buyerId: string;
+    sellerId: string;
+    updatedAt: string;
+    buyerAlias: string;
+    sellerAlias: string;
+    sellerShopName: string | null;
+    sellerIsApprovedMerchant: number;
+    listingThumbKey: string | null;
+    lastMessageBody: string | null;
+    lastMessageAt: string | null;
+    messageCount: number;
+  }>;
+
+  return rows.map((r) => {
+    const viewerRole: 'buyer' | 'seller' = r.buyerId === userId ? 'buyer' : 'seller';
+    const counterpartyAlias =
+      viewerRole === 'buyer'
+        ? r.listingChannel === 'merchant' && r.sellerIsApprovedMerchant && r.sellerShopName
+          ? r.sellerShopName
+          : r.sellerAlias
+        : r.buyerAlias;
+
+    return {
+      id: r.id,
+      listingId: r.listingId,
+      listingTitle: r.listingTitleAr,
+      listingTitleAr: r.listingTitleAr,
+      listingThumbUrl: r.listingThumbKey ? `/uploads/${r.listingThumbKey}` : null,
+      listingChannel: r.listingChannel,
+      buyerId: r.buyerId,
+      sellerId: r.sellerId,
+      counterpartyAlias,
+      viewerRole,
+      lastMessageBody: r.lastMessageBody,
+      lastMessageAt: r.lastMessageAt,
+      messageCount: r.messageCount,
+      updatedAt: r.updatedAt,
+    };
+  });
 }
 
 export function getThreadMessages(
@@ -234,7 +318,7 @@ export function createOffer(
     offer,
     noteAr: belowPrivateMin
       ? 'تم رفض العرض تلقائياً لأنه لا يوافق توقع البائع. يمكنك تقديم عرض أعلى.'
-      : 'تم إرسال عرضك لمدة ٢٤ ساعة بانتظار رد البائع.',
+      : 'تم إرسال عرضك لمدة 24 ساعة بانتظار رد البائع.',
   };
 }
 
@@ -258,7 +342,7 @@ export function respondToOffer(
       .set({ status: 'expired', updatedAt: nowIso })
       .where(eq(offers.id, offer.id))
       .run();
-    return { ok: false as const, status: 410 as const, error: 'انتهت صلاحية هذا العرض (٢٤ ساعة).' };
+    return { ok: false as const, status: 410 as const, error: 'انتهت صلاحية هذا العرض (24 ساعة).' };
   }
 
   if (offer.status !== 'pending' && offer.status !== 'countered') {

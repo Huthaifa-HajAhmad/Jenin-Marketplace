@@ -1,72 +1,16 @@
-import {
-  isRefundRemedy,
-  type BuyerReliabilityEventType,
-  type BuyerReliabilityFaultSource,
-  type BuyerReliabilitySummary,
-  type DisputeReason,
-  type DisputeRemedy,
-  type DisputeResponseKind,
-  type DisputeStatus,
-  type RefundProcessingStatus,
+import type {
+  BuyerReliabilityEventType,
+  BuyerReliabilityFaultSource,
+  BuyerReliabilitySummary,
+  DisputeReason,
+  DisputeRemedy,
+  DisputeResponseKind,
+  DisputeStatus,
+  RefundProcessingStatus,
 } from '@domain/disputes/rules';
 import type { SellerChannel } from '@domain/pricing/fees';
-import { parseShekelsToAgorot } from '@shared/arabic/normalize';
 import type { DisputeEvidenceItem } from '@shared/contracts/disputes';
-
-export type ParsedDisputeAmountResult =
-  | { ok: true; amountAgorot: number | undefined }
-  | { ok: false; error: string };
-
-/**
- * Parses a decimal shekel input for a dispute refund remedy using parseShekelsToAgorot.
- * Rejects empty or invalid partial_refund amounts (never defaults to full) and rejects
- * any invalid non-empty amount input on refund remedies.
- */
-export function parseDisputeRefundAmountInput(
-  remedy: DisputeRemedy,
-  rawInput: string,
-): ParsedDisputeAmountResult {
-  if (!isRefundRemedy(remedy)) {
-    return { ok: true, amountAgorot: undefined };
-  }
-
-  const trimmed = rawInput.trim();
-  if (!trimmed) {
-    if (remedy === 'partial_refund') {
-      return {
-        ok: false,
-        error: 'يرجى إدخال مبلغ الاسترداد الجزئي بالشيكل (لا يمكن تركه فارغاً).',
-      };
-    }
-    return { ok: true, amountAgorot: undefined };
-  }
-
-  const agorot = parseShekelsToAgorot(trimmed);
-  if (agorot === null || agorot <= 0) {
-    return {
-      ok: false,
-      error: 'مبلغ الاسترداد غير صالح. أدخل رقماً موجباً بالشيكل (مثال: 45.5 أو ٤٥٫٥).',
-    };
-  }
-
-  return { ok: true, amountAgorot: agorot };
-}
-
-async function disputeFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `خطأ غير متوقع (${res.status})`);
-  }
-  return data;
-}
+import { apiFetch } from '@web/lib/http';
 
 export interface AccessibleDisputeOrderDto {
   id: string;
@@ -200,21 +144,21 @@ export interface DisputeDetailResponse {
 }
 
 export function fetchAccessibleDisputeOrders() {
-  return disputeFetch<{ items: AccessibleDisputeOrderDto[] }>('/api/disputes/orders');
+  return apiFetch<{ items: AccessibleDisputeOrderDto[] }>('/api/disputes/orders');
 }
 
 export function fetchMyDisputes(status?: string) {
   const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}&scope=mine` : '?scope=mine';
-  return disputeFetch<{ items: DisputeCaseDto[] }>(`/api/disputes${qs}`);
+  return apiFetch<{ items: DisputeCaseDto[] }>(`/api/disputes${qs}`);
 }
 
 export function fetchAdminDisputes(status?: string) {
   const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
-  return disputeFetch<{ items: DisputeCaseDto[] }>(`/api/admin/disputes${qs}`);
+  return apiFetch<{ items: DisputeCaseDto[] }>(`/api/admin/disputes${qs}`);
 }
 
 export function fetchDisputeDetail(disputeId: string) {
-  return disputeFetch<DisputeDetailResponse>(`/api/disputes/${encodeURIComponent(disputeId)}`);
+  return apiFetch<DisputeDetailResponse>(`/api/disputes/${encodeURIComponent(disputeId)}`);
 }
 
 export function openDispute(payload: {
@@ -225,7 +169,7 @@ export function openDispute(payload: {
   disputedAmountAgorot?: number;
   evidence?: DisputeEvidenceItem[];
 }) {
-  return disputeFetch<{
+  return apiFetch<{
     dispute: DisputeCaseDto;
     holdPlaced: boolean;
     heldAmountAgorot: number;
@@ -246,21 +190,28 @@ export function postDisputeResponse(
     proposedAmountAgorot?: number;
   },
 ) {
-  return disputeFetch<{ responseId: string; status: DisputeStatus }>(
+  return apiFetch<{ responseId: string; status: DisputeStatus }>(
     `/api/disputes/${encodeURIComponent(disputeId)}/responses`,
     { method: 'POST', body: JSON.stringify(payload) },
   );
 }
 
-export function acceptDisputeAgreement(disputeId: string, confirmationNoteAr?: string) {
-  return disputeFetch<{
+export function acceptDisputeAgreement(
+  disputeId: string,
+  confirmationNoteAr?: string,
+  responseId?: string,
+) {
+  return apiFetch<{
     disputeId: string;
     status: DisputeStatus;
     decidedRemedy: DisputeRemedy;
     refundProcessingStatus: RefundProcessingStatus;
   }>(`/api/disputes/${encodeURIComponent(disputeId)}/agreement/accept`, {
     method: 'POST',
-    body: JSON.stringify({ confirmationNoteAr }),
+    body: JSON.stringify({
+      ...(confirmationNoteAr !== undefined ? { confirmationNoteAr } : {}),
+      ...(responseId ? { responseId } : {}),
+    }),
   });
 }
 
@@ -268,7 +219,7 @@ export function submitDisputeAppeal(
   disputeId: string,
   payload: { reasonAr: string; evidence?: DisputeEvidenceItem[] },
 ) {
-  return disputeFetch<{ dispute: DisputeCaseDto }>(
+  return apiFetch<{ dispute: DisputeCaseDto }>(
     `/api/disputes/${encodeURIComponent(disputeId)}/appeal`,
     { method: 'POST', body: JSON.stringify(payload) },
   );
@@ -283,7 +234,7 @@ export function decideDisputeAsStaff(
     overrideResponseWindow?: boolean;
   },
 ) {
-  return disputeFetch<{
+  return apiFetch<{
     dispute: DisputeCaseDto;
     holdKeptForRefund: boolean;
     holdReleased: boolean;
@@ -302,7 +253,7 @@ export function resolveAppealAsStaff(
     appealDecisionAr: string;
   },
 ) {
-  return disputeFetch<{
+  return apiFetch<{
     dispute: DisputeCaseDto;
     holdKeptForRefund: boolean;
     holdReleased: boolean;
@@ -320,7 +271,7 @@ export function recordBuyerReliabilityAsStaff(payload: {
   faultSource: BuyerReliabilityFaultSource;
   notesAr: string;
 }) {
-  return disputeFetch<{
+  return apiFetch<{
     eventId: string;
     countsAgainstReliability: boolean;
     reliability: BuyerReliabilityViewDto;
@@ -328,53 +279,4 @@ export function recordBuyerReliabilityAsStaff(payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-}
-
-export interface AdminOrderRefundResult {
-  ok: true;
-  orderId: string;
-  receiptRef: string;
-  paymentStatus: string;
-  refundedAgorot: number;
-  principalReversedAgorot: number;
-  deliveryRefundAgorot: number;
-  commissionReversedAgorot: number;
-  remainingRefundableAgorot: number;
-}
-
-export function executeAdminFullRefund(
-  orderId: string,
-  payload: {
-    reason: string;
-    actualRefundedAgorot: number;
-    idempotencyKey?: string;
-  },
-) {
-  return disputeFetch<AdminOrderRefundResult>(
-    `/api/admin/orders/${encodeURIComponent(orderId)}/full-refund`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-  );
-}
-
-export function executeAdminPartialRefund(
-  orderId: string,
-  payload: {
-    reason: string;
-    principalAgorot: number;
-    deliveryRefundAgorot?: number;
-    actualRefundedAgorot: number;
-    releaseDisputeHold: boolean;
-    idempotencyKey?: string;
-  },
-) {
-  return disputeFetch<AdminOrderRefundResult>(
-    `/api/admin/orders/${encodeURIComponent(orderId)}/partial-refund`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-  );
 }

@@ -3,22 +3,7 @@ import type {
   NotificationDeliveryStatus,
   NotificationPreferencesData,
 } from '@domain/notifications/rules';
-
-async function notifApiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `خطأ غير متوقع (${res.status})`);
-  }
-  return data;
-}
+import { apiFetch } from '@web/lib/http';
 
 export interface NotificationItemDto {
   id: string;
@@ -87,7 +72,7 @@ export function fetchNotifications(params?: { category?: string; unreadOnly?: bo
   if (params?.category && params.category !== 'all') sp.set('category', params.category);
   if (params?.unreadOnly) sp.set('unreadOnly', 'true');
   const qs = sp.toString();
-  return notifApiFetch<{
+  return apiFetch<{
     items: NotificationItemDto[];
     unreadCount: number;
     deferredCount: number;
@@ -95,32 +80,32 @@ export function fetchNotifications(params?: { category?: string; unreadOnly?: bo
 }
 
 export function markNotificationReadApi(id: string) {
-  return notifApiFetch<{ ok: boolean; readAt: string }>(
+  return apiFetch<{ ok: boolean; readAt: string }>(
     `/api/notifications/${encodeURIComponent(id)}/read`,
     { method: 'POST' },
   );
 }
 
 export function markAllNotificationsReadApi(category?: string) {
-  return notifApiFetch<{ updatedCount: number }>('/api/notifications/read-all', {
+  return apiFetch<{ updatedCount: number }>('/api/notifications/read-all', {
     method: 'POST',
     body: JSON.stringify(category && category !== 'all' ? { category } : {}),
   });
 }
 
 export function fetchNotificationPreferences() {
-  return notifApiFetch<{ preferences: NotificationPreferencesData }>('/api/notifications/preferences');
+  return apiFetch<{ preferences: NotificationPreferencesData }>('/api/notifications/preferences');
 }
 
 export function updateNotificationPreferencesApi(patch: Partial<NotificationPreferencesData>) {
-  return notifApiFetch<{ preferences: NotificationPreferencesData }>('/api/notifications/preferences', {
+  return apiFetch<{ preferences: NotificationPreferencesData }>('/api/notifications/preferences', {
     method: 'PUT',
     body: JSON.stringify(patch),
   });
 }
 
 export function fetchSavedSearches() {
-  return notifApiFetch<{ items: SavedSearchDto[] }>('/api/saved-searches');
+  return apiFetch<{ items: SavedSearchDto[] }>('/api/saved-searches');
 }
 
 export function createSavedSearchApi(payload: {
@@ -130,50 +115,50 @@ export function createSavedSearchApi(payload: {
   area?: string;
   maxPriceAgorot?: number;
 }) {
-  return notifApiFetch<{ savedSearch: SavedSearchDto }>('/api/saved-searches', {
+  return apiFetch<{ savedSearch: SavedSearchDto }>('/api/saved-searches', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
 export function checkSavedSearchApi(id: string) {
-  return notifApiFetch<{ newMatchesCount: number; matches: SavedSearchMatchPreviewDto[] }>(
+  return apiFetch<{ newMatchesCount: number; matches: SavedSearchMatchPreviewDto[] }>(
     `/api/saved-searches/${encodeURIComponent(id)}/check`,
     { method: 'POST' },
   );
 }
 
 export function toggleSavedSearchApi(id: string, isActive: boolean) {
-  return notifApiFetch<{ savedSearch: SavedSearchDto }>(
+  return apiFetch<{ savedSearch: SavedSearchDto }>(
     `/api/saved-searches/${encodeURIComponent(id)}`,
     { method: 'PATCH', body: JSON.stringify({ isActive }) },
   );
 }
 
 export function deleteSavedSearchApi(id: string) {
-  return notifApiFetch<{ ok: boolean }>(`/api/saved-searches/${encodeURIComponent(id)}`, {
+  return apiFetch<{ ok: boolean }>(`/api/saved-searches/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
 }
 
 export function fetchFavorites() {
-  return notifApiFetch<{ items: FavoriteItemDto[] }>('/api/favorites');
+  return apiFetch<{ items: FavoriteItemDto[] }>('/api/favorites');
 }
 
 export function fetchFavoriteStatus(listingId: string) {
-  return notifApiFetch<{ isFavorited: boolean }>(
+  return apiFetch<{ isFavorited: boolean }>(
     `/api/favorites/${encodeURIComponent(listingId)}/status`,
   );
 }
 
 export function addFavoriteApi(listingId: string) {
-  return notifApiFetch<{ isFavorited: true }>(`/api/favorites/${encodeURIComponent(listingId)}`, {
+  return apiFetch<{ isFavorited: true }>(`/api/favorites/${encodeURIComponent(listingId)}`, {
     method: 'POST',
   });
 }
 
 export function removeFavoriteApi(listingId: string) {
-  return notifApiFetch<{ isFavorited: false }>(`/api/favorites/${encodeURIComponent(listingId)}`, {
+  return apiFetch<{ isFavorited: false }>(`/api/favorites/${encodeURIComponent(listingId)}`, {
     method: 'DELETE',
   });
 }

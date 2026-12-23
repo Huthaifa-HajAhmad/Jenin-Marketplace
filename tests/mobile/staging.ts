@@ -15,17 +15,28 @@ export let origin: string;
 let directory: string;
 let server: ChildProcess;
 
-export async function startStage() {
+export async function startStage(
+  inviteOnly = false,
+  staffWhatsapp?: string,
+  extraEnv?: Record<string, string | undefined>,
+) {
   directory = mkdtempSync(path.join(os.tmpdir(), 'jenin-mobile-'));
   const bundle = openDatabase(path.join(directory, 'jenin.db'));
   const imageStorage = new LocalDiskImageStorage(path.join(directory, 'uploads'));
   await seedDatabase({ ...bundle, imageStorage }).finally(() => bundle.sqlite.close());
-  await startServer(directory);
+  await startServer(directory, inviteOnly, staffWhatsapp, extraEnv);
+  return directory;
 }
 
-async function startServer(data: string) {
+async function startServer(
+  data: string,
+  inviteOnly = false,
+  staffWhatsapp?: string,
+  extraEnv?: Record<string, string | undefined>,
+) {
   server = spawn(process.execPath, ['dist/server/index.mjs'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: data, NODE_ENV: 'test' },
+    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: data, NODE_ENV: 'test',
+      INVITE_ONLY: String(inviteOnly), STAFF_WHATSAPP: staffWhatsapp, DEV_OTP_VISIBLE: String(!staffWhatsapp), ...extraEnv },
     windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'],
   });
   const [line] = await once(server.stdout!, 'data', { signal: AbortSignal.timeout(15000) });

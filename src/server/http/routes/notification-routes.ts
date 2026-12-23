@@ -59,7 +59,7 @@ const createSavedSearchSchema = z
           v.maxPriceAgorot ||
           v.minPriceAgorot,
       ),
-    { message: 'يرجى تحديد كلمة بحث أو فلتر واحد على الأقل لحفظ البحث.' },
+    { message: 'يرجى تحديد كلمة بحث أو خيار تصفية واحد على الأقل لحفظ البحث.' },
   );
 
 const updateSavedSearchSchema = z.object({
@@ -115,17 +115,6 @@ export function registerNotificationRoutes(app: Hono, deps: AppDependencies): vo
     const parsed = readAllSchema.safeParse(raw ?? {});
     const category = parsed.success ? parsed.data.category : undefined;
     return c.json(markAllNotificationsRead(deps.sqlite, userOrRes.id, category, nowFn()));
-  });
-
-  app.post('/api/notifications/process-queue', (c) => {
-    const userOrRes = requireVerifiedPhone(c, deps);
-    if (userOrRes instanceof Response) return userOrRes;
-
-    const now = nowFn();
-    const isStaff = userOrRes.role === 'staff' || userOrRes.role === 'admin';
-    const searchRes = evaluateSavedSearchMatches(deps.sqlite, now, isStaff ? {} : { userId: userOrRes.id });
-    const queueRes = processNotificationQueue(deps.sqlite, now, isStaff ? undefined : userOrRes.id);
-    return c.json({ ...queueRes, newSearchMatches: searchRes.newMatchesCount });
   });
 
   app.get('/api/notifications/preferences', (c) => {

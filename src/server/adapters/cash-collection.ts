@@ -23,6 +23,13 @@ export interface CashCollectionProvider {
   }): Promise<CashReceiptResult>;
 }
 
+export class StaffReceipts implements CashCollectionProvider {
+  constructor(readonly cashOnly = false) {}
+  async recordCollection(): Promise<never> { throw new Error('Staff receipt required'); }
+  recordBuyerRefund = this.recordCollection;
+  recordSellerPayout = this.recordCollection;
+}
+
 export class SimulatedCashCollectionAdapter implements CashCollectionProvider {
   async recordCollection(params: {
     orderId: string;

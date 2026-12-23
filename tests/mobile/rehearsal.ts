@@ -177,7 +177,7 @@ async function gift(buyer: Page, owner: Page, outsider: Page, admin: Page) {
   const result = await act(buyer, /إرسال طلب تبرع خاص/, '/requests');
   expect(result.request).toMatchObject({ itemPriceAgorot: 0, platformCommissionAgorot: 0 });
   await owner.goto('/donations');
-  await owner.getByText('تبرعاتي وطلباتي الخاصة').click();
+  await owner.getByRole('tab', { name: 'تبرعاتي وطلباتي' }).click();
   await act(owner, /اختيار وحجز سري/, result.request.id + '/select');
   const detail = '/api/donations/listings/lst_seed_abaya_donation';
   expect((await outsider.request.get(detail)).status()).toBe(404);

@@ -43,12 +43,12 @@ export const CONDITION_GRADES = [
 export type ConditionGrade = (typeof CONDITION_GRADES)[number];
 
 export const CONDITION_META: Record<ConditionGrade, { ar: string; descriptionAr: string }> = {
-  new_with_tags: { ar: 'جديد مع التاغ', descriptionAr: 'غير ملبوس مع بطاقة السعر الأصلية' },
-  new_without_tags: { ar: 'جديد بدون تاغ', descriptionAr: 'غير ملبوس مع إزالة البطاقة' },
-  worn_once: { ar: 'لبسة واحدة', descriptionAr: 'تم ارتداؤه في مناسبة واحدة فقط' },
+  new_with_tags: { ar: 'جديد مع التاغ', descriptionAr: 'غير ملبوسة مع بطاقة السعر الأصلية' },
+  new_without_tags: { ar: 'جديد بدون تاغ', descriptionAr: 'غير ملبوسة دون بطاقة السعر' },
+  worn_once: { ar: 'لبسة واحدة', descriptionAr: 'ملبوسة في مناسبة واحدة فقط' },
   like_new: { ar: 'كالجديد', descriptionAr: 'بدون علامات استخدام ملحوظة' },
   excellent: { ar: 'ممتاز', descriptionAr: 'علامات استخدام طفيفة جداً' },
-  good: { ar: 'جيد', descriptionAr: 'استخدام واضح لكنه بحالة صالحة تماماً' },
+  good: { ar: 'جيد', descriptionAr: 'استخدام واضح لكنها بحالة جيدة تماماً' },
   fair: { ar: 'مقبول', descriptionAr: 'آثار استخدام ظاهرة أو عيوب بسيطة مُعلنة' },
 };
 
@@ -220,7 +220,7 @@ export const CATEGORY_SPECS: Record<AllowedCategory, CategorySpec> = {
   },
   socks_sealed: {
     id: 'socks_sealed',
-    labelAr: 'جوارب وملابس مسموحة مغلفة',
+    labelAr: 'جوارب وقطع مغلّفة (جديدة)',
     requiredMeasurements: [],
     optionalMeasurements: ['labeledShoeSize', 'lengthCm'],
     searchKeywords: ['جوارب', 'كلسات', 'داخلي مغلف'],
@@ -248,7 +248,12 @@ export const FULFILLMENT_OPTIONS = ['shop_pickup', 'courier_delivery'] as const;
 export type FulfillmentOption = (typeof FULFILLMENT_OPTIONS)[number];
 
 export type ModerationStatus = 'pending_review' | 'active' | 'rejected' | 'archived';
-export type ArchiveReason = 'expired' | 'admin_report' | 'admin_moderation' | 'seller_manual';
+export type ArchiveReason =
+  | 'expired'
+  | 'admin_report'
+  | 'admin_moderation'
+  | 'seller_manual'
+  | 'seller_withdrawn';
 
 export interface ListingVariantInput {
   sizeLabel: string;
@@ -357,7 +362,7 @@ export function validateListingCreation(
   }
 
   if ((PROHIBITED_CATEGORIES as readonly string[]).includes(input.category)) {
-    errors.push('حمالات الصدر وملابس السباحة ممنوعة كلياً في المنصة بما في ذلك القطع الجديدة والتبرعات.');
+    errors.push('عذراً، لا يُسمح بنشر حمالات الصدر أو ملابس السباحة على المنصة، بما في ذلك القطع الجديدة والتبرعات.');
   } else if (!isAllowedCategory(input.category)) {
     errors.push('التصنيف المختار غير مدعوم.');
   }
@@ -378,6 +383,12 @@ export function validateListingCreation(
     { labelAr: 'تفاصيل العيوب', value: input.defectDetails },
     { labelAr: 'العلامة التجارية', value: input.brand },
     { labelAr: 'المنطقة', value: input.area },
+    { labelAr: 'اللون', value: input.colorAr },
+    { labelAr: 'المقاس', value: input.sizeLabel },
+    ...(input.variants ?? []).flatMap((v, idx) => [
+      { labelAr: `مقاس المتغير ${idx + 1}`, value: v.sizeLabel },
+      { labelAr: `لون المتغير ${idx + 1}`, value: v.colorAr },
+    ]),
   ];
   for (const field of publicTextFields) {
     if (!field.value || !field.value.trim()) continue;
@@ -390,10 +401,10 @@ export function validateListingCreation(
   }
 
   if (input.noKnownDefects && input.defects.length > 0) {
-    errors.push('لا يمكن اختيار "لا يوجد عيوب معروفة" مع تحديد عيوب في الوقت نفسه.');
+    errors.push('لا يمكن اختيار "لا توجد عيوب معروفة" مع تحديد عيوب في الوقت نفسه.');
   }
   if (!input.noKnownDefects && input.defects.length === 0) {
-    errors.push('يرجى تحديد العيوب الظاهرة أو اختيار "لا يوجد عيوب معروفة".');
+    errors.push('يرجى تحديد العيوب الظاهرة أو اختيار "لا توجد عيوب معروفة".');
   }
 
   if (isAllowedCategory(input.category)) {
@@ -438,7 +449,7 @@ export function validateListingCreation(
 
     if (input.sellerChannel === 'merchant') {
       if (input.regularPriceAgorot == null) {
-        errors.push('عروض المحلات تتطلب إدخال السعر الأصلي في المحل للتحقق من خصم ١٥٪ على الأقل.');
+        errors.push('عروض المحلات تتطلب إدخال السعر الأصلي في المحل للتحقق من خصم \u206615%\u2069 على الأقل.');
       } else {
         const discountCheck = validateMerchantDiscount(input.regularPriceAgorot, input.priceAgorot);
         if (!discountCheck.valid && discountCheck.error) {

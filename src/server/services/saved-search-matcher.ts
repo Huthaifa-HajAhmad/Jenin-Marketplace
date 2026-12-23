@@ -206,7 +206,7 @@ export function evaluateSavedSearchMatches(
             entityId: s.id,
             dedupeKey: `saved_search_match:${s.id}:${item.id}`,
             titleAr: `تطابق جديد لبحثك: ${s.label_ar}`,
-            bodyAr: `توفرت قطعة مطابقة "${item.title_ar}" بسعر ${formatShekels(item.price_agorot)} في ${item.area}.`,
+            bodyAr: `توفرت قطعة مطابقة "${item.title_ar}" بسعر \u2066${formatShekels(item.price_agorot)}\u2069 في ${item.area}.`,
             actionPath: `/items/${item.id}`,
             payload: { savedSearchId: s.id, listingId: item.id },
           },

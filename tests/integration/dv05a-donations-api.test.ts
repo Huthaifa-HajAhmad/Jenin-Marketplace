@@ -444,4 +444,96 @@ describe('DV-05A Integration: Private Donations Domain, Discovery, Reservation &
     });
     expect(expiredReq.status).toBe(409);
   });
+
+  it('auto-declines stray pending donation requests on handover, blocks re-resolving reports, and blocks renewing fully reserved stock', async () => {
+    const { resolveListingReport } = await import('../../src/server/services/listing-service');
+    const { app, bundle } = setupApp();
+
+    const admin = await verifyUser(app, '0599200001', 'مشرف');
+    bundle.db.update(users).set({ role: 'admin' }).where(eq(users.id, admin.userId)).run();
+    const donor = await verifyUser(app, '0599200002', 'متبرع');
+    const recipient1 = await verifyUser(app, '0599200003', 'مستلم أول');
+    const recipient2 = await verifyUser(app, '0599200004', 'مستلم ثاني');
+
+    const donationId = await publishApprovedListing(app, admin.cookie, donor.cookie, {
+      listingType: 'donation',
+      titleAr: 'كنزة للتبرع المتعدد',
+      fulfillmentOptions: ['shop_pickup'],
+    });
+
+    const r1 = (await (await app.request(`/api/donations/listings/${donationId}/requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: recipient1.cookie },
+      body: JSON.stringify({ fulfillmentMethod: 'shop_pickup' }),
+    })).json()) as { request: { id: string } };
+    const r2 = (await (await app.request(`/api/donations/listings/${donationId}/requests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: recipient2.cookie },
+      body: JSON.stringify({ fulfillmentMethod: 'shop_pickup' }),
+    })).json()) as { request: { id: string } };
+
+    expect((await app.request(`/api/donations/requests/${r1.request.id}/select`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: donor.cookie },
+      body: JSON.stringify({}),
+    })).status).toBe(200);
+
+    // Simulate a concurrent/legacy pending request surviving selection.
+    bundle.sqlite.prepare("UPDATE donation_requests SET status = 'pending' WHERE id = ?").run(r2.request.id);
+
+    expect((await app.request(`/api/donations/requests/${r1.request.id}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: donor.cookie },
+      body: JSON.stringify({ handoverNoteAr: 'تم التسليم للمستلم الأول' }),
+    })).status).toBe(200);
+
+    const r2Status = bundle.sqlite.prepare('SELECT status FROM donation_requests WHERE id = ?').pluck().get(r2.request.id);
+    expect(r2Status).toBe('declined');
+    const delRes = await app.request('/api/auth/account', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Cookie: recipient2.cookie },
+      body: JSON.stringify({ confirm: true }),
+    });
+    expect(delRes.status).toBe(200);
+
+    // Sale listing report cannot be resolved twice.
+    const saleId = await publishApprovedListing(app, admin.cookie, donor.cookie, {
+      listingType: 'sale',
+      titleAr: 'معطف محجوز',
+    });
+    const repRes = await app.request(`/api/listings/${saleId}/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: recipient1.cookie },
+      body: JSON.stringify({ reason: 'misleading_condition', details: 'بلاغ تجريبي أول.' }),
+    });
+    expect(repRes.status).toBe(201);
+    const { reportId } = (await repRes.json()) as { reportId: string };
+    expect(resolveListingReport({ db: bundle.db, sqlite: bundle.sqlite }, {
+      reportId, reviewerId: admin.userId, resolution: 'dismissed', note: 'مقبول',
+    }).ok).toBe(true);
+    const secondResolve = resolveListingReport({ db: bundle.db, sqlite: bundle.sqlite }, {
+      reportId, reviewerId: admin.userId, resolution: 'action_taken', note: 'تكرار', archiveListing: true,
+    });
+    expect(secondResolve).toMatchObject({ ok: false, status: 409 });
+
+    // renewSellerListing fails with 400 when stock is 1 and actively reserved.
+    const variantRow = bundle.sqlite
+      .prepare('SELECT id FROM listing_variants WHERE listing_id = ? LIMIT 1')
+      .get(saleId) as { id: string };
+    const checkoutRes = await app.request('/api/checkout/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: recipient1.cookie },
+      body: JSON.stringify({
+        fulfillmentMethod: 'shop_pickup',
+        items: [{ listingId: saleId, variantId: variantRow.id, quantity: 1 }],
+      }),
+    });
+    expect(checkoutRes.status).toBe(201);
+    const renewRes = await app.request(`/api/seller/listings/${saleId}/renew`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: donor.cookie },
+      body: JSON.stringify({ confirmStockAvailable: true }),
+    });
+    expect(renewRes.status).toBe(400);
+  });
 });

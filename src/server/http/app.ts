@@ -9,17 +9,21 @@ import { registerRefundRoutes } from './routes/refund-routes';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { compress } from 'hono/compress';
 import { CONDITION_META } from '../../domain/listings/rules';
 import { formatShekels } from '../../shared/arabic/normalize';
-import { SimulatedCashCollectionAdapter } from '../adapters/cash-collection';
+import { SimulatedCashCollectionAdapter, StaffReceipts } from '../adapters/cash-collection';
 import { getPublicListingById, type PublicListingDto } from '../services/listing-search';
 import { getAuthenticatedUser, createCsrfOriginMiddleware, type AppDependencies } from './context';
 import { registerAdminRoutes } from './routes/admin-routes';
 import { registerAuthRoutes } from './routes/auth-routes';
+import { registerWhatsappWebhookRoutes } from './routes/whatsapp-webhook-routes';
 import { registerCommerceRoutes } from './routes/commerce-routes';
 import { registerFulfillmentRoutes } from './routes/fulfillment-routes';
 import { registerListingRoutes } from './routes/listing-routes';
 import { registerOperations } from './operations';
+import { invitationRequired } from '../services/invitations';
 
 export type { AppDependencies } from './context';
 
@@ -72,15 +76,49 @@ function contentTypeForStatic(filePath: string): string {
 
 export function createApp(deps: AppDependencies): Hono {
   const app = new Hono();
-  const cashProvider = deps.cashProvider ?? new SimulatedCashCollectionAdapter();
+  app.use('*', compress());
+  const cashProvider = deps.config?.staffReceipts
+    ? new StaffReceipts(deps.config.pilotPayments === 'cash_only')
+    : deps.cashProvider ?? new SimulatedCashCollectionAdapter();
 
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store');
     await next();
   });
 
+  const uploadBodyLimit = bodyLimit({
+    maxSize: 10 * 1024 * 1024,
+    onError: (c) => c.json({ error: 'حجم الملف يتجاوز الحد الأقصى المسموح (10 ميجابايت).' }, 413),
+  });
+  const jsonBodyLimit = bodyLimit({
+    maxSize: 256 * 1024,
+    onError: (c) => c.json({ error: 'حجم الطلب يتجاوز الحد الأقصى المسموح.' }, 413),
+  });
+  app.use('/api/*', (c, next) =>
+    c.req.path.startsWith('/api/uploads/') ? uploadBodyLimit(c, next) : jsonBodyLimit(c, next),
+  );
+
   registerOperations(app, deps);
+  registerWhatsappWebhookRoutes(app, deps);
   app.use('/api/*', createCsrfOriginMiddleware(deps));
+
+  if (deps.config?.inviteOnly) {
+    const signIn = new Set(['/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/bootstrap-confirm', '/api/auth/logout', '/api/webhooks/whatsapp']);
+    app.use('*', async (c, next) => {
+      const route = c.req.path;
+      if (signIn.has(route)) return next();
+      const api = route.startsWith('/api/') || route.startsWith('/uploads/');
+      if (!api && route !== '/' && !route.startsWith('/items/')) return next();
+      c.header('Cache-Control', 'private, no-store');
+      const user = getAuthenticatedUser(c, deps);
+      if (user && deps.sqlite.prepare('SELECT 1 FROM pilot_invitations WHERE user_id = ?').get(user.id)) {
+        return next();
+      }
+      if (route === '/api/auth/me') return c.json({ user: null });
+      if (!api) return c.redirect('/auth');
+      return c.json({ error: invitationRequired.error }, 403);
+    });
+  }
 
   registerAuthRoutes(app, deps);
   registerListingRoutes(app, deps);
@@ -97,17 +135,59 @@ export function createApp(deps: AppDependencies): Hono {
 
   app.get('/uploads/:key', async (c) => {
     const key = c.req.param('key');
+    const nowIso = (deps.now ?? (() => new Date()))().toISOString();
     const photo = deps.sqlite.prepare(`
-      SELECT p.uploader_id, l.id, l.listing_type FROM listing_photos p LEFT JOIN listings l ON l.id = p.listing_id
+      SELECT p.uploader_id, l.id, l.seller_id, l.listing_type, l.moderation_status, l.expires_at
+      FROM listing_photos p
+      LEFT JOIN listings l ON l.id = p.listing_id
       WHERE p.display_key = ? OR p.thumb_key = ?
-    `).get(key, key) as { id: string; listing_type: 'sale' | 'donation' } | { id: null; listing_type: null; uploader_id: string } | undefined;
+    `).get(key, key) as
+      | {
+          uploader_id: string;
+          id: string;
+          seller_id: string;
+          listing_type: 'sale' | 'donation';
+          moderation_status: string;
+          expires_at: string;
+        }
+      | {
+          uploader_id: string;
+          id: null;
+          seller_id: null;
+          listing_type: null;
+          moderation_status: null;
+          expires_at: null;
+        }
+      | undefined;
     if (!photo) return c.notFound();
-    if (photo.listing_type !== 'sale') {
+    const isPublicSalePhoto =
+      photo.listing_type === 'sale' &&
+      photo.moderation_status === 'active' &&
+      photo.expires_at > nowIso;
+    if (!isPublicSalePhoto) {
       const user = getAuthenticatedUser(c, deps);
       if (!user?.phoneVerified || !user.isAdultConfirmed) return c.notFound();
       const staff = user.role === 'staff' || user.role === 'admin';
-      if (!staff && photo.id === null && photo.uploader_id !== user.id) return c.notFound();
-      if (!staff && photo.id && !getPrivateDonationListingDetail(deps, user.id, photo.id)) return c.notFound();
+      if (!staff) {
+        if (photo.id === null && photo.uploader_id !== user.id) return c.notFound();
+        if (photo.id && photo.listing_type === 'donation' && !getPrivateDonationListingDetail(deps, user.id, photo.id)) {
+          return c.notFound();
+        }
+        if (photo.id && photo.listing_type === 'sale' && photo.seller_id !== user.id && photo.uploader_id !== user.id) {
+          const hasParticipantLink = deps.sqlite.prepare(`
+            SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
+              WHERE oi.listing_id = ? AND o.buyer_id = ?
+            UNION
+            SELECT 1 FROM inspection_requests
+              WHERE listing_id = ? AND requester_id = ?
+            UNION
+            SELECT 1 FROM threads
+              WHERE listing_id = ? AND buyer_id = ?
+            LIMIT 1
+          `).get(photo.id, user.id, photo.id, user.id, photo.id, user.id);
+          if (!hasParticipantLink) return c.notFound();
+        }
+      }
     }
     try {
       const obj = await deps.imageStorage.get(key);
@@ -118,11 +198,12 @@ export function createApp(deps: AppDependencies): Hono {
         status: 200,
         headers: {
           'Content-Type': obj.contentType,
-          'Cache-Control': photo.listing_type !== 'sale' ? 'private, no-store' : 'public, max-age=31536000, immutable',
+          'Cache-Control': !isPublicSalePhoto || deps.config?.inviteOnly
+            ? 'private, no-store' : 'public, max-age=31536000, immutable',
         },
       });
     } catch {
-      return c.json({ error: 'Invalid upload key' }, 400);
+      return c.json({ error: 'رابط الصورة غير صالح.' }, 400);
     }
   });
 
@@ -144,7 +225,7 @@ export function createApp(deps: AppDependencies): Hono {
       const indexPath = path.join(deps.webDistDir, 'index.html');
       try {
         const html = await fs.readFile(indexPath, 'utf8');
-        const injected = html.replace(/<title>.*?<\/title>/s, ogTags);
+        const injected = html.replace(/<title>.*?<\/title>/s, () => ogTags);
         return c.html(injected);
       } catch {
         // Fall through to minimal HTML preview when dist/web is absent (e.g. unit/integration tests)
@@ -176,9 +257,22 @@ export function createApp(deps: AppDependencies): Hono {
           const stat = await fs.stat(resolved);
           if (stat.isFile()) {
             const bytes = await fs.readFile(resolved);
+            const normalizedPath = reqPath.replace(/\\/g, '/');
+            const headers: Record<string, string> = {
+              'Content-Type': contentTypeForStatic(resolved),
+            };
+            if (normalizedPath.startsWith('assets/')) {
+              headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+            } else if (
+              normalizedPath === 'index.html' ||
+              normalizedPath === 'sw.js' ||
+              normalizedPath === 'app.webmanifest'
+            ) {
+              headers['Cache-Control'] = 'no-cache';
+            }
             return new Response(new Uint8Array(bytes), {
               status: 200,
-              headers: { 'Content-Type': contentTypeForStatic(resolved) },
+              headers,
             });
           }
         } catch {
@@ -188,6 +282,7 @@ export function createApp(deps: AppDependencies): Hono {
 
       try {
         const indexHtml = await fs.readFile(path.join(distRoot, 'index.html'), 'utf8');
+        c.header('Cache-Control', 'no-cache');
         return c.html(indexHtml);
       } catch {
         return next();

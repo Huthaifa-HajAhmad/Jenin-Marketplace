@@ -1,53 +1,68 @@
-import { useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { parseShekelsToAgorot } from '@shared/arabic/normalize';
+import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
+import { Button, Field, Input, Select } from '@web/components/ui';
+import { usePaymentDecision, type Outcome } from '@web/components/use-payment-decision';
 
-async function submitReview(id: string, body: object) {
-  const response = await fetch('/api/admin/payment-review/' + encodeURIComponent(id), {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error((await response.json()).error);
+function toOutcome(value: string): Outcome {
+  return value === 'paid' || value === 'unpaid' ? value : 'unknown';
+}
+
+function OutcomeSelect({ outcome, onChange }: { outcome: Outcome; onChange: (outcome: Outcome) => void }) {
+  return (
+    <Field label="نتيجة التحقق" className="sm:col-span-2">
+      {(control) => (
+        <Select {...control} value={outcome} onChange={(e) => onChange(toOutcome(e.target.value))}>
+          <option value="unknown">غير محسومة — إبقاء التعليق</option>
+          <option value="paid">تأكد الدفع — تسجيله دون دفع جديد</option>
+          <option value="unpaid">تأكد عدم الدفع — السماح بمحاولة جديدة</option>
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+function PaidFields({ amountError }: { amountError: string | null }) {
+  return (
+    <>
+      <Field label="رقم الإيصال">
+        {(control) => <Input {...control} name="receipt" dir="ltr" required maxLength={80} />}
+      </Field>
+      <Field label="المبلغ بالشيكل" error={amountError}>
+        {(control) => <Input {...control} name="amount" dir="ltr" inputMode="decimal" required />}
+      </Field>
+    </>
+  );
 }
 
 export function PaymentDecision({ id }: { id: string }) {
-  const [outcome, setOutcome] = useState('unknown');
-  const client = useQueryClient();
-  const decision = useMutation({
-    mutationFn: (body: object) => submitReview(id, body),
-    onSuccess: () => client.invalidateQueries(),
-  });
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const base = { outcome, evidence: data.get('evidence'), reason: data.get('reason') };
-    decision.mutate(outcome === 'paid' ? {
-      ...base, receipt: data.get('receipt'), amountAgorot: parseShekelsToAgorot(String(data.get('amount'))),
-    } : base);
-  }
+  const { outcome, setOutcome, amountError, decision, submit, resetFeedback } = usePaymentDecision(id);
+
   return (
-    <form onSubmit={submit} onChange={() => decision.reset()}>
-      <fieldset className="mt-3 grid gap-3 sm:grid-cols-2 [&_input]:w-full [&_input]:rounded [&_input]:border [&_input]:p-2"
-        disabled={decision.isPending}>
-        <label>نتيجة التحقق
-          <select className="w-full rounded border p-2" value={outcome} onChange={e => setOutcome(e.target.value)}>
-            <option value="unknown">غير محسومة — إبقاء التعليق</option>
-            <option value="paid">تأكد الدفع — تسجيله دون دفع جديد</option>
-            <option value="unpaid">تأكد عدم الدفع — السماح بمحاولة جديدة</option>
-          </select>
-        </label>
-        <label>مرجع الدليل<input name="evidence" required minLength={3} maxLength={160} /></label>
-        <label>سبب القرار<input name="reason" required minLength={3} maxLength={400} /></label>
-        {outcome === 'paid' && <>
-          <label>رقم الإيصال<input name="receipt" required maxLength={80} /></label>
-          <label>المبلغ بالشيكل<input name="amount" inputMode="decimal" required /></label>
-        </>}
-        {outcome !== 'unknown' && <label key={outcome}>
-          <input type="checkbox" className="!w-auto" required /> تحققت من الدليل وأؤكد القرار النهائي
-        </label>}
-        <button className="rounded-lg bg-[#295b42] p-2 text-white">تسجيل نتيجة التحقق</button>
+    <form
+      onSubmit={submit}
+      onChange={resetFeedback}
+      className="space-y-3"
+    >
+      <fieldset disabled={decision.isPending} className="m-0 grid gap-3 border-0 p-0 sm:grid-cols-2">
+        <OutcomeSelect outcome={outcome} onChange={setOutcome} />
+        <Field label="مرجع الدليل">
+          {(control) => <Input {...control} name="evidence" required minLength={3} maxLength={160} />}
+        </Field>
+        <Field label="سبب القرار">
+          {(control) => <Input {...control} name="reason" required minLength={3} maxLength={400} />}
+        </Field>
+        {outcome === 'paid' && <PaidFields amountError={amountError} />}
+        {outcome !== 'unknown' && (
+          <label key={outcome} className="flex min-h-11 items-center gap-2.5 text-subhead text-ink sm:col-span-2">
+            <input type="checkbox" required className="size-5 shrink-0 accent-ink" />
+            تحققت من الدليل وأؤكد القرار النهائي
+          </label>
+        )}
+        <Button type="submit" fullWidthOnMobile className="sm:col-span-2">
+          تسجيل نتيجة التحقق
+        </Button>
       </fieldset>
-      {decision.error && <p role="alert">{decision.error.message}</p>}
-      {decision.isSuccess && outcome === 'unknown' && <p role="status">تم حفظ الملاحظة وبقيت العملية معلّقة.</p>}
+      <ErrorBanner message={decision.error?.message} />
+      {decision.isSuccess && outcome === 'unknown' && <NoticeBanner>تم حفظ الملاحظة وبقيت العملية معلّقة.</NoticeBanner>}
     </form>
   );
 }

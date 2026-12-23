@@ -1,94 +1,19 @@
-import crypto from 'node:crypto';
-import type Database from 'better-sqlite3';
-import { and, eq, gt } from 'drizzle-orm';
-import { inspectChatMessage } from '../../domain/messaging/contact-filter';
-import { parsePalestinePhone } from '../../shared/arabic/normalize';
-import type { PhoneVerificationProvider } from '../adapters/phone-verification';
 import type { AppDb } from '../db/connection';
-import { otpChallenges, sessions, users } from '../db/schema';
+import crypto from 'node:crypto';
+import { sha256Hex, type AuthServiceDeps } from './phone-requests';
+export { requestPhoneOtp, purgeExpiredAuth } from './phone-requests';
+import { and, eq, gt, inArray } from 'drizzle-orm';
+import { inspectChatMessage } from '../../domain/messaging/contact-filter';
+import { parsePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
+import { sessions, users } from '../db/schema';
+import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const OTP_TTL_MS = 10 * 60 * 1000;
-const OTP_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const MAX_OTPS_PER_WINDOW = 5;
 const MAX_OTP_ATTEMPTS = 5;
 
-function sha256Hex(value: string): string {
-  return crypto.createHash('sha256').update(value).digest('hex');
-}
-
-function generateNumericCode(): string {
-  return String(crypto.randomInt(100_000, 1_000_000));
-}
-
-export interface AuthServiceDeps {
-  db: AppDb;
-  sqlite: Database.Database;
-  otpProvider: PhoneVerificationProvider;
-  now?: () => Date;
-}
-
-export function purgeExpiredAuth(sqlite: Database.Database, now: Date) {
-  const cutoff = now.toISOString();
-  sqlite.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(cutoff);
-  sqlite.prepare('DELETE FROM otp_challenges WHERE expires_at <= ?').run(cutoff);
-}
-
-export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
-  const parsed = parsePalestinePhone(rawPhone);
-  if (!parsed) {
-    return {
-      ok: false as const,
-      status: 400 as const,
-      error: 'يرجى إدخال رقم هاتف فلسطيني صالح يبدأ بـ +970 أو +972 أو 059 / 056.',
-    };
-  }
-
-  const now = (deps.now ?? (() => new Date()))();
-  purgeExpiredAuth(deps.sqlite, now);
-  const windowStartIso = new Date(now.getTime() - OTP_RATE_LIMIT_WINDOW_MS).toISOString();
-  const recentRow = deps.sqlite
-    .prepare(
-      `SELECT COUNT(*) AS cnt FROM otp_challenges WHERE phone_e164 = ? AND created_at > ?`,
-    )
-    .get(parsed.e164, windowStartIso) as { cnt: number };
-
-  if ((recentRow?.cnt ?? 0) >= MAX_OTPS_PER_WINDOW) {
-    return {
-      ok: false as const,
-      status: 429 as const,
-      error: 'تم طلب عدد كبير من رموز التحقق مؤخراً. انتظر بضع دقائق قبل إعادة المحاولة.',
-    };
-  }
-
-  const code = generateNumericCode();
-  const challengeId = `otp_${crypto.randomUUID()}`;
-  const expiresAt = new Date(now.getTime() + OTP_TTL_MS).toISOString();
-
-  const dispatch = await deps.otpProvider.sendCode(parsed.e164, code);
-
-  deps.db
-    .insert(otpChallenges)
-    .values({
-      id: challengeId,
-      phoneE164: parsed.e164,
-      codeHash: sha256Hex(`${challengeId}:${code}`),
-      devPlainCode: dispatch.devCode ?? null,
-      attempts: 0,
-      expiresAt,
-      consumedAt: null,
-      createdAt: now.toISOString(),
-    })
-    .run();
-
-  return {
-    ok: true as const,
-    phoneE164: parsed.e164,
-    maskedDestination: dispatch.maskedDestination,
-    provider: dispatch.provider,
-    expiresAt,
-    devCode: dispatch.devCode,
-  };
+function hashesEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 }
 
 export async function verifyPhoneOtp(
@@ -141,28 +66,79 @@ export async function verifyPhoneOtp(
   const nowIso = now.toISOString();
 
   const verifyTx = deps.sqlite.transaction(() => {
-    const latest = deps.sqlite
-      .prepare(
-        `SELECT id, code_hash, attempts, expires_at, consumed_at
-         FROM otp_challenges
-         WHERE phone_e164 = ?
-         ORDER BY created_at DESC, rowid DESC
-         LIMIT 1`,
-      )
-      .get(parsed.e164) as
-      | {
-          id: string;
-          code_hash: string;
-          attempts: number;
-          expires_at: string;
-          consumed_at: string | null;
-        }
-      | undefined;
+    const access = deps.invitation === undefined ? undefined :
+      invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now);
+    if (access && !access.allowed) {
+      if (access.expired) return invitationExpired;
+      if (deps.staffWhatsapp) {
+        return { ok: false as const, status: 409 as const, error: 'بانتظار تأكيد الموظف لرقم الهاتف.' };
+      }
+      return invitationRequired;
+    }
+
+    type ChallengeRow = {
+      id: string;
+      code_hash: string;
+      invitation_id: string | null;
+      staff_confirmed: number | null;
+      attempts: number;
+      expires_at: string;
+      consumed_at: string | null;
+    };
+
+    const phoneVariants = palestinePhoneVariants(parsed.e164);
+    const phonePlaceholders = phoneVariants.map(() => '?').join(', ');
+
+    let latest: ChallengeRow | undefined;
+    if (deps.staffWhatsapp && !access?.id && deps.invitation !== undefined) {
+      // Match returning-member staffWhatsapp challenges by browserProof hash so spoofed
+      // unauthenticated requests cannot hijack or invalidate another browser's in-flight login.
+      const candidates = deps.sqlite
+        .prepare(
+          `SELECT id, staff_confirmed, invitation_id, code_hash, attempts, expires_at, consumed_at
+           FROM otp_challenges
+           WHERE phone_e164 IN (${phonePlaceholders}) AND invitation_id IS NULL
+           ORDER BY created_at DESC, rowid DESC
+           LIMIT 25`,
+        )
+        .all(...phoneVariants) as ChallengeRow[];
+      latest = candidates.find((row) => hashesEqual(sha256Hex(`${row.id}:${params.code}`), row.code_hash));
+      if (!latest) {
+        return { ok: false as const, status: 409 as const, error: 'بانتظار تأكيد الموظف لرقم الهاتف.' };
+      }
+    } else if (access?.id) {
+      latest = deps.sqlite
+        .prepare(
+          `SELECT id, staff_confirmed, invitation_id, code_hash, attempts, expires_at, consumed_at
+           FROM otp_challenges
+           WHERE phone_e164 IN (${phonePlaceholders}) AND invitation_id = ?
+           ORDER BY created_at DESC, rowid DESC
+           LIMIT 1`,
+        )
+        .get(...phoneVariants, access.id) as ChallengeRow | undefined;
+      if (!latest) {
+        const otherInviteChallenge = deps.sqlite
+          .prepare(`SELECT 1 FROM otp_challenges WHERE phone_e164 IN (${phonePlaceholders}) LIMIT 1`)
+          .get(...phoneVariants);
+        if (otherInviteChallenge) return invitationRequired;
+      }
+    } else {
+      latest = deps.sqlite
+        .prepare(
+          `SELECT id, staff_confirmed, invitation_id, code_hash, attempts, expires_at, consumed_at
+           FROM otp_challenges
+           WHERE phone_e164 IN (${phonePlaceholders}) AND invitation_id IS NULL
+           ORDER BY created_at DESC, rowid DESC
+           LIMIT 1`,
+        )
+        .get(...phoneVariants) as ChallengeRow | undefined;
+    }
 
     if (!latest) {
       return { ok: false as const, status: 400 as const, error: 'لم يتم طلب رمز تحقق لهذا الرقم.' };
     }
 
+    if (latest.invitation_id !== (access?.id ?? null)) return invitationRequired;
     if (latest.consumed_at !== null) {
       return {
         ok: false as const,
@@ -183,8 +159,11 @@ export async function verifyPhoneOtp(
       return { ok: false as const, status: 429 as const, error: 'تم تجاوز عدد المحاولات المسموح بها.' };
     }
 
+    if (latest.staff_confirmed !== (deps.staffWhatsapp ? 1 : null)) {
+      return { ok: false as const, status: 409 as const, error: 'بانتظار تأكيد الموظف لرقم الهاتف.' };
+    }
     const expectedHash = sha256Hex(`${latest.id}:${params.code}`);
-    if (expectedHash !== latest.code_hash) {
+    if (!hashesEqual(expectedHash, latest.code_hash)) {
       deps.sqlite
         .prepare('UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?')
         .run(latest.id);
@@ -203,7 +182,7 @@ export async function verifyPhoneOtp(
       return { ok: false as const, status: 409 as const, error: 'تعذر استخدام رمز التحقق، اطلب رمزاً جديداً.' };
     }
 
-    let user = deps.db.select().from(users).where(eq(users.phoneE164, parsed.e164)).get();
+    let user = deps.db.select().from(users).where(inArray(users.phoneE164, phoneVariants)).get();
     if (!user) {
       const userId = `usr_${crypto.randomUUID()}`;
       const defaultAlias = params.aliasName?.trim() || `مستخدم ${parsed.e164.slice(-4)}`;
@@ -239,6 +218,11 @@ export async function verifyPhoneOtp(
       user = deps.db.select().from(users).where(eq(users.id, user.id)).get()!;
     }
 
+    if (access?.id) {
+      deps.sqlite.prepare(
+        'UPDATE pilot_invitations SET user_id = ?, token_hash = NULL, used_at = ?, expires_at = NULL WHERE id = ?',
+      ).run(user.id, nowIso, access.id);
+    }
     const rawToken = crypto.randomBytes(32).toString('hex');
     const sessionExpires = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
     deps.db

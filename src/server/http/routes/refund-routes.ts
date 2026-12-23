@@ -25,6 +25,7 @@ export const partialRefundSchema = z
     items: z.array(partialRefundItemSchema).min(1).optional(),
     principalAgorot: z.number().int().min(0).max(50_000_000).optional(),
     deliveryRefundAgorot: z.number().int().min(0).max(1_000_000).optional(),
+    receiptRef: z.string().trim().min(1).max(80).optional(),
     actualRefundedAgorot: z.number().int().min(0).max(50_000_000).optional(),
     releaseDisputeHold: z.boolean().optional(),
     idempotencyKey: z.string().trim().min(4).max(120).optional(),

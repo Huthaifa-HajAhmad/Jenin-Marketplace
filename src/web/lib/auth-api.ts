@@ -1,0 +1,91 @@
+import { apiFetch, clearInviteToken } from '@web/lib/http';
+
+export interface AuthUser {
+  id: string;
+  aliasName: string;
+  area: string;
+  role: 'user' | 'staff' | 'admin';
+  phoneMasked: string;
+  phoneVerified: boolean;
+  isAdultConfirmed: boolean;
+  isApprovedMerchant: boolean;
+  merchantApplicationStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  shopName: string | null;
+  isFlagged: boolean;
+}
+
+export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
+
+export function fetchMe() {
+  return apiFetch<{
+    user: AuthUser | null;
+    staffReceipts?: boolean;
+    pilotPayments?: PilotPaymentsMode;
+    inviteOnly?: boolean;
+    staffWhatsapp?: string;
+  }>('/api/auth/me');
+}
+
+export function requestOtp(phone: string) {
+  return apiFetch<{
+    phoneE164: string;
+    maskedDestination?: string;
+    reference?: string;
+    staffWhatsapp?: string;
+    bootstrapAvailable?: boolean;
+    provider?: string;
+    expiresAt: string;
+    devCode?: string;
+  }>('/api/auth/request-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export function bootstrapConfirmOtp(payload: { reference: string; token: string }) {
+  return apiFetch<{ ok: boolean }>('/api/auth/bootstrap-confirm', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Signs in with the one-time code. The invitation is used up afterwards, so it is forgotten. */
+export async function verifyOtp(payload: {
+  phone: string;
+  code: string;
+  aliasName?: string;
+  area?: string;
+  isAdultConfirmed: boolean;
+}) {
+  const result = await apiFetch<{
+    user: AuthUser;
+    staffReceipts?: boolean;
+    pilotPayments?: PilotPaymentsMode;
+    inviteOnly?: boolean;
+    staffWhatsapp?: string;
+  }>('/api/auth/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  clearInviteToken();
+  return result;
+}
+
+export function deleteAccount() {
+  return apiFetch<{ ok: boolean }>('/api/auth/account', { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
+}
+
+export function logout() {
+  return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+}
+
+export function submitMerchantApplication(payload: {
+  shopName: string;
+  area: string;
+  proofNote: string;
+}) {
+  return apiFetch<{ status: string }>('/api/auth/merchant-application', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

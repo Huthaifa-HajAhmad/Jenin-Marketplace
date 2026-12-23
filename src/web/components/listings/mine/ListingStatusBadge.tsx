@@ -1,0 +1,18 @@
+import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { Badge } from '@web/components/ui';
+import type { SellerOwnListingDto } from '@web/lib/api';
+import { ARCHIVE_REASON_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
+
+/** Moderation status in words. An archived listing says who stopped it and why. */
+export function ListingStatusBadge({ listing }: { listing: SellerOwnListingDto }) {
+  switch (listing.moderationStatus) {
+    case 'active':
+      return <Badge tone="brand" icon={CheckCircle2}>منشور</Badge>;
+    case 'pending_review':
+      return <Badge tone="accent" icon={Clock}>بانتظار المراجعة</Badge>;
+    case 'rejected':
+      return <Badge tone="danger" icon={XCircle}>مرفوض</Badge>;
+    default:
+      return <Badge tone="neutral" icon={XCircle}>{labelOrFallback(ARCHIVE_REASON_LABELS_AR, listing.archiveReason ?? 'expired')}</Badge>;
+  }
+}

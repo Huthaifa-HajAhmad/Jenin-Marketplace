@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
+import { pickEffectiveMethod } from '@web/components/cart/fulfillment-support';
+import { useCartData } from '@web/components/cart/use-cart-data';
+import { useCheckoutNotice } from '@web/components/cart/use-checkout-notice';
+import { useCheckoutClock, useCheckoutSession } from '@web/components/cart/use-checkout-session';
+import { useDecisionDeadlines } from '@web/components/cart/use-decision-deadlines';
+import { useFulfillmentSupport } from '@web/components/cart/use-fulfillment-support';
+import { startCheckout } from '@web/lib/api';
+import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
+import { useAccount } from '@web/lib/use-account';
+
+const DEFAULT_PARCEL_FEE_AGOROT = 2000;
+
+/** Everything the cart page shows and does, gathered so the page itself only lays out sections. */
+export function useCartCheckout() {
+  const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const { me, user, userId, verified: enabled } = useAccount();
+  const { notice, setNotice, statusRef } = useCheckoutNotice();
+  const [fulfillmentMethod, setFulfillmentMethod] = useState<FulfillmentMethod>('shop_pickup');
+  const session = useCheckoutSession(searchParams, setNotice);
+  const data = useCartData(userId, enabled);
+  const support = useFulfillmentSupport(data.groups, enabled);
+  const activeMethod = pickEffectiveMethod(fulfillmentMethod, support);
+  const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, session.nowMs, userId);
+  useCheckoutClock({ session, hasDecisionTimer, setNotice });
+
+  const start = useMutation({
+    mutationFn: () => startCheckout({ fulfillmentMethod: activeMethod }),
+    onSuccess: (res) => {
+      session.beginSession(res, 'تم حجز القطع لمدة 10 دقائق. أكمل الإرسال قبل انتهاء المؤقت.');
+      return invalidateAfterOrderMutation(qc);
+    },
+  });
+
+  /** Removing an item may cancel the running hold, because the cart it reserved has changed. */
+  function onItemRemoved(res?: { cancelledCheckoutSessionIds?: string[] }) {
+    start.reset();
+    if (!session.isCancelledBy(res?.cancelledCheckoutSessionIds)) {
+      setNotice({ text: 'تمت إزالة القطعة من السلة.', focus: true });
+      return;
+    }
+    session.endSession();
+    setNotice({ text: 'تمت إزالة القطعة وأُلغي حجز الدفع السابق لتحديث السلة.', focus: true });
+  }
+
+  const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
+  const paymentNote = me.data?.staffReceipts ? (me.data.pilotPayments ?? 'cash_and_bank') : null;
+  return {
+    me, user, userId, notice, setNotice, statusRef, session, ...data, inspections,
+    support, activeMethod, setFulfillmentMethod, start, onItemRemoved, parcelFeeAgorot, paymentNote,
+  };
+}
+
+export type CartCheckoutState = ReturnType<typeof useCartCheckout>;

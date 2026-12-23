@@ -6,6 +6,7 @@ import {
   type LedgerEntryType,
   type RefundItemRequest,
 } from '../../domain/settlement/ledger';
+import { formatShekels } from '../../shared/arabic/normalize';
 import type { AppDb } from '../db/connection';
 import {
   disputeCases,
@@ -19,6 +20,7 @@ import {
   weeklySettlements,
 } from '../db/schema';
 import { executorFor } from './verified-payment';
+import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 import type { SettlementServiceDeps } from './settlement-service';
 
 export interface PartialOrderRefundParams {
@@ -28,12 +30,14 @@ export interface PartialOrderRefundParams {
   deliveryRefundAgorot?: number;
   actualRefundedAgorot?: number;
   releaseDisputeHold?: boolean;
+  receiptRef?: string;
   idempotencyKey?: string;
 }
 
 export interface FullOrderRefundParams {
   reason: string;
   actualRefundedAgorot?: number;
+  receiptRef?: string;
   idempotencyKey?: string;
 }
 
@@ -196,6 +200,7 @@ async function executePlannedOrderRefund(
     deliveryRefundAgorot?: number;
     actualRefundedAgorot?: number;
     releaseDisputeHold: boolean;
+    receiptRef?: string;
     idempotencyKey?: string;
   },
 ) {
@@ -285,7 +290,7 @@ async function executePlannedOrderRefund(
       return {
         ok: false as const,
         status: 409 as const,
-        error: `قيمة الاسترداد (${plan.totalCashRefundAgorot}) تتجاوز الرصيد المحصّل المتبقي (${refundableCashTotal}).`,
+        error: `قيمة الاسترداد (\u2066${formatShekels(plan.totalCashRefundAgorot)}\u2069) تتجاوز الرصيد المحصّل المتبقي (\u2066${formatShekels(refundableCashTotal)}\u2069).`,
       };
     }
 
@@ -296,7 +301,7 @@ async function executePlannedOrderRefund(
       return {
         ok: false as const,
         status: 409 as const,
-        error: `قيمة الاسترداد الفعلي (${options.actualRefundedAgorot}) لا تطابق القيمة المحتسبة (${plan.totalCashRefundAgorot}).`,
+        error: `قيمة الاسترداد الفعلي (\u2066${formatShekels(options.actualRefundedAgorot)}\u2069) لا تطابق القيمة المحتسبة (\u2066${formatShekels(plan.totalCashRefundAgorot)}\u2069).`,
       };
     }
 
@@ -316,13 +321,14 @@ async function executePlannedOrderRefund(
     request: options,
     db: deps.db,
     sqlite: deps.sqlite,
+    manualReceipt: options.receiptRef ? normalizeReceiptRef(options.receiptRef) : undefined,
     idempotencyKey: options.idempotencyKey,
     operationType: 'buyer_refund',
     entityId: orderId,
     nowIso,
     prepareTx: buildPlan,
     runExternal: async (prep) =>
-      deps.cashProvider.recordBuyerRefund({
+      options.receiptRef ? { receiptRef: normalizeReceiptRef(options.receiptRef) } : deps.cashProvider.recordBuyerRefund({
         orderId: prep.order.id,
         refundedAgorot: prep.amountAgorot,
       }),
@@ -507,6 +513,8 @@ async function executePlannedOrderRefund(
           eventType: 'buyer_refund',
           custodian: 'shop',
           receiptRef: external.receiptRef,
+          receiptKey: canonicalReceiptKey(external.receiptRef),
+          paymentChannel: detectPaymentChannel(external.receiptRef),
           expectedAgorot: amountAgorot,
           actualAgorot: amountAgorot,
           deliveryFeeAgorot: plan.totalDeliveryRefundAgorot,
@@ -552,6 +560,7 @@ export async function processPartialOrderRefund(
     deliveryRefundAgorot: params.deliveryRefundAgorot ?? 0,
     actualRefundedAgorot: params.actualRefundedAgorot,
     releaseDisputeHold: params.releaseDisputeHold ?? true,
+    receiptRef: params.receiptRef,
     idempotencyKey: params.idempotencyKey,
   });
 }
@@ -571,6 +580,7 @@ export async function processRemainingFullOrderRefund(
     reason: params.reason,
     actualRefundedAgorot: params.actualRefundedAgorot,
     releaseDisputeHold: true,
+    receiptRef: params.receiptRef,
     idempotencyKey: params.idempotencyKey,
   });
 }

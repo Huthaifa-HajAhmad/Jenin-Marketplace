@@ -6,7 +6,7 @@ import {
   type InspectionRatesReport,
   type ReportPeriod,
 } from '../../domain/reports/types';
-import { buildDateClause } from './report-commercial-service';
+import { buildDateClause, COMPLETED_AT_EXPR } from './report-commercial-service';
 
 export function buildDeliverySlaRefusalsReport(
   sqlite: Database.Database,
@@ -222,9 +222,15 @@ export function buildDisputesRefundsReport(
     .all(...dParams) as Array<{ remedy: string; count: number }>;
 
   const oParams: unknown[] = [];
-  const oWhere = buildDateClause('created_at', period, oParams);
+  const oWhere = buildDateClause(COMPLETED_AT_EXPR, period, oParams);
   const oRow = sqlite
-    .prepare(`SELECT COUNT(*) AS paid_orders FROM orders WHERE status = 'completed' ${oWhere}`)
+    .prepare(
+      `SELECT COUNT(*) AS paid_orders
+      FROM orders o
+      WHERE o.status = 'completed'
+        AND o.payment_status IN ('collected', 'partially_refunded', 'refunded')
+        ${oWhere}`,
+    )
     .get(...oParams) as { paid_orders: number };
 
   const holdRow = sqlite
@@ -232,16 +238,19 @@ export function buildDisputesRefundsReport(
     .get() as { held: number };
 
   const rParams: unknown[] = [];
-  const rWhere = buildDateClause('created_at', period, rParams);
+  const rWhere = buildDateClause(COMPLETED_AT_EXPR, period, rParams);
   const rRow = sqlite
     .prepare(
       `SELECT
         COUNT(*) AS alloc_cnt,
-        COALESCE(SUM(principal_agorot), 0) AS principal,
-        COALESCE(SUM(delivery_refund_agorot), 0) AS delivery_ref,
-        COALESCE(SUM(commission_reversed_agorot), 0) AS comm_rev
-      FROM refund_allocations
-      WHERE 1=1 ${rWhere}`,
+        COALESCE(SUM(ra.principal_agorot), 0) AS principal,
+        COALESCE(SUM(ra.delivery_refund_agorot), 0) AS delivery_ref,
+        COALESCE(SUM(ra.commission_reversed_agorot), 0) AS comm_rev
+      FROM refund_allocations ra
+      INNER JOIN orders o ON o.id = ra.order_id
+      WHERE o.status = 'completed'
+        AND o.payment_status IN ('collected', 'partially_refunded', 'refunded')
+        ${rWhere}`,
     )
     .get(...rParams) as {
     alloc_cnt: number;

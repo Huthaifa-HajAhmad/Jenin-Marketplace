@@ -37,3 +37,13 @@ export class DevPhoneVerificationAdapter implements PhoneVerificationProvider {
     };
   }
 }
+
+/**
+ * Production-safe adapter for STAFF_WHATSAPP mode where users initiate verification
+ * via wa.me / incoming call and no outbound OTP messages are dispatched.
+ */
+export class StaffChallengePhoneAdapter implements PhoneVerificationProvider {
+  async sendCode(): Promise<never> {
+    throw new Error('Outbound OTP dispatch is disabled in STAFF_WHATSAPP mode.');
+  }
+}

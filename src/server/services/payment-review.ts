@@ -9,6 +9,7 @@ import { processPartialOrderRefund, processRemainingFullOrderRefund,
   type PartialOrderRefundParams } from './refund-service';
 import { markSettlementPaid } from './settlement-service';
 import { VerifiedPayment } from './verified-payment';
+import { canonicalJson, canonicalReceiptKey, isValidStaffReceiptRef, normalizeReceiptRef } from './receipt-ref';
 
 const fields = {
   evidence: z.string().trim().min(3).max(160),
@@ -65,7 +66,10 @@ function savedRequest(row: Attempt) {
   if (!saved.success) return null;
   const { request, requestHash } = saved.data;
   if (!request) return row.operationType === 'seller_payout' ? saved.data : null;
-  return createHash('sha256').update(JSON.stringify(request)).digest('hex') === requestHash ? saved.data : null;
+  const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+  return sha(canonicalJson(request)) === requestHash || sha(JSON.stringify(request)) === requestHash
+    ? saved.data
+    : null;
 }
 
 function replay(deps: AppDependencies, row: Attempt, actor: string, verified: VerifiedPayment, request: object) {
@@ -107,19 +111,32 @@ export async function reviewPayment(deps: AppDependencies, id: string, actor: st
       return { ok: true as const };
     }).immediate();
   }
-  if (input.amountAgorot !== row.amountAgorot || (row.providerRef && row.providerRef !== input.receipt)) return blocked;
+  const normalizedReceipt = normalizeReceiptRef(input.receipt);
+  if (deps.config?.staffReceipts && !isValidStaffReceiptRef(normalizedReceipt)) {
+    return { ok: false as const, status: 400 as const, error: 'أدخل رقم الإيصال بصيغة cash: أو bank: بعد التحقق.' };
+  }
+  if (deps.config?.staffReceipts && deps.config?.pilotPayments === 'cash_only' && normalizedReceipt.startsWith('bank:')) {
+    return {
+      ok: false as const,
+      status: 409 as const,
+      error: 'الدفع الإلكتروني غير متاح حالياً؛ يُقبل إيصال \u2066cash:\u2069 فقط.',
+    };
+  }
+  const receiptKey = canonicalReceiptKey(normalizedReceipt);
+  const storedReceipt = row.providerRef ? normalizeReceiptRef(row.providerRef) : null;
+  if (input.amountAgorot !== row.amountAgorot || (storedReceipt && canonicalReceiptKey(storedReceipt) !== receiptKey)) return blocked;
   const safeToRestore = () => row.operationType !== 'seller_payout' || !deps.sqlite.prepare(`
     SELECT 1 FROM weekly_settlements WHERE id IN (${conflictingBatches}) AND status <> 'ready'
   `).get(row.entityId);
   const check = () => unchanged() && safeToRestore() && !deps.sqlite.prepare(`
-    SELECT 1 FROM cash_collection_events WHERE receipt_ref=? OR operation_id=?
-    UNION ALL SELECT 1 FROM financial_operations WHERE provider_ref=? AND id<>?
-  `).get(input.receipt, id, input.receipt, id);
-  const verified = new VerifiedPayment(id, row.amountAgorot, input.receipt, check, result => {
+    SELECT 1 FROM cash_collection_events WHERE receipt_key=? OR receipt_ref=? OR operation_id=?
+    UNION ALL SELECT 1 FROM financial_operations WHERE (receipt_key=? OR provider_ref=?) AND id<>?
+  `).get(receiptKey, normalizedReceipt, id, receiptKey, normalizedReceipt, id);
+  const verified = new VerifiedPayment(id, row.amountAgorot, normalizedReceipt, check, result => {
     if (row.operationType === 'seller_payout') restorePayout(deps, row.entityId, now);
-    recordReview(deps, row, actor, input, now);
+    recordReview(deps, row, actor, { ...input, receipt: normalizedReceipt }, now);
     deps.db.update(financialOperations).set({
-      status: 'succeeded', completedAt: now, providerRef: input.receipt,
+      status: 'succeeded', completedAt: now, providerRef: normalizedReceipt, receiptKey,
       resultJson: JSON.stringify({ ...result, requestHash: saved.requestHash }),
     }).where(eq(financialOperations.id, id)).run();
   });

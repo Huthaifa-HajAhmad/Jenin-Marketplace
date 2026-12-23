@@ -19,13 +19,13 @@ export const DONATION_STATUS_LABELS_AR: Record<DonationRequestStatus, string> = 
   pending: 'بانتظار اختيار المتبرع',
   selected: 'تم اختيارك وحجز القطعة سرياً',
   declined: 'لم يتم الاختيار',
-  cancelled: 'ملغي من الطالب',
+  cancelled: 'ملغى من مقدّم الطلب',
   released: 'تم إلغاء الحجز',
   completed: 'تم التسليم وإغلاق التبرع',
 };
 
 export const DONATION_FULFILLMENT_LABELS_AR: Record<DonationFulfillmentMethod, string> = {
-  shop_pickup: 'استلام مجاني من المحل (₪0)',
+  shop_pickup: 'استلام مجاني من المحل (\u2066₪0\u2069)',
   recipient_paid_delivery: 'توصيل للمنزل على حساب المستلم',
 };
 

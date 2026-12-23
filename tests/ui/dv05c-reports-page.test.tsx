@@ -180,7 +180,7 @@ describe('DV-05C Arabic RTL ReportsPage UI', () => {
     );
 
     renderReportsPage();
-    expect(await screen.findByText('التقارير التشغيلية والمالية للإدارة')).toBeInTheDocument();
+    expect(await screen.findByText('تقارير التشغيل')).toBeInTheDocument();
     expect(screen.getByText('تسجيل الدخول بحساب الإدارة')).toBeInTheDocument();
   });
 
@@ -243,10 +243,10 @@ describe('DV-05C Arabic RTL ReportsPage UI', () => {
 
     renderReportsPage();
 
-    expect(await screen.findByText('لوحة التقارير الإدارية التسعة وساعات المالك')).toBeInTheDocument();
+    expect(await screen.findByText('تقارير التشغيل')).toBeInTheDocument();
     expect(await screen.findByText('1. الإيرادات التجارية ومعدل العمولة', { selector: 'h2' })).toBeInTheDocument();
-    expect(screen.getByText('9. ملخص التبرعات المجهول', { selector: 'h2' })).toBeInTheDocument();
-    expect(screen.getByText('إحصاءات مجهولة — بلا هويات')).toBeInTheDocument();
+    expect(screen.getByText('9. ملخص التبرعات (إحصاءات مجمّعة)', { selector: 'h2' })).toBeInTheDocument();
+    expect(screen.getByText('إحصاءات مجمّعة — بلا هويات')).toBeInTheDocument();
     expect(screen.getByText('فحص قطع صباحي')).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText(/فحص 4 قطع/), {

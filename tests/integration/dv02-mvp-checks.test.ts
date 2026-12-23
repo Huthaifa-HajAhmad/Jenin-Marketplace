@@ -419,6 +419,7 @@ describe('DV-02 Integration: MVP Checks #2/#3/#10/#11, Chat, 24h Offers, Grouped
       privateMinPriceAgorot: 15000,
       fulfillmentOptions: ['shop_pickup'],
       area: 'جنين',
+      variants: [{ sizeLabel: 'M', colorAr: 'أسود', physicalStock: 2 }],
     });
 
     const pListing = await createAndApproveListing(app, admin.cookie, seller2.cookie, {

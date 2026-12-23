@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { type DisputeRemedy, type DisputeResponseKind, type DisputeStatus } from '../../domain/disputes/rules';
 import { disputeCases, disputeResponses } from '../db/dispute-schema';
 import { disputeHolds, orderItems, orders, users } from '../db/schema';
@@ -120,7 +120,7 @@ export function getDisputeCaseDetail(
     .select()
     .from(disputeResponses)
     .where(eq(disputeResponses.disputeId, row.id))
-    .orderBy(asc(disputeResponses.createdAt))
+    .orderBy(asc(disputeResponses.createdAt), asc(sql`rowid`))
     .all()
     .filter(response => isStaffActor(actor) || response.kind !== 'admin_note');
 

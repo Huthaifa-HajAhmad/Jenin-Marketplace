@@ -15,8 +15,8 @@ afterEach(() => {
   }
 });
 
-async function setup() {
-  const { app, bundle, advanceHours } = createIsolatedNotificationApp(handles);
+async function setup(staffReceipts = false) {
+  const { app, bundle, advanceHours } = createIsolatedNotificationApp(handles, undefined, staffReceipts);
   const { sqlite } = bundle;
   const admin = await verifyTestUser(app, '+970599111001', 'مشرف');
   const seller = await verifyTestUser(app, '+970599111002', 'بائع');
@@ -28,7 +28,10 @@ async function setup() {
     method: 'POST', headers: { Cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   async function sale(owner: typeof seller, stopAtHub = false, direct = false) {
-    const item = await createApprovedTestListing(app, admin.cookie, owner.cookie, { titleAr: 'بنطال للبيع' });
+    const item = await createApprovedTestListing(app, admin.cookie, owner.cookie, {
+      titleAr: 'بنطال للبيع',
+      ...(direct ? { fulfillmentOptions: ['shop_pickup', 'courier_delivery'] } : {}),
+    });
     const checkout = await post('checkout/start', {
       fulfillmentMethod: direct ? 'direct_courier' : 'shop_pickup', items: [{ ...item, quantity: 1 }],
     }, buyer.cookie);
@@ -51,7 +54,7 @@ async function setup() {
     return (await response.json() as { settlement: { id: string } }).settlement.id;
   }
   const pay = (id: string, body: object) => post('admin/settlements/' + id + '/mark-paid', body);
-  return { app, bundle, admin, buyer, seller, other, sqlite, payout, post, sale, batch, pay };
+  return { app, bundle, admin, buyer, seller, other, sqlite, payout, post, sale, batch, pay, advanceHours };
 }
 
 it.each(['pending', 'failed'])('blocks replacement payments for a seller with a %s payout', async status => {
@@ -239,4 +242,63 @@ it('keeps disjoint ready allocations payable after another payout is confirmed',
   })).status).toBe(200);
   expect(sqlite.prepare('SELECT status FROM weekly_settlements WHERE id=?').pluck().get(first)).toBe('ready');
   expect((await pay(first, {})).status).toBe(200);
+});
+
+it.each(['cash', 'bank'])('requires evidence for %s sales, refunds and payouts without simulation', async method => {
+  const { sale, seller, post, batch, pay, payout, advanceHours, sqlite } = await setup(true);
+  const id = await sale(seller, true);
+  const route = 'admin/orders/' + id;
+  const amount = { custodian: 'shop', actualCollectedAgorot: 12000 };
+  const receiptRef = method + ':TX-101';
+  expect((await post(route + '/handover', amount)).status).toBe(400);
+  expect((await post(route + '/handover', { ...amount, receiptRef })).status).toBe(200);
+  expect((await post(route + '/handover', { ...amount, receiptRef })).status).toBe(200);
+  const refund = { reason: 'تعديل السعر', principalAgorot: 1000, actualRefundedAgorot: 1000 };
+  expect((await post(route + '/partial-refund', refund)).status).toBe(400);
+  expect((await post(route + '/partial-refund', { ...refund, receiptRef })).status).toBe(409);
+  // Case, internal whitespace, bidi mark, and Arabic digit variants must all collide as duplicates.
+  for (const variant of [
+    `${method}:tx-101`,
+    `${method}:TX - 101`,
+    `${method}:TX-101\u200E`,
+    `${method}:TX-١٠١`,
+  ]) {
+    expect((await post(route + '/partial-refund', { ...refund, receiptRef: variant })).status).toBe(409);
+  }
+  expect((await post(route + '/partial-refund', { ...refund, receiptRef: `  ${method}:RET-101  ` })).status).toBe(200);
+  advanceHours(25);
+  const payoutId = await batch(seller);
+  expect((await pay(payoutId, {})).status).toBe(400);
+  expect((await pay(payoutId, { receiptRef: 'bank:wrong' })).status).toBe(409);
+  expect((await pay(payoutId, { receiptRef: '  cash:PAY-101  ' })).status).toBe(200);
+  expect(payout).not.toHaveBeenCalled();
+  const channels = sqlite.prepare('SELECT payment_channel FROM cash_collection_events ORDER BY rowid').pluck().all();
+  expect(channels).toEqual([method, method, 'cash']);
+});
+
+it('hashes idempotent requests independent of JSON key order', async () => {
+  const { sale, seller, post } = await setup(true);
+  const id = await sale(seller, true);
+  const route = 'admin/orders/' + id + '/handover';
+  const r1 = await post(route, { custodian: 'shop', actualCollectedAgorot: 12000, receiptRef: 'bank:ORD-1', idempotencyKey: 'key-order-test' });
+  const r2 = await post(route, { idempotencyKey: 'key-order-test', receiptRef: 'bank:ORD-1', actualCollectedAgorot: 12000, custodian: 'shop' });
+  expect(r1.status).toBe(200);
+  expect(r2.status).toBe(200);
+});
+
+it('validates cash:/bank: receipt format in payment review when staffReceipts is enabled', async () => {
+  const { sale, seller, post, sqlite } = await setup(true);
+  const id = await sale(seller, true);
+  const request = { custodian: 'shop', actualCollectedAgorot: 12000, receiptRef: 'cash:STUCK-1', deliveryFeeAgorot: 0 };
+  const opId = 'fop_review_staff_fmt';
+  const crypto = await import('node:crypto');
+  const requestHash = crypto.createHash('sha256').update(JSON.stringify(request)).digest('hex');
+  sqlite.prepare(`INSERT INTO financial_operations
+    (id, idempotency_key, operation_type, entity_id, status, amount_agorot, error_text, result_json, created_at)
+    VALUES (?, 'stuck-fmt-key', 'order_collection', ?, 'pending', 12000, 'interrupted', ?, '2026-12-20T00:00:00.000Z')`)
+    .run(opId, id, JSON.stringify({ requestHash, request }));
+  const bad = await post('admin/payment-review/' + opId, {
+    outcome: 'paid', evidence: 'bank-stmt-1', reason: 'checked', receipt: 'BADFORMAT', amountAgorot: 12000,
+  });
+  expect(bad.status).toBe(400);
 });

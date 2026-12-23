@@ -1,55 +1,133 @@
 @import "tailwindcss";
+/* Enter and exit animations used by the shadcn/ui components (animate-in, fade-in-0, slide-in-from-bottom). */
+@import "tw-animate-css";
 
-:root {
-  --bg-canvas: #faf8f4;
-  --bg-surface: #ffffff;
-  --bg-muted: #f2ede3;
-  --border-subtle: #e4dfd4;
-  --border-strong: #c9c1b0;
-  --text-primary: #1b211d;
-  --text-secondary: #4c5750;
-  --brand-olive: #295b42;
-  --brand-olive-hover: #1f4733;
-  --brand-olive-tint: #eaf3ee;
-  --accent-terracotta: #a34825;
-  --accent-terracotta-tint: #fceee8;
-  --badge-inspected: #1d5b79;
-  --badge-inspected-tint: #e7f2f7;
-  --badge-donation: #6b4e71;
-  --badge-donation-tint: #f4eef6;
+/*
+ * Design tokens for the Modern Levantine design system (see DESIGN.md).
+ * Tailwind v4 turns every token here into utility classes, for example
+ * --color-brand becomes bg-brand / text-brand and --radius-card becomes rounded-card.
+ */
+@theme {
+  /* Neutrals: warm limestone */
+  --color-canvas: #fafaf8;
+  --color-surface: #ffffff;
+  --color-sunken: #f0f0ec;
+  --color-line: #e7e7e3;
+  --color-line-strong: #d0d0ca;
+  --color-ink: #141414;
+  --color-ink-hover: #2e2e2c;
+  --color-ink-muted: #52524e;
+
+  /* Brand and meaning: one colour per concept */
+  --color-brand: #2f5d46;
+  --color-brand-hover: #234836;
+  --color-brand-soft: #ebf2ee;
+  --color-brand-line: rgb(47 93 70 / 0.25);
+  --color-accent: #b0412a;
+  --color-accent-soft: #fbeeea;
+  --color-donation: #6b4e71;
+  --color-donation-soft: #f4eef6;
+  --color-info: #1d5b79;
+  --color-info-soft: #e7f2f7;
+  --color-danger: #9b1c1c;
+  --color-danger-soft: #fdf0ef;
+
+  /* Radii follow the concentric rule: outer radius = inner radius + padding */
+  --radius-control: 10px;
+  --radius-tile: 14px;
+  --radius-card: 20px;
+
+  /* Elevation: layered soft shadows instead of decorative borders */
+  --shadow-card: 0 0 0 1px rgb(27 33 29 / 0.06), 0 1px 2px rgb(27 33 29 / 0.04), 0 2px 8px -2px rgb(27 33 29 / 0.06);
+  --shadow-raised: 0 0 0 1px rgb(27 33 29 / 0.06), 0 4px 12px -2px rgb(27 33 29 / 0.08), 0 12px 32px -8px rgb(27 33 29 / 0.1);
+  --shadow-dock: 0 -1px 0 rgb(27 33 29 / 0.06), 0 -8px 24px -12px rgb(27 33 29 / 0.14);
+  --shadow-segment: 0 1px 2px rgb(27 33 29 / 0.1), 0 0 0 1px rgb(27 33 29 / 0.04);
+
+  /* Type scale. 13px (caption) is the floor for Arabic body and helper text. */
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.25rem;
+  --text-title: 1.375rem;
+  --text-title--line-height: 2rem;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.75rem;
+  --text-subhead: 0.9375rem;
+  --text-subhead--line-height: 1.5rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.625rem;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1.125rem;
+
+  /* Motion curves */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-swap: cubic-bezier(0.2, 0, 0, 1);
 }
 
-html {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
-  direction: rtl;
-  text-align: start;
+@layer base {
+  /* Tailwind v4 draws borders in the text colour by default; use the soft line colour instead. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+    direction: rtl;
+    text-align: start;
+    accent-color: var(--color-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-canvas);
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--color-ink);
+  }
+
+  :where(button, [role="tab"], a.btn) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img {
+    outline: 1px solid oklch(0 0 0 / 0.1);
+    outline-offset: -1px;
+  }
+
+  .tabular,
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-
-::selection {
-  background-color: var(--brand-olive-tint);
-  color: var(--brand-olive);
-}
-
-input,
-textarea,
-select {
-  caret-color: var(--brand-olive);
-}
-
-:focus-visible {
-  outline: 2px solid var(--brand-olive);
+/*
+ * The rules below stay outside any layer on purpose. Unlayered CSS always wins
+ * over Tailwind utilities, so these accessibility guarantees cannot be undone
+ * by a stray class such as focus:outline-none.
+ */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 @media (width < 64rem) {
@@ -65,8 +143,57 @@ select {
     }
   }
 
+  /* 16px stops iOS Safari from zooming into a field when it gets focus. */
   main :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
     min-height: 44px;
     font-size: 16px;
+  }
+}
+
+/*
+ * Page transitions (View Transitions API). Opening a browse card glides its photo into the
+ * product page photo ("listing-photo"); the rest of the page cross-fades quickly.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+
+::view-transition-group(listing-photo) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+
+/* Each snapshot keeps the fit of the photo it shows: the card crops, the product gallery shows the whole garment. */
+::view-transition-old(listing-photo),
+::view-transition-new(listing-photo) {
+  height: 100%;
+}
+
+::view-transition-old(listing-photo) {
+  object-fit: cover;
+}
+
+::view-transition-new(listing-photo) {
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Keep colour and opacity fades, but drop movement for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-property: color, background-color, border-color, outline-color, opacity !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

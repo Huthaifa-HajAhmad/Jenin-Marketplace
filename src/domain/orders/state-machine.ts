@@ -1,3 +1,4 @@
+import { formatShekels } from '../../shared/arabic/normalize';
 import type { SellerChannel } from '../pricing/fees';
 
 export type OrderStatus =
@@ -98,7 +99,7 @@ export function canCompleteHandover(
       return {
         ok: false,
         status: 400,
-        error: 'الاستلام من المحل مجاني (₪0) ولا يجوز فرض أي رسوم توصيل.',
+        error: 'الاستلام من المحل مجاني (\u2066₪0\u2069) ولا يجوز فرض أي رسوم توصيل.',
       };
     }
     if (order.custodyStatus !== 'at_hub' || order.status !== 'ready_for_handover') {
@@ -145,7 +146,7 @@ export function canCompleteHandover(
     return {
       ok: false,
       status: 409,
-      error: `أجرة التوصيل المدخلة (${params.deliveryFeeAgorot}) لا تطابق الأجرة المعتمدة للطلب (${order.quotedDeliveryFeeAgorot}).`,
+      error: `أجرة التوصيل المدخلة (\u2066${formatShekels(params.deliveryFeeAgorot)}\u2069) لا تطابق الأجرة المعتمدة للطلب (\u2066${formatShekels(order.quotedDeliveryFeeAgorot)}\u2069).`,
     };
   }
 
@@ -172,24 +173,6 @@ export function canCancelOrderBeforeCustody(order: TransitionGuardInput): Transi
       ok: false,
       status: 409,
       error: 'مرحلة الطلب الحالية لا تسمح بالإلغاء المباشر.',
-    };
-  }
-  return { ok: true };
-}
-
-export function canRefundOrder(order: TransitionGuardInput): TransitionGuardResult {
-  if (order.custodyStatus === 'refunded' || order.paymentStatus === 'refunded') {
-    return {
-      ok: false,
-      status: 409,
-      error: 'تم رد قيمة هذا الطلب مسبقاً.',
-    };
-  }
-  if (order.status !== 'completed' || order.paymentStatus !== 'collected') {
-    return {
-      ok: false,
-      status: 409,
-      error: 'لا يمكن تسجيل استرداد مالي لطلب لم يكتمل تحصيله من المشتري.',
     };
   }
   return { ok: true };

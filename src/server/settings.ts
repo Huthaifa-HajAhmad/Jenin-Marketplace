@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
+import { parsePalestinePhone } from '../shared/arabic/normalize';
+
+export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
 
 const origin = z.string().trim().refine(value => {
   const url = URL.parse(value);
@@ -17,6 +20,16 @@ const environment = storageSettings.extend({
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.string().regex(/^\d+$/).default('3001').transform(Number).pipe(z.number().max(65535)),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  INVITE_ONLY: z.enum(['true', 'false']).default('false'),
+  STAFF_WHATSAPP: z.string().regex(/^97[02]5[69][0-9]{7}$/).optional(),
+  PILOT_PAYMENTS: z.enum(['cash_only', 'cash_and_bank', 'rehearsal']).optional(),
+  ADMIN_PHONE: z.string().trim().min(1).optional(),
+  ADMIN_BOOTSTRAP_TOKEN: z.string().trim().min(16, 'Use at least 16 characters for ADMIN_BOOTSTRAP_TOKEN').optional(),
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().trim().min(8).optional(),
+  WHATSAPP_APP_SECRET: z.string().trim().min(16).optional(),
+  WHATSAPP_ACCESS_TOKEN: z.string().trim().min(16).optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().trim().min(3).optional(),
+  DEV_OTP_VISIBLE: z.enum(['true', 'false']).optional(),
   TRUSTED_ORIGINS: z.string().transform(value => value.split(',')).pipe(z.array(origin)).optional(),
   ALLOW_DEV_SEED: z.enum(['true', 'false']).optional(),
 });
@@ -27,20 +40,67 @@ export function serverSettings(env: NodeJS.ProcessEnv) {
     throw new Error(parsed.error.issues.map(issue => issue.path.join('.') + ' — ' + issue.message).join('\n'));
   }
   const settings = parsed.data;
-  if (settings.NODE_ENV === 'production') checkProduction(settings);
+  const parsedAdmin = settings.ADMIN_PHONE ? parsePalestinePhone(settings.ADMIN_PHONE) : undefined;
+  if (settings.ADMIN_PHONE && !parsedAdmin) {
+    throw new Error('ADMIN_PHONE — Expected a valid +970 or +972 Palestinian phone number');
+  }
+  const adminPhone = parsedAdmin?.e164;
+  if (settings.PILOT_PAYMENTS && !settings.STAFF_WHATSAPP) {
+    throw new Error('PILOT_PAYMENTS requires STAFF_WHATSAPP and INVITE_ONLY=true.');
+  }
+  if (Boolean(settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN) !== Boolean(settings.WHATSAPP_APP_SECRET)) {
+    throw new Error('WHATSAPP_WEBHOOK_VERIFY_TOKEN and WHATSAPP_APP_SECRET must be set together.');
+  }
+  if (settings.NODE_ENV === 'production') checkProduction(settings, adminPhone);
+  if (!settings.STAFF_WHATSAPP && !['127.0.0.1', '::1'].includes(settings.HOST)) {
+    throw new Error('Development phone codes require a local HOST of 127.0.0.1 or ::1.');
+  }
+  if (settings.STAFF_WHATSAPP) {
+    if (settings.INVITE_ONLY !== 'true' || settings.DEV_OTP_VISIBLE === 'true') {
+      throw new Error('STAFF_WHATSAPP requires INVITE_ONLY=true and visible codes disabled.');
+    }
+  } else if (settings.DEV_OTP_VISIBLE === 'false' ||
+      (settings.INVITE_ONLY === 'true' && settings.DEV_OTP_VISIBLE !== 'true')) {
+    throw new Error('Local invitation tests require DEV_OTP_VISIBLE=true. Use test numbers only.');
+  }
   return {
+    staffWhatsapp: settings.STAFF_WHATSAPP,
+    pilotPayments: settings.PILOT_PAYMENTS ?? (settings.STAFF_WHATSAPP ? 'cash_and_bank' as const : undefined),
+    adminPhone,
+    adminBootstrapToken: settings.ADMIN_BOOTSTRAP_TOKEN,
+    whatsappWebhookVerifyToken: settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
+    whatsappAppSecret: settings.WHATSAPP_APP_SECRET,
+    whatsappAccessToken: settings.WHATSAPP_ACCESS_TOKEN,
+    whatsappPhoneNumberId: settings.WHATSAPP_PHONE_NUMBER_ID,
+    inviteOnly: settings.INVITE_ONLY === 'true',
     hostname: settings.HOST, port: settings.PORT, dataDir: path.resolve(settings.DATA_DIR),
     trustProxy: settings.TRUST_PROXY === 'true', trustedOrigins: settings.TRUSTED_ORIGINS,
   };
 }
 
-function checkProduction(settings: z.infer<typeof environment>) {
-  const blockers = [
-    'Development phone verification cannot run in production.',
-    'Simulated cash collection cannot process real payments.',
-  ];
+function checkProduction(settings: z.infer<typeof environment>, adminPhone?: string) {
+  const blockers: string[] = [];
+  if (!settings.STAFF_WHATSAPP) {
+    blockers.push('Development phone verification cannot run in production.');
+    blockers.push('Simulated cash collection cannot process real payments.');
+  } else {
+    if (!settings.PILOT_PAYMENTS) {
+      blockers.push('Set PILOT_PAYMENTS to cash_only, cash_and_bank, or rehearsal.');
+    }
+    if (!adminPhone) {
+      blockers.push('Set ADMIN_PHONE to the operator phone number (+970 or +972).');
+    }
+    if (!settings.ADMIN_BOOTSTRAP_TOKEN) {
+      blockers.push('Set ADMIN_BOOTSTRAP_TOKEN (at least 16 characters) for initial operator sign-in.');
+    }
+    if (!['127.0.0.1', '::1'].includes(settings.HOST) && settings.TRUST_PROXY !== 'true') {
+      blockers.push('Set TRUST_PROXY=true when running behind a reverse proxy.');
+    }
+  }
+  if (settings.INVITE_ONLY !== 'true') blockers.push('Set INVITE_ONLY=true for the pilot.');
+  if (settings.DEV_OTP_VISIBLE === 'true') blockers.push('Disable DEV_OTP_VISIBLE.');
   if (!path.isAbsolute(settings.DATA_DIR)) blockers.push('Set an absolute DATA_DIR.');
-  if (!settings.TRUSTED_ORIGINS?.every(value => value.startsWith('https://'))) {
+  if (!settings.TRUSTED_ORIGINS?.length || !settings.TRUSTED_ORIGINS.every(value => value.startsWith('https://'))) {
     blockers.push('Set TRUSTED_ORIGINS to HTTPS origins.');
   }
   if (settings.PORT === 0) blockers.push('Set PORT to a fixed port.');
@@ -48,5 +108,7 @@ function checkProduction(settings: z.infer<typeof environment>) {
   for (const file of ['dist/server/index.mjs', 'dist/web/index.html', 'dist/web/sw.js']) {
     if (!existsSync(file)) blockers.push('Missing build file ' + file);
   }
-  throw new Error('Production launch blocked\n' + blockers.join('\n'));
+  if (blockers.length > 0) {
+    throw new Error('Production launch blocked\n' + blockers.join('\n'));
+  }
 }

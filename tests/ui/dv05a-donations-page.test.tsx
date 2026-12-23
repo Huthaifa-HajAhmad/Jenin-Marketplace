@@ -78,8 +78,8 @@ describe('DV-05A Arabic RTL DonationsPage UI', () => {
     );
 
     renderDonationsPage();
-    expect(await screen.findByText('التبرعات الخاصة (للتبرع)')).toBeInTheDocument();
-    expect(screen.getByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
+    expect(await screen.findByText('التبرعات الخاصة')).toBeInTheDocument();
+    expect(await screen.findByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
   });
 
   it('loads /donations?listingId=... deep link and submits a private recipient-paid delivery request', async () => {
@@ -113,7 +113,7 @@ describe('DV-05A Arabic RTL DonationsPage UI', () => {
     renderDonationsPage('/donations?listingId=lst_don_1');
 
     expect(await screen.findByLabelText('نموذج طلب التبرع الخاص')).toBeInTheDocument();
-    expect(screen.getByText(/تبرع مجاني • بدون عمولة/)).toBeInTheDocument();
+    expect(screen.getByText(/تبرع مجاني/)).toBeInTheDocument();
 
     const deliveryRadio = screen.getByLabelText(/توصيل على حساب المستلم/);
     fireEvent.click(deliveryRadio);
@@ -215,7 +215,7 @@ describe('DV-05A Arabic RTL DonationsPage UI', () => {
 
     renderDonationsPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'تبرعاتي وطلباتي الخاصة' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'تبرعاتي وطلباتي' }));
     expect(await screen.findByText('جاكيت أطفال للتبرع')).toBeInTheDocument();
     expect(screen.getByText('أم رامي')).toBeInTheDocument();
 

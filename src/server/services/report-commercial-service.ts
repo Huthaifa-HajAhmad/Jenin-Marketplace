@@ -25,7 +25,7 @@ export function buildDateClause(
   return parts.length > 0 ? ` AND ${parts.join(' AND ')}` : '';
 }
 
-const COMPLETED_AT_EXPR = 'COALESCE(o.handed_over_at, o.updated_at)';
+export const COMPLETED_AT_EXPR = 'COALESCE(o.handed_over_at, o.updated_at)';
 
 export function buildCommercialRevenueReport(
   sqlite: Database.Database,

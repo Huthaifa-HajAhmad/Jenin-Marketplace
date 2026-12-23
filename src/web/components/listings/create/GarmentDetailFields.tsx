@@ -1,0 +1,132 @@
+import { CATEGORY_SPECS, DEFECT_CODES, DEFECT_LABELS_AR, MEASUREMENT_META } from '@domain/listings/rules';
+import type { DraftPatch, ListingDraft } from '@web/components/listings/create/listing-draft';
+import { Button, Field, Input, SwitchRow } from '@web/components/ui';
+
+/** Measurements for the chosen category; optional ones appear only in "خيارات متقدمة". */
+export function MeasurementFields({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
+  const spec = CATEGORY_SPECS[draft.category];
+  const keys = [...spec.requiredMeasurements, ...(draft.editorMode === 'advanced' ? spec.optionalMeasurements : [])];
+  if (keys.length === 0) return null;
+
+  return (
+    <fieldset className="m-0 space-y-3 border-0 p-0">
+      <legend className="mb-2 text-heading font-semibold text-ink">القياسات بالسنتيمتر</legend>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {keys.map((key) => {
+          const meta = MEASUREMENT_META[key];
+          const isRequired = spec.requiredMeasurements.includes(key);
+          return (
+            <Field
+              key={key}
+              label={<>{meta.labelAr}{!isRequired && <span className="ms-1 text-caption font-normal text-ink-muted">اختياري</span>}</>}
+              hint={meta.guideAr}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  inputMode="decimal"
+                  required={isRequired}
+                  value={draft.measurements[key] ?? ''}
+                  onChange={(e) => patch({ measurements: { ...draft.measurements, [key]: e.target.value } })}
+                  placeholder={meta.unit === 'size' ? 'مثال: 42' : 'مثال: 52'}
+                />
+              )}
+            </Field>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** "No known defects" switch, then defect chips and a detail line when it is off. */
+export function DefectFields({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
+  return (
+    <fieldset className="m-0 space-y-3 border-0 p-0">
+      <legend className="mb-1 text-heading font-semibold text-ink">العيوب</legend>
+      <SwitchRow
+        label="لا توجد عيوب معروفة"
+        checked={draft.noKnownDefects}
+        onChange={(noKnownDefects) => patch({ noKnownDefects, defects: noKnownDefects ? [] : draft.defects })}
+      />
+      {!draft.noKnownDefects && (
+        <>
+          <div role="group" aria-label="نوع العيب" className="flex flex-wrap gap-1 rounded-tile bg-sunken p-1">
+            {DEFECT_CODES.map((code) => {
+              const checked = draft.defects.includes(code);
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={checked}
+                  onClick={() => patch({ defects: checked ? draft.defects.filter((x) => x !== code) : [...draft.defects, code] })}
+                  className={`h-10 rounded-control px-3.5 text-subhead transition-[background-color,box-shadow,color] duration-150 ${
+                    checked ? 'bg-surface font-semibold text-ink shadow-segment' : 'font-medium text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {DEFECT_LABELS_AR[code]}
+                </button>
+              );
+            })}
+          </div>
+          <Field label="مكان العيب وتفاصيله">
+            {(control) => (
+              <Input {...control} value={draft.defectDetails} onChange={(e) => patch({ defectDetails: e.target.value })} placeholder="مثال: بقعة صغيرة على الكم الأيسر" />
+            )}
+          </Field>
+        </>
+      )}
+    </fieldset>
+  );
+}
+
+/** Stock of the main size plus extra size/colour rows ("خيارات متقدمة" only). */
+export function VariantRows({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
+  const updateRow = (index: number, change: Partial<ListingDraft['extraVariants'][number]>) =>
+    patch({ extraVariants: draft.extraVariants.map((row, i) => (i === index ? { ...row, ...change } : row)) });
+
+  return (
+    <fieldset className="m-0 space-y-3 border-0 p-0">
+      <legend className="mb-2 text-heading font-semibold text-ink">الكمية والمقاسات</legend>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Field label="كمية المقاس الأساسي">
+          {(control) => <Input {...control} inputMode="numeric" value={draft.primaryStock} onChange={(e) => patch({ primaryStock: e.target.value })} />}
+        </Field>
+      </div>
+      {draft.extraVariants.map((row, index) => {
+        const incomplete =
+          Boolean(row.sizeLabel.trim() || row.colorAr.trim()) && (!row.sizeLabel.trim() || !row.colorAr.trim());
+        return (
+          <div key={index} className="space-y-1">
+            <div className="grid grid-cols-[1fr_1fr_5rem_auto] gap-2">
+              <Input aria-label={`المقاس ${index + 2}`} value={row.sizeLabel} onChange={(e) => updateRow(index, { sizeLabel: e.target.value })} placeholder="المقاس" />
+              <Input aria-label={`اللون ${index + 2}`} value={row.colorAr} onChange={(e) => updateRow(index, { colorAr: e.target.value })} placeholder="اللون" />
+              <Input aria-label={`الكمية ${index + 2}`} inputMode="numeric" value={row.stock} onChange={(e) => updateRow(index, { stock: e.target.value })} placeholder="الكمية" />
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`حذف المقاس ${index + 2}`}
+                onClick={() => patch({ extraVariants: draft.extraVariants.filter((_, i) => i !== index) })}
+                className="text-danger!"
+              >
+                حذف
+              </Button>
+            </div>
+            {incomplete && (
+              <p role="alert" className="m-0 text-caption text-danger">
+                أكمل المقاس واللون أو احذف هذا السطر.
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => patch({ extraVariants: [...draft.extraVariants, { sizeLabel: '', colorAr: draft.colorAr, stock: '1' }] })}
+      >
+        إضافة مقاس آخر
+      </Button>
+    </fieldset>
+  );
+}

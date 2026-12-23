@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query';
+import type { ModerationStatus } from '@web/components/admin/ListingsQueue';
+import {
+  fetchAdminInspections,
+  fetchAdminMerchants,
+  fetchAdminModerationListings,
+  fetchAdminOrders,
+  fetchAdminReports,
+  fetchAdminSettlements,
+} from '@web/lib/api';
+import { queryKeys } from '@web/lib/query-keys';
+
+function itemsOf<T>(data: { items: readonly T[] } | undefined): readonly T[] {
+  return data?.items ?? [];
+}
+
+/** Every staff queue. The user id is part of each key, so one staff member never sees another's cached queues. */
+export function useAdminQueues(userId: string | null, listingStatus: ModerationStatus) {
+  const listings = useQuery({
+    queryKey: [...queryKeys.adminListings(listingStatus), userId],
+    queryFn: () => fetchAdminModerationListings(listingStatus),
+  });
+  const merchants = useQuery({ queryKey: [...queryKeys.adminMerchants(), userId], queryFn: fetchAdminMerchants });
+  const reports = useQuery({ queryKey: [...queryKeys.adminReports(), userId], queryFn: fetchAdminReports });
+  const inspections = useQuery({ queryKey: [...queryKeys.adminInspections(), userId], queryFn: fetchAdminInspections });
+  const orders = useQuery({ queryKey: [...queryKeys.adminOrders(), userId], queryFn: fetchAdminOrders });
+  const settlements = useQuery({ queryKey: [...queryKeys.adminSettlements(), userId], queryFn: fetchAdminSettlements });
+  return {
+    listingItems: itemsOf(listings.data),
+    merchantItems: itemsOf(merchants.data),
+    reportItems: itemsOf(reports.data),
+    inspectionItems: itemsOf(inspections.data),
+    orderItems: itemsOf(orders.data),
+    settlements: settlements.data,
+    readySettlements: settlements.data?.settlements.filter((s) => s.status === 'ready').length ?? 0,
+  };
+}
+
+export type AdminQueues = ReturnType<typeof useAdminQueues>;

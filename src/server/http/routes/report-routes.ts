@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  hebronDayRangeToUtcIso,
   normalizeReportPeriod,
   OWNER_HOUR_CATEGORIES,
 } from '../../../domain/reports/types';
@@ -16,8 +17,20 @@ import { requireStaff, type AppDependencies } from '../context';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+function isValidCalendarDate(dateYmd: string): boolean {
+  try {
+    hebronDayRangeToUtcIso(dateYmd);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const createOwnerHourSchema = z.object({
-  workDate: z.string().regex(DATE_RE, 'يرجى إدخال تاريخ عمل صحيح بصيغة YYYY-MM-DD.'),
+  workDate: z
+    .string()
+    .regex(DATE_RE, 'يرجى إدخال تاريخ عمل صحيح بصيغة YYYY-MM-DD.')
+    .refine(isValidCalendarDate, 'تاريخ العمل غير صالح.'),
   category: z.enum(OWNER_HOUR_CATEGORIES),
   durationMinutes: z
     .number()
@@ -26,7 +39,7 @@ const createOwnerHourSchema = z.object({
     .max(1440, 'المدة اليومية لا يمكن أن تتجاوز 1440 دقيقة.'),
   expenseAgorot: z
     .number()
-    .int('المصروف يجب أن يكون عدداً صحيحاً بالأغورات.')
+    .int('المصروف يجب أن يكون قيمة صحيحة.')
     .min(0, 'المصروف لا يمكن أن يكون سالباً.')
     .max(10_000_000, 'قيمة المصروف غير منطقية.')
     .optional(),
@@ -34,10 +47,10 @@ const createOwnerHourSchema = z.object({
 });
 
 function validatePeriodQuery(from?: string, to?: string): string | null {
-  if (from && !DATE_RE.test(from)) {
+  if (from && (!DATE_RE.test(from) || !isValidCalendarDate(from))) {
     return 'تاريخ البداية غير صالح (YYYY-MM-DD).';
   }
-  if (to && !DATE_RE.test(to)) {
+  if (to && (!DATE_RE.test(to) || !isValidCalendarDate(to))) {
     return 'تاريخ النهاية غير صالح (YYYY-MM-DD).';
   }
   if (from && to && from > to) {

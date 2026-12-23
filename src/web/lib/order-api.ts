@@ -1,0 +1,153 @@
+import type { SellerChannel, ServiceMode } from '@domain/pricing/fees';
+import { apiFetch } from '@web/lib/http';
+
+export interface CartSellerGroup {
+  sellerId: string;
+  sellerDisplayName: string;
+  sellerChannel: SellerChannel;
+  serviceMode?: ServiceMode;
+  items: Array<{
+    cartItemId: string;
+    listingId: string;
+    variantId: string;
+    titleAr: string;
+    sizeLabel: string;
+    colorAr: string;
+    quantity: number;
+    unitPriceAgorot: number;
+    availableStock: number;
+    offerId: string | null;
+  }>;
+}
+
+export function fetchCart() {
+  return apiFetch<{ groups: CartSellerGroup[]; defaultParcelDeliveryFeeAgorot?: number }>('/api/cart');
+}
+
+export function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {
+  return apiFetch<{ cartItemId: string }>('/api/cart/items', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function removeCartItem(cartItemId: string) {
+  return apiFetch<{ ok: boolean; cancelledCheckoutSessionIds?: string[] }>(
+    `/api/cart/items/${encodeURIComponent(cartItemId)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+export function startCheckout(payload: {
+  fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
+  items?: Array<{ listingId: string; variantId: string; quantity: number; offerId?: string }>;
+}) {
+  return apiFetch<{
+    checkoutSessionId: string;
+    expiresAt: string;
+    items: Array<{ listingId: string; titleAr: string; quantity: number; unitPriceAgorot: number }>;
+  }>('/api/checkout/start', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function submitCheckout(checkoutSessionId: string) {
+  return apiFetch<{
+    checkoutGroupId: string;
+    orders: OrderDto[];
+  }>(`/api/checkout/${encodeURIComponent(checkoutSessionId)}/submit`, { method: 'POST' });
+}
+
+export interface OrderDto {
+  id: string;
+  checkoutGroupId: string;
+  buyerId?: string;
+  sellerId: string;
+  sellerChannel: SellerChannel;
+  serviceMode: ServiceMode;
+  fulfillmentMethod: string;
+  status: string;
+  custodyStatus?: string;
+  paymentStatus?: string;
+  subtotalAgorot: number;
+  quotedDeliveryFeeAgorot?: number;
+  deliveryFeeAgorot?: number;
+  commissionAgorot?: number;
+  sellerProceedsAgorot?: number;
+  returnPolicyCode?: string;
+  returnWindowHours?: number;
+  isDisputed?: boolean;
+  confirmedLate?: boolean;
+  confirmByAt: string;
+  readyByAt: string;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    titleArSnapshot: string;
+    sizeLabel: string;
+    colorAr: string;
+    quantity: number;
+    unitPriceAgorot: number;
+    lineTotalAgorot: number;
+  }>;
+}
+
+export function fetchBuyerOrders() {
+  return apiFetch<{ items: OrderDto[] }>('/api/orders/buyer');
+}
+
+export function fetchSellerOrders() {
+  return apiFetch<{ items: OrderDto[] }>('/api/orders/seller');
+}
+
+export function confirmSellerOrder(orderId: string) {
+  return apiFetch<{ status: string; confirmedLate?: boolean }>(
+    `/api/seller/orders/${encodeURIComponent(orderId)}/confirm`,
+    { method: 'POST' },
+  );
+}
+
+export function cancelSellerOrder(orderId: string, reason: string) {
+  return apiFetch<{ status: string }>(`/api/seller/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+// --- DV-03 API helpers ---
+
+export interface ConsolidationGroupDto {
+  checkoutGroupId: string;
+  buyerId: string;
+  fulfillmentMethod: string;
+  status: string;
+  consolidationStartedAt: string | null;
+  consolidationExpiresAt: string | null;
+  collectionStartedAt: string | null;
+  collectionExpiresAt: string | null;
+  remindersSentJson: string;
+  extraShippingConsentAgorot: number;
+  buyerDelayChoice: string | null;
+}
+
+export function fetchConsolidationGroup(checkoutGroupId: string) {
+  return apiFetch<{
+    group: ConsolidationGroupDto | null;
+    orders: OrderDto[];
+    defaultParcelDeliveryFeeAgorot?: number;
+  }>(`/api/orders/groups/${encodeURIComponent(checkoutGroupId)}`);
+}
+
+export function submitDelayChoice(
+  checkoutGroupId: string,
+  payload: {
+    choice: 'wait' | 'cancel_missing' | 'split_delivery' | 'collect_available_now';
+    consentGiven?: boolean;
+    consentedExtraFeeAgorot?: number;
+  },
+) {
+  return apiFetch<{ group: ConsolidationGroupDto }>(
+    `/api/orders/groups/${encodeURIComponent(checkoutGroupId)}/delay-choice`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+}

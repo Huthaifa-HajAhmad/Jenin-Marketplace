@@ -1,0 +1,17 @@
+node_modules
+dist
+data
+.git
+.agents
+.claude
+coverage
+playwright-report
+test-results
+tests
+kanvas.json
+Phase-2
+Jenin-planning.zip
+Jenin-handbook.html
+.env
+.env.*
+*.log

@@ -15,15 +15,14 @@ export async function keyboardSignIn(page: Page) {
   const keys = page.keyboard;
   await tabTo(page, page.getByRole('textbox', { name: 'رقم الهاتف' }));
   await keys.type('123456');
-  await keys.press('Tab');
-  await expect(page.getByRole('button', { name: 'إرسال رمز التحقق' })).toBeFocused();
-  await keys.press('Enter');
-  await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
+  await expect(page.getByRole('button', { name: 'إرسال رمز التحقق' })).toBeDisabled();
+  await expect(page.getByText(/اكتب الرقم كاملاً مع رمز الدولة/)).toBeVisible();
   await checkAccessibility(page);
   await expect(page.getByLabel('رقم الهاتف')).toBeFocused();
   await keys.press('ControlOrMeta+a');
   await keys.type('0599887766');
   await keys.press('Tab');
+  await expect(page.getByRole('button', { name: 'إرسال رمز التحقق' })).toBeFocused();
   await keys.press('Enter');
   const input = page.getByRole('textbox', { name: /رمز التحقق/ });
   const devCode = page.getByText(/رمز التطوير المحلي/).locator('../..').locator('bdi');
@@ -46,7 +45,7 @@ export async function keyboardSignIn(page: Page) {
   await expect(input).toHaveValue('');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await keys.type(await devCode.innerText());
-  for (const label of [/الاسم المستعار/, /البلدة/, /أؤكد أن عمري/, /تأكيد الرمز والدخول/]) {
+  for (const label of [/اسم المستخدم/, /القرية \/ البلدة \/ المدينة/, /أؤكد أن عمري/, /تأكيد الرمز والدخول/]) {
     await keys.press('Tab');
     await expect(page.locator(':focus')).toHaveAccessibleName(label);
   }

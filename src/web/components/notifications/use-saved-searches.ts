@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { parseShekelsToAgorot } from '@web/lib/formatters';
+import {
+  checkSavedSearchApi,
+  createSavedSearchApi,
+  deleteSavedSearchApi,
+  fetchSavedSearches,
+  toggleSavedSearchApi,
+} from '@web/lib/notification-api';
+import { queryKeys } from '@web/lib/query-keys';
+import { useActionFeedback } from '@web/lib/use-action-feedback';
+
+interface SavedSearchDraft {
+  labelAr: string;
+  queryText: string;
+  category: string;
+  area: string;
+  maxPriceInput: string;
+}
+
+/** Reads the optional price limit in shekels. Empty means no limit; below 1 shekel or unreadable throws. */
+function parseMaxPrice(input: string): number | null {
+  if (!input.trim()) return null;
+  const agorot = parseShekelsToAgorot(input);
+  if (agorot === null || agorot < 100) {
+    throw new Error('يرجى إدخال حد أعلى للسعر بشكل صحيح بالشيكل.');
+  }
+  return agorot;
+}
+
+/** Turns the form into the request; empty fields are left out. Throws when the price is not valid. */
+function buildSavedSearchPayload(draft: SavedSearchDraft) {
+  const maxPriceAgorot = parseMaxPrice(draft.maxPriceInput);
+  return {
+    labelAr: draft.labelAr.trim() || draft.queryText.trim() || undefined,
+    queryText: draft.queryText.trim() || undefined,
+    category: draft.category !== 'all' ? draft.category : undefined,
+    area: draft.area.trim() || undefined,
+    maxPriceAgorot: maxPriceAgorot ?? undefined,
+  };
+}
+
+/** The "save this search" form. A search typed on the browse page (?q=...) fills it in. */
+function useSavedSearchDraft(initialQuery: string) {
+  const [labelAr, setLabelAr] = useState(initialQuery);
+  const [queryText, setQueryText] = useState(initialQuery);
+  const [category, setCategory] = useState('all');
+  const [area, setArea] = useState('');
+  const [maxPriceInput, setMaxPriceInput] = useState('');
+  useEffect(() => {
+    if (initialQuery) {
+      setQueryText(initialQuery);
+      setLabelAr((prev) => prev || initialQuery);
+    }
+  }, [initialQuery]);
+  const clear = () => {
+    setLabelAr('');
+    setQueryText('');
+    setArea('');
+    setMaxPriceInput('');
+    setCategory('all');
+  };
+  return {
+    labelAr, setLabelAr, queryText, setQueryText, category, setCategory,
+    area, setArea, maxPriceInput, setMaxPriceInput, clear,
+  };
+}
+
+export type SavedSearchForm = ReturnType<typeof useSavedSearchDraft>;
+
+/** Saving a search, checking it for new matches, pausing it and deleting it. */
+export function useSavedSearches(userId: string | null, initialQuery: string) {
+  const qc = useQueryClient();
+  const feedback = useActionFeedback();
+  const draft = useSavedSearchDraft(initialQuery);
+  const { data, isLoading } = useQuery({ queryKey: queryKeys.savedSearches(userId), queryFn: fetchSavedSearches });
+  const invalidate = (...roots: string[]) => roots.forEach((root) => void qc.invalidateQueries({ queryKey: [root] }));
+  const onError = (err: Error) => feedback.fail(err.message);
+  const onListChanged = () => {
+    feedback.clearError();
+    invalidate('saved-searches');
+  };
+
+  const create = useMutation({
+    mutationFn: () => createSavedSearchApi(buildSavedSearchPayload(draft)),
+    onSuccess: () => {
+      feedback.succeed('تم حفظ البحث بنجاح.');
+      draft.clear();
+      invalidate('saved-searches');
+    },
+    onError,
+  });
+  const check = useMutation({
+    mutationFn: (id: string) => checkSavedSearchApi(id),
+    onSuccess: (res) => {
+      feedback.succeed(
+        res.newMatchesCount > 0
+          ? `تم العثور على ${res.newMatchesCount} تطابق جديد وإضافته للإشعارات.`
+          : 'لا توجد تطابقات جديدة حالياً.',
+      );
+      invalidate('saved-searches', 'notifications', 'nav-counts');
+    },
+    onError,
+  });
+  const toggle = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => toggleSavedSearchApi(id, isActive),
+    onSuccess: onListChanged,
+    onError,
+  });
+  const remove = useMutation({ mutationFn: (id: string) => deleteSavedSearchApi(id), onSuccess: onListChanged, onError });
+  return { draft, feedback, isLoading, searches: data?.items ?? [], create, check, toggle, remove };
+}
+
+export type SavedSearches = ReturnType<typeof useSavedSearches>;

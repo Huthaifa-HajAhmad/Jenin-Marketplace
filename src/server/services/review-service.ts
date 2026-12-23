@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import type { SellerChannel } from '../../domain/pricing/fees';
 import { inspectChatMessage } from '../../domain/messaging/contact-filter';
 import {
   computeReviewWindowExpiresAt,
@@ -256,6 +257,7 @@ export function submitOrderReview(
 export function getPublicSellerReviews(
   ctx: ReviewServiceContext,
   sellerId: string,
+  channel?: SellerChannel,
 ):
   | ServiceError
   | {
@@ -289,11 +291,12 @@ export function getPublicSellerReviews(
     return { ok: false, status: 404, error: 'حساب البائع غير موجود.' };
   }
 
+  const isPersonalChannel = channel === 'personal';
   const sellerProfile = {
     id: seller.id,
-    displayName: getDisplayName(seller),
+    displayName: getDisplayName(seller, channel),
     area: seller.area,
-    isVerifiedMerchant: seller.isApprovedMerchant,
+    isVerifiedMerchant: isPersonalChannel ? false : seller.isApprovedMerchant,
     completedSalesCount: seller.completedSalesCount,
   };
 
@@ -344,6 +347,7 @@ export function getPublicSellerReviews(
     if (rev.moderationStatus === 'removed') continue;
     const ord = orderMap.get(rev.orderId);
     if (!ord || !ord.handedOverAt) continue;
+    if (channel && ord.sellerChannel !== channel) continue;
     if (orderHasDonationItems(ctx.db, ord.id)) continue;
 
     const { revealState } = syncOrderRevealState(ctx.db, ord.id, ord.handedOverAt, now);

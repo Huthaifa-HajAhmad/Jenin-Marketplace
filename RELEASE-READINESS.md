@@ -2,6 +2,82 @@
 
 The local build passed all 11 scenarios in [the MVP scope](06-mvp-scope.md). **Real-money launch remains on hold.** These results cover simulated transactions and browser tests. They provide no evidence of real courier performance, payment processing or shop capacity.
 
+## Pilot options with no new spending
+
+Keep the app on the existing computer for private development. The server stores both the SQLite database and uploaded photos on disk. [Render Free](https://render.com/docs/free) loses these files on restart or deployment. [Oracle Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) includes persistent storage, but Oracle can reclaim idle machines and [card verification can place a temporary hold](https://www.oracle.com/cloud/free/faq/). No hosted installation is approved.
+
+Evaluate WhatsApp first for verification and essential alerts, following [the phone verification plan](09-research-and-validation.md#phone-verification-feasibility). Keep ordinary alerts in the app and prioritize push notifications. [Meta pricing](https://business.whatsapp.com/products/platform-pricing) separates authentication codes from free service messages. No free outbound code rate is confirmed.
+
+For a user-initiated WhatsApp check, the participant would send a one-time reference from the number entered at sign-in. Confirm that this use is permitted. Require a trusted incoming message with a matching sender number and an unused, unexpired reference tied to the invitation and sign-in attempt. Opening a link or providing a screenshot cannot complete verification. [WhatsApp may hide phone numbers](https://www.twilio.com/docs/whatsapp/key-concepts). If only an account identifier arrives, leave the number unverified.
+
+For users without WhatsApp, the existing Android phone can run [SMSGate locally](https://docs.sms-gate.app/getting-started/local-server/). The [software is free](https://docs.sms-gate.app/pricing/). Confirm permission for automated traffic and zero additional carrier charges before sending any messages. [Firebase verification SMS](https://firebase.google.com/docs/auth/limits) requires a billing plan.
+
+Keep shop cash and online checkout in scope. The Palestinian Monetary Authority describes [commission-free iBURAQ transfers](https://www.pma.ps/iburaq) and [QR Quick merchant payments](https://www.pma.ps/qr-quick). Confirm merchant fees, marketplace collection, payment confirmation, refunds and payouts with a participating institution. [Bank of Palestine's card gateway](https://www.bankofpalestine.com/ar/business/electronic-services/payment-gateway) lists a 2.5% fee. [Lahza test payments](https://docs.lahza.io/payments/test-payments) are for development only.
+
+Use the [Arabic enquiry templates](Phase-2/07-provider-enquiries-ar.md) for written confirmation. An unknown charge remains unresolved.
+
+## Local staff confirmation build
+
+This is a local development build. It records staff decisions. It cannot retrieve a WhatsApp sender, check a bank balance, move funds or verify an online payment automatically. Keep production closed pending provider approval, a verified no-cost phone alternative, payment and refund arrangements, and hosting.
+
+Use a separate test directory. These PowerShell settings enable both staff sign-in and staff receipts. The sample number below is for testing the link format only. Do not open or send the message.
+
+```powershell
+$env:DATA_DIR = Join-Path $env:LOCALAPPDATA ("JeninStaffTest-" + [guid]::NewGuid())
+Write-Output $env:DATA_DIR
+$env:INVITE_ONLY = 'true'
+$env:DEV_OTP_VISIBLE = 'false'
+$env:STAFF_WHATSAPP = '970599111222'
+pnpm.cmd build
+pnpm.cmd seed
+pnpm.cmd invite issue http://127.0.0.1:3001
+pnpm.cmd start
+```
+
+1. Open the link locally with the sample administrator number `+970599000001`. The seed command creates this account in the empty test directory. An invitation alone grants no administrative privileges. Copy the displayed reference for this offline test. The browser holds a separate secret in a cookie that scripts cannot read.
+2. In another terminal in the project, set the same DATA_DIR and run `pnpm.cmd confirm-phone`. Enter the reference and matching test number. Finish sign-in in the original browser. Requests expire after ten minutes. Five requests per phone or unused invitation are allowed in ten minutes.
+3. For any future approved use, staff must read the reference and actual sender number directly from the incoming message on the shop device. Reject forwarded references, hidden numbers, screenshots and mismatches. Local numbers default to +970. If WhatsApp shows +972, enter the full international number at sign-in. The system keeps these account identities separate. If the participant lacks WhatsApp, require an independently verified alternative before confirming. A typed number alone proves nothing.
+4. For local payment tests, use sample receipts only. Staff select cash or electronic payment, enter the exact amount and reference, and confirm the evidence. Electronic confirmation requires the bank's own record of the payment for that order. A buyer screenshot is insufficient. The form records collection at handover. It does not initiate online checkout. Refunds and seller payouts require separate references.
+
+## Individual pilot invitations
+
+For the older visible-code test, use a separate data directory and a fresh terminal without STAFF_WHATSAPP. Local development defaults to open browsing.
+
+```powershell
+$env:DATA_DIR = Join-Path $env:LOCALAPPDATA 'JeninInviteTest'
+$env:INVITE_ONLY = 'true'
+$env:DEV_OTP_VISIBLE = 'true'
+pnpm.cmd build
+pnpm.cmd invite issue http://127.0.0.1:3001
+pnpm.cmd start
+```
+
+Keep the removal ID and share only the link privately. The first person to complete phone verification with the link claims it. A forwarded, unused link can be claimed by its recipient. Unused links remain valid until revoked. Members can return through ordinary phone sign-in. To remove access, run `pnpm.cmd invite revoke <ID>` with the same DATA_DIR. This also ends active sessions. Restart the server with the same invite setting every time.
+
+Use test numbers only. The development sign-in screen displays the code, so this test cannot prove phone ownership. The server accepts only local addresses while it uses development codes. Never forward it through a public proxy or tunnel. Production requires invite mode, real phone verification and confirmed payment handling.
+
+Each existing staff or administrator account also needs its own link. Sign in with its test phone number to claim the link. Claiming an invitation never grants staff privileges. Removing an invitation signs the participant out, so they can no longer use self-service account deletion. Operators can locate an invitation ID or status with `pnpm.cmd invite lookup <phone>` (keeping `+970` and `+972` distinct) and process a verified deletion request for a revoked non-staff user with `pnpm.cmd invite delete-user <phone> --confirm` using the same `DATA_DIR`. Both `confirm-cli` and `invite-cli` print the resolved `DATA_DIR` and warn when it falls back to `data`.
+
+## Security hardening and audit updates (Migration 11)
+
+- **Phone verification (`DV-35`):** In `STAFF_WHATSAPP` mode, uninvited or revoked callers receive a uniform HTTP 200 response shape with no database write (preventing member enumeration), per-client and per-`(client, phone)` rate limits block quota exhaustion, and returning-member challenges match by `browserProof` hash (preventing in-flight challenge hijacking). Staff confirmations are recorded in an append-only `phone_confirmation_audit` table that survives auth purge (and redacts `phone_e164` when an account is deleted). `confirm-cli` prompts for optional operator name and short note. Hash comparison uses `timingSafeEqual`, and cookie clearing sets `Secure` on HTTPS requests.
+- **Staff receipts (`DV-36`):** Receipt references are normalized before validation and deduplication (stripping invisible bidi/zero-width marks, converting Arabic/Persian digits, collapsing whitespace, and checking case-folded whitespace-stripped `receipt_key` values across `financial_operations` and `cash_collection_events`). `cash_collection_events.payment_channel` records `cash` or `bank`. Idempotency hashes sort object keys recursively. Order handover exposes a custodian selector defaulting to `shop` for bank payments, and `payment-review` enforces `cash:`/`bank:` formatting when `staffReceipts` is active.
+
+## Hosting, domain, and live-pilot readiness (DV-37)
+
+**Invite-only pilot code blockers are dissolved.** The server now starts cleanly with `NODE_ENV=production` and `HOST=0.0.0.0` when configured with `STAFF_WHATSAPP`, `INVITE_ONLY=true`, `PILOT_PAYMENTS` (`cash_only` recommended at ₪0), `ADMIN_PHONE`, `ADMIN_BOOTSTRAP_TOKEN`, absolute `DATA_DIR`, and HTTPS `TRUSTED_ORIGINS` (including free provider subdomains such as `*.up.railway.app`). Operators can confirm WhatsApp references, incoming voice calls, or in-shop checks and manage invitations (issue, lookup, revoke, delete revoked users) directly from `/admin` on a phone — no SSH or local SQLite access needed after first-device bootstrap.
+
+| Item | Status | Gap / Next Check |
+| --- | --- | --- |
+| **Enzonic Deploy Free** (`DV-39`) | Ruled out | Multi-runner split (`runner-na-2`/`runner-na-4`) with separate local DBs, temp DB wiped on redeploy, `./data` failed with `ENOENT`. |
+| **Railway Free** (`DV-38`) | Ready to deploy via `Dockerfile` | Trial passed HTTPS, SQLite/image persistence across restart/redeploy, and manual SSH backup/restore (~60 MB probe RAM, 33.4 MB volume, no card). Built-in backups require Pro. Re-test on permanent Free after the 30-day Trial ends (~Jan 19, 2027): sleep/wake, actual monthly credit draw, SSH backup access, and commercial suitability. Keep photos within 0.5 GB volume or add a Railway Bucket / Supabase Storage adapter (7 files). |
+| **Other ₪0 no-card hosts** | No viable match | Deep search ruled out ClawCloud Run (shut down June 2026), Zeabur (shutting down Dec 31, 2026), Render/Koyeb/SnapDeploy/Leapcell (ephemeral disk), Alwaysdata (non-commercial, 100 MB), Serv00/CT8 (FreeBSD native risk, non-profit), Wispbyte (no built-in HTTPS proxy), Oracle/GCP/Fly/Northflank/R2 (card required), and AWS Free Plan (6-month expiry). |
+| **Fallback budget** | ~$5/month | If free-tier sleep, manual backups, or commercial-use terms block the live pilot, a single-node ~$5/mo VPS or paid plan removes these limits with zero database rewrite. |
+| **Domain** | Dissolved for pilot | Free HTTPS provider subdomain (e.g., `*.up.railway.app`) satisfies `TRUSTED_ORIGINS` at ₪0. A `.ps` domain quote from Paltel (`Phase-2/07-provider-enquiries-ar.md`) is optional for a later public brand. |
+| **Phone verification** | Dissolved for pilot (`₪0`) | `STAFF_WHATSAPP` uses a normal user-sent `wa.me` chat message read by the operator on the shop phone (no Meta API). Non-WhatsApp invitees verify via an ordinary incoming voice call (`tel:` link) or in person at the shop — no automated SMS needed. Confirmation happens from `/admin` on a phone (or `confirm-cli.ts`). |
+| **Payments & shop custody** | Configurable (`PILOT_PAYMENTS`) | Start with `PILOT_PAYMENTS=cash_only` (blocks `bank:` receipts and `bank_transfer` payout selection until Housing Bank confirms third-party electronic funds) or `rehearsal` for zero-money dry runs. Keep colleague shop authorization and refund funding clear before real transactions. |
+| **Registration & privacy** | Open for public/commercial scale | Business registration, tax, retention/deletion reconciliation across backups, and courier terms remain items to confirm before opening beyond a small invited pilot. |
+
 ## Repeat the checks
 
 The verified environment used Node.js 22.24.0 and pnpm 12.29.0. On a fresh machine, install dependencies with `pnpm.cmd install --frozen-lockfile` and the browsers with `pnpm.cmd exec playwright install chromium firefox webkit`. Run these commands from the project root in order.
@@ -14,7 +90,7 @@ pnpm.cmd build
 pnpm.cmd test:mobile
 ```
 
-The verified run passed type checking, lint, 220 tests across 44 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
+The verified run passed type checking, lint, 236 tests across 47 files, the client and server build, and the mobile suite. The mobile suite starts the built server on a local port with a temporary database and uploads folder. Rebuild after source changes. The upgrade test creates its own seller and listing in a temporary database.
 
 ## Acceptance evidence
 
@@ -38,7 +114,7 @@ Additional tests cover concurrent SQLite writes from separate threads, controlle
 
 ## Browser and operating limits
 
-The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 17 tests per engine. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
+The browser suite checks Arabic right-to-left search at 360 and 390 pixels, mixed Arabic and Western digits, public garment preview images, private donation access, the installable app manifest and an Arabic offline reconnect page. Offline shopping is unavailable. The suite runs 19 tests per engine, including invitation claim and photo access after revocation. Firefox uses a touch viewport without mobile device emulation. To check the offline page in Firefox, the test stops its local server because browser offline mode blocks navigation before the service worker can respond. Only Chromium exposes the installation diagnostics used here. Physical device installation remains unverified.
 
 Each engine runs seven automated axe scans. They cover invalid phone and verification code errors, a checkout submission error, an open product report with a simulated defect, merchant listings, a pending listing with the shop application form, and the staff dashboard with a pending item. They test applicable WCAG A and AA rules through 2.2. Manual screen reader checks and testing on physical devices are still needed.
 
@@ -88,18 +164,24 @@ These local checks do not test write access, verify external providers, send ale
 
 ## Production configuration
 
-Run `pnpm build` followed by `pnpm check:production` from the project root. The check reads environment variables and looks for the server bundle, web entry page and service worker. It does not open storage or start a listener. It exits with an error while the app uses development phone codes and simulated cash collection. Setting `NODE_ENV=production` also blocks startup before database changes. Never expose the development server to customers.
+Run `pnpm build` followed by `pnpm check:production` from the project root. The check reads environment variables and looks for the server bundle, web entry page and service worker. It does not open storage or start a listener. Unconfigured `NODE_ENV=production` runs stay blocked. When all pilot variables below are set with a built app, `check:production` prints `Production configuration OK.` and exits `0`, and `Dockerfile` runs cleanly with `HOST=0.0.0.0`.
 
 | Setting | Meaning |
 | --- | --- |
 | `NODE_ENV` | Defaults to `development`. Other accepted values are `test` and `production`. |
-| `HOST`, `PORT` | Local defaults are `127.0.0.1` and `3001`. Choose a fixed port from 1 to 65535 for production. Zero asks the system to pick a port during local tests. |
-| `DATA_DIR` | Defaults to `data`. Plan an absolute path on persistent private storage for production. |
-| `TRUSTED_ORIGINS` | Comma-separated web origins. Production requires HTTPS. Omit paths, credentials, query strings and fragments. |
-| `TRUST_PROXY` | Defaults to `false`. Set to `true` only behind a trusted proxy. |
+| `HOST`, `PORT` | Local defaults are `127.0.0.1` and `3001`. `STAFF_WHATSAPP` mode allows `HOST=0.0.0.0` (for Docker/Railway). Choose a fixed port from 1 to 65535 for production. |
+| `DATA_DIR` | Defaults to `data`. Set an absolute path on persistent private storage for production (e.g., `/data` mounted volume). |
+| `TRUSTED_ORIGINS` | Comma-separated web origins. Production requires HTTPS (free provider subdomains like `https://<app>.up.railway.app` work). Omit paths, credentials, query strings and fragments. |
+| `TRUST_PROXY` | Defaults to `false`. Set to `true` behind Railway/reverse proxies so HTTPS cookies and client rate limiting use forwarded headers. |
+| `INVITE_ONLY` | Must be `true` for the pilot and for `STAFF_WHATSAPP` mode. |
+| `STAFF_WHATSAPP` | Operator WhatsApp/phone digits (`9705...` or `9725...`) used for `wa.me` verification and non-WhatsApp `tel:` calls. Enables `StaffChallengePhoneAdapter` and `StaffReceipts`. |
+| `PILOT_PAYMENTS` | Required in production with `STAFF_WHATSAPP`: `cash_only` (shop/courier cash receipts only; blocks `bank:` and `bank_transfer`), `cash_and_bank`, or `rehearsal`. |
+| `ADMIN_PHONE` | Required in production with `STAFF_WHATSAPP`: valid `+970` or `+972` operator phone. Bootstrapped automatically as `admin` with an invite record on startup. |
+| `ADMIN_BOOTSTRAP_TOKEN` | Required in production with `STAFF_WHATSAPP` (minimum 16 chars): secret used once from `/auth` on the operator's first device to confirm `ADMIN_PHONE` via `/api/auth/bootstrap-confirm` (rate-limited to 5 attempts / 10 min). |
+| `DEV_OTP_VISIBLE` | Must be unset or `false` with `STAFF_WHATSAPP` and in production. |
 | `ALLOW_DEV_SEED` | Leave unset or `false` for production. |
 
-The check does not verify hosting, network configuration, provider contracts or operating permissions.
+Once signed in on the first admin device, use `/admin` to confirm incoming WhatsApp/call verification references and to issue, look up, revoke, or clean up invitations without SSH.
 
 ## Backup and restore (DV-24)
 

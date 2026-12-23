@@ -1,0 +1,84 @@
+# Design System: Monochrome Marketplace with an Olive Accent
+
+Single visual contract for **سوق جنين للملابس** (`src/web/`). Implemented in Tailwind v4 `@theme` inside [src/web/index.css](src/web/index.css).
+
+## 1. Visual Character
+Near-white canvas and near-black ink, like a high-end fashion store: the clothing photos carry the colour. Olive marks identity, trust and success only; terracotta marks shop discounts; plum marks private donations; slate-blue marks inspected items. Depth comes from layered soft shadows, never box-in-box borders. Zero taglines, zero redundant helper paragraphs, zero duplicate disclaimers: if a screen needs explanatory text to make sense, fix the layout.
+
+**Colour roles.** `ink` = actions, selection, focus (primary buttons, active nav, chips, switches, focus rings). `brand` (olive) = logo, avatars, verified badges, success notices, order progress. Never use `brand` for a primary button or a selected state.
+
+## 2. Color Tokens (`@theme`)
+Use utility classes derived from `@theme` tokens. **Never** write raw `[#hex]` classes or Tailwind `emerald-*`/`stone-*`/`red-800` overrides in components.
+
+| Token | Value | Role |
+|---|---|---|
+| `canvas` | `#fafaf8` | Page background (tier 0) |
+| `surface` | `#ffffff` | Cards, inputs, modals (tier 1+) |
+| `sunken` | `#f0f0ec` | Stat tiles, segmented control tracks |
+| `line` | `#e7e7e3` | Structural dividers & default border color |
+| `line-strong` | `#d0d0ca` | Input rings, secondary button rings |
+| `ink` / `ink-hover` | `#141414` / `#2e2e2c` | Primary text, primary buttons, selected states, focus rings |
+| `ink-muted` | `#52524e` | Secondary text (≥ 7:1 on canvas) |
+| `brand` / `brand-hover` / `brand-soft` | `#2f5d46` / `#234836` / `#ebf2ee` | Logo, avatars, verified badges, success notices, order progress |
+| `accent` / `accent-soft` | `#b0412a` / `#fbeeea` | Shop deals, positive nonzero holds/warnings |
+| `donation` / `donation-soft` | `#6b4e71` / `#f4eef6` | Private donations (replaces emerald/stone) |
+| `info` / `info-soft` | `#1d5b79` / `#e7f2f7` | Inspected badge, informational states |
+| `danger` / `danger-soft` | `#9b1c1c` / `#fdf0ef` | Destructive actions, errors, overdue alerts |
+
+## 3. Radii (Concentric Rule)
+Outer radius = inner radius + padding.
+- `rounded-control` (`10px`): inputs, segments. Buttons, chips, the search field and nav pills use `rounded-full`.
+- `rounded-tile` (`14px`): stat tiles and read-only key/value boxes without nested controls; segmented-control track (`10px + 4px = 14px`).
+- `rounded-card` (`20px`): section cards (`p-5 sm:p-6`).
+- Inset panel holding controls (avoid when `<fieldset>` + `divide-y` works): `p-3 rounded-[22px]`.
+
+## 4. Elevation & Borders
+- Base rule: `*, ::before, ::after { border-color: var(--color-line); }` (fixes Tailwind v4 default `currentColor` black borders).
+- **Tier 0 (`bg-canvas`):** page canvas.
+- **Tier 1 (`bg-surface rounded-card shadow-card`):** section cards (no decorative border).
+- **Tier 2 (`shadow-raised`):** sticky summaries, active detail panes, floating tablet dock, dialogs.
+- **Dock (`bg-surface/90 backdrop-blur shadow-dock`):** mobile bottom dock.
+- **Images:** `outline outline-1 -outline-offset-1 outline-black/10`.
+
+## 5. Typography & Numerals
+- Self-hosted **IBM Plex Sans Arabic** (`400`, `500`, `600`, `700`) via `@fontsource/ibm-plex-sans-arabic` — no Google Fonts CDN.
+- Scale: `text-display` (28/36, hero/money spotlight), `text-title` (22/32, page `h1`), `text-heading` (18/28, card `h2`), `text-subhead` (15/24, `h3`/labels/buttons), `text-body` (15/26), `text-caption` (13/20, floor for body/helper text — **no `text-[11px]`**), `text-micro` (12/18, badges & dock labels only).
+- **Western digits (`0-9`) everywhere** using `ar-PS-u-nu-latn` and `Asia/Hebron`. Keep `normalizeDigits()` on inputs so Arabic-Indic input still works.
+- Wrap all currency, phone numbers, IDs, percentages next to text, and mixed Latin/Arabic strings in `<bdi dir="ltr" className="tabular-nums">` or `<Money>`. Never render raw agorot integers.
+
+## 6. Controls & Motion
+- **Buttons:** `primary` (near-black `ink`), `secondary` (white + `line-strong` ring), `tonal` (`sunken`), `ghost`, `danger`. All share `h-11`, `rounded-full` (pill), `transition-[transform,background-color,box-shadow] duration-160 ease-out-strong active:scale-[0.96]`. Disabled buttons use `bg-sunken text-ink-muted shadow-none` (no washed-out opacity slabs) plus a short reason line when needed.
+- **Width rule:** full width `< 640px`, `sm:w-auto` start-aligned `>= 640px` (plus `sm:justify-self-start` inside grids).
+- **Inputs & Selects:** white `bg-surface` fill (never beige), `ring-1 ring-inset ring-line-strong`, `focus:ring-2 focus:ring-ink`. Keep `16px` below `1024px`. Selects use `appearance-none pe-10` with an `end-3` `ChevronDown`.
+- **Segmented control:** `appearance="track"` (default): `bg-sunken p-1 rounded-[14px]` track, active item `bg-surface shadow-segment text-ink font-semibold`, for forms and sections. `appearance="chips"`: separate pills that scroll sideways, active `bg-ink text-canvas`, for browsing categories.
+- **Switches:** `role="switch"` toggle at inline end of a bounded row (`max-w-2xl divide-y`).
+- **Card → product transition:** `ListingCard` primes the product query with the card's data, navigates inside `runViewTransition()`, which names the card photo `listing-photo` (`LISTING_PHOTO_TRANSITION`) only while the animation runs and ignores a second start meanwhile. The primed copy is marked old, so the product page still fetches the latest (`src/web/lib/view-transition.ts`), so the photo grows into the product gallery. Browsers without the View Transitions API, and reduced-motion users, get a plain navigation. Ctrl/⌘/middle clicks are left to the browser.
+- **Photos:** use `FadeInImage` for listing photos; it fades in once loaded, shows already-cached images at once, fades again when `src` changes and shows its `fallback` if the file fails. The product gallery keeps the cached card thumbnail underneath while the larger photo loads.
+- **Reduced motion:** global `@media (prefers-reduced-motion: reduce)` rule; icon swaps use `ease-swap`.
+- **Safe areas & touch targets:** `viewport-fit=cover`, `env(safe-area-inset-bottom)` on dock/footer, unlayered `:focus-visible` and `< 64rem` `44px` minimum hit areas.
+
+## 7. Navigation Shell
+- **Logo:** `BrandMark` (`src/web/components/ui/BrandMark.tsx`): a white shopping bag on a near-black (`ink`) rounded tile, with "ج" cut out of the bag. The ج is an outline taken from IBM Plex Sans Arabic Bold, so the favicon and app icons need no font. The same drawing is `public/favicon.svg`; the PNG app icons are the same mark on a full-bleed `ink` square. The header shows the short name `سوق جنين` (`APP_SHORT_NAME_AR`, also the manifest `short_name`); page titles and the installed app keep the full `سوق جنين للملابس`. The logo is the one identity element in `ink`; olive stays for trust and success.
+- **Header (`h-16`, `bg-canvas/85` + blur, hairline bottom border):** olive logo + brand name (zero tagline) + account pill with unread dot (guests get a black `دخول` pill, hidden on `/auth`); desktop primary nav as text links with a black pill for the active one. Header checkout countdown pill when a hold is active. No footer.
+- **Bottom dock (`< 1024px`):** always 5 role-consistent items (`تصفح · أضف · إعلاناتي · السلة · حسابي`), `bg-sunken` pill + heavier icon + `font-semibold text-ink` for active state, live badges on cart/account/admin. Centered floating pill dock at `768–1023px`.
+- **Account rail / sidebar:** scrollable snap rail on account routes (`< 1024px`), starting with `كشف الحساب` visible; sticky start-side sidebar on `>= 1024px` account routes.
+- **1:1 Route Titles:** Nav labels match page `<h1>` text directly.
+
+## 8. Copywriting Standards
+- Natural Palestinian/modern Levantine-friendly Arabic without PRD/spec jargon (`نظام التعمية`, `التسعة`, `مجمّعة حسب البائع والقناة`, `استئناف واحد محدد`, `حيثيات`, `في هذه المرحلة التجريبية`).
+- Zero leaked English tokens or raw enum keys (`first-device bootstrap`, `admin-web`, `GMV`, `Sell-through`, raw `reason`/`status`/`role`).
+- Unified terms: `التصنيفات`, `التصفية`, `خلّيها علينا`, `محل`, `ملغى`, `غير ملبوسة`, `لا توجد عيوب`. No Oxford commas before `و`.
+- One-line empty states with an icon and a clear next action.
+
+## 9. Browsing & Product Pages
+- **Browse (`/`):** search pill + filter button on one row; section tabs (track) + donations link; category chips; a grid of portrait (`aspect-[4/5]`) photo cards, 2 columns on phones, 3 from `sm`, 4 from `lg`. Cards have no box: photo, title, size · condition, price. A photo carries at most one label (shop discount, else donation / shop / managed), at its bottom start corner so it never meets the heart. Trust badges live on the product page. Loading shows `ListingCardSkeleton`, never a text line.
+- **Filters:** `CatalogFilterSheet` (a shadcn `Sheet`, `side="adaptive"`): from the bottom on phones and tablets, from the inline end on desktop; position and slide direction switch together. The button's count badge is hidden from screen readers, which hear "تصفية، 2 مفعّلة" instead. Sorting lives inside it. Its main button shows the live result count.
+- **Favourites on cards:** `CardFavoriteButton` (heart at the top inline end of the photo) shows only to users the server lets save (verified phone and age confirmation) and reads the one shared favourites list query, never one status request per card. It stays disabled until that list arrives; a failed save shows its reason under the heart. A saved heart is filled `danger`.
+- **Sticky buy bar:** `StickyActionBar` pins the main product action above the dock on phones and tablets and sits inline from `lg`. Pages that use it add `max-lg:pb-20` so the bar never covers content.
+- **Product (`/items/:id`):** photo first (edge to edge on phones), then badges, title, price, one line of size · condition · colour, one main action, description, delivery and return rows with icons, a one-line seller row, then measurements and defects. On desktop the info column is sticky.
+
+## 10. Components from shadcn/ui
+- `components.json` configures the shadcn CLI for right-to-left output. Vendored components live in `src/web/components/ui/shadcn/` (kebab-case files). Our own primitives stay in `src/web/components/ui/` (PascalCase files), so the two never collide on Windows' case-insensitive file system.
+- In use: `dropdown-menu` (account menu), `sheet` (filters), `skeleton` (loading). `Direction.Provider dir="rtl"` in `App.tsx` gives Radix the reading direction.
+- To add one: `pnpm dlx shadcn@latest add <name>`, then (1) fix the `cn` import to `@web/lib/cn` (the CLI writes `"cn"` and may add a bogus `cn` npm package — remove it), (2) replace shadcn colour names (`bg-popover`, `bg-accent`, `text-muted-foreground`, `bg-primary`, `ring-ring`…) with the tokens above — note shadcn's `accent` means "hover background", ours means "shop discount", (3) use our `Button`, not shadcn's `button.tsx`, (4) use `data-[state=open]:` variants. Never add a shadcn component whose name matches one of our primitives (button, badge, card, select, switch, field, empty).
+- Join classes with `cn()` from `src/web/lib/cn.ts` (clsx + tailwind-merge). It knows our custom `text-*`, `rounded-*` and `shadow-*` tokens; add new token names there too, or merges will drop classes.

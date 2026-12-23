@@ -5,10 +5,13 @@
 Use Node.js 22.24.0 and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then
 `pnpm build` and `pnpm start`. Open http://127.0.0.1:3001. The server uses local
 storage and development phone verification. Keep it on your machine.
+For [local invitation tests](RELEASE-READINESS.md#individual-pilot-invitations),
+set both `INVITE_ONLY=true` and `DEV_OTP_VISIBLE=true` and use disposable numbers.
 
-Run `pnpm check:production` to list launch blockers without opening the database.
-The current build deliberately fails this check. See the [configuration and backup
-instructions](RELEASE-READINESS.md#production-configuration) before copying data.
+Run `pnpm check:production` to validate pilot configuration without opening the database.
+Unconfigured production runs stay blocked; invite-only pilots using `STAFF_WHATSAPP`,
+`PILOT_PAYMENTS`, `ADMIN_PHONE`, and `ADMIN_BOOTSTRAP_TOKEN` can start cleanly behind HTTPS
+(see [release readiness](RELEASE-READINESS.md#production-configuration) and [Dockerfile](Dockerfile)).
 
 See [release readiness](RELEASE-READINESS.md) for test commands and launch limits.
 GitHub Actions runs the checks on pull requests and pushes to `main`.

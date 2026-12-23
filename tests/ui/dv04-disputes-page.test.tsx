@@ -42,7 +42,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
 
     renderDisputesPage();
 
-    expect(await screen.findByText(/يرجى توثيق رقم الهاتف لفتح شكوى خاصة/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'تأكيد رقم الهاتف مطلوب' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toHaveAttribute('href', '/auth');
   });
 
@@ -275,7 +275,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     fireEvent.change(orderSelect, { target: { value: 'ord_101' } });
 
     // Merchant return policy is displayed for selected merchant order
-    expect(await screen.findByText(/٤٨ ساعة من الاستلام/)).toBeInTheDocument();
+    expect(await screen.findByText(/48 ساعة من الاستلام/)).toBeInTheDocument();
 
     const detailsInput = screen.getByLabelText('تفاصيل الشكوى والأدلة');
     fireEvent.change(detailsInput, { target: { value: 'يوجد عيب غير معلن في السحاب الخلفي.' } });
@@ -488,20 +488,20 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderDisputesPage();
 
-    const staffTabBtn = await screen.findByRole('button', { name: /قضايا الإدارة/ });
+    const staffTabBtn = await screen.findByRole('tab', { name: /قضايا الإدارة/ });
     fireEvent.click(staffTabBtn);
 
     expect(await screen.findByText('سجل موثوقية المشتري الخاص (للإدارة فقط)')).toBeInTheDocument();
     expect(screen.getByText('عادي — سجل سليم')).toBeInTheDocument();
 
-    const summaryInput = screen.getByLabelText('حيثيات قرار الإدارة');
+    const summaryInput = screen.getByLabelText('أسباب وتفاصيل القرار');
     fireEvent.change(summaryInput, {
       target: { value: 'القياسات غير مطابقة للإعلان، يستحق المشتري استرداداً كاملاً.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل قرار الإدارة' }));
 
     expect(
-      await screen.findByText(/تم تسجيل قرار الاسترداد بشكل منفصل عن الصرف النقدي/),
+      await screen.findByText(/تم تسجيل قرار الاسترداد، وبقي تعليق التسوية نشطاً/),
     ).toBeInTheDocument();
 
     const relNotesInput = screen.getByLabelText('ملاحظات سجل الموثوقية');
@@ -532,7 +532,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
         returnWindowHours={72}
       />,
     );
-    expect(screen.getByText(/٧٢ ساعة من الاستلام/)).toBeInTheDocument();
+    expect(screen.getByText(/72 ساعة من الاستلام/)).toBeInTheDocument();
 
     rerender(
       <ReturnTerms
@@ -542,7 +542,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
       />,
     );
     expect(screen.getByText(/الإرجاع بموافقة البائع/)).toBeInTheDocument();
-    expect(screen.getByText(/٢٤ ساعة من الاستلام/)).toBeInTheDocument();
+    expect(screen.getByText(/24 ساعة من الاستلام/)).toBeInTheDocument();
   });
 
   it('parses Arabic decimal amounts, blocks invalid/empty partial amounts, and renders bidi-safe currency', async () => {
@@ -762,7 +762,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     expect(orderOption.textContent).toContain('\u2066₪125.50\u2069');
 
     // Switch to staff queue
-    fireEvent.click(await screen.findByRole('button', { name: /قضايا الإدارة/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /قضايا الإدارة/ }));
 
     // Bidi-safe <bdi dir="ltr"> for decidedRefundAgorot and proposedAmountAgorot
     const decidedAmountNode = await screen.findByText('₪45.50');
@@ -774,7 +774,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     expect(proposedAmountNode).toHaveAttribute('dir', 'ltr');
 
     // Detail view renders order snapshot return terms (72h merchant policy despite individual channel)
-    expect(screen.getByText(/٧٢ ساعة من الاستلام/)).toBeInTheDocument();
+    expect(screen.getByText(/72 ساعة من الاستلام/)).toBeInTheDocument();
 
     // Agreement proposal: empty partial amount must NOT call API
     fireEvent.change(screen.getByLabelText('إضافة رد أو دليل أو مقترح اتفاق ودي'), {
@@ -813,7 +813,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     expect(decideAmountInput).toHaveAttribute('type', 'text');
     expect(decideAmountInput).toHaveAttribute('inputmode', 'decimal');
     fireEvent.change(decideAmountInput, { target: { value: 'غير صالح' } });
-    fireEvent.change(screen.getByLabelText('حيثيات قرار الإدارة'), {
+    fireEvent.change(screen.getByLabelText('أسباب وتفاصيل القرار'), {
       target: { value: 'يستحق المشتري استرداداً جزئياً بسبب العيب البسيط.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل قرار الإدارة' }));
@@ -983,10 +983,10 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderDisputesPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: /قضايا الإدارة/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /قضايا الإدارة/ }));
 
     fireEvent.change(await screen.findByLabelText('نتيجة الاستئناف'), { target: { value: 'modified' } });
-    fireEvent.change(screen.getByLabelText('المعالجة النهائية بعد الاستئناف'), {
+    fireEvent.change(screen.getByLabelText('الحل النهائي بعد الاستئناف'), {
       target: { value: 'partial_refund' },
     });
 
@@ -1022,7 +1022,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     });
   });
 
-  it('lets staff execute pending partial and full refund decisions via existing HTTP routes with explicit cash confirmation', async () => {
+  it.each([false, true])('executes partial and full dispute refunds with staff receipts set to %s', async staffReceipts => {
     const makeDispute = (overrides: Record<string, unknown>) => ({
       id: 'dsp_exec_partial',
       orderId: 'ord_exec_1',
@@ -1081,6 +1081,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
       if (url.startsWith('/api/auth/me')) {
         return new Response(
           JSON.stringify({
+            staffReceipts,
             user: {
               id: 'usr_admin',
               aliasName: 'مشرف جنين',
@@ -1201,7 +1202,24 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderDisputesPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: /قضايا الإدارة/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /قضايا الإدارة/ }));
+
+    if (staffReceipts) {
+      for (const [order, kind, value] of [['ord_exec_1', 'partial', '45.50'], ['ord_exec_2', 'full', '90']] as const) {
+        if (kind === 'full') fireEvent.click(screen.getByRole('button', { name: /عباءة مطرزة/ }));
+        const reference = await screen.findByLabelText(/رقم الإيصال/);
+        fireEvent.change(reference, { target: { value: order } });
+        fireEvent.change(screen.getByLabelText(/المبلغ بالشيكل/), { target: { value } });
+        fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'bank' } });
+        fireEvent.click(screen.getByLabelText(/سجل البنك/));
+        fireEvent.click(screen.getByRole('button', { name: 'تسجيل استرداد النزاع' }));
+        await waitFor(() => {
+          const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith(order + '/' + kind + '-refund'));
+          expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ receiptRef: 'bank:' + order });
+        });
+      }
+      return;
+    }
 
     // Partial refund execution requires explicit cash confirmation + matching amount
     const cashInput = await screen.findByLabelText('تأكيد المبلغ النقدي المصروف بالشيكل');

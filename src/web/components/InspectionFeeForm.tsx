@@ -1,27 +1,26 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
-import { parseShekelsToAgorot } from '@shared/arabic/normalize';
+import { useState } from 'react';
+import { ErrorBanner } from '@web/components/admin/Banners';
+import { Button, Field, Input, Money, Select, cardClass } from '@web/components/ui';
 import { collectInspectionFee, type InspectionRecordDto } from '@web/lib/api';
-import { Money } from './Badges';
+import { parseShekelsToAgorot } from '@web/lib/formatters';
+import { invalidateAfterAdminMutation } from '@web/lib/query-keys';
 
 type Props = { inspection: InspectionRecordDto; onReceipt: (reference: string) => void };
 
 function useCollection({ inspection, onReceipt }: Props) {
   const qc = useQueryClient();
+  // One key per form: a repeated tap or a retry returns the same receipt instead of charging twice.
   const [attempt] = useState(() => crypto.randomUUID());
   return useMutation({
-    mutationFn: (custodian: 'shop' | 'courier') => {
-      const payment = { custodian, actualCollectedAgorot: inspection.feeAgorot, idempotencyKey: attempt + ':' + custodian };
-      return collectInspectionFee(inspection.id, payment);
-    },
-    onSuccess: ({ receiptRef }) => {
-      onReceipt(receiptRef);
-      qc.invalidateQueries({ queryKey: ['staff-reports'] });
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: ['payment-review'] });
-      return qc.invalidateQueries({ queryKey: ['admin-inspections'] });
-    },
+    mutationFn: (custodian: 'shop' | 'courier') =>
+      collectInspectionFee(inspection.id, {
+        custodian,
+        actualCollectedAgorot: inspection.feeAgorot,
+        idempotencyKey: `${attempt}:${custodian}`,
+      }),
+    onSuccess: ({ receiptRef }) => onReceipt(receiptRef),
+    onSettled: () => invalidateAfterAdminMutation(qc),
   });
 }
 
@@ -29,54 +28,117 @@ export function InspectionFeeForm(props: Props) {
   const { inspection } = props;
   if (inspection.feePayer !== 'requester') return null;
   if (inspection.feeCollectionStatus === 'collected_cash') {
-    return <p className="text-sm break-all">تم التحصيل. رقم الإيصال: <bdi dir="ltr">{inspection.feeReceiptRef}</bdi></p>;
+    return (
+      <p className="m-0 text-caption font-medium text-brand [overflow-wrap:anywhere]">
+        تم التحصيل. رقم الإيصال: <bdi dir="ltr">{inspection.feeReceiptRef}</bdi>
+      </p>
+    );
   }
   if (inspection.feeCollectionStatus !== 'pending') return null;
   return <CashConfirmation {...props} />;
 }
 
+type CashHolder = '' | 'shop' | 'courier';
+
+function AmountField({ amount, matches, onChange }: { amount: string; matches: boolean; onChange: (amount: string) => void }) {
+  return (
+    <div aria-live="polite">
+      <Field label="المبلغ المستلم بالشيكل" error={amount && !matches ? 'يجب أن يطابق المبلغ رسوم الفحص.' : undefined}>
+        {(control) => (
+          <Input {...control} dir="ltr" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => onChange(e.target.value)} />
+        )}
+      </Field>
+    </div>
+  );
+}
+
+function CashHolderSelect({ holder, onChange }: { holder: CashHolder; onChange: (holder: CashHolder) => void }) {
+  return (
+    <Field label="مستلم النقد">
+      {(control) => (
+        <Select
+          {...control}
+          value={holder}
+          onChange={(e) => onChange(e.target.value === 'shop' || e.target.value === 'courier' ? e.target.value : '')}
+        >
+          <option value="">اختر المستلم</option>
+          <option value="shop">المحل</option>
+          <option value="courier">المندوب</option>
+        </Select>
+      )}
+    </Field>
+  );
+}
+
+function CashReceivedCheckbox({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 items-center gap-2.5 text-subhead text-ink">
+      <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      أؤكد استلام المبلغ نقداً
+    </label>
+  );
+}
+
+/** A failed collection may still have gone through, so the error links to the payment review list. */
+function CollectionError({ error }: { error: Error | null }) {
+  return (
+    <>
+      <ErrorBanner message={error?.message} />
+      {error && (
+        <a href="#payment-review" className="text-caption font-medium text-ink underline underline-offset-4">
+          مراجعة الدفعات
+        </a>
+      )}
+    </>
+  );
+}
+
+/** Staff type the amount, pick who holds the cash and tick a box. Changing the amount or holder clears the tick. */
 function CashConfirmation(props: Props) {
   const { inspection } = props;
   const collection = useCollection(props);
-  const errorId = useId();
   const [amount, setAmount] = useState('');
-  const [holder, setHolder] = useState('');
+  const [holder, setHolder] = useState<CashHolder>('');
   const [confirmed, setConfirmed] = useState(false);
   if (collection.isSuccess) return null;
+
   const matches = parseShekelsToAgorot(amount) === inspection.feeAgorot;
-  const ready = matches && confirmed && !collection.isPending;
+  const ready = matches && confirmed && holder !== '' && !collection.isPending;
+
   return (
-    <form className="min-w-0 space-y-2 text-sm" onSubmit={event => {
-      event.preventDefault();
-      if (ready && (holder === 'shop' || holder === 'courier')) collection.mutate(holder);
-    }}>
-      <div>رسوم طالب الفحص: <Money agorot={inspection.feeAgorot} /></div>
-      <fieldset disabled={collection.isPending} className="grid min-w-0 gap-2">
-        <legend>تحصيل رسوم الفحص</legend>
-        <label>المبلغ المستلم بالشيكل
-          <input className="block w-full rounded border bg-white p-2" inputMode="decimal" dir="ltr"
-            aria-invalid={Boolean(amount) && !matches} aria-describedby={errorId}
-            value={amount} onChange={e => { setAmount(e.target.value); setConfirmed(false); }} />
-        </label>
-        <span id={errorId} aria-live="polite">{amount && !matches && 'يجب أن يطابق المبلغ رسوم الفحص.'}</span>
-        <label>مستلم النقد
-          <select className="block w-full rounded border bg-white p-2" value={holder}
-            onChange={e => { setHolder(e.target.value); setConfirmed(false); }}>
-            <option value="">اختر المستلم</option>
-            <option value="shop">المحل</option>
-            <option value="courier">المندوب</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
-          أؤكد استلام المبلغ نقداً
-        </label>
-        <button disabled={!ready || !holder} className="rounded bg-[#295b42] p-2 text-white disabled:opacity-50">
+    <form
+      className={cardClass('sunken', 'grid min-w-0 gap-3')}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready) collection.mutate(holder);
+      }}
+    >
+      <p className="m-0 text-subhead font-semibold text-ink">
+        رسوم طالب الفحص: <Money agorot={inspection.feeAgorot} showDecimals />
+      </p>
+      <fieldset disabled={collection.isPending} className="m-0 grid min-w-0 gap-3 border-0 p-0">
+        <legend className="sr-only">تحصيل رسوم الفحص</legend>
+        <AmountField
+          amount={amount}
+          matches={matches}
+          onChange={(value) => {
+            setAmount(value);
+            setConfirmed(false);
+          }}
+        />
+        <CashHolderSelect
+          holder={holder}
+          onChange={(value) => {
+            setHolder(value);
+            setConfirmed(false);
+          }}
+        />
+        <CashReceivedCheckbox checked={confirmed} onChange={setConfirmed} />
+        <Button type="submit" disabled={!ready} fullWidthOnMobile>
           تسجيل رسوم الفحص
-        </button>
+        </Button>
       </fieldset>
-      {collection.error && <p role="alert">{collection.error.message}{' '}
-        <a href="#payment-review" className="underline">مراجعة الدفعات</a></p>}
+      <CollectionError error={collection.error} />
     </form>
   );
 }

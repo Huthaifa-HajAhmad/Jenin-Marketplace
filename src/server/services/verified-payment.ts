@@ -1,5 +1,6 @@
-import type { CashCollectionProvider } from '../adapters/cash-collection';
+import { StaffReceipts, type CashCollectionProvider } from '../adapters/cash-collection';
 import { executeIdempotentFinancialOp } from './financial-ops';
+import { canonicalReceiptKey, isValidStaffReceiptRef, normalizeReceiptRef } from './receipt-ref';
 
 // Only the reconciliation service constructs this after checking the administrator's evidence.
 export class VerifiedPayment implements CashCollectionProvider {
@@ -17,6 +18,26 @@ export class VerifiedPayment implements CashCollectionProvider {
 }
 
 export function executorFor(provider: CashCollectionProvider): typeof executeIdempotentFinancialOp {
+  if (provider instanceof StaffReceipts) {
+    return async params => {
+      const normalized = params.manualReceipt ? normalizeReceiptRef(params.manualReceipt) : '';
+      if (!isValidStaffReceiptRef(normalized)) {
+        return { ok: false as const, status: 400 as const, error: 'أدخل رقم الإيصال بعد التحقق من العملية.' };
+      }
+      if (provider.cashOnly && normalized.startsWith('bank:')) {
+        return {
+          ok: false as const,
+          status: 409 as const,
+          error: 'الدفع الإلكتروني غير متاح حالياً؛ سجّل إيصالاً نقدياً (\u2066cash:\u2069) فقط.',
+        };
+      }
+      return executeIdempotentFinancialOp({
+        ...params,
+        manualReceipt: normalized,
+        idempotencyKey: params.idempotencyKey || 'staff-receipt:' + canonicalReceiptKey(normalized),
+      });
+    };
+  }
   if (!(provider instanceof VerifiedPayment)) return executeIdempotentFinancialOp;
   return async params => {
     return params.sqlite.transaction(() => {

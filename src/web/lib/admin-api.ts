@@ -1,0 +1,232 @@
+import { apiFetch } from '@web/lib/http';
+import type { ConsolidationGroupDto, OrderDto } from '@web/lib/order-api';
+
+export interface AdminPhoneConfirmationItem {
+  id: string;
+  challengeId: string;
+  phoneMasked: string;
+  staffActor: string;
+  evidenceNote: string | null;
+  confirmedAt: string;
+}
+
+export function fetchAdminPhoneConfirmations() {
+  return apiFetch<{ items: AdminPhoneConfirmationItem[] }>('/api/admin/phone-confirmations');
+}
+
+export function confirmAdminPhoneRequest(payload: {
+  reference: string;
+  senderPhone: string;
+  note?: string;
+}) {
+  return apiFetch<{ ok: boolean }>('/api/admin/phone-confirmations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface AdminInviteLookupItem {
+  userId: string;
+  role: string;
+  aliasName: string;
+  phoneE164: string;
+  invitationId: string | null;
+  access: 'invited' | 'revoked_or_uninvited';
+}
+
+export function issueAdminInvitation() {
+  return apiFetch<{ id: string; inviteUrl: string }>('/api/admin/invitations', {
+    method: 'POST',
+  });
+}
+
+export function lookupAdminInvitation(phone: string) {
+  return apiFetch<{ item: AdminInviteLookupItem }>(
+    `/api/admin/invitations/lookup?phone=${encodeURIComponent(phone)}`,
+  );
+}
+
+export function revokeAdminInvitation(id: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/invitations/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function deleteRevokedInvitedUser(phone: string) {
+  return apiFetch<{ ok: boolean; deletedUserId: string }>('/api/admin/invitations/delete-revoked-user', {
+    method: 'POST',
+    body: JSON.stringify({ phone, confirm: true }),
+  });
+}
+
+export function fetchAdminModerationListings(status = 'pending_review') {
+  return apiFetch<{
+    items: Array<{
+      id: string;
+      titleAr: string;
+      category: string;
+      sellerChannel: 'personal' | 'merchant';
+      listingType: 'sale' | 'donation';
+      serviceMode: 'self' | 'managed';
+      priceAgorot: number;
+      regularPriceAgorot: number | null;
+      discountPct: number | null;
+      area: string;
+      moderationStatus: string;
+      archiveReason?: string | null;
+      managedIntakeAt?: string | null;
+      createdAt: string;
+      sellerAlias: string;
+      shopName: string | null;
+      isApprovedMerchant: boolean;
+    }>;
+  }>(`/api/admin/moderation/listings?status=${encodeURIComponent(status)}`);
+}
+
+export function decideModerationListing(
+  listingId: string,
+  payload: { decision: 'approve' | 'reject'; note?: string; markInspected?: boolean },
+) {
+  return apiFetch<{ moderationStatus: string }>(
+    `/api/admin/moderation/listings/${encodeURIComponent(listingId)}/decision`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+}
+
+export function recordManagedIntake(
+  listingId: string,
+  payload?: { estimatedValueAgorot?: number; note?: string },
+) {
+  return apiFetch<{ listingId: string; moderationStatus: string; managedIntakeAt: string }>(
+    `/api/admin/managed/${encodeURIComponent(listingId)}/intake`,
+    { method: 'POST', body: JSON.stringify(payload ?? {}) },
+  );
+}
+
+export function fetchAdminMerchants() {
+  return apiFetch<{
+    items: Array<{
+      id: string;
+      aliasName: string;
+      shopName: string | null;
+      area: string;
+      merchantProofNote: string | null;
+      merchantApplicationStatus: string;
+      isApprovedMerchant: boolean;
+      createdAt: string;
+    }>;
+  }>('/api/admin/merchants');
+}
+
+export function decideMerchant(userId: string, decision: 'approve' | 'reject') {
+  return apiFetch<{ isApprovedMerchant: boolean }>(
+    `/api/admin/merchants/${encodeURIComponent(userId)}/decision`,
+    { method: 'POST', body: JSON.stringify({ decision }) },
+  );
+}
+
+export function fetchAdminReports() {
+  return apiFetch<{
+    items: Array<{
+      id: string;
+      listingId: string;
+      listingTitle: string;
+      reason: string;
+      details: string;
+      status: string;
+      createdAt: string;
+    }>;
+  }>('/api/admin/reports');
+}
+
+export function resolveReport(
+  reportId: string,
+  payload: {
+    resolution: 'dismissed' | 'action_taken';
+    note: string;
+    archiveListing?: boolean;
+    flagSeller?: boolean;
+  },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/reports/${encodeURIComponent(reportId)}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAdminOrders() {
+  return apiFetch<{
+    items: Array<
+      OrderDto & {
+        custodyStatus: string;
+        isDisputed: boolean;
+        disputeReason: string | null;
+        hasBlockingDisputeCase?: boolean;
+      }
+    >;
+  }>('/api/admin/orders');
+}
+
+export function markOrderArrivedAtHub(orderId: string) {
+  return apiFetch<{ group: ConsolidationGroupDto }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/arrive-hub`,
+    { method: 'POST' },
+  );
+}
+
+export function completeOrderHandover(
+  orderId: string,
+  payload: {
+    custodian: 'shop' | 'courier';
+    actualCollectedAgorot: number;
+    receiptRef?: string;
+    deliveryFeeAgorot: number;
+  },
+) {
+  return apiFetch<{ receiptRef: string; sellerProceedsAgorot: number }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/handover`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+}
+
+export function placeDisputeHold(orderId: string, reason: string) {
+  return apiFetch<{ orderId: string; isDisputed: boolean }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/dispute-hold`,
+    { method: 'POST', body: JSON.stringify({ reason }) },
+  );
+}
+
+export function fetchAdminSettlements() {
+  return apiFetch<{
+    settlements: Array<{
+      id: string;
+      sellerId: string;
+      sellerAlias: string;
+      shopName: string | null;
+      payoutMethod: string;
+      payableAgorot: number;
+      transferFeeAgorot: number;
+      netDisbursedAgorot: number;
+      disputedHeldAgorot: number;
+      status: string;
+      invalidationReason?: string | null;
+      payoutReceiptRef: string | null;
+      createdAt: string;
+    }>;
+    eligibleSellers: Array<{ sellerId: string; aliasName: string }>;
+  }>('/api/admin/settlements');
+}
+
+export function runWeeklySettlement(sellerId: string) {
+  return apiFetch<{ settlement: { id: string } }>('/api/admin/settlements/run-weekly', {
+    method: 'POST',
+    body: JSON.stringify({ sellerId }),
+  });
+}
+
+export function markSettlementPaid(settlementId: string, receiptRef?: string) {
+  return apiFetch<{ settlementId: string; payoutReceiptRef: string }>(
+    `/api/admin/settlements/${encodeURIComponent(settlementId)}/mark-paid`,
+    { method: 'POST', body: JSON.stringify({ receiptRef }) },
+  );
+}

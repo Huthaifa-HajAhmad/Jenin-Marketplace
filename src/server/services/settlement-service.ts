@@ -1,16 +1,19 @@
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { and, desc, eq, inArray, ne } from 'drizzle-orm';
+import { ACTIVE_DISPUTE_STATUSES, type DisputeStatus } from '../../domain/disputes/rules';
 import {
   computeSellerStatement,
   reconcileSellerAccounting,
   type LedgerEntryRecord,
   type PayoutMethod,
+  type ReconciliationIssue,
 } from '../../domain/settlement/ledger';
-import type { CashCollectionProvider } from '../adapters/cash-collection';
+import { StaffReceipts, type CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
 import {
   cashCollectionEvents,
+  disputeCases,
   disputeHolds,
   financialOperations,
   ledgerEntries,
@@ -22,6 +25,7 @@ import {
   weeklySettlements,
 } from '../db/schema';
 import { executorFor, VerifiedPayment } from './verified-payment';
+import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 import {
   invalidateUnpaidSettlementsForSeller,
   processRemainingFullOrderRefund,
@@ -38,6 +42,27 @@ export interface SettlementServiceDeps {
 }
 
 export const DEFAULT_BANK_TRANSFER_FEE_AGOROT = 500;
+
+const RECONCILIATION_ISSUE_LABELS_AR: Record<ReconciliationIssue['code'], string> = {
+  UNEXPLAINED_CASH_VARIANCE: 'فرق غير مفسّر في سجل التحصيل النقدي',
+  ORDER_ITEM_SUBTOTAL_MISMATCH: 'عدم تطابق مجموع بنود الطلب مع قيمته الإجمالية',
+  ORDER_ITEM_COMMISSION_MISMATCH: 'عدم تطابق عمولة البنود مع عمولة الطلب',
+  MISSING_OR_MISMATCHED_COLLECTION: 'تحصيل نقدي ناقص أو غير مطابق للطلب',
+  ORDER_GROSS_LEDGER_MISMATCH: 'عدم تطابق قيد إجمالي الطلب في كشف الحساب',
+  ORDER_COMMISSION_LEDGER_MISMATCH: 'عدم تطابق قيد العمولة في كشف الحساب',
+  ORPHAN_ORDER_LEDGER_ENTRY: 'قيد مالي مرتبط بطلب غير مكتمل',
+  REFUND_EXCEEDS_COLLECTED: 'قيمة الاسترداد تتجاوز المبلغ المحصّل',
+  REFUND_ALLOCATION_MISMATCH: 'عدم تطابق توزيعات الاسترداد مع القيود المالية',
+  SETTLEMENT_PAYOUT_MISMATCH: 'عدم تطابق مبلغ الصرف مع قيمة التسوية',
+  SETTLEMENT_LEDGER_MISMATCH: 'عدم تطابق قيد صرف التسوية في كشف الحساب',
+  DISPUTED_OR_REFUNDED_IN_READY_BATCH: 'وجود طلب متنازع عليه أو مُسترد ضمن دفعة جاهزة للصرف',
+  STATEMENT_PARTITION_MISMATCH: 'تباين في تقسيم الرصيد المعلّق والمستحق',
+};
+
+function describeReconciliationIssueAr(issue?: ReconciliationIssue): string {
+  if (!issue) return 'تباين محاسبي';
+  return RECONCILIATION_ISSUE_LABELS_AR[issue.code] ?? 'تباين محاسبي';
+}
 
 export function runIndependentSellerReconciliation(
   db: AppDb,
@@ -378,7 +403,7 @@ export async function processFullOrderRefund(
   deps: SettlementServiceDeps,
   staffId: string,
   orderId: string,
-  params: { reason: string; actualRefundedAgorot?: number; idempotencyKey?: string },
+  params: { reason: string; receiptRef?: string; actualRefundedAgorot?: number; idempotencyKey?: string },
 ) {
   return processRemainingFullOrderRefund(deps, staffId, orderId, params);
 }
@@ -474,7 +499,7 @@ export function runWeeklySettlement(
       return {
         ok: false as const,
         status: 409 as const,
-        error: `فشل التحقق المحاسبي لكشف البائع قبل التسوية (${reconciliation.issues[0]?.detail ?? 'تباين محاسبي'}).`,
+        error: `فشل التحقق المحاسبي لكشف البائع قبل التسوية (${describeReconciliationIssueAr(reconciliation.issues[0])}).`,
         issues: reconciliation.issues,
       };
     }
@@ -488,6 +513,24 @@ export function runWeeklySettlement(
         .all()
         .map((o) => o.id),
     );
+    const activeCaseRows = deps.db
+      .select({
+        orderId: disputeCases.orderId,
+        status: disputeCases.status,
+        refundProcessingStatus: disputeCases.refundProcessingStatus,
+      })
+      .from(disputeCases)
+      .innerJoin(orders, eq(disputeCases.orderId, orders.id))
+      .where(eq(orders.sellerId, sellerId))
+      .all();
+    for (const row of activeCaseRows) {
+      if (
+        ACTIVE_DISPUTE_STATUSES.includes(row.status as DisputeStatus) ||
+        row.refundProcessingStatus === 'pending_cash_refund'
+      ) {
+        disputedOrderIds.add(row.orderId);
+      }
+    }
 
     const candidateEntries = allEntries.filter(
       (e) =>
@@ -612,6 +655,11 @@ export async function markSettlementPaid(
     if (settlement.status === 'paid') {
       return { ok: false as const, status: 409 as const, error: 'تم صرف هذه التسوية مسبقاً.' };
     }
+    const channel = settlement.payoutMethod === 'cash_shop' ? 'cash:' : 'bank:';
+    const normalizedRef = params?.receiptRef ? normalizeReceiptRef(params.receiptRef) : '';
+    if (deps.cashProvider instanceof StaffReceipts && !normalizedRef.startsWith(channel)) {
+      return { ok: false as const, status: 409 as const, error: 'طريقة الإيصال لا تطابق طريقة صرف التسوية.' };
+    }
     // A verified payout happened before the later refund changed this balance.
     if (deps.cashProvider instanceof VerifiedPayment) {
       return { ok: true as const, data: { settlement, amountAgorot: settlement.netDisbursedAgorot } };
@@ -641,7 +689,7 @@ export async function markSettlementPaid(
       return {
         ok: false as const,
         status: 409 as const,
-        error: `توقف الصرف لوجود خلل في المطابقة المحاسبية (${reconciliation.issues[0]?.detail ?? settlement.id}).`,
+        error: `توقف الصرف لوجود خلل في المطابقة المحاسبية (${describeReconciliationIssueAr(reconciliation.issues[0])}).`,
         issues: reconciliation.issues,
       };
     }
@@ -665,7 +713,7 @@ export async function markSettlementPaid(
 
   return executorFor(deps.cashProvider)({
     request: params ?? {},
-    manualReceipt: params?.receiptRef?.trim(),
+    manualReceipt: params?.receiptRef ? normalizeReceiptRef(params.receiptRef) : undefined,
     db: deps.db,
     sqlite: deps.sqlite,
     idempotencyKey: params?.idempotencyKey,
@@ -675,7 +723,7 @@ export async function markSettlementPaid(
     prepareTx: validateReadyBatch,
     runExternal: async (prep) =>
       params?.receiptRef?.trim()
-        ? { receiptRef: params.receiptRef.trim() }
+        ? { receiptRef: normalizeReceiptRef(params.receiptRef) }
         : deps.cashProvider.recordSellerPayout({
             settlementId: prep.settlement.id,
             method: prep.settlement.payoutMethod,
@@ -716,6 +764,8 @@ export async function markSettlementPaid(
           eventType: 'seller_payout',
           custodian: settlement.payoutMethod === 'cash_shop' ? 'shop' : 'bank',
           receiptRef: external.receiptRef,
+          receiptKey: canonicalReceiptKey(external.receiptRef),
+          paymentChannel: detectPaymentChannel(external.receiptRef),
           expectedAgorot: settlement.netDisbursedAgorot,
           actualAgorot: settlement.netDisbursedAgorot,
           deliveryFeeAgorot: 0,
