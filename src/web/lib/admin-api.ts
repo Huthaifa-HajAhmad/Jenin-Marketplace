@@ -1,3 +1,4 @@
+import type { PendingPhoneRequestsResponse } from '@shared/contracts/api';
 import { apiFetch } from '@web/lib/http';
 import type { ConsolidationGroupDto, OrderDto } from '@web/lib/order-api';
 
@@ -21,6 +22,10 @@ export function searchAdminBuyers(query: string) {
   return apiFetch<{ items: AdminBuyerSearchItem[] }>(
     `/api/admin/buyers/search?q=${encodeURIComponent(query)}`,
   );
+}
+
+export function fetchAdminPhoneRequests() {
+  return apiFetch<PendingPhoneRequestsResponse>('/api/admin/phone-requests');
 }
 
 export function fetchAdminPhoneConfirmations() {

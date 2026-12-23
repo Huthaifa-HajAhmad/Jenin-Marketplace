@@ -45,7 +45,7 @@ export function StatementTiles({ data: { summary, nextPayout } }: { data: Seller
   const heldAgorot = summary.pendingEligibilityAgorot + summary.disputedHeldAgorot;
   const feesAgorot = summary.commissionNetAgorot + summary.inspectionDeductionsAgorot + summary.inboundDeductionsAgorot;
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
       <StatTile
         label="الرصيد المعلّق"
         caption={summary.disputedHeldAgorot > 0 ? <>منها متنازع عليه <Money agorot={summary.disputedHeldAgorot} showDecimals /></> : undefined}

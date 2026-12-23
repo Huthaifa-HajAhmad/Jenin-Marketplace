@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminModerationPage } from '@web/pages/AdminModerationPage';
 
@@ -24,7 +25,7 @@ it('shows the reconciliation warning beside only the blocked settlement', async 
     if (url === '/api/admin/settlements/second/mark-paid') return Response.json({ error }, { status: 409 });
     return Response.json({ items: [] });
   }));
-  render(<QueryClientProvider client={new QueryClient()}><AdminModerationPage /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AdminModerationPage /></MemoryRouter></QueryClientProvider>);
   const buttons = await screen.findAllByRole('button', { name: 'تأكيد صرف الدفعة' });
   fireEvent.click(buttons[1]!);
   const warning = await screen.findByRole('alert');
@@ -48,7 +49,7 @@ it('lets an admin document an uncertain payment without claiming it was paid', a
     if (url === '/api/admin/payment-review/one') record(JSON.parse(String(init?.body)));
     return Response.json({ items: [] });
   }));
-  render(<QueryClientProvider client={new QueryClient()}><AdminModerationPage /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AdminModerationPage /></MemoryRouter></QueryClientProvider>);
   fireEvent.change(await screen.findByLabelText('مرجع الدليل'), { target: { value: 'bank-123' } });
   fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'بانتظار الكشف' } });
   fireEvent.click(screen.getByText('تسجيل نتيجة التحقق'));

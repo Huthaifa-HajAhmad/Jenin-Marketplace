@@ -7,6 +7,7 @@ import { SellerOrdersSection } from '@web/components/listings/mine/SellerOrdersS
 import type { SellerDashboard } from '@web/components/listings/mine/use-seller-dashboard';
 import { SellerOffer } from '@web/components/SellerOffer';
 import { Button, buttonClass, Card, EmptyState } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 
 export function MyListingsHeader() {
   return (
@@ -26,7 +27,7 @@ export function MyListingsHeader() {
 /** The seller's listings, or a loading line, a retry card, or a first-listing prompt. */
 export function MyListingsList({ listings }: { listings: SellerDashboard['listings'] }) {
   const items = listings.data?.items ?? [];
-  if (listings.isLoading) return <p className="text-body text-ink-muted">جاري التحميل...</p>;
+  if (listings.isLoading) return <PageLoading />;
   if (listings.isError) {
     return (
       <Card className="space-y-3">

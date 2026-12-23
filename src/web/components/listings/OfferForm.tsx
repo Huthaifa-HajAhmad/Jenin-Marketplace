@@ -3,7 +3,7 @@ import { parseShekelsToAgorot } from '@shared/arabic/normalize';
 import { Button, Field, Input } from '@web/components/ui';
 
 /** A price offer in shekels. Empty, zero or unreadable amounts get an inline error instead of silence. */
-export function OfferForm({ onSubmit, isPending }: { onSubmit: (agorot: number, reset: () => void) => void; isPending: boolean }) {
+export function OfferForm({ onSubmit, isPending }: { onSubmit: (agorot: number) => void; isPending: boolean }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -15,11 +15,11 @@ export function OfferForm({ onSubmit, isPending }: { onSubmit: (agorot: number, 
       return;
     }
     setError(null);
-    onSubmit(agorot, () => setValue(''));
+    onSubmit(agorot);
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+    <form onSubmit={submit} className="flex animate-reveal flex-col gap-2 sm:flex-row sm:items-start">
       <Field label="قيمة عرضك بالشيكل" hint="يبقى العرض صالحاً 24 ساعة." error={error} className="flex-1">
         {(control) => (
           <Input

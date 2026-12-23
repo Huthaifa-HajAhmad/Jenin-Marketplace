@@ -4,19 +4,12 @@ import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { InvitationList } from '@web/components/admin/InvitationList';
 import { InviteLookup } from '@web/components/admin/InviteLookup';
 import { InviteShareBox } from '@web/components/admin/InviteShareBox';
-import { PhoneConfirmationCard } from '@web/components/admin/PhoneConfirmationCard';
 import { Button, Card } from '@web/components/ui';
 import { issueAdminInvitation } from '@web/lib/api';
 import { invalidateAfterAdminMutation } from '@web/lib/query-keys';
 
-type Props = {
-  userId: string | null;
-  canManageInvites: boolean;
-  showPhoneConfirm: boolean;
-  showInvites: boolean;
-};
-
-function InvitationsCard({ userId }: { userId: string | null }) {
+/** Issue, look up and withdraw invitations. */
+export function InvitationsCard({ userId }: { userId: string | null }) {
   const qc = useQueryClient();
   const [issuedUrl, setIssuedUrl] = useState<string | null>(null);
   const issue = useMutation({
@@ -45,14 +38,5 @@ function InvitationsCard({ userId }: { userId: string | null }) {
       <InvitationList userId={userId} />
       <InviteLookup />
     </Card>
-  );
-}
-
-export function PilotOperationsPanel({ userId, canManageInvites, showPhoneConfirm, showInvites }: Props) {
-  return (
-    <div className="min-w-0 space-y-4">
-      {showPhoneConfirm && <PhoneConfirmationCard userId={userId} />}
-      {showInvites && canManageInvites && <InvitationsCard userId={userId} />}
-    </div>
   );
 }

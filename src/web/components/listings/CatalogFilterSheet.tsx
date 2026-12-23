@@ -5,10 +5,9 @@ import type { CatalogSort } from '@shared/contracts/api';
 import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
 import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@web/components/ui/shadcn/sheet';
 import { Button, buttonClass, Field, Input, Select, SwitchRow } from '@web/components/ui';
+import { DISCOUNT_STEPS } from '@web/components/listings/catalog-address';
 import type { CatalogFilters } from '@web/components/listings/catalog-query';
 import { formatCount } from '@web/lib/formatters';
-
-const DISCOUNT_STEPS = [0, 15, 25, 40, 50] as const;
 
 const SORT_OPTIONS: ReadonlyArray<{ value: CatalogSort; label: string }> = [
   { value: 'newest', label: 'الأحدث أولاً' },

@@ -25,6 +25,10 @@
     {
       "id": "PRF",
       "name": "Pilot release fixes"
+    },
+    {
+      "id": "PF",
+      "name": "Premium finish"
     }
   ],
   "tasks": [
@@ -2446,7 +2450,7 @@
     {
       "id": "PRF-07",
       "title": "Upgrade zod to version 4",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T13:19:10Z",
       "by": "claude-code",
@@ -2476,7 +2480,7 @@
     {
       "id": "PRF-08",
       "title": "Keep device notifications when sign-out fails",
-      "state": "review",
+      "state": "done",
       "group": "PRF",
       "at": "2026-12-23T13:19:10Z",
       "by": "claude-code",
@@ -2501,6 +2505,181 @@
       "started": {
         "at": "2026-12-23T13:35:20Z",
         "by": "claude-code"
+      }
+    },
+    {
+      "id": "PF-01",
+      "title": "Browse remembers filters and position",
+      "state": "done",
+      "group": "PF",
+      "at": "2026-12-23T17:34:28Z",
+      "by": "claude-code",
+      "desc": "Search, category and filters stay in the page address, so Back, reload and shared links keep them. A new page opens at its top, and Back returns to the same card. The category row no longer looks cut off.",
+      "notes": [
+        {
+          "at": "2026-12-23T17:39:00Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:43Z",
+          "by": "claude-code",
+          "text": "Filters live in the page address. Back returns to the same place, also between two browse pages. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T17:39:00Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PF-02",
+      "title": "Product page that sells",
+      "state": "review",
+      "group": "PF",
+      "at": "2026-12-23T17:34:28Z",
+      "by": "claude-code",
+      "desc": "Swipeable photos with a counter, save and share buttons on the photo, price beside the buy button on phones, visible confirmation after adding to the cart with a link to it, no size picker when there is one size, and the description before the forms.",
+      "notes": [
+        {
+          "at": "2026-12-23T17:39:10Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:43Z",
+          "by": "claude-code",
+          "text": "Swipeable photos, price beside the buy button, and a cart link after adding. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T17:39:10Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PF-03",
+      "title": "Cart with photos and a clear total",
+      "state": "review",
+      "group": "PF",
+      "at": "2026-12-23T17:34:28Z",
+      "by": "claude-code",
+      "desc": "Every cart line shows its photo. A summary shows items, delivery and total, using the same delivery rule the server charges. Return rules appear once per rule instead of once per seller. Two columns on desktop.",
+      "notes": [
+        {
+          "at": "2026-12-23T17:39:16Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:43Z",
+          "by": "claude-code",
+          "text": "Cart lines have photos and the total follows the delivery rule the server charges. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T17:39:16Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PF-04",
+      "title": "Favourites page and calmer notifications",
+      "state": "review",
+      "group": "PF",
+      "at": "2026-12-23T17:34:28Z",
+      "by": "claude-code",
+      "desc": "Saved items get their own page in the account menu, as photo cards. The notifications page starts with the inbox, and its cards stop squeezing text on phones.",
+      "notes": [
+        {
+          "at": "2026-12-23T17:39:22Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:43Z",
+          "by": "claude-code",
+          "text": "Favourites have their own page and notifications start with the inbox. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T17:39:22Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PF-05",
+      "title": "Tidier seller cards, loading and navigation",
+      "state": "review",
+      "group": "PF",
+      "at": "2026-12-23T17:34:28Z",
+      "by": "claude-code",
+      "desc": "My Listings shows one main action and a 'more' menu per item. Pages load with placeholders of the page shape instead of a line of text. Counter bubbles no longer cover the navigation icons.",
+      "notes": [
+        {
+          "at": "2026-12-23T17:39:28Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:43Z",
+          "by": "claude-code",
+          "text": "Seller cards have one main action and a 'more' menu; pages load with placeholders. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T17:39:28Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PF-06",
+      "title": "Sign-in requests reach the admin console",
+      "state": "review",
+      "group": "PF",
+      "at": "2026-12-23T18:08:21Z",
+      "by": "claude-code",
+      "desc": "Everyone waiting to sign in is listed for staff, refreshed every 5 seconds. The visitor's WhatsApp message carries a link that opens that exact request. One button per kind of proof. The link never confirms by itself, and the message never states a phone number, so staff check the real sender.",
+      "notes": [
+        {
+          "at": "2026-12-23T18:12:58Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:44Z",
+          "by": "claude-code",
+          "text": "Staff see everyone waiting, and the WhatsApp link opens that request. Staff type the last 4 digits of the real sender before the buttons work. Requests last 30 minutes. Staff who sign in first return to the request. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T18:12:58Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PF-07",
+      "title": "Onboarding finish and small motions",
+      "state": "review",
+      "group": "PF",
+      "at": "2026-12-23T18:08:21Z",
+      "by": "claude-code",
+      "desc": "The embroidered hem is the progress line, the code has six boxes, a complete number gets a tick, and the welcome ring is sewn while the check mark is drawn. Small motions for messages, counters, opened sections and rows being answered. All of it is off for people who ask for less motion.",
+      "notes": [
+        {
+          "at": "2026-12-23T18:13:04Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T18:30:44Z",
+          "by": "claude-code",
+          "text": "Embroidered progress line, six code boxes, sewn welcome ring and small motions, with a still version for people who ask for less motion. Checks: 484 unit, interface and integration tests pass; 29 of 29 browser tests pass in Chromium, Firefox and WebKit; type and lint checks are clean. Reviewed by a second model; not committed yet."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T18:13:04Z",
+        "by": "human"
       }
     }
   ]

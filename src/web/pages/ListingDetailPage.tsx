@@ -4,12 +4,14 @@ import { Lock, PackageSearch, RotateCcw, Store, Truck } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { computeDiscountPct } from '@domain/pricing/fees';
 import { ChannelBadge, InspectedProductBadge, VerifiedMerchantBadge } from '@web/components/Badges';
+import { FavoriteButton } from '@web/components/FavoriteButton';
 import { CONDITION_META } from '@domain/listings/rules';
 import { ChannelSellerReviews } from '@web/components/listings/ChannelSellerReviews';
 import { ListingBuyPanel } from '@web/components/listings/ListingBuyPanel';
 import { ListingGallery } from '@web/components/listings/ListingGallery';
 import { ListingMeasurements } from '@web/components/listings/ListingMeasurements';
 import { ListingSellerCard } from '@web/components/listings/ListingSellerCard';
+import { ShareButton } from '@web/components/listings/ShareButton';
 import { StickyActionBar } from '@web/components/listings/StickyActionBar';
 import { ListingChat } from '@web/components/messages/ListingChat';
 import { ReturnTerms } from '@web/components/ReturnTerms';
@@ -65,15 +67,27 @@ function ListingDetail({ id }: { id: string }) {
 
   const item = data.listing;
   const user = meData?.user ?? null;
+  const canBuy = user !== null && user.phoneVerified && user.id !== item.seller.id && item.listingType === 'sale';
   return (
     <div className="grid grid-cols-1 gap-6 max-lg:pb-20 lg:grid-cols-12 lg:gap-10">
       <div className="contents lg:col-span-7 lg:block lg:space-y-8">
-        <ListingGallery photos={item.photos} title={item.titleAr} hasCatalogPhoto={item.hasCatalogPhoto} />
+        <ListingGallery
+          photos={item.photos}
+          title={item.titleAr}
+          hasCatalogPhoto={item.hasCatalogPhoto}
+          actions={item.listingType === 'sale' && (
+            <>
+              {canBuy && <FavoriteButton listingId={item.id} />}
+              <ShareButton listingId={item.id} title={item.titleAr} />
+            </>
+          )}
+        />
         <ListingMeasurements item={item} className="max-lg:order-last" />
       </div>
       <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
         <ListingSummary item={item} user={user} />
         <ListingSellerCard item={item} canReport={Boolean(user?.phoneVerified)} />
+        {canBuy && <ListingChat listingId={item.id} userId={user.id} />}
       </div>
       {item.listingType === 'sale' && <ChannelSellerReviews sellerId={item.seller.id} channel={item.sellerChannel} />}
     </div>
@@ -197,10 +211,5 @@ function ListingActions({
   if (isOwnListing) {
     return <Link to="/messages" className={buttonClass({ variant: 'secondary', fullWidthOnMobile: true })}>رسائل المشترين</Link>;
   }
-  return (
-    <>
-      <ListingBuyPanel item={item} userId={user.id} activeVariant={activeVariant} onSelectVariant={onSelectVariant} />
-      <ListingChat listingId={item.id} userId={user.id} />
-    </>
-  );
+  return <ListingBuyPanel item={item} userId={user.id} activeVariant={activeVariant} onSelectVariant={onSelectVariant} />;
 }

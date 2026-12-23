@@ -164,6 +164,18 @@ export function formatPalestineDate(iso: string | null | undefined): string {
   return formatIso(iso, dateFormat);
 }
 
+const timeFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+
+/** "10:30 ص" in Palestine time. */
+export function formatPalestineTime(iso: string): string {
+  return formatIso(iso, timeFormat);
+}
+
+/** Groups the digits the way WhatsApp shows them: "+970599123456" -> "+970 599 123 456". */
+export function formatInternationalPhone(phoneE164: string): string {
+  return phoneE164.replace(/^(\+\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
+}
+
 const timeLabelFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
 
 /** Turns a wall-clock "HH:mm" value (for example quiet hours) into an Arabic label such as "10:00 م". */

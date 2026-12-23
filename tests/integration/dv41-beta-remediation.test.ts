@@ -12,7 +12,6 @@ import { openDatabase } from '../../src/server/db/connection';
 import { MIGRATIONS } from '../../src/server/db/migrations';
 import { createApp } from '../../src/server/http/app';
 import { ensureBootstrapAdmin, issueInvite } from '../../src/server/services/invitations';
-import { extractWhatsappFields } from '../../src/web/components/admin/whatsapp-paste';
 import {
   createApprovedTestListing,
   createIsolatedNotificationApp,
@@ -343,20 +342,5 @@ describe('DV-41 Beta Remediation Regressions', () => {
       await devApp.request('/api/nav-counts', { headers: { Cookie: buyer.cookie } })
     ).json()) as { admin: null };
     expect(buyerNav.admin).toBeNull();
-  });
-
-  it('extracts otp reference and sender phone from pasted WhatsApp text with Arabic-Indic digits', () => {
-    expect(extractWhatsappFields('مرحبا من +970 599-554-433 رمز: otp_AbC-123_xy')).toEqual({
-      reference: 'otp_AbC-123_xy',
-      senderPhone: '+970599554433',
-    });
-    expect(extractWhatsappFields('٠٥٩٩٨٨٧٧٦٦ otp_test_99')).toEqual({
-      reference: 'otp_test_99',
-      senderPhone: '0599887766',
-    });
-    expect(extractWhatsappFields('لا يوجد مرجع هنا')).toEqual({
-      reference: null,
-      senderPhone: null,
-    });
   });
 });

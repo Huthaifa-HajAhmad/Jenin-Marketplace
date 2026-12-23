@@ -5,6 +5,7 @@ import { DonationDiscoverySection } from '@web/components/donations/DonationDisc
 import { MyDonationsSection } from '@web/components/donations/MyDonationsSection';
 import { useDonationsPage, type DonationsPageState } from '@web/components/donations/use-donations-page';
 import { buttonClass, Card, EmptyState, Money, Segmented } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 
 function DonationsHeader({ isVerified }: { isVerified: boolean }) {
   return (
@@ -104,11 +105,7 @@ export function DonationsPage() {
   return (
     <div className="space-y-6">
       <DonationsHeader isVerified={page.isVerified} />
-      {page.me.isLoading ? (
-        <p role="status" className="py-6 text-body text-ink-muted">
-          جارٍ التحميل...
-        </p>
-      ) : !page.isVerified ? (
+      {page.me.isLoading ? <PageLoading /> : !page.isVerified ? (
         <PhoneRequired />
       ) : (
         <DonationsBody page={page} />

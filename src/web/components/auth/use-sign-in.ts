@@ -12,7 +12,7 @@ import { normalizeDigits } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
 
 const WAITING_FOR_STAFF = 'بانتظار تأكيد الموظف';
-const OTP_EXPIRED_MESSAGE = 'انتهت مهلة تأكيد الرقم (10 دقائق). ابدأ من جديد أو تواصل مع الإدارة.';
+const OTP_EXPIRED_MESSAGE = 'انتهت مهلة تأكيد الرقم (30 دقيقة). ابدأ من جديد أو تواصل مع الإدارة.';
 
 /** What the server sent after "continue": a WhatsApp reference, or (in local development) the code itself. */
 export type OtpStep = {

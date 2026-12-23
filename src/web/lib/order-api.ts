@@ -17,6 +17,7 @@ export interface CartSellerGroup {
     unitPriceAgorot: number;
     availableStock: number;
     offerId: string | null;
+    thumbUrl: string | null;
   }>;
 }
 

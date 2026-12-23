@@ -6,6 +6,7 @@ import { CartCard } from '@web/components/cart/CartCard';
 import { CheckoutHoldCard } from '@web/components/cart/CheckoutHoldCard';
 import { useCartCheckout, type CartCheckoutState } from '@web/components/cart/use-cart-checkout';
 import { Card, EmptyState, buttonClass } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
 
 /** A live region that stays in the page, so new messages are announced. Some messages also take focus. */
@@ -45,7 +46,7 @@ function ActiveHold({ page }: { page: CartCheckoutState }) {
 export function CartCheckoutPage() {
   const page = useCartCheckout();
 
-  if (page.me.isLoading) return <p className="text-body text-ink-muted">جاري التحميل...</p>;
+  if (page.me.isLoading) return <PageLoading />;
   if (!page.user?.phoneVerified) {
     return (
       <Card className="mx-auto max-w-lg">

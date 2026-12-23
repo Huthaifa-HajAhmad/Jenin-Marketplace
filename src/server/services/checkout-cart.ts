@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolidation';
 import { type SellerChannel, type ServiceMode } from '../../domain/pricing/fees';
 import { cartItems, checkoutSessions, listingVariants, listings, users } from '../db/schema';
@@ -122,6 +122,9 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       aliasName: users.aliasName,
       shopName: users.shopName,
       isApprovedMerchant: users.isApprovedMerchant,
+      coverThumbKey: sql<string | null>`(
+        SELECT thumb_key FROM listing_photos WHERE listing_id = ${listings.id} ORDER BY sort_order, rowid LIMIT 1
+      )`,
     })
     .from(cartItems)
     .innerJoin(listings, eq(cartItems.listingId, listings.id))
@@ -148,6 +151,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
         unitPriceAgorot: number;
         availableStock: number;
         offerId: string | null;
+        thumbUrl: string | null;
       }>;
     }
   >();
@@ -197,6 +201,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       unitPriceAgorot: unitPrice,
       availableStock: avail?.availableStock ?? 0,
       offerId: validOfferId,
+      thumbUrl: r.coverThumbKey ? `/uploads/${r.coverThumbKey}` : null,
     });
   }
 

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { LoaderCircle, Timer } from 'lucide-react';
+import { Heart, LoaderCircle, Timer } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { BrandMark } from '@web/components/ui/BrandMark';
 import { AccountMenu, AvatarInitial } from '@web/components/ui/shell/AccountMenu';
@@ -38,6 +38,7 @@ function CheckoutHoldPill() {
   return (
     <Link
       to={`/cart?${query.toString()}`}
+      data-slot="checkout-hold"
       className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-caption font-semibold text-accent no-underline"
     >
       <Timer className="size-4" aria-hidden="true" />
@@ -112,6 +113,17 @@ export function AppHeader({ user, isLoadingAuth = false, isUnavailable, counts, 
 
         <div className="flex shrink-0 items-center gap-2">
           <CheckoutHoldPill />
+          {user && (
+            // On phones the running countdown needs this space more; the account menu also lists favourites.
+            <Link
+              to="/favorites"
+              aria-label="المفضلة"
+              aria-current={pathname === '/favorites' ? 'page' : undefined}
+              className="flex size-11 items-center justify-center rounded-full text-ink transition-[background-color] duration-150 hover:bg-sunken aria-[current=page]:bg-sunken max-sm:[[data-slot=checkout-hold]~&]:hidden"
+            >
+              <Heart className="size-5" aria-hidden="true" />
+            </Link>
+          )}
           <AccountCorner pathname={pathname} user={user} isLoadingAuth={isLoadingAuth} isUnavailable={isUnavailable} counts={counts} isStaff={isStaff} />
         </div>
       </div>

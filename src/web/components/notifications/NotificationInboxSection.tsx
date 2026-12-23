@@ -99,7 +99,7 @@ function ItemActions({ item, inbox }: InboxProps & { item: NotificationItemDto }
         </Link>
       )}
       {isUnread && (
-        <Button variant="primary" size="sm" disabled={markRead.isPending} onClick={() => markRead.mutate(item.id)}>
+        <Button variant="ghost" size="sm" disabled={markRead.isPending} onClick={() => markRead.mutate(item.id)}>
           تحديد كمقروء
         </Button>
       )}
@@ -114,7 +114,7 @@ function NotificationRow({ item, inbox }: InboxProps & { item: NotificationItemD
         !item.readAt ? 'bg-brand-soft/60 ring-1 ring-inset ring-brand-line' : 'bg-surface ring-1 ring-inset ring-line'
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={item.category === 'donations' ? 'donation' : 'brand'}>{NOTIFICATION_CATEGORY_LABELS_AR[item.category]}</Badge>

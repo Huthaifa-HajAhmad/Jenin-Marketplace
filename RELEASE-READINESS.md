@@ -35,7 +35,7 @@ pnpm.cmd start
 ```
 
 1. Open the link locally with the sample administrator number `+970599000001`. The seed command creates this account in the empty test directory. An invitation alone grants no administrative privileges. Copy the displayed reference for this offline test. The browser holds a separate secret in a cookie that scripts cannot read.
-2. In another terminal in the project, set the same DATA_DIR and run `pnpm.cmd confirm-phone`. Enter the reference and matching test number. Finish sign-in in the original browser. Requests expire after ten minutes. Five requests per phone or unused invitation are allowed in ten minutes.
+2. In another terminal in the project, set the same DATA_DIR and run `pnpm.cmd confirm-phone`. Enter the reference and matching test number. Finish sign-in in the original browser. Requests expire after 30 minutes. Five requests per phone or unused invitation are allowed in ten minutes.
 3. For any future approved use, staff must read the reference and actual sender number directly from the incoming message on the shop device. Reject forwarded references, hidden numbers, screenshots and mismatches. Local numbers default to +970. If WhatsApp shows +972, enter the full international number at sign-in. The system keeps these account identities separate. If the participant lacks WhatsApp, require an independently verified alternative before confirming. A typed number alone proves nothing.
 4. For local payment tests, use sample receipts only. Staff select cash or electronic payment, enter the exact amount and reference, and confirm the evidence. Electronic confirmation requires the bank's own record of the payment for that order. A buyer screenshot is insufficient. The form records collection at handover. It does not initiate online checkout. Refunds and seller payouts require separate references.
 
@@ -189,6 +189,8 @@ Run `pnpm build` followed by `pnpm check:production` from the project root. The 
 | `MERCHANT_RETURN_WINDOW_HOURS` | Optional integer (`1..336`, default `48`). Post-delivery return/complaint window override for merchant sales. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional Web Push triple (all three required together; key pair validated at startup; `VAPID_SUBJECT` must start with `mailto:` or `https://`). Generate keys at ₪0 with `pnpm web-push:keys`. |
 | `MAINTENANCE_TOKEN` | Optional secret (min 16 chars) allowing an external cron to call `POST /api/admin/maintenance/run` with `Authorization: Bearer <token>` (rate-limited to 10 attempts / 10 min per client). |
+
+Keep the shop phone's browser signed in as staff: each visitor's WhatsApp message ends with a link that opens their request in `/admin`. Type the last 4 digits of WhatsApp's real sender there before confirming: the page hides them and refuses a different number. A matching link alone proves nothing. Requests expire after 30 minutes, and visitors without a valid invitation never appear.
 
 Once signed in on the first admin device, use `/admin` to confirm incoming WhatsApp/call verification references and to issue, look up, revoke, or clean up invitations without SSH.
 

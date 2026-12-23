@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { clearPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
 import { readReturnPath, rememberReturnPath } from '../../src/web/lib/return-path';
@@ -121,7 +121,12 @@ it('waits for WhatsApp confirmation silently: no flicker, no internal code, no a
   renderAuth();
 
   const open = await screen.findByRole('link', { name: 'افتح واتساب' });
-  expect(open).toHaveAttribute('href', 'https://wa.me/970599000111?text=otp_wait_1');
+  const message = new URL(open.getAttribute('href')!);
+  expect(message.origin + message.pathname).toBe('https://wa.me/970599000111');
+  // The message ends with a link that opens this exact request for staff.
+  expect(message.searchParams.get('text')).toMatch(new RegExp(`\\n${window.location.origin}/admin\\?request=otp_wait_1$`));
+  // Staff must read the number from WhatsApp itself, so the message never claims one.
+  expect(message.searchParams.get('text')).not.toContain('599');
   expect(screen.queryByText('otp_wait_1')).not.toBeInTheDocument();
   expect(screen.queryByText(/رمز التهيئة/)).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /اتصل بالمحل/ })).toHaveAttribute('href', 'tel:+970599000111');
@@ -240,4 +245,95 @@ it('focuses the profile heading and leaves focus in the town list when "other" i
   other.focus();
   fireEvent.click(other);
   expect(other).toHaveFocus();
+});
+
+/** The six visible boxes, read together. */
+const codeCells = () => [...document.querySelectorAll('[data-slot="code-cell"]')].map((cell) => cell.textContent);
+
+it('shows a typed code digit by digit in six boxes, and marks them all when it is wrong', async () => {
+  stubApi({
+    '/api/auth/me': () => [200, { user: null }],
+    '/api/auth/request-otp': () => [200, { devCode: '123456', expiresAt: new Date(Date.now() + 60_000).toISOString() }],
+    '/api/auth/verify-otp': () => [400, { error: 'رمز غير صحيح' }],
+  });
+  renderAuth();
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599887766' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  const code = await screen.findByLabelText('رمز التحقق');
+  fireEvent.change(code, { target: { value: '١٢ 3' } });
+  expect(codeCells()).toEqual(['1', '2', '3', '', '', '']);
+  expect(code).not.toHaveAttribute('aria-invalid');
+  fireEvent.change(code, { target: { value: '123457' } });
+  expect(await screen.findByText('رمز غير صحيح')).toBeInTheDocument();
+  expect(code).toHaveAttribute('aria-invalid', 'true');
+  // Typing again starts a new try, so the boxes stop being red.
+  fireEvent.change(code, { target: { value: '1' } });
+  expect(code).not.toHaveAttribute('aria-invalid');
+});
+
+it('confirms a complete number at once, and moves backwards when the visitor goes back to fix it', async () => {
+  stubApi({
+    '/api/auth/me': () => [200, { user: null }],
+    '/api/auth/request-otp': () => [200, { devCode: '123456', expiresAt: new Date(Date.now() + 60_000).toISOString() }],
+  });
+  renderAuth();
+  const phone = await screen.findByLabelText('رقم هاتفك');
+  const mark = () => document.querySelector('[data-slot="number-complete"]');
+  const direction = () => document.querySelector('[data-direction]')?.getAttribute('data-direction');
+  fireEvent.change(phone, { target: { value: '059988' } });
+  expect(mark()).not.toBeInTheDocument();
+  fireEvent.change(phone, { target: { value: '0599887766' } });
+  expect(mark()).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'الخطوة 1 من 3' })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  await screen.findByLabelText('رمز التحقق');
+  expect(screen.getByRole('img', { name: 'الخطوة 2 من 3' })).toBeInTheDocument();
+  expect(direction()).toBe('forward');
+  fireEvent.click(screen.getByRole('button', { name: 'تغيير' }));
+  expect(await screen.findByLabelText('رقم هاتفك')).toHaveValue('0599887766');
+  expect(screen.getByRole('img', { name: 'الخطوة 1 من 3' })).toBeInTheDocument();
+  expect(direction()).toBe('back');
+});
+
+it('takes the first six digits of a longer paste, and does not send the same wrong code twice', async () => {
+  const sent: unknown[] = [];
+  stubApi({
+    '/api/auth/me': () => [200, { user: null }],
+    '/api/auth/request-otp': () => [200, { devCode: '123456', expiresAt: new Date(Date.now() + 60_000).toISOString() }],
+    '/api/auth/verify-otp': (body) => { sent.push(body.code); return [400, { error: 'رمز غير صحيح' }]; },
+  });
+  renderAuth();
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599887766' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  const code = await screen.findByLabelText('رمز التحقق');
+  fireEvent.change(code, { target: { value: 'الرمز 654321 صالح حتى 2026' } });
+  expect(await screen.findByText('رمز غير صحيح')).toBeInTheDocument();
+  fireEvent.change(code, { target: { value: '6543219' } });
+  expect(code).toHaveValue('654321');
+  expect(sent).toEqual(['654321']);
+});
+
+it('returns staff to the request they opened once they have signed in', async () => {
+  let me: unknown = null;
+  stubApi({
+    '/api/auth/me': () => [200, { user: me }],
+    '/api/auth/request-otp': () => [200, { devCode: '654321', expiresAt: new Date(Date.now() + 60_000).toISOString() }],
+    '/api/auth/verify-otp': () => {
+      me = { ...USER, role: 'admin', isAdultConfirmed: true };
+      return [200, { user: me }];
+    },
+  });
+  const Address = () => { const { pathname, search } = useLocation(); return <output data-testid="address">{pathname + search}</output>; };
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/admin?request=otp_1']}><Address /><AppRoutes /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText(/لفريق الإدارة فقط/);
+  fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'دخول' }));
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599887766' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  fireEvent.change(await screen.findByLabelText('رمز التحقق'), { target: { value: '654321' } });
+  await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('/admin?request=otp_1'));
 });

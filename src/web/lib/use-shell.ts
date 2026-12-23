@@ -73,7 +73,7 @@ export function useRouteTitleAndFocus(unreadTotal: number) {
   useEffect(() => {
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
-    document.getElementById('page-content')?.focus();
+    document.getElementById('page-content')?.focus({ preventScroll: true });
   }, [pathname]);
 }
 

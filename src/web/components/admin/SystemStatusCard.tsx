@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, TriangleAlert } from 'lucide-react';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { Badge, Button, Card, Money } from '@web/components/ui';
+import { Skeleton } from '@web/components/ui/shadcn/skeleton';
 import { formatCount, formatPalestineDateTime } from '@web/lib/formatters';
 import { downloadAdminBackup, fetchAdminSystemStatus } from '@web/lib/pilot-ops-api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -122,6 +123,8 @@ export function SystemStatusCard({ userId }: { userId: string | null }) {
           تحميل نسخة كاملة
         </Button>
       </div>
+      {/* Holds the place of the facts, so the buttons further down do not move under a finger. */}
+      {status.isPending && <Skeleton className="h-[34rem] lg:h-72" />}
 
       {data && (
         <>

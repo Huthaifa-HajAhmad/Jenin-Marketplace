@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { DEFAULT_ACCEPTED_OFFER_CHECKOUT_HOURS, DEFAULT_INSPECTION_DECISION_HOURS } from '../../../domain/inventory/rules';
 import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../../domain/orders/consolidation';
 import { DEFAULT_MERCHANT_RETURN_WINDOW_HOURS, DEFAULT_PERSONAL_RETURN_WINDOW_HOURS } from '../../../domain/settlement/ledger';
-import type { AdminSystemStatus } from '../../../shared/contracts/api';
+import type { AdminSystemStatus, PendingPhoneRequestsResponse } from '../../../shared/contracts/api';
 import { createBackupArchiveStream } from '../../backup';
 import { DEFAULT_INSPECTION_COMPLETION_HOURS } from '../../services/inspection-service';
 import { runMaintenance } from '../../services/maintenance';
@@ -17,11 +17,18 @@ import { recordRateLimitHit } from '../../services/rate-limit';
 import { DEFAULT_BANK_TRANSFER_FEE_AGOROT } from '../../services/settlement-service';
 import { deleteAccount } from '../../services/account-deletion';
 import { issueInvite, listInvitations, listRecentPhoneConfirmations, lookupInvite, revokeInvite } from '../../services/invitations';
-import { confirmSender } from '../../services/staff-confirmation';
+import { confirmSender, listPendingPhoneRequests } from '../../services/staff-confirmation';
 import { requireStaff, resolveClientKey, type AppDependencies } from '../context';
 import { computeDbSizeBytes, computeDirectoryBytes, lastBackupByDb, readAppVersion, resolveDataDir, resolveLastBackupAt } from './admin-helpers';
 
 export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): void {
+  app.get('/api/admin/phone-requests', (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+    const items = listPendingPhoneRequests(deps.sqlite, (deps.now ?? (() => new Date()))());
+    return c.json({ items } satisfies PendingPhoneRequestsResponse);
+  });
+
   app.get('/api/admin/phone-confirmations', (c) => {
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;

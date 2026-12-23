@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
+import { cn } from '@web/lib/cn';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -122,7 +123,7 @@ export function Segmented<T extends string>({
       role={isTabs ? 'tablist' : 'group'}
       aria-label={label}
       onKeyDown={moveSelection}
-      className={`${layout} ${APPEARANCE[appearance].frame} ${className}`.trim()}
+      className={cn(layout, APPEARANCE[appearance].frame, className)}
     >
       {options.map((option) => (
         <SegmentButton key={option.value} option={option} selected={option.value === value} isTabs={isTabs} appearance={appearance} canWrap={fullWidth} onSelect={onChange} />

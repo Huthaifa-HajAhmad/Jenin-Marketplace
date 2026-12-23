@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 /**
  * Tatreez is Palestinian cross-stitch embroidery, a craft closely tied to Jenin's clothing.
@@ -54,18 +54,53 @@ export function StitchBand({ className = '' }: { className?: string }) {
   );
 }
 
-/** A ring of stitches around the welcome check mark. */
+/**
+ * The hem as a progress line. A bright copy of the stitches lies exactly over the faint ones
+ * and is cut off after the finished steps, between two motifs (each is 24px wide). The cut moves in small jumps, one stitch at a time.
+ */
+export function HemProgress({ step, previous, count, className = '' }: {
+  step: number;
+  previous: number;
+  count: number;
+  className?: string;
+}) {
+  const unsewn = (done: number) => `${100 - (done / count) * 100}%`;
+  return (
+    <div role="img" aria-label={`الخطوة ${step} من ${count}`} className={className}>
+      <StitchBand className="block text-white/25" />
+      <div
+        className="absolute inset-0 [clip-path:inset(0_0_0_var(--unsewn))] supports-[width:round(down,1px,1px)]:[clip-path:inset(0_0_0_round(down,var(--unsewn),24px))] motion-safe:animate-sew"
+        style={{ '--unsewn': unsewn(step), '--unsewn-before': unsewn(previous) } as CSSProperties}
+      >
+        <StitchBand className="block text-white" />
+      </div>
+    </div>
+  );
+}
+
+const RING_STITCHES = 28;
+const RING_STITCH_DELAY_MS = 22;
+
+/** The ring around the welcome check mark, sewn one stitch after another from the top. */
 export function StitchRing({ className = '' }: { className?: string }) {
-  const count = 28;
-  const marks = Array.from({ length: count }, (_, i) => {
-    const angle = (i / count) * Math.PI * 2;
-    const x = 60 + Math.cos(angle) * 54;
-    const y = 60 + Math.sin(angle) * 54;
-    return `M${x - 2} ${y - 2}l4 4m0-4l-4 4`;
-  }).join('');
   return (
     <svg aria-hidden="true" viewBox="0 0 120 120" className={className}>
-      <path d={marks} stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+      {Array.from({ length: RING_STITCHES }, (_, i) => {
+        const angle = (i / RING_STITCHES) * Math.PI * 2 - Math.PI / 2;
+        const x = 60 + Math.cos(angle) * 54;
+        const y = 60 + Math.sin(angle) * 54;
+        return (
+          <path
+            key={i}
+            d={`M${x - 2.5} ${y - 2.5}l5 5m0-5l-5 5`}
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            className="motion-safe:animate-stitch"
+            style={{ animationDelay: `${200 + i * RING_STITCH_DELAY_MS}ms` }}
+          />
+        );
+      })}
     </svg>
   );
 }

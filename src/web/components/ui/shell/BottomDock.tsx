@@ -17,12 +17,12 @@ function DockLink({ item, active, count }: { item: NavItem; active: boolean; cou
       }`}
     >
       <span
-        className={`relative flex h-8 w-14 max-w-full items-center justify-center rounded-full transition-[background-color] duration-160 ease-out-strong ${
-          active ? 'bg-sunken' : ''
+        className={`relative isolate flex h-8 w-14 max-w-full items-center justify-center before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-sunken before:transition-[opacity,transform] before:duration-200 before:ease-out-strong ${
+          active ? '' : 'before:scale-x-50 before:opacity-0'
         }`}
       >
         <Icon className="size-5" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
-        <CountBadge count={count} descriptionId={descriptionId} className="absolute -top-1 end-1.5" />
+        <CountBadge count={count} descriptionId={descriptionId} className="absolute -top-1.5 end-0" />
       </span>
       <span className="max-w-full truncate">{item.label}</span>
     </Link>

@@ -1,16 +1,19 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { collapsibleQueues, queueChips } from '@web/components/admin/admin-queue-layout';
 import { InspectionsQueue } from '@web/components/admin/InspectionsQueue';
+import { InvitationsCard } from '@web/components/admin/InvitationsCard';
 import { ListingsQueue, type ModerationStatus } from '@web/components/admin/ListingsQueue';
 import { MerchantsQueue, ReportsQueue } from '@web/components/admin/MerchantsAndReportsQueues';
 import { OrdersQueue } from '@web/components/admin/OrdersQueue';
+import { PhoneConfirmationCard } from '@web/components/admin/PhoneConfirmationCard';
 import { EmptyQueuesRow, QueueSummary } from '@web/components/admin/QueueSummary';
 import { ReviewModerationSection } from '@web/components/admin/ReviewModerationSection';
 import { SettlementsQueue } from '@web/components/admin/SettlementsQueue';
 import { SystemStatusCard } from '@web/components/admin/SystemStatusCard';
 import { useAdminQueues } from '@web/components/admin/use-admin-queues';
+import { usePhoneRequests } from '@web/components/admin/use-phone-requests';
 import { PaymentReview } from '@web/components/PaymentReview';
-import { PilotOperationsPanel } from '@web/components/PilotOperationsPanel';
 import type { AuthUser, fetchMe } from '@web/lib/api';
 import { useNavCounts } from '@web/lib/use-shell';
 
@@ -19,30 +22,32 @@ type Me = Awaited<ReturnType<typeof fetchMe>>;
 /** All staff queues on one page, with counters that jump to each section. Shown only to staff. */
 export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
   const [listingStatus, setListingStatus] = useState<ModerationStatus>('pending_review');
+  const [searchParams] = useSearchParams();
+  // Present when staff tapped the link inside a visitor's WhatsApp message.
+  const linkedReference = searchParams.get('request') ?? '';
   const userId = user.id;
   const { data: counts } = useNavCounts(userId);
   const queues = useAdminQueues(userId, listingStatus);
   const staffReceipts = Boolean(me.staffReceipts);
   const showPhoneConfirm = Boolean(me.staffWhatsapp);
+  const phoneRequests = usePhoneRequests(userId, showPhoneConfirm);
+  const waitingPhones = showPhoneConfirm ? (phoneRequests.data?.items.length ?? 0) : undefined;
   const collapsible = collapsibleQueues(queues);
   const visible = collapsible.filter((queue) => queue.total > 0);
-  const chips = queueChips({ queues, counts: counts?.adminQueues, listingStatus, showPhoneConfirm, visible });
+  const chips = queueChips({ queues, counts: counts?.adminQueues, listingStatus, waitingPhones, visible });
+  // Another link starts a clean card, without the answer to the previous request.
+  const phoneCard = showPhoneConfirm && <PhoneConfirmationCard key={linkedReference} userId={userId} linkedReference={linkedReference} />;
   const isShown = (id: string) => visible.some((queue) => queue.id === id);
 
   return (
     <div className="space-y-4">
       <h1 className="text-title font-bold text-ink">لوحة الإدارة</h1>
+      {linkedReference && phoneCard}
       <SystemStatusCard userId={userId} />
       <QueueSummary chips={chips} />
 
-      {(showPhoneConfirm || Boolean(me.inviteOnly)) && (
-        <PilotOperationsPanel
-          userId={userId}
-          canManageInvites={user.role === 'admin'}
-          showPhoneConfirm={showPhoneConfirm}
-          showInvites={Boolean(me.inviteOnly)}
-        />
-      )}
+      {!linkedReference && phoneCard}
+      {me.inviteOnly && user.role === 'admin' && <InvitationsCard userId={userId} />}
 
       <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />
       {isShown('queue-merchants') && <MerchantsQueue items={queues.merchantItems} />}

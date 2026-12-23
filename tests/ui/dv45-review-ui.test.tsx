@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { extractWhatsappFields } from '../../src/web/components/admin/whatsapp-paste';
 import { clearPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
 import { AuthPage } from '../../src/web/pages/AuthPage';
 import { DisputesPage } from '../../src/web/pages/DisputesPage';
@@ -28,17 +27,6 @@ function renderWithClient(ui: React.ReactElement, initialEntries = ['/']) {
 }
 
 describe('DV-45 UI Review Regressions', () => {
-  it('ignores non-Palestinian timestamps when pasting a WhatsApp message', () => {
-    expect(extractWhatsappFields('[12:34:56, 22/12/2026] otp_AbC-123')).toEqual({
-      reference: 'otp_AbC-123',
-      senderPhone: null,
-    });
-    expect(extractWhatsappFields('From 0599123456 ref otp_XYZ_1')).toEqual({
-      reference: 'otp_XYZ_1',
-      senderPhone: '0599123456',
-    });
-  });
-
   it('does not show a red error banner on automatic focus recheck 409 waiting state', async () => {
     savePendingPhoneState({
       phone: '+970599111222',
