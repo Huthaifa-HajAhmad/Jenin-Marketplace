@@ -29,7 +29,7 @@ function VariantPicker({
   onSelect: (variantId: string) => void;
 }) {
   return (
-    <fieldset className="m-0 space-y-2 border-0 p-0">
+    <fieldset className="space-y-2 border-0 p-0">
       <legend className="mb-2 text-subhead font-medium text-ink">المقاس</legend>
       <div className="flex flex-wrap gap-2">
         {variants.map((variant) => (
@@ -100,7 +100,7 @@ function BuyButtons({ item, variant, actions: { cart, inspection } }: {
       </StickyActionBar>
       {item.serviceMode === 'self' && (
         <Button variant="tonal" disabled={outOfStock || inspection.isPending} onClick={() => inspection.mutate(variant.id)}>
-          طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)
+          <span>طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)</span>
         </Button>
       )}
     </div>

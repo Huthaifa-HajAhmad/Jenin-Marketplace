@@ -5,6 +5,7 @@ import { ListingsQueue, type ModerationStatus } from '@web/components/admin/List
 import { MerchantsQueue, ReportsQueue } from '@web/components/admin/MerchantsAndReportsQueues';
 import { OrdersQueue } from '@web/components/admin/OrdersQueue';
 import { EmptyQueuesRow, QueueSummary } from '@web/components/admin/QueueSummary';
+import { ReviewModerationSection } from '@web/components/admin/ReviewModerationSection';
 import { SettlementsQueue } from '@web/components/admin/SettlementsQueue';
 import { SystemStatusCard } from '@web/components/admin/SystemStatusCard';
 import { useAdminQueues } from '@web/components/admin/use-admin-queues';
@@ -30,7 +31,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="m-0 text-title font-bold text-ink">لوحة الإدارة</h1>
+      <h1 className="text-title font-bold text-ink">لوحة الإدارة</h1>
       <SystemStatusCard userId={userId} />
       <QueueSummary chips={chips} />
 
@@ -50,9 +51,10 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
         <InspectionsQueue items={queues.inspectionItems} staffReceipts={staffReceipts} userId={userId} />
       )}
       {isShown('queue-orders') && <OrdersQueue orders={queues.orderItems} staffReceipts={staffReceipts} />}
-      <EmptyQueuesRow names={collapsible.filter((q) => q.total === 0).map((q) => q.label)} total={collapsible.length} />
+      <EmptyQueuesRow names={collapsible.filter((q) => q.total === 0).map((q) => q.label)} />
 
       <SettlementsQueue data={queues.settlements} staffReceipts={staffReceipts} />
+      <ReviewModerationSection userId={userId} />
       <PaymentReview key={user.id} userId={user.id} canDecide={user.role === 'admin'} />
     </div>
   );

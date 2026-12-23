@@ -50,7 +50,7 @@ function RefundAction({ dispute, refund, staffReceipts }: Props) {
   const amount = refundDueAgorot(dispute);
   if (dispute.status === 'appealed') {
     return (
-      <p className="m-0 text-caption font-medium text-accent">
+      <p className="text-caption font-medium text-accent">
         تنفيذ الاسترداد متوقف مؤقتاً لحين البت النهائي في الاستئناف المفتوح.
       </p>
     );

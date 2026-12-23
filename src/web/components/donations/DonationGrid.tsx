@@ -30,15 +30,15 @@ function DonationCard({ item, onSelect }: { item: DonationDiscoveryItemDto; onSe
             {CATEGORY_SPECS[item.category as AllowedCategory]?.labelAr ?? item.category}
           </span>
         </div>
-        <h3 className="m-0 text-subhead font-bold text-ink">{item.titleAr}</h3>
-        <p className="m-0 text-caption text-ink-muted">
+        <h3 className="text-subhead font-bold text-ink">{item.titleAr}</h3>
+        <p className="text-caption text-ink-muted">
           المقاس:{' '}
           <bdi dir="ltr" className="tabular-nums">
             {item.sizeLabel}
           </bdi>{' '}
           • اللون: {item.colorAr} • {CONDITION_META[item.condition]?.ar ?? item.condition}
         </p>
-        <p className="m-0 inline-flex items-center gap-1 text-caption text-ink-muted">
+        <p className="inline-flex items-center gap-1 text-caption text-ink-muted">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{item.area}</span>
         </p>
@@ -63,7 +63,7 @@ export function DonationGrid({ items, isLoading, hasFilters, onClearFilters, onS
   if (isLoading) {
     return (
       <Card>
-        <p role="status" className="m-0 py-6 text-center text-body text-ink-muted">
+        <p role="status" className="py-6 text-center text-body text-ink-muted">
           جارٍ تحميل التبرعات المتاحة...
         </p>
       </Card>
@@ -76,7 +76,7 @@ export function DonationGrid({ items, isLoading, hasFilters, onClearFilters, onS
           icon={Gift}
           title="لا توجد تبرعات الآن"
           action={
-            <Link to="/sell" className={buttonClass({ variant: 'primary' })}>
+            <Link to="/sell?type=donation" className={buttonClass({ variant: 'primary' })}>
               كن أول من يتبرع
             </Link>
           }

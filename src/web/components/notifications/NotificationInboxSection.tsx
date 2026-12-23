@@ -18,7 +18,7 @@ function InboxHeader({ inbox }: InboxProps) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Bell className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <h2 className="m-0 text-heading font-bold text-ink">صندوق الإشعارات</h2>
+        <h2 className="text-heading font-bold text-ink">صندوق الإشعارات</h2>
         <Badge tone="brand">
           غير مقروء:{' '}
           <bdi dir="ltr" className="tabular-nums">
@@ -68,7 +68,7 @@ function InboxFilters({ inbox }: InboxProps) {
         aria-label="تصفية الإشعارات حسب التصنيف"
         value={inbox.category}
         onChange={(e) => inbox.setCategory(e.target.value)}
-        wrapperClassName="min-w-44 flex-1 sm:flex-initial"
+        wrapperClassName="min-w-[min(11rem,100%)] flex-1 sm:flex-initial"
       >
         <option value="all">جميع التصنيفات</option>
         {NOTIFICATION_CATEGORIES.map((cat) => (
@@ -120,8 +120,8 @@ function NotificationRow({ item, inbox }: InboxProps & { item: NotificationItemD
             <Badge tone={item.category === 'donations' ? 'donation' : 'brand'}>{NOTIFICATION_CATEGORY_LABELS_AR[item.category]}</Badge>
             <span className="text-caption text-ink-muted">{formatPalestineDateTime(item.deliveredAt ?? item.createdAt)}</span>
           </div>
-          <p className="m-0 text-subhead font-semibold text-ink">{item.titleAr}</p>
-          <p className="m-0 text-body text-ink-muted">{item.bodyAr}</p>
+          <p className="text-subhead font-semibold text-ink">{item.titleAr}</p>
+          <p className="text-body text-ink-muted">{item.bodyAr}</p>
         </div>
         <ItemActions item={item} inbox={inbox} />
       </div>
@@ -132,14 +132,14 @@ function NotificationRow({ item, inbox }: InboxProps & { item: NotificationItemD
 function InboxList({ inbox }: InboxProps) {
   if (inbox.isLoading) {
     return (
-      <p role="status" className="m-0 text-body text-ink-muted">
+      <p role="status" className="text-body text-ink-muted">
         جارٍ تحميل الإشعارات...
       </p>
     );
   }
   if (inbox.items.length === 0) return <EmptyState icon={Bell} title="لا توجد إشعارات مطابقة حالياً" headingLevel={3} />;
   return (
-    <ul className="m-0 list-none space-y-2.5 p-0">
+    <ul className="list-none space-y-2.5 p-0">
       {inbox.items.map((item) => (
         <NotificationRow key={item.id} item={item} inbox={inbox} />
       ))}

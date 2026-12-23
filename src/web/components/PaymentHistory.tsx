@@ -36,21 +36,21 @@ function ReviewCard({ row }: { row: Review }) {
           <Money agorot={row.amountAgorot} showDecimals />
         </span>
       </div>
-      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
         <dt className="text-ink-muted">التاريخ</dt>
-        <dd className="m-0 text-ink">{formatPalestineDateTime(row.createdAt)}</dd>
+        <dd className="text-ink">{formatPalestineDateTime(row.createdAt)}</dd>
         <dt className="text-ink-muted">المدير</dt>
-        <dd className="m-0 text-ink"><bdi dir="ltr">{row.actorId}</bdi></dd>
+        <dd className="text-ink"><bdi dir="ltr">{row.actorId}</bdi></dd>
         <dt className="text-ink-muted">السجل</dt>
-        <dd className="m-0 text-ink"><bdi dir="ltr">{row.entityId}</bdi></dd>
+        <dd className="text-ink"><bdi dir="ltr">{row.entityId}</bdi></dd>
         <dt className="text-ink-muted">العملية</dt>
-        <dd className="m-0 text-ink"><bdi dir="ltr">{row.operationId}</bdi></dd>
+        <dd className="text-ink"><bdi dir="ltr">{row.operationId}</bdi></dd>
         <dt className="text-ink-muted">الدليل</dt>
-        <dd className="m-0 text-ink"><bdi dir="ltr">{row.evidence}</bdi></dd>
+        <dd className="text-ink"><bdi dir="ltr">{row.evidence}</bdi></dd>
         <dt className="text-ink-muted">الإيصال</dt>
-        <dd className="m-0 text-ink"><bdi dir="ltr">{row.receipt ?? 'غير متوفر'}</bdi></dd>
+        <dd className="text-ink"><bdi dir="ltr">{row.receipt ?? 'غير متوفر'}</bdi></dd>
       </dl>
-      <p className="m-0 text-caption text-ink">{row.reason}</p>
+      <p className="text-caption text-ink">{row.reason}</p>
     </article>
   );
 }
@@ -83,7 +83,7 @@ export function PaymentHistory({ userId }: { userId: string }) {
       </button>
       <div id={panelId} hidden={!open} className="space-y-2 pt-2">
         <ErrorBanner message={audit.error?.message} />
-        {audit.data?.items.length === 0 && <p className="m-0 text-caption text-ink-muted">لا توجد قرارات.</p>}
+        {audit.data?.items.length === 0 && <p className="text-caption text-ink-muted">لا توجد قرارات.</p>}
         {audit.data?.items.map((row) => <ReviewCard key={row.id} row={row} />)}
       </div>
     </div>

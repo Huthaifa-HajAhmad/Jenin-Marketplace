@@ -35,15 +35,15 @@ function PhoneSearchForm({ lookup: { phone, setPhone, lookup, busy } }: { lookup
 
 function InviteDetails({ item }: { item: AdminInviteLookupItem }) {
   return (
-    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-tile bg-sunken p-3 text-caption [overflow-wrap:anywhere]">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-tile bg-sunken p-3 text-caption [overflow-wrap:anywhere]">
       <dt className="text-ink-muted">الاسم</dt>
-      <dd className="m-0 text-ink">
+      <dd className="text-ink">
         {item.aliasName} ({labelOrFallback(ROLE_LABELS_AR, item.role)})
       </dd>
       <dt className="text-ink-muted">الهاتف</dt>
-      <dd className="m-0 text-ink"><bdi dir="ltr">{item.phoneE164}</bdi></dd>
+      <dd className="text-ink"><bdi dir="ltr">{item.phoneE164}</bdi></dd>
       <dt className="text-ink-muted">الحالة</dt>
-      <dd className="m-0 text-ink">{item.access === 'invited' ? 'مدعو ونشط' : 'مسحوب أو بدون دعوة'}</dd>
+      <dd className="text-ink">{item.access === 'invited' ? 'مدعو ونشط' : 'مسحوب أو بدون دعوة'}</dd>
     </dl>
   );
 }

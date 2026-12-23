@@ -21,6 +21,10 @@
     {
       "id": "PR",
       "name": "Premium Redesign"
+    },
+    {
+      "id": "PRF",
+      "name": "Pilot release fixes"
     }
   ],
   "tasks": [
@@ -2257,6 +2261,246 @@
       "started": {
         "at": "2026-12-23T11:16:05Z",
         "by": "human"
+      }
+    },
+    {
+      "id": "PRF-01",
+      "title": "Make the Add Item form safe to use on a phone",
+      "state": "done",
+      "group": "PRF",
+      "at": "2026-12-23T12:26:36Z",
+      "by": "claude-code",
+      "desc": "Sellers can finish a listing on a phone without hidden errors, lost text or a wrong listing type.\n\nDone when:\n- Every 'أضف قطعة للتبرع' button opens the form with 'للتبرع' selected (today it opens as a sale)\n- The remove and reorder buttons on a photo do not overlap or cover the photo at 360px\n- After a failed publish, the first invalid field is fully visible below the header, with an Arabic error beside it\n- Text typed in the form is still there after leaving and coming back\n- The seller picks the condition and answers the defects question; neither is pre-filled\n- The 'صافي ربحك' bar stays hidden until a price is typed",
+      "notes": [
+        {
+          "at": "2026-12-23T12:40:09Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T12:44:15Z",
+          "by": "claude-code",
+          "text": "Plan: fix donation links, photo buttons, visible Arabic errors, saved draft, unanswered condition/defects, payout bar"
+        },
+        {
+          "at": "2026-12-23T13:05:20Z",
+          "by": "claude-code",
+          "text": "The Add Item form now shows a message under every unanswered question and moves to the first one. Condition, defects and town start empty, so nobody publishes a guess. Unfinished work survives a refresh in the same tab and is removed at sign-out. The donation links open the form as a donation. Checked by 11 form tests and a phone test in three browsers."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T12:44:15Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-02",
+      "title": "Make town names consistent in listings and filters",
+      "state": "done",
+      "group": "PRF",
+      "at": "2026-12-23T12:26:36Z",
+      "by": "claude-code",
+      "desc": "Buyers who filter by town find the items that are there, and sellers' items show the right town.\n\nDone when:\n- Filtering by 'جنين' also finds 'جنين - وسط البلد' (today it returns 0 of 2)\n- 'قباطيه' and 'قباطية' give the same result\n- The filter offers the same town choices as the profile\n- A new listing starts with the seller's own town, not always 'جنين'",
+      "notes": [
+        {
+          "at": "2026-12-23T12:41:35Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T12:52:06Z",
+          "by": "claude-code",
+          "text": "Plan: one shared town rule for catalogue and saved searches, town lists in filters, price sort. Built by Gemini Helium, reviewed and merged by claude-code."
+        },
+        {
+          "at": "2026-12-23T13:05:20Z",
+          "by": "claude-code",
+          "text": "Listings and filters share one town list, and a town filter also finds areas inside that town and other spellings. Added sorting by price and clearer empty results. Saved searches use the same rule."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T12:52:06Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-03",
+      "title": "Update the photo-processing library (sharp) to 0.35.5 or later",
+      "state": "done",
+      "group": "PRF",
+      "at": "2026-12-23T12:26:36Z",
+      "by": "claude-code",
+      "desc": "Closes three published high-severity advisories in the library that opens photos uploaded by members.\n\nDone when:\n- sharp is 0.35.5 or later and all tests pass\n- The file type is checked before the library opens the file, so SVG files are refused early\n- The other three advisories (zod, drizzle-orm, @hono/node-server) each have a recorded decision: update or accept, with the reason",
+      "notes": [
+        {
+          "at": "2026-12-23T12:41:40Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:05:21Z",
+          "by": "claude-code",
+          "text": "Plan: update sharp, check the real file signature before decoding, and assess the other advisories."
+        },
+        {
+          "at": "2026-12-23T13:19:10Z",
+          "by": "claude-code",
+          "text": "Updated sharp to 0.35.6, drizzle-orm to 0.45.4 and the Hono server adapter to 2.1.13. Uploads are now refused by their first bytes, before the photo library reads them. Known library warnings went from 6 to 1; the last one (zod) needs a major upgrade and has its own proposal."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:05:21Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-04",
+      "title": "Restore the missing spacing between headings and content",
+      "state": "done",
+      "group": "PRF",
+      "at": "2026-12-23T12:26:36Z",
+      "by": "claude-code",
+      "desc": "Headings, boxes and buttons no longer touch each other on the account, messages, sell, statement, reports and product pages.\n\nCause: the 'm-0' class cancels the gap that 'space-y-*' adds. 42 places were measured across 14 screens.\n\nDone when: a browser test finds no lost gaps on those screens at 360px.",
+      "notes": [
+        {
+          "at": "2026-12-23T12:41:44Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T12:52:08Z",
+          "by": "claude-code",
+          "text": "Plan: remove the redundant m-0 class everywhere after the other work is merged, and add a browser test for lost gaps."
+        },
+        {
+          "at": "2026-12-23T13:05:21Z",
+          "by": "claude-code",
+          "text": "Cause: 272 m-0 classes cancelled the gaps set by the parent. Removed all of them; lost gaps went from 44 to 0. A new browser test checks the spacing on 15 routes."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T12:52:08Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-05",
+      "title": "Support 200% text size on account and admin pages",
+      "state": "done",
+      "group": "PRF",
+      "at": "2026-12-23T12:26:36Z",
+      "by": "claude-code",
+      "desc": "People who enlarge text can use every page without sideways scrolling.\n\nToday 6 of 14 screens overflow at 360px: my listings, account, notifications, complaints, reports, admin.\n\nDone when: a browser test at 200% text size finds no sideways overflow on any screen.",
+      "notes": [
+        {
+          "at": "2026-12-23T12:41:48Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:04:18Z",
+          "by": "claude-code",
+          "text": "Plan: fix every page that overflows at 200% text, add a browser test over all signed-in routes, then review."
+        },
+        {
+          "at": "2026-12-23T13:05:21Z",
+          "by": "claude-code",
+          "text": "Every signed-in page fits a 360px phone at 200% text size (six overflowed before). A new browser test covers 14 routes in three browsers."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:04:18Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-06",
+      "title": "Find why the offline-page test sometimes fails in Chromium",
+      "state": "done",
+      "group": "PRF",
+      "at": "2026-12-23T12:26:36Z",
+      "by": "claude-code",
+      "desc": "The test 'mixed phone and code digits unlock private donation browsing without offline storage' failed once, then passed 9 of 9 reruns. The offline message did not appear within 5 seconds. CI retries once, so it can hide this.\n\nDone when: the cause is known and fixed, whether it is in the test or in the offline page.",
+      "notes": [
+        {
+          "at": "2026-12-23T12:41:53Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:05:21Z",
+          "by": "claude-code",
+          "text": "Plan: repeat the failing test under load to find the cause, then fix the cause and not the timeout."
+        },
+        {
+          "at": "2026-12-23T13:19:10Z",
+          "by": "claude-code",
+          "text": "The original failure could not be reproduced. A probe showed that the simulated offline switch breaks when the service worker is not running, while the app shows the offline page 8 of 8 times when the server is really off. The tests now stop the server. 24 of 24 repeats pass under load."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:05:21Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-07",
+      "title": "Upgrade zod to version 4",
+      "state": "review",
+      "group": "PRF",
+      "at": "2026-12-23T13:19:10Z",
+      "by": "claude-code",
+      "desc": "zod 3 has one high advisory (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6). The risk is reduced today by the 256 KB request limit and by limits on list lengths. Version 4 changes behaviour in about 13 files, so it needs its own change and tests.",
+      "notes": [
+        {
+          "at": "2026-12-23T13:34:55Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:35:16Z",
+          "by": "claude-code",
+          "text": "Plan: record today's validation behaviour in tests, upgrade, compare."
+        },
+        {
+          "at": "2026-12-23T14:13:15Z",
+          "by": "claude-code",
+          "text": "Upgraded to zod 4.6.7; the audit reports no known vulnerabilities. 40 tests that passed on version 3 protect the answers users see. Remaining differences: an emoji counts as one character, and lists that are too long are refused without checking each item. The age message is now always in Arabic."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:35:16Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "PRF-08",
+      "title": "Keep device notifications when sign-out fails",
+      "state": "review",
+      "group": "PRF",
+      "at": "2026-12-23T13:19:10Z",
+      "by": "claude-code",
+      "desc": "Sign-out removes this device's notifications before the server confirms. If the server then fails, the member stays signed in but stops getting notifications. Remove them only as part of a successful sign-out, or restore them on failure.",
+      "notes": [
+        {
+          "at": "2026-12-23T13:34:59Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:35:20Z",
+          "by": "claude-code",
+          "text": "Plan: remove notifications only as part of a successful sign-out."
+        },
+        {
+          "at": "2026-12-23T14:13:15Z",
+          "by": "claude-code",
+          "text": "Sign-out now sends this device's push address, and the server removes the session and that subscription together. If it fails, both stay. A member cannot remove another member's subscription."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:35:20Z",
+        "by": "claude-code"
       }
     }
   ]

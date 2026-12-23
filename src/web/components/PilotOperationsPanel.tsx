@@ -29,7 +29,7 @@ function InvitationsCard({ userId }: { userId: string | null }) {
 
   return (
     <Card id="queue-invites" aria-labelledby="queue-invites-title" className="min-w-0 scroll-mt-28 space-y-4">
-      <h2 id="queue-invites-title" className="m-0 text-heading font-semibold text-ink">
+      <h2 id="queue-invites-title" className="text-heading font-semibold text-ink">
         دعوات المشاركين
       </h2>
       <Button disabled={issue.isPending} onClick={() => issue.mutate()} fullWidthOnMobile>

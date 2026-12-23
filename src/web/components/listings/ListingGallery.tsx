@@ -19,7 +19,7 @@ export function ListingGallery({
 
   return (
     <div className="space-y-3">
-      <figure className="relative m-0 overflow-hidden rounded-card bg-sunken max-lg:-mx-4 max-lg:rounded-none">
+      <figure className="relative overflow-hidden rounded-card bg-sunken max-lg:-mx-4 max-lg:rounded-none">
         {/* Shares its transition name with the card photo, so opening a card glides the photo here. */}
         <div className="relative aspect-[4/5] w-full max-lg:max-h-[68svh]" style={{ viewTransitionName: LISTING_PHOTO_TRANSITION }}>
           {activePhoto ? (

@@ -26,11 +26,11 @@ function ProfileSummary({ user }: { user: AuthUser }) {
     ['حالة الحساب', accountTypeLabel],
   ];
   return (
-    <dl className="m-0 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-2 lg:grid-cols-2">
       {tiles.map(([label, value]) => (
-        <div key={label} className="rounded-tile bg-sunken p-3">
+        <div key={label} className="min-w-0 rounded-tile bg-sunken p-3">
           <dt className="text-caption text-ink-muted">{label}</dt>
-          <dd className="m-0 text-subhead font-semibold text-ink [overflow-wrap:anywhere]">{value}</dd>
+          <dd className="text-subhead font-semibold text-ink [overflow-wrap:anywhere]">{value}</dd>
         </div>
       ))}
     </dl>
@@ -44,6 +44,7 @@ function AccountRows({ user }: { user: AuthUser }) {
   const accountNav = ACCOUNT_NAV.filter((item) => isStaff || !item.staffOnly);
   const adminRow = accountNav.find((item) => item.to === '/admin');
   const otherAccountNav = accountNav.filter((item) => item.to !== '/admin');
+  const sidebarRoutes = new Set(accountNav.map((item) => item.to));
   const rows = [
     ...(isStaff && adminRow ? [adminRow] : []),
     { to: '/sell', label: 'أضف قطعة جديدة', icon: PlusCircle, count: undefined },
@@ -52,12 +53,13 @@ function AccountRows({ user }: { user: AuthUser }) {
   ];
   return (
     <nav aria-label="خدمات حسابي">
-      <ul className="m-0 list-none divide-y divide-line p-0">
+      <ul className="list-none divide-y divide-line p-0">
         {rows.map((row) => {
           const countId = `${idPrefix}${row.to.replace('/', '-')}`;
           const count = navCount(row.count, counts, isStaff);
+          const duplicateOnDesktop = sidebarRoutes.has(row.to);
           return (
-            <li key={row.to}>
+            <li key={row.to} className={duplicateOnDesktop ? 'lg:hidden' : undefined}>
               <Link
                 to={row.to}
                 aria-describedby={count > 0 ? countId : undefined}
@@ -84,7 +86,7 @@ function AccountDeletion({ isPending, error, onDelete }: { isPending: boolean; e
         الخصوصية وحذف الحساب
       </summary>
       <div className="space-y-3 pt-2">
-        <ul className="m-0 space-y-1 ps-5 text-caption text-ink-muted">
+        <ul className="space-y-1 ps-5 text-caption text-ink-muted">
           <li>يُحذف رقم هاتفك وملفك وبحوثك المحفوظة، وتُؤرشف إعلاناتك، وتُسجَّل خروجك من كل الأجهزة.</li>
           <li>تبقى سجلات المعاملات والرسائل والصور والنسخ الاحتياطية.</li>
           <li>أكمل معاملاتك المعلّقة أولاً. لا يمكن التراجع عن الحذف.</li>
@@ -127,11 +129,11 @@ export function AccountHub({ user }: { user: AuthUser }) {
     <div className="mx-auto max-w-lg">
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="m-0 text-title font-bold text-ink">حسابي</h1>
+          <h1 className="text-title font-bold text-ink">حسابي</h1>
           {user.role === 'admin' && <Badge tone="brand" icon={ShieldCheck}>مشرف المنصة</Badge>}
           {user.role === 'staff' && <Badge tone="info" icon={ShieldCheck}>فريق الإدارة</Badge>}
         </div>
-        <h2 ref={heading} tabIndex={-1} className="m-0 flex items-center gap-2 text-heading font-semibold text-brand">
+        <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-heading font-semibold text-brand">
           <CheckCircle2 className="size-5" aria-hidden="true" />
           حسابك موثّق وجاهز
         </h2>

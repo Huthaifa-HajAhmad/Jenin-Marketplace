@@ -29,9 +29,9 @@ export function PayoutMethodCard({ data, cashOnly, userId }: { data: SellerState
 
   return (
     <Card aria-labelledby="payout-method-title" className="space-y-3">
-      <h2 id="payout-method-title" className="m-0 text-heading font-semibold text-ink">طريقة استلام الدفعات</h2>
+      <h2 id="payout-method-title" className="text-heading font-semibold text-ink">طريقة استلام الدفعات</h2>
       {cashOnly ? (
-        <p className="m-0 text-body text-ink">نقداً من المحل بدون رسوم.</p>
+        <p className="text-body text-ink">نقداً من المحل بدون رسوم.</p>
       ) : (
         <Segmented<PayoutMethod>
           label="طريقة استلام الدفعات"

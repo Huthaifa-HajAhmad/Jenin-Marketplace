@@ -31,9 +31,9 @@ function formatUptime(seconds: number): string {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="space-y-0.5 rounded-tile bg-sunken p-3">
+    <div className="min-w-0 space-y-0.5 rounded-tile bg-sunken p-3">
       <dt className="text-caption text-ink-muted">{label}</dt>
-      <dd className="m-0 text-subhead font-semibold text-ink">{children}</dd>
+      <dd className="text-subhead font-semibold text-ink">{children}</dd>
     </div>
   );
 }
@@ -55,7 +55,7 @@ function isBackupStale(lastBackupAt: string | null): boolean {
 function SystemFacts({ data }: { data: SystemStatus }) {
   const staleBackup = isBackupStale(data.lastBackupAt);
   return (
-    <dl className="m-0 grid grid-cols-2 gap-2 lg:grid-cols-3">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-2 lg:grid-cols-3">
       <Fact label="الإصدار"><Ltr>{data.version}</Ltr></Fact>
       <Fact label="توثيق واتساب">{data.whatsappAutoVerifyConfigured ? 'تلقائي عبر واتساب' : 'يدوي عبر الإدارة'}</Fact>
       <Fact label="تهيئة المشرف">{data.bootstrapTokenConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
@@ -116,7 +116,7 @@ export function SystemStatusCard({ userId }: { userId: string | null }) {
   return (
     <Card id="queue-system" aria-labelledby="queue-system-title" className="scroll-mt-28 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="queue-system-title" className="m-0 text-heading font-semibold text-ink">حالة النظام والنسخ الاحتياطي</h2>
+        <h2 id="queue-system-title" className="text-heading font-semibold text-ink">حالة النظام والنسخ الاحتياطي</h2>
         <Button variant="secondary" size="sm" disabled={backup.isPending} onClick={() => backup.mutate()}>
           <Download className="size-4" aria-hidden="true" />
           تحميل نسخة كاملة

@@ -15,7 +15,7 @@ export interface ButtonStyleOptions {
 }
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap no-underline select-none ' +
+  'inline-flex max-w-full items-center justify-center gap-2 rounded-full text-center font-semibold leading-tight no-underline select-none ' +
   'transition-[transform,background-color,box-shadow,color] duration-160 ease-out-strong ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-muted disabled:shadow-none disabled:ring-0 ' +
   'aria-disabled:cursor-not-allowed aria-disabled:bg-sunken aria-disabled:text-ink-muted aria-disabled:shadow-none aria-disabled:ring-0';
@@ -30,8 +30,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 // Both sizes keep a 44px hit area on touch screens; "sm" only gets shorter on desktop.
 const SIZES: Record<ButtonSize, string> = {
-  md: 'h-11 px-5 text-subhead',
-  sm: 'h-11 px-3.5 text-caption lg:h-9',
+  md: 'min-h-11 px-5 py-2 text-subhead',
+  sm: 'min-h-11 px-3.5 py-1.5 text-caption lg:min-h-9',
 };
 
 /** Class string for anything that should look like a button, such as a router <Link>. */

@@ -157,13 +157,13 @@ export function OrderRow({
     <QueueRow
       details={
         <>
-          <p className="m-0 flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
+          <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
             <span>
               طلب <bdi dir="ltr">#{order.id.slice(0, 8)}</bdi> — <Money agorot={order.subtotalAgorot} />
             </span>
             {order.isDisputed && <Badge tone="danger">متنازع عليه</Badge>}
           </p>
-          <p className="m-0">
+          <p>
             {labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)} · {labelOrFallback(CUSTODY_STATUS_LABELS_AR, order.custodyStatus)}
           </p>
         </>

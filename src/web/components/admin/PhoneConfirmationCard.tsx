@@ -70,8 +70,8 @@ function ConfirmationForm({ form }: { form: PhoneConfirmationForm }) {
 function RecentConfirmations({ items }: { items: readonly RecentConfirmation[] }) {
   return (
     <div className="space-y-2 border-t border-line pt-3">
-      <h3 className="m-0 text-subhead font-semibold text-ink">آخر التأكيدات</h3>
-      <ul className="m-0 list-none divide-y divide-line p-0 text-caption text-ink-muted">
+      <h3 className="text-subhead font-semibold text-ink">آخر التأكيدات</h3>
+      <ul className="list-none divide-y divide-line p-0 text-caption text-ink-muted">
         {items.map((item) => (
           <li key={item.id} className="space-y-0.5 py-2 [overflow-wrap:anywhere]">
             <div>
@@ -97,7 +97,7 @@ export function PhoneConfirmationCard({ userId }: { userId: string | null }) {
 
   return (
     <Card id="queue-phones" aria-labelledby="queue-phones-title" className="min-w-0 scroll-mt-28 space-y-4">
-      <h2 id="queue-phones-title" className="m-0 text-heading font-semibold text-ink">
+      <h2 id="queue-phones-title" className="text-heading font-semibold text-ink">
         تأكيد أرقام الهواتف
       </h2>
       <ConfirmationForm form={form} />

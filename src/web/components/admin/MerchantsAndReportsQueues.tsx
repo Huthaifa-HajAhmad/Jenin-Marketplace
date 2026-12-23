@@ -20,8 +20,8 @@ function MerchantRow({ merchant }: { merchant: Merchant }) {
     <QueueRow
       details={
         <>
-          <p className="m-0 text-subhead font-semibold text-ink">{merchant.shopName}</p>
-          <p className="m-0">
+          <p className="text-subhead font-semibold text-ink">{merchant.shopName}</p>
+          <p>
             {merchant.aliasName} · {merchant.area}
             {merchant.merchantProofNote && ` — ${merchant.merchantProofNote}`}
           </p>
@@ -49,11 +49,11 @@ export function MerchantsQueue({ items }: { items: readonly Merchant[] }) {
 function ReportSummary({ report, isOpen }: { report: Report; isOpen: boolean }) {
   return (
     <>
-      <p className="m-0 flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
+      <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
         {report.listingTitle}
         <Badge tone={isOpen ? 'accent' : 'neutral'}>{labelOrFallback(REPORT_STATUS_LABELS_AR, report.status)}</Badge>
       </p>
-      <p className="m-0">
+      <p>
         {labelOrFallback(REPORT_REASON_LABELS_AR, report.reason)}
         {report.details && ` — ${report.details}`}
       </p>

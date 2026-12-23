@@ -3,6 +3,9 @@ import { flushSync } from 'react-dom';
 let running = false;
 const FALLBACK_MS = 120;
 
+/** Safari and every iPhone browser. Chrome's name also contains "AppleWebKit", but always as version 537.36. */
+const isWebKit = () => /AppleWebKit\/(?!537\.36)/.test(navigator.userAgent);
+
 /**
  * Runs a page change inside the browser's View Transitions API, so elements that
  * share a `view-transition-name` (such as a listing photo) glide to their new place.
@@ -12,6 +15,8 @@ const FALLBACK_MS = 120;
  */
 export function runViewTransition(update: () => void, shared?: { element: HTMLElement | null; name: string }): boolean {
   if (typeof document.startViewTransition !== 'function' || running) return false;
+  // The animation crashes the page in WebKit after the filter panel or the search was used.
+  if (isWebKit()) return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
   running = true;
   if (shared?.element) shared.element.style.viewTransitionName = shared.name;

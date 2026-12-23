@@ -10,6 +10,19 @@ export interface AdminPhoneConfirmationItem {
   confirmedAt: string;
 }
 
+export interface AdminBuyerSearchItem {
+  id: string;
+  aliasName: string;
+  area: string;
+  phoneMasked: string;
+}
+
+export function searchAdminBuyers(query: string) {
+  return apiFetch<{ items: AdminBuyerSearchItem[] }>(
+    `/api/admin/buyers/search?q=${encodeURIComponent(query)}`,
+  );
+}
+
 export function fetchAdminPhoneConfirmations() {
   return apiFetch<{ items: AdminPhoneConfirmationItem[] }>('/api/admin/phone-confirmations');
 }

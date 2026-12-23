@@ -1,22 +1,24 @@
 import { Store, Truck } from 'lucide-react';
 import type { FulfillmentOption } from '@domain/listings/rules';
+import { QuestionGroup } from '@web/components/listings/create/QuestionGroup';
 
 const OPTIONS = [
   { id: 'shop_pickup', label: 'استلام من المحل في جنين', note: 'مجاني للمشتري', icon: Store },
   { id: 'courier_delivery', label: 'توصيل عبر شركة معتمدة', note: 'أجرة التوصيل على المشتري', icon: Truck },
 ] as const;
 
-/** Two selectable cards; at least one delivery way is required by the server. */
+/** Two selectable cards; at least one delivery way is required. */
 export function DeliveryOptionCards({
   value,
+  error,
   onChange,
 }: {
   value: FulfillmentOption[];
+  error?: string;
   onChange: (next: FulfillmentOption[]) => void;
 }) {
   return (
-    <fieldset className="m-0 space-y-2 border-0 p-0">
-      <legend className="mb-2 text-subhead font-medium text-ink">طرق التسليم</legend>
+    <QuestionGroup legend="طرق التسليم" legendClass="text-subhead font-medium" error={error}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {OPTIONS.map((option) => {
           const checked = value.includes(option.id);
@@ -43,6 +45,6 @@ export function DeliveryOptionCards({
           );
         })}
       </div>
-    </fieldset>
+    </QuestionGroup>
   );
 }

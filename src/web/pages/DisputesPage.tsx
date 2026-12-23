@@ -13,7 +13,7 @@ function PhoneRequired() {
     <div className="space-y-6">
       <header className="flex items-center gap-2.5">
         <Scale className="size-6 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="m-0 text-title font-bold text-ink">الإرجاع والشكاوى</h1>
+        <h1 className="text-title font-bold text-ink">الإرجاع والشكاوى</h1>
       </header>
       <Card>
         <EmptyState
@@ -35,7 +35,7 @@ function DisputesHeader() {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2.5">
         <Scale className="size-6 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="m-0 text-title font-bold text-ink">الإرجاع والشكاوى</h1>
+        <h1 className="text-title font-bold text-ink">الإرجاع والشكاوى</h1>
       </div>
       <Badge tone="neutral" icon={Clock}>
         مهلة الرد{' '}
@@ -53,7 +53,7 @@ export function DisputesPage() {
   const page = useDisputePage();
   if (page.me.isLoading) {
     return (
-      <p role="status" className="m-0 py-6 text-body text-ink-muted">
+      <p role="status" className="py-6 text-body text-ink-muted">
         جارٍ التحميل...
       </p>
     );

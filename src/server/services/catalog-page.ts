@@ -1,6 +1,13 @@
 import type Database from 'better-sqlite3';
 import type { ListingType, SellerChannel } from '../../domain/pricing/fees';
-import { expandSearchGroups } from '../../shared/arabic/normalize';
+import { expandSearchGroups, normalizeArabicSearch } from '../../shared/arabic/normalize';
+import type { CatalogSort } from '../../shared/contracts/api';
+
+const SORT_SQL: Record<CatalogSort, string> = {
+  newest: 'l.created_at DESC, l.rowid ASC',
+  price_asc: 'l.price_agorot ASC, l.created_at DESC, l.rowid ASC',
+  price_desc: 'l.price_agorot DESC, l.created_at DESC, l.rowid ASC',
+};
 
 export interface SearchListingsParams {
   q?: string;
@@ -15,6 +22,7 @@ export interface SearchListingsParams {
   inspectedOnly?: boolean;
   negotiableOnly?: boolean;
   minDiscountPct?: number;
+  sort?: CatalogSort;
   limit?: number;
   offset?: number;
 }
@@ -113,8 +121,8 @@ function addFilters(params: SearchListingsParams, conditions: string[], args: un
     conditions.push('l.condition = ?');
     args.push(params.condition);
   }
-  if (params.area && params.area.trim()) {
-    conditions.push('l.area = ?');
+  if (params.area && normalizeArabicSearch(params.area)) {
+    conditions.push('town_matches(l.area, ?) = 1');
     args.push(params.area.trim());
   }
   if (params.inspectedOnly) {
@@ -150,14 +158,19 @@ export function catalogPage(sqlite: Database.Database, params: SearchListingsPar
   }
 
   addFilters(params, conditions, args);
+  const sort = params.sort ?? 'newest';
   const candidates = sqlite.prepare<unknown[], Candidate>(`
     SELECT l.id, l.seller_id, l.seller_channel
     FROM listings l
     ${ftsJoin}
     WHERE ${conditions.join(' AND ')}
-    ORDER BY l.created_at DESC, l.rowid ASC
+    ORDER BY ${SORT_SQL[sort]}
   `).all(...args);
   const offset = Math.max(0, params.offset ?? 0);
   const limit = Math.min(100, Math.max(1, params.limit ?? 40));
-  return { total: candidates.length, ids: pageIds(candidates, offset, limit) };
+  // Preserve strict price ordering when the buyer explicitly sorts by price.
+  const ids = sort === 'newest'
+    ? pageIds(candidates, offset, limit)
+    : candidates.slice(offset, offset + limit).map((row) => row.id);
+  return { total: candidates.length, ids };
 }

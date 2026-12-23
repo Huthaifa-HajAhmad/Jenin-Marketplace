@@ -1,0 +1,627 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`input contracts > accept agreement 1`] = `
+[
+  {
+    "data": {},
+  },
+  [
+    "responseId: String must contain at least 1 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > appeal 1`] = `
+[
+  [
+    "reasonAr: Required",
+  ],
+]
+`;
+
+exports[`input contracts > appeal decision 1`] = `
+[
+  [
+    "outcome: Required",
+    "decidedRemedy: Required",
+    "appealDecisionAr: Required",
+  ],
+]
+`;
+
+exports[`input contracts > cancel order 1`] = `
+[
+  [
+    "reason: Required",
+  ],
+  [
+    "reason: String must contain at least 3 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > cart 1`] = `
+[
+  [
+    "listingId: Required",
+    "variantId: Required",
+  ],
+  [
+    "quantity: Number must be less than or equal to 50",
+  ],
+  {
+    "data": {
+      "listingId": "l",
+      "quantity": 1,
+      "variantId": "v",
+    },
+  },
+]
+`;
+
+exports[`input contracts > checkout 1`] = `
+[
+  {
+    "data": {
+      "fulfillmentMethod": "shop_pickup",
+    },
+  },
+  [
+    "items: Array must contain at least 1 element(s)",
+  ],
+  [
+    "items: Array must contain at most 50 element(s)",
+  ],
+  [
+    "items.0.listingId: Required",
+    "items.0.variantId: Required",
+    "items.0.quantity: Required",
+  ],
+]
+`;
+
+exports[`input contracts > delay choice 1`] = `
+[
+  [
+    "choice: Required",
+  ],
+  [
+    "consentedExtraFeeAgorot: Number must be greater than or equal to 0",
+  ],
+]
+`;
+
+exports[`input contracts > dispute decision 1`] = `
+[
+  [
+    "decidedRemedy: Required",
+    "decisionSummaryAr: Required",
+  ],
+  [
+    "decidedRefundAgorot: أدخل مبلغ الاسترداد الجزئي.",
+  ],
+  [
+    "buyerReliabilityEvent.faultSource: Invalid enum value. Expected 'buyer' | 'seller_misdescription' | 'seller_defect' | 'courier' | 'external', received 'seller'",
+  ],
+]
+`;
+
+exports[`input contracts > dispute hold 1`] = `
+[
+  [
+    "reason: Required",
+  ],
+]
+`;
+
+exports[`input contracts > dispute reply 1`] = `
+[
+  [
+    "bodyAr: Required",
+  ],
+  [
+    "proposedAmountAgorot: أدخل مبلغ الاسترداد الجزئي.",
+  ],
+  {
+    "data": {
+      "bodyAr": "رد كامل",
+      "evidence": [],
+      "kind": "response",
+    },
+  },
+]
+`;
+
+exports[`input contracts > extend pickup 1`] = `
+[
+  [
+    "extraDays: Required",
+    "reason: Required",
+  ],
+  [
+    "extraDays: Number must be less than or equal to 14",
+  ],
+]
+`;
+
+exports[`input contracts > full refund 1`] = `
+[
+  [
+    "reason: Required",
+  ],
+  [
+    "receiptRef: String must contain at least 1 character(s)",
+    "actualRefundedAgorot: Number must be less than or equal to 50000000",
+  ],
+]
+`;
+
+exports[`input contracts > handover 1`] = `
+[
+  [
+    "actualCollectedAgorot: Required",
+  ],
+  [
+    "custodian: Invalid enum value. Expected 'shop' | 'courier', received 'x'",
+    "actualCollectedAgorot: Number must be greater than or equal to 0",
+    "idempotencyKey: String must contain at least 4 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > inspection decision 1`] = `
+[
+  [
+    "action: Required",
+  ],
+  {
+    "data": {
+      "action": "decline",
+      "fulfillmentMethod": "shop_pickup",
+    },
+  },
+]
+`;
+
+exports[`input contracts > inspection fee 1`] = `
+[
+  [
+    "actualCollectedAgorot: Required",
+  ],
+  [
+    "actualCollectedAgorot: Number must be greater than 0",
+  ],
+]
+`;
+
+exports[`input contracts > inspection report 1`] = `
+[
+  [
+    "finding: Required",
+    "reportNotes: Required",
+  ],
+  [
+    "finding: Invalid enum value. Expected 'match' | 'disclosed_flaw' | 'material_mismatch', received 'x'",
+    "reportNotes: ملاحظات الفحص مطلوبة",
+  ],
+]
+`;
+
+exports[`input contracts > inspection request 1`] = `
+[
+  [
+    "variantId: Required",
+  ],
+  [
+    "variantId: String must contain at least 1 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > intake 1`] = `
+[
+  {
+    "data": {},
+  },
+  [
+    "estimatedValueAgorot: Number must be greater than 0",
+  ],
+]
+`;
+
+exports[`input contracts > listing edit 1`] = `
+[
+  {
+    "data": {},
+  },
+  [
+    "titleAr: العنوان قصير جداً",
+    "priceAgorot: Number must be greater than 0",
+    "physicalStock: Number must be less than or equal to 999",
+    "colorAr: يرجى كتابة اللون",
+    "sizeLabel: يرجى كتابة المقاس",
+    "fulfillmentOptions: Expected array, received string",
+  ],
+]
+`;
+
+exports[`input contracts > listing report 1`] = `
+[
+  [
+    "reason: Required",
+    "details: Required",
+  ],
+  [
+    "reason: Invalid enum value. Expected 'inflated_reference_price' | 'suspected_counterfeit' | 'prohibited_item' | 'contact_sharing' | 'misleading_condition' | 'other', received 'nope'",
+    "details: يرجى توضيح سبب البلاغ",
+  ],
+  [
+    "reason: Expected 'inflated_reference_price' | 'suspected_counterfeit' | 'prohibited_item' | 'contact_sharing' | 'misleading_condition' | 'other', received number",
+    "details: Expected string, received number",
+  ],
+]
+`;
+
+exports[`input contracts > message 1`] = `
+[
+  [
+    "bodyAr: Required",
+  ],
+  [
+    "bodyAr: String must contain at least 1 character(s)",
+  ],
+  {
+    "data": {
+      "bodyAr": "مرحبا",
+      "kind": "text",
+    },
+  },
+  [
+    "threadId: String must contain at least 1 character(s)",
+    "bodyAr: String must contain at most 1000 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > moderation 1`] = `
+[
+  [
+    "decision: Required",
+  ],
+  [
+    "decision: Invalid enum value. Expected 'approve' | 'reject', received 'x'",
+    "note: String must contain at most 400 character(s)",
+    "markInspected: Expected boolean, received number",
+  ],
+]
+`;
+
+exports[`input contracts > new listing 1`] = `
+[
+  {
+    "data": {
+      "area": "جنين",
+      "category": "jackets",
+      "colorAr": "أسود",
+      "condition": "good",
+      "defects": [],
+      "descriptionAr": "سترة دافئة بحالة جيدة",
+      "editorMode": "simple",
+      "fulfillmentOptions": [
+        "shop_pickup",
+      ],
+      "isNegotiable": false,
+      "listingType": "sale",
+      "measurements": {},
+      "noKnownDefects": true,
+      "photoIds": [
+        "p1",
+      ],
+      "priceAgorot": 5000,
+      "sellerChannel": "personal",
+      "serviceMode": "self",
+      "sizeLabel": "L",
+      "sizeType": "letter",
+      "titleAr": "سترة شتوية",
+    },
+  },
+  [
+    "category: Required",
+    "titleAr: Required",
+    "descriptionAr: Required",
+    "colorAr: Required",
+    "sizeLabel: Required",
+    "condition: Required",
+    "noKnownDefects: Required",
+    "priceAgorot: Required",
+    "fulfillmentOptions: Required",
+    "photoIds: Required",
+  ],
+  [
+    "titleAr: العنوان قصير جداً",
+    "descriptionAr: الوصف قصير جداً",
+    "colorAr: يرجى كتابة اللون",
+    "sizeLabel: يرجى كتابة المقاس",
+    "photoIds: أضف صورة واحدة حقيقية على الأقل",
+  ],
+  [
+    "sellerChannel: Invalid enum value. Expected 'personal' | 'merchant', received 'shop'",
+    "editorMode: Expected 'simple' | 'advanced', received number",
+    "condition: Expected 'new_with_tags' | 'new_without_tags' | 'worn_once' | 'like_new' | 'excellent' | 'good' | 'fair', received null",
+    "noKnownDefects: Expected boolean, received string",
+    "priceAgorot: Expected number, received string",
+  ],
+  [
+    "priceAgorot: Expected integer, received float",
+    "regularPriceAgorot: Expected integer, received float",
+    "regularPriceAgorot: Number must be greater than 0",
+    "estimatedValueAgorot: Number must be less than or equal to 10000000",
+  ],
+  [
+    "defects: Array must contain at most 8 element(s)",
+    "fulfillmentOptions: Array must contain at least 1 element(s)",
+    "photoIds: Array must contain at most 8 element(s)",
+  ],
+  [
+    "measurements.chestWidthCm: Number must be greater than 0",
+    "measurements.waistCm: Number must be less than or equal to 300",
+    "measurements.hipCm: Expected number, received string",
+    "variants: Array must contain at most 30 element(s)",
+  ],
+  [
+    "measurements: Expected object, received array",
+    "variants.0.physicalStock: Expected integer, received float",
+    "variants.0.physicalStock: Number must be greater than or equal to 1",
+    "variants.0.variantPriceAgorot: Number must be greater than 0",
+  ],
+]
+`;
+
+exports[`input contracts > offer 1`] = `
+[
+  [
+    "variantId: Required",
+    "offeredPriceAgorot: Required",
+  ],
+  [
+    "offeredPriceAgorot: Number must be greater than 0",
+  ],
+]
+`;
+
+exports[`input contracts > offer answer 1`] = `
+[
+  [
+    "action: Required",
+  ],
+  [
+    "counterPriceAgorot: يرجى إدخال السعر المقترح عند إرسال عرض مضاد.",
+  ],
+  [
+    "counterPriceAgorot: Number must be greater than 0",
+  ],
+]
+`;
+
+exports[`input contracts > onboarding 1`] = `
+[
+  [
+    "aliasName: Required",
+    "area: Required",
+    "isAdultConfirmed: التسجيل متاح لمن عمره 18 عاماً فأكثر.",
+  ],
+  [
+    "isAdultConfirmed: التسجيل متاح لمن عمره 18 عاماً فأكثر.",
+  ],
+]
+`;
+
+exports[`input contracts > open dispute 1`] = `
+[
+  [
+    "orderId: Required",
+    "reason: Required",
+    "requestedRemedy: Required",
+    "detailsAr: Required",
+  ],
+  [
+    "orderId: يرجى اختيار الطلب أولاً",
+    "reason: Invalid enum value. Expected 'undisclosed_defect' | 'wrong_item' | 'measurement_mismatch' | 'fit_or_change_of_mind' | 'courier_damage' | 'non_delivery' | 'other', received 'x'",
+    "requestedRemedy: Required",
+    "detailsAr: يرجى توضيح تفاصيل الشكوى بشكل كافٍ (8 أحرف على الأقل)",
+    "evidence: Array must contain at most 10 element(s)",
+  ],
+]
+`;
+
+exports[`input contracts > outside sale 1`] = `
+[
+  {
+    "data": {
+      "quantity": 1,
+    },
+  },
+  [
+    "quantity: Number must be greater than or equal to 1",
+  ],
+  [
+    "quantity: Expected integer, received float",
+  ],
+]
+`;
+
+exports[`input contracts > payout method 1`] = `
+[
+  [
+    "payoutMethod: Required",
+  ],
+]
+`;
+
+exports[`input contracts > profile edit 1`] = `
+[
+  [
+    "aliasName: Required",
+    "area: Required",
+  ],
+  [
+    "aliasName: اكتب اسماً من حرفين على الأقل",
+    "area: اختر البلدة",
+  ],
+]
+`;
+
+exports[`input contracts > reliability event 1`] = `
+[
+  [
+    "eventType: Required",
+    "faultSource: Required",
+    "notesAr: Required",
+    "buyerId: Required",
+  ],
+  [
+    "faultSource: Invalid enum value. Expected 'buyer' | 'seller_misdescription' | 'seller_defect' | 'courier' | 'external', received 'seller'",
+    "buyerId: معرّف المشتري مطلوب",
+  ],
+]
+`;
+
+exports[`input contracts > renewal 1`] = `
+[
+  [
+    "confirmStockAvailable: Required",
+  ],
+  [
+    "confirmStockAvailable: يجب تأكيد توفر القطعة فعلياً قبل التجديد.",
+  ],
+  {
+    "data": {
+      "confirmStockAvailable": true,
+    },
+  },
+]
+`;
+
+exports[`input contracts > report decision 1`] = `
+[
+  [
+    "resolution: Required",
+    "note: Required",
+  ],
+  [
+    "resolution: Invalid enum value. Expected 'dismissed' | 'action_taken', received 'x'",
+    "note: String must contain at least 2 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > request code 1`] = `
+[
+  {
+    "data": {
+      "phone": "0599123456",
+    },
+  },
+  [
+    "phone: Required",
+  ],
+  [
+    ": Expected object, received null",
+  ],
+  [
+    ": Expected object, received string",
+  ],
+  [
+    "phone: Expected string, received number",
+  ],
+  [
+    "phone: أدخل رقم هاتف صالح",
+  ],
+  [
+    "phone: أدخل رقم هاتف صالح",
+  ],
+]
+`;
+
+exports[`input contracts > server start-up settings 1`] = `
+[Error: DATA_DIR — String must contain at least 1 character(s)
+NODE_ENV — Invalid enum value. Expected 'development' | 'test' | 'production', received 'staging'
+PORT — Invalid
+STAFF_WHATSAPP — Invalid
+ADMIN_BOOTSTRAP_TOKEN — Use at least 16 characters for ADMIN_BOOTSTRAP_TOKEN
+VAPID_SUBJECT — VAPID_SUBJECT must start with mailto: or https://
+TRUSTED_ORIGINS.0 — Expected an HTTP or HTTPS origin without credentials or a path]
+`;
+
+exports[`input contracts > settlement paid 1`] = `
+[
+  {
+    "data": {},
+  },
+  [
+    "notes: String must contain at most 400 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > settlement run 1`] = `
+[
+  [
+    "sellerId: Required",
+  ],
+]
+`;
+
+exports[`input contracts > shop application 1`] = `
+[
+  [
+    "shopName: Required",
+    "area: Required",
+    "proofNote: Required",
+  ],
+  [
+    "shopName: اسم المحل على المنصة مطلوب",
+    "area: منطقة المحل مطلوبة",
+    "proofNote: يرجى كتابة نبذة أو دليل ملكية المحل",
+  ],
+  [
+    "shopName: String must contain at most 60 character(s)",
+    "area: String must contain at most 40 character(s)",
+    "proofNote: String must contain at most 400 character(s)",
+  ],
+]
+`;
+
+exports[`input contracts > shop decision 1`] = `
+[
+  [
+    "decision: Required",
+  ],
+]
+`;
+
+exports[`input contracts > verify code 1`] = `
+[
+  {
+    "data": {
+      "code": "123456",
+      "phone": "0599123456",
+    },
+  },
+  [
+    "phone: Required",
+    "code: Required",
+  ],
+  [
+    "code: رمز التحقق يجب أن يتكون من 6 أرقام",
+  ],
+  [
+    "code: Expected string, received number",
+  ],
+  [
+    "aliasName: String must contain at least 2 character(s)",
+    "area: Expected string, received null",
+    "isAdultConfirmed: Expected boolean, received string",
+  ],
+]
+`;

@@ -19,8 +19,8 @@ const STATUS_OPTIONS: ReadonlyArray<{ value: ModerationStatus; label: string }> 
 function ListingSummary({ item, isPending }: { item: ModerationListing; isPending: boolean }) {
   return (
     <>
-      <p className="m-0 text-subhead font-semibold text-ink">{item.titleAr}</p>
-      <p className="m-0">
+      <p className="text-subhead font-semibold text-ink">{item.titleAr}</p>
+      <p>
         {item.sellerChannel === 'merchant' ? `محل (${item.shopName ?? item.sellerAlias})` : `شخصي (${item.sellerAlias})`}
         {' · '}
         {item.listingType === 'donation' ? 'تبرع' : <Money agorot={item.priceAgorot} />}
@@ -92,7 +92,7 @@ export function ListingsQueue({
     <QueueSection id="queue-listings" title="الإعلانات" count={items.length}>
       <Segmented label="حالة الإعلانات" value={status} onChange={onStatusChange} options={STATUS_OPTIONS} />
       {items.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد إعلانات في هذه الحالة.</p>
+        <p className="text-caption text-ink-muted">لا توجد إعلانات في هذه الحالة.</p>
       ) : (
         <QueueList>
           {items.map((item) => <ListingRow key={item.id} item={item} isPending={status === 'pending_review'} />)}

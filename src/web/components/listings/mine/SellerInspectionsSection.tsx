@@ -18,11 +18,11 @@ export function SellerInspectionsSection({ inspections }: { inspections: Inspect
 
   return (
     <Card aria-labelledby="seller-inspections-title" className="space-y-3">
-      <h2 id="seller-inspections-title" className="m-0 text-heading font-bold text-ink">
+      <h2 id="seller-inspections-title" className="text-heading font-bold text-ink">
         طلبات الفحص الواردة (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)
       </h2>
       {error && <Notice tone="error">{error}</Notice>}
-      <ul className="m-0 list-none space-y-2 p-0">
+      <ul className="list-none space-y-2 p-0">
         {inspections.map((inspection) => (
           <li key={inspection.id} className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken p-3 text-body">
             <span>

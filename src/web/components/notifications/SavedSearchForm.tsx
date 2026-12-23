@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { ALLOWED_CATEGORIES, CATEGORY_SPECS } from '@domain/listings/rules';
+import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
 import type { SavedSearches, SavedSearchForm as Draft } from '@web/components/notifications/use-saved-searches';
 import { Button, Field, Input, Select } from '@web/components/ui';
 
@@ -43,7 +44,17 @@ function FilterFields({ draft }: { draft: Draft }) {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="المنطقة">
-          {(control) => <Input {...control} type="text" value={draft.area} onChange={(e) => draft.setArea(e.target.value)} placeholder="جنين" />}
+          {(control) => (
+            <Select {...control} value={draft.townSelectValue} onChange={(e) => draft.selectTown(e.target.value)}>
+              <option value="">كل المناطق</option>
+              {TOWNS.map((town) => (
+                <option key={town} value={town}>
+                  {town}
+                </option>
+              ))}
+              <option value={OTHER_TOWN}>{OTHER_TOWN}</option>
+            </Select>
+          )}
         </Field>
         <Field label={<>السعر الأقصى (<bdi dir="ltr">₪</bdi>)</>}>
           {(control) => (
@@ -58,6 +69,19 @@ function FilterFields({ draft }: { draft: Draft }) {
             />
           )}
         </Field>
+        {draft.townSelectValue === OTHER_TOWN && (
+          <Field label="اسم المنطقة" className="col-span-2">
+            {(control) => (
+              <Input
+                {...control}
+                type="text"
+                value={draft.area}
+                onChange={(e) => draft.setArea(e.target.value)}
+                placeholder="اكتب اسم البلدة أو القرية"
+              />
+            )}
+          </Field>
+        )}
       </div>
     </>
   );

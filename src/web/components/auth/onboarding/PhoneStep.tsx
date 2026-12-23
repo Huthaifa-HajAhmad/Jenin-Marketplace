@@ -26,7 +26,7 @@ export function PhoneStep({ s }: { s: SignInState }) {
         if (complete && !s.request.isPending) s.request.mutate();
       }}
     >
-      <h1 className="m-0 text-display font-bold text-ink">
+      <h1 className="text-display font-bold text-ink">
         <label htmlFor={inputId}>رقم هاتفك</label>
       </h1>
       <input
@@ -43,7 +43,7 @@ export function PhoneStep({ s }: { s: SignInState }) {
         className={cn(CONTROL_CLASS, 'mt-6 h-14 rounded-tile text-[1.375rem] tracking-wide tabular-nums')}
       />
       {showHint && (
-        <p id={hintId} className="m-0 mt-2 text-caption text-ink-muted">
+        <p id={hintId} className="mt-2 text-caption text-ink-muted">
           {digits < MIN_PHONE_DIGITS ? (
             <>اكتب الرقم كاملاً، مثل <bdi dir="ltr">0591234567</bdi></>
           ) : (

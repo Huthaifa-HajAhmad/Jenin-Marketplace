@@ -58,7 +58,7 @@ export function InviteShareBox({ inviteUrl }: { inviteUrl: string }) {
         )}
         <WhatsappShareLink message={message} />
       </div>
-      <p aria-live="polite" className="m-0 min-h-5 text-caption font-medium text-danger">
+      <p aria-live="polite" className="min-h-5 text-caption font-medium text-danger">
         {copyState === 'failed' ? 'تعذّر النسخ. انسخ الرابط يدوياً من الأعلى.' : ''}
       </p>
     </div>

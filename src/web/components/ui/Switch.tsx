@@ -73,7 +73,7 @@ export function SwitchRow({
           {label}
         </label>
         {description && (
-          <p id={`${id}-description`} className="m-0 text-caption text-ink-muted">
+          <p id={`${id}-description`} className="text-caption text-ink-muted">
             {description}
           </p>
         )}

@@ -17,7 +17,7 @@ export function WelcomeStep({ user }: { user: AuthUser }) {
       hero={
         <>
           <SealHero />
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-display font-bold text-white outline-none">أهلاً {user.aliasName}</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-display font-bold text-white outline-none">أهلاً {user.aliasName}</h1>
         </>
       }
     >

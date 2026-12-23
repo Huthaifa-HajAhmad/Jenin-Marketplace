@@ -11,10 +11,10 @@ export function SellerOrdersSection({ orders }: { orders: OrderDto[] }) {
   if (orders.length === 0) return null;
   return (
     <Card aria-labelledby="seller-orders-title" className="space-y-3">
-      <h2 id="seller-orders-title" className="m-0 text-heading font-bold text-ink">
+      <h2 id="seller-orders-title" className="text-heading font-bold text-ink">
         طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)
       </h2>
-      <ul className="m-0 list-none space-y-2.5 p-0">
+      <ul className="list-none space-y-2.5 p-0">
         {orders.map((order) => <SellerOrderRow key={order.id} order={order} />)}
       </ul>
     </Card>
@@ -40,10 +40,10 @@ function SellerOrderRow({ order }: { order: OrderDto }) {
     <li className="space-y-3 rounded-tile bg-sunken p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="m-0 text-subhead font-semibold text-ink">
+          <p className="text-subhead font-semibold text-ink">
             طلب <bdi dir="ltr">#{order.id.slice(0, 10)}</bdi> · {labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}
           </p>
-          <p className="m-0 text-caption text-ink-muted">
+          <p className="text-caption text-ink-muted">
             الإجمالي <Money agorot={order.subtotalAgorot} />
             {order.sellerProceedsAgorot !== undefined && <> · صافي ربحك <Money agorot={order.sellerProceedsAgorot} showDecimals /></>}
           </p>

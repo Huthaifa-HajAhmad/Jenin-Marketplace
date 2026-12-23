@@ -8,7 +8,7 @@ export function BrandHero() {
   return (
     <>
       <BrandMark className="size-16 drop-shadow-[0_10px_18px_rgb(0_0_0/0.25)]" />
-      <p className="m-0 text-title font-bold">{APP_SHORT_NAME_AR}</p>
+      <p className="text-title font-bold">{APP_SHORT_NAME_AR}</p>
     </>
   );
 }
@@ -34,7 +34,7 @@ export function AvatarHero({ name, area }: { name: string; area: string }) {
       <div className="grid size-20 place-items-center rounded-full bg-white text-[2rem] leading-none font-bold text-brand shadow-[0_12px_28px_-12px_rgb(0_0_0/0.45)]">
         {initial || <UserRound className="size-9" aria-hidden="true" />}
       </div>
-      <p className="m-0 min-h-6 text-subhead text-white/85">{area}</p>
+      <p className="min-h-6 text-subhead text-white/85">{area}</p>
     </>
   );
 }

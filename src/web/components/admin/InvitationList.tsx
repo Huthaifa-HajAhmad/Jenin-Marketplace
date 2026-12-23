@@ -80,7 +80,7 @@ export function InvitationList({ userId }: { userId: string | null }) {
   return (
     <div className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-subhead font-semibold text-ink">الدعوات الصادرة</h3>
+        <h3 className="text-subhead font-semibold text-ink">الدعوات الصادرة</h3>
         <Segmented
           label="تصفية الدعوات"
           value={filter}
@@ -92,9 +92,9 @@ export function InvitationList({ userId }: { userId: string | null }) {
         />
       </div>
       {items.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد دعوات في هذه القائمة.</p>
+        <p className="text-caption text-ink-muted">لا توجد دعوات في هذه القائمة.</p>
       ) : (
-        <ul className="m-0 list-none divide-y divide-line p-0">
+        <ul className="list-none divide-y divide-line p-0">
           {items.map((invitation) => (
             <InvitationRowItem
               key={invitation.id}

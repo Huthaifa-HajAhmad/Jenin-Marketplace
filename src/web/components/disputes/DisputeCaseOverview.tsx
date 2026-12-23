@@ -17,7 +17,7 @@ export function CaseHeader({ dispute }: DisputeProps) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3.5">
       <div className="space-y-1">
-        <h3 className="m-0 text-heading font-bold text-ink">
+        <h3 className="text-heading font-bold text-ink">
           {dispute.primaryTitleAr ?? (
             <>
               قضية{' '}
@@ -83,7 +83,7 @@ export function CaseClaim({ dispute, order }: DisputeProps & { order: DisputeDet
         السبب: {DISPUTE_REASON_LABELS_AR[dispute.reason]} • الحل المطلوب:{' '}
         {DISPUTE_REMEDY_LABELS_AR[dispute.requestedRemedy]}
       </div>
-      <p className="m-0 text-body text-ink">{dispute.detailsAr}</p>
+      <p className="text-body text-ink">{dispute.detailsAr}</p>
       {order ? (
         <div className="border-t border-line pt-2.5">
           <ReturnTerms
@@ -93,7 +93,7 @@ export function CaseClaim({ dispute, order }: DisputeProps & { order: DisputeDet
           />
         </div>
       ) : dispute.returnGuidanceAr ? (
-        <p className="m-0 border-t border-line pt-2.5 text-caption text-ink-muted">{dispute.returnGuidanceAr}</p>
+        <p className="border-t border-line pt-2.5 text-caption text-ink-muted">{dispute.returnGuidanceAr}</p>
       ) : null}
     </div>
   );
@@ -114,7 +114,7 @@ export function CaseDecision({ dispute }: DisputeProps) {
           </>
         )}
       </div>
-      {dispute.decisionSummaryAr && <p className="m-0 text-body text-ink">{dispute.decisionSummaryAr}</p>}
+      {dispute.decisionSummaryAr && <p className="text-body text-ink">{dispute.decisionSummaryAr}</p>}
       {dispute.appealDecisionAr && (
         <div className="mt-2 border-t border-brand-line pt-2 text-body text-ink">
           <strong>قرار الاستئناف النهائي:</strong> {dispute.appealDecisionAr}

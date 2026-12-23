@@ -81,14 +81,14 @@ function ListingDetail({ id }: { id: string }) {
 }
 
 function ListingPrice({ item, activeVariant }: { item: ListingItemDto; activeVariant: ListingVariantDto | undefined }) {
-  if (item.listingType === 'donation') return <p className="m-0 text-heading font-bold text-donation">تبرع مجاني</p>;
+  if (item.listingType === 'donation') return <p className="text-heading font-bold text-donation">تبرع مجاني</p>;
   const priceAgorot = activeVariant?.variantPriceAgorot ?? item.priceAgorot;
   const discountPct =
     item.regularPriceAgorot !== null && item.regularPriceAgorot > priceAgorot
       ? computeDiscountPct(item.regularPriceAgorot, priceAgorot)
       : item.discountPct;
   return (
-    <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span className="text-display font-bold text-ink"><Money agorot={priceAgorot} /></span>
       {item.regularPriceAgorot !== null && (
         <span className="text-body text-ink-muted line-through"><Money agorot={item.regularPriceAgorot} /></span>
@@ -111,9 +111,9 @@ function ListingHeadline({ item, activeVariant }: { item: ListingItemDto; active
         {item.seller.isVerifiedMerchant && <VerifiedMerchantBadge />}
         {(item.isInspected || activeVariant?.isInspected) && <InspectedProductBadge />}
       </div>
-      <h1 id="listing-title" className="m-0 text-title font-bold tracking-tight text-balance text-ink sm:text-display">{item.titleAr}</h1>
+      <h1 id="listing-title" className="text-title font-bold tracking-tight text-balance text-ink sm:text-display">{item.titleAr}</h1>
       <ListingPrice item={item} activeVariant={activeVariant} />
-      <p className="m-0 flex flex-wrap items-center gap-x-2 text-subhead text-ink-muted">
+      <p className="flex flex-wrap items-center gap-x-2 text-subhead text-ink-muted">
         <span>المقاس <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi></span>
         <span aria-hidden="true">·</span>
         <span>{CONDITION_META[item.condition]?.ar ?? item.condition}</span>
@@ -128,7 +128,7 @@ function ListingHeadline({ item, activeVariant }: { item: ListingItemDto; active
 /** Pickup, delivery and return rows, each with an icon. */
 function ListingFacts({ item }: { item: ListingItemDto }) {
   return (
-    <ul className="m-0 list-none divide-y divide-line border-y border-line p-0 text-caption text-ink">
+    <ul className="list-none divide-y divide-line border-y border-line p-0 text-caption text-ink">
       {item.fulfillmentOptions.includes('shop_pickup') && (
         <li className="flex items-center gap-3 py-3"><Store className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />{FULFILLMENT_LABELS_AR.shop_pickup}</li>
       )}
@@ -156,7 +156,7 @@ function ListingSummary({ item, user }: { item: ListingItemDto; user: AuthUser |
         activeVariant={activeVariant}
         onSelectVariant={setSelectedVariantId}
       />
-      <p className="m-0 text-body text-ink whitespace-pre-line">{item.descriptionAr}</p>
+      <p className="text-body text-ink whitespace-pre-line">{item.descriptionAr}</p>
       <ListingFacts item={item} />
     </section>
   );

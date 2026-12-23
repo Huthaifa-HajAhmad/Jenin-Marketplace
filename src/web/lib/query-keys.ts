@@ -4,7 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
  * Typed React Query keys. Each key starts with the same name the pages already
  * use (for example 'cart'), so invalidating ['cart'] also refreshes ['cart', userId].
  * Keys for per-user member data include the signed-in user's id; auth/admin keys
- * (`me`, `admin*`, `payment*`) are cleared on logout via `queryClient.clear()`.
+ * (`me`, `admin*`, `payment*`) are cleared on sign-out by `useEndSession`.
  */
 type UserId = string | null;
 
@@ -61,6 +61,7 @@ export const queryKeys = {
   adminInvitations: () => ['admin-invitations'] as const,
   adminSystemStatus: () => ['admin-system-status'] as const,
   adminReviewChallenges: () => ['admin-review-challenges'] as const,
+  adminBuyerSearch: (query: string) => ['admin-buyer-search', query] as const,
   paymentReview: () => ['payment-review'] as const,
   paymentHistory: () => ['payment-history'] as const,
 };

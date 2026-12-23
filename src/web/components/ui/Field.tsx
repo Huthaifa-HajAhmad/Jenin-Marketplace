@@ -31,18 +31,18 @@ export function Field({
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-subhead font-medium text-ink">
         {label}
       </label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
       {hint && !error && (
-        <p id={hintId} className="m-0 text-caption text-ink-muted">
+        <p id={hintId} className="text-caption text-ink-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="m-0 text-caption font-medium text-danger">
+        <p id={errorId} className="text-caption font-medium text-danger">
           {error}
         </p>
       )}
@@ -51,7 +51,7 @@ export function Field({
 }
 
 export const CONTROL_CLASS =
-  'w-full rounded-control bg-surface px-3.5 text-body text-ink ring-1 ring-inset ring-line-strong ' +
+  'w-full min-w-0 rounded-control bg-surface px-3.5 text-body text-ink ring-1 ring-inset ring-line-strong ' +
   'placeholder:text-ink-muted transition-[box-shadow] duration-150 ' +
   'focus:ring-2 focus:ring-ink aria-invalid:ring-2 aria-invalid:ring-danger ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-muted';

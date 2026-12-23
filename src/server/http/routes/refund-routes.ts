@@ -1,6 +1,7 @@
 import { getHeldCase } from '../../services/held-case';
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { wholeNumber } from '../../../shared/contracts/zod3-behaviour';
 import type { CashCollectionProvider } from '../../adapters/cash-collection';
 import {
   getOrderRefundSummary,
@@ -12,8 +13,8 @@ import { requireStaff, type AppDependencies } from '../context';
 export const partialRefundItemSchema = z
   .object({
     orderItemId: z.string().min(1),
-    refundedQty: z.number().int().min(0).max(999).optional(),
-    principalAgorot: z.number().int().min(0).max(50_000_000).optional(),
+    refundedQty: wholeNumber().min(0).max(999).optional(),
+    principalAgorot: wholeNumber().min(0).max(50_000_000).optional(),
   })
   .refine((v) => v.refundedQty !== undefined || v.principalAgorot !== undefined, {
     message: 'يجب تحديد الكمية أو المبلغ لكل بند في الاسترداد الجزئي.',
@@ -22,11 +23,11 @@ export const partialRefundItemSchema = z
 export const partialRefundSchema = z
   .object({
     reason: z.string().trim().min(3, 'سبب الاسترداد الجزئي مطلوب.').max(400),
-    items: z.array(partialRefundItemSchema).min(1).optional(),
-    principalAgorot: z.number().int().min(0).max(50_000_000).optional(),
-    deliveryRefundAgorot: z.number().int().min(0).max(1_000_000).optional(),
+    items: z.array(partialRefundItemSchema).min(1).max(100).optional(),
+    principalAgorot: wholeNumber().min(0).max(50_000_000).optional(),
+    deliveryRefundAgorot: wholeNumber().min(0).max(1_000_000).optional(),
     receiptRef: z.string().trim().min(1).max(80).optional(),
-    actualRefundedAgorot: z.number().int().min(0).max(50_000_000).optional(),
+    actualRefundedAgorot: wholeNumber().min(0).max(50_000_000).optional(),
     releaseDisputeHold: z.boolean().optional(),
     idempotencyKey: z.string().trim().min(4).max(120).optional(),
   })

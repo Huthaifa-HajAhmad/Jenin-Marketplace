@@ -119,6 +119,7 @@ describe('store touches on the browse grid', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     Reflect.deleteProperty(document, 'startViewTransition');
   });
 
@@ -202,6 +203,18 @@ describe('store touches on the browse grid', () => {
     stubApi(null);
     renderAt('/');
     fireEvent.click(await screen.findByRole('link', { name: /جاكيت جينز/ }), { ctrlKey: true });
+    expect(startViewTransition).not.toHaveBeenCalled();
+  });
+
+  it('opens the item without animation in Safari, where the animation can crash the page', async () => {
+    const startViewTransition = stubTransitions();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1',
+    );
+    stubApi(null, (url) => (url.startsWith('/api/listings/lst_a') ? HANG() : undefined));
+    renderAt('/');
+    fireEvent.click(await screen.findByRole('link', { name: /جاكيت جينز/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'جاكيت جينز' })).toBeInTheDocument();
     expect(startViewTransition).not.toHaveBeenCalled();
   });
 

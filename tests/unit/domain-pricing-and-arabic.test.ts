@@ -9,6 +9,7 @@ import {
   expandSearchGroups,
   formatShekels,
   isSamePalestinePhone,
+  matchesArabicTown,
   normalizeArabicSearch,
   normalizeDigits,
   palestinePhoneVariants,
@@ -45,6 +46,16 @@ describe('Arabic normalization, digits, and Palestinian phone parsing', () => {
     expect(weddingGroups[0]).not.toContain('فستان سهرة');
 
     expect(normalizeArabicSearch('أحمدُ — جَاكِيتَةٌ')).toBe('احمد جاكيته');
+  });
+
+  it('matches Arabic towns after normalization and only on word boundaries', () => {
+    expect(matchesArabicTown('جنين', 'جنين')).toBe(true);
+    expect(matchesArabicTown('جنين - وسط البلد', 'جنين')).toBe(true);
+    expect(matchesArabicTown('قباطية', 'قباطيه')).toBe(true);
+    expect(matchesArabicTown('قباطية - الشارع الرئيسي', 'قباطيه')).toBe(true);
+    expect(matchesArabicTown('جنينية', 'جنين')).toBe(false);
+    expect(matchesArabicTown('يعبد', 'جنين')).toBe(false);
+    expect(matchesArabicTown('جنين', '   ')).toBe(true);
   });
 
   it('accepts +970, +972, local 059/056 and Arabic digits while rejecting invalid numbers', () => {

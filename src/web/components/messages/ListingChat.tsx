@@ -15,7 +15,7 @@ export function ListingChat({ listingId, userId }: { listingId: string; userId: 
   return (
     <section aria-labelledby="listing-chat-title" className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="listing-chat-title" className="m-0 flex items-center gap-1.5 text-subhead font-semibold text-ink">
+        <h2 id="listing-chat-title" className="flex items-center gap-1.5 text-subhead font-semibold text-ink">
           <MessageSquare className="size-4 text-brand" aria-hidden="true" />
           اسأل البائع
         </h2>

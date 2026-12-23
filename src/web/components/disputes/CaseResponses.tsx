@@ -21,7 +21,7 @@ function ResponseItem({ response: r }: { response: DisputeResponseDto }) {
         </span>
         <span>{formatPalestineDateTime(r.createdAt)}</span>
       </div>
-      <p className="m-0 text-body text-ink">{r.bodyAr}</p>
+      <p className="text-body text-ink">{r.bodyAr}</p>
       {r.kind === 'agreement_proposal' && r.proposedRemedy && (
         <div className="text-caption font-semibold text-brand">
           مقترح اتفاق ودي: {DISPUTE_REMEDY_LABELS_AR[r.proposedRemedy]}
@@ -52,7 +52,7 @@ export function ResponseTimeline({ responses }: { responses: DisputeResponseDto[
         </span>
       </div>
       {responses?.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد ردود مسجلة بعد.</p>
+        <p className="text-caption text-ink-muted">لا توجد ردود مسجلة بعد.</p>
       ) : (
         <div className="space-y-2">
           {responses?.map((r) => <ResponseItem key={r.id} response={r} />)}

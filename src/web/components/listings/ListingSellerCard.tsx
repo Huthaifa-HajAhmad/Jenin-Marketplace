@@ -19,9 +19,9 @@ export function ListingSellerCard({ item, canReport }: { item: ListingItemDto; c
               {seller.displayName}
             </Link>
           ) : (
-            <p className="m-0 text-subhead font-bold text-ink">{seller.displayName}</p>
+            <p className="text-subhead font-bold text-ink">{seller.displayName}</p>
           )}
-          <p className="m-0 flex flex-wrap items-center gap-x-2 text-caption text-ink-muted">
+          <p className="flex flex-wrap items-center gap-x-2 text-caption text-ink-muted">
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden="true" />
               {seller.area}

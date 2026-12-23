@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
+import { wholeNumber } from '../shared/contracts/zod3-behaviour';
 import { parsePalestinePhone } from '../shared/arabic/normalize';
 import { validateVapidKeyPair } from './adapters/web-push';
 
@@ -30,13 +31,13 @@ const environment = storageSettings.extend({
   WHATSAPP_APP_SECRET: z.string().trim().min(16).optional(),
   WHATSAPP_ACCESS_TOKEN: z.string().trim().min(16).optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().trim().min(3).optional(),
-  DEFAULT_PARCEL_DELIVERY_FEE_AGOROT: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0).max(100_000)).optional(),
-  DEFAULT_BANK_TRANSFER_FEE_AGOROT: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0).max(50_000)).optional(),
-  INSPECTION_DECISION_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(168)).optional(),
-  INSPECTION_COMPLETION_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(336)).optional(),
-  ACCEPTED_OFFER_CHECKOUT_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(168)).optional(),
-  RETURN_WINDOW_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(336)).optional(),
-  MERCHANT_RETURN_WINDOW_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(336)).optional(),
+  DEFAULT_PARCEL_DELIVERY_FEE_AGOROT: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(0).max(100_000)).optional(),
+  DEFAULT_BANK_TRANSFER_FEE_AGOROT: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(0).max(50_000)).optional(),
+  INSPECTION_DECISION_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(1).max(168)).optional(),
+  INSPECTION_COMPLETION_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(1).max(336)).optional(),
+  ACCEPTED_OFFER_CHECKOUT_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(1).max(168)).optional(),
+  RETURN_WINDOW_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(1).max(336)).optional(),
+  MERCHANT_RETURN_WINDOW_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(wholeNumber().min(1).max(336)).optional(),
   VAPID_PUBLIC_KEY: z.string().trim().min(40).optional(),
   VAPID_PRIVATE_KEY: z.string().trim().min(30).optional(),
   VAPID_SUBJECT: z.string().trim().refine(

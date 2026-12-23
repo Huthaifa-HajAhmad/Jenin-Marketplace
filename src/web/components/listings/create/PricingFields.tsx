@@ -1,11 +1,12 @@
+import type { DraftErrors } from '@web/components/listings/create/draft-errors';
 import type { DraftPatch, ListingDraft } from '@web/components/listings/create/listing-draft';
 import { Field, Input, SwitchRow } from '@web/components/ui';
 
 const Shekel = () => <bdi dir="ltr">₪</bdi>;
 
-function EstimatedValueField({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
+function EstimatedValueField({ draft, patch, error }: { draft: ListingDraft; patch: DraftPatch; error?: string }) {
   return (
-    <Field label={<>القيمة التقديرية (<Shekel />)</>} hint={<>الحد الأدنى <bdi dir="ltr">₪30</bdi>. فارغ = سعر البيع.</>}>
+    <Field label={<>القيمة التقديرية (<Shekel />)</>} hint={<>الحد الأدنى <bdi dir="ltr">₪30</bdi>. فارغ = سعر البيع.</>} error={error}>
       {(control) => (
         <Input {...control} inputMode="decimal" value={draft.estimatedValueInput} onChange={(e) => patch({ estimatedValueInput: e.target.value })} />
       )}
@@ -36,19 +37,19 @@ function NegotiationFields({ draft, patch }: { draft: ListingDraft; patch: Draft
 export function PricingFields({
   draft,
   patch,
-  priceError,
+  errors,
   onPriceTouched,
 }: {
   draft: ListingDraft;
   patch: DraftPatch;
-  priceError: string | null;
+  errors: DraftErrors;
   onPriceTouched: () => void;
 }) {
   const isMerchant = draft.sellerChannel === 'merchant';
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {isMerchant && (
-        <Field label={<>السعر الأصلي في المحل (<Shekel />)</>}>
+        <Field label={<>السعر الأصلي في المحل (<Shekel />)</>} error={errors.regularPrice}>
           {(control) => (
             <Input {...control} inputMode="decimal" required value={draft.regularPriceInput} onChange={(e) => patch({ regularPriceInput: e.target.value })} placeholder="مثال: 200" />
           )}
@@ -57,7 +58,7 @@ export function PricingFields({
 
       <Field
         label={<>{isMerchant ? 'سعر العرض بعد الخصم' : 'سعر البيع'} (<Shekel />)</>}
-        error={priceError}
+        error={errors.price}
       >
         {(control) => (
           <Input
@@ -75,7 +76,7 @@ export function PricingFields({
         )}
       </Field>
 
-      {draft.serviceMode === 'managed' && <EstimatedValueField draft={draft} patch={patch} />}
+      {draft.serviceMode === 'managed' && <EstimatedValueField draft={draft} patch={patch} error={errors.estimatedValue} />}
 
       <NegotiationFields draft={draft} patch={patch} />
     </div>

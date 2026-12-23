@@ -13,7 +13,7 @@ type Variant = NonNullable<SellerOwnListingDto['variants']>[number];
 
 function VariantStock({ variants }: { variants: readonly Variant[] }) {
   return (
-    <p className="m-0 text-caption text-ink-muted">
+    <p className="text-caption text-ink-muted">
       {variants.map((v) => (
         <span key={v.id} className="me-3 inline-block">
           <bdi dir="ltr">{v.sizeLabel}</bdi>: متاح <bdi dir="ltr" className="tabular-nums">{v.availableStock}/{v.physicalStock}</bdi>
@@ -36,14 +36,14 @@ function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; v
           <ChannelBadge channel={listing.sellerChannel} listingType={listing.listingType} serviceMode={listing.serviceMode} />
         </div>
         {listing.listingType === 'sale' ? (
-          <p className="m-0 text-caption text-ink-muted">
+          <p className="text-caption text-ink-muted">
             السعر <Money agorot={listing.priceAgorot} /> · صافي ربحك <Money agorot={listing.expectedProceedsAgorot} showDecimals />
           </p>
         ) : (
-          <p className="m-0 text-caption text-ink-muted">تبرع مجاني</p>
+          <p className="text-caption text-ink-muted">تبرع مجاني</p>
         )}
         {variants.length > 0 && <VariantStock variants={variants} />}
-        {listing.moderationNote && <p className="m-0 text-caption text-accent">ملاحظة الإدارة: {listing.moderationNote}</p>}
+        {listing.moderationNote && <p className="text-caption text-accent">ملاحظة الإدارة: {listing.moderationNote}</p>}
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ function ListingActions({ listing, hasStock, actions: { panel, toggle, renew } }
 function WithdrawConfirm({ actions: { withdraw, close } }: { actions: SellerListingActions }) {
   return (
     <div className="space-y-3 border-t border-line pt-4">
-      <p className="m-0 text-body text-ink">سيختفي الإعلان من التصفح ولن تستطيع تجديده.</p>
+      <p className="text-body text-ink">سيختفي الإعلان من التصفح ولن تستطيع تجديده.</p>
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <Button variant="danger" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>تأكيد السحب</Button>
         <Button variant="secondary" disabled={withdraw.isPending} onClick={close}>تراجع</Button>

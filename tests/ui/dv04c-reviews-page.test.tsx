@@ -380,7 +380,9 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     renderReviewsPage();
 
     expect(await screen.findByText('جاكيت جينز (×1)')).toBeInTheDocument();
-    expect(await screen.findByText(/السجل الداخلي للمشتري: سارة/)).toBeInTheDocument();
+    expect(screen.queryByText(/بحث بمعرّف المشتري/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/مراجعة اعتراضات التقييمات/)).not.toBeInTheDocument();
+    expect(screen.getByText(/تقييمك الداخلي للمشتري \(سارة\)/)).toBeInTheDocument();
 
     // Post public seller reply
     fireEvent.change(screen.getByPlaceholderText(/اكتب رداً مهنياً عاماً/), {
@@ -395,10 +397,6 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'تقديم اعتراض للمراجعة' }));
     expect(await screen.findByText('تم تسجيل اعتراضك وإحالته للمراجعة الإدارية.')).toBeInTheDocument();
-
-    // Admin resolves open challenge
-    fireEvent.click(screen.getByRole('button', { name: 'إبقاء التقييم' }));
-    expect(await screen.findByText('تم حفظ قرار المراجعة الإدارية للاعتراض.')).toBeInTheDocument();
   });
 
   it('does not fall back to fetching self as seller when there are no reviewable orders', async () => {
@@ -436,7 +434,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     expect(
       await screen.findByText('لا توجد طلبات مكتملة مؤهلة للتقييم حالياً'),
     ).toBeInTheDocument();
-    expect(screen.getByText('يُفعَّل بعد اختيار طلب')).toBeInTheDocument();
+    expect(screen.queryByText('يُفعَّل بعد اختيار طلب')).not.toBeInTheDocument();
 
     const sellerSelfCalls = fetchMock.mock.calls.filter(([u]) =>
       String(u).includes('/api/sellers/usr_buyer_only/reviews'),
@@ -444,8 +442,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     expect(sellerSelfCalls).toHaveLength(0);
   });
 
-  it('resets stale review, reply, and challenge forms when switching orders and disables pending challenge resolution actions', async () => {
-    let resolvePendingChallenge!: (value: Response) => void;
+  it('resets stale review, reply, and challenge forms when switching orders', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('/api/auth/me')) {
@@ -599,11 +596,6 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
           { status: 200 },
         );
       }
-      if (url === '/api/admin/reviews/challenges/rchl_pending/resolve' && init?.method === 'POST') {
-        return new Promise<Response>((resolve) => {
-          resolvePendingChallenge = resolve;
-        });
-      }
       return new Response('{}', { status: 404 });
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -624,24 +616,6 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
       expect((screen.getByPlaceholderText(/القطعة مطابقة للقياسات/) as HTMLTextAreaElement).value).toBe('');
       expect((screen.getByLabelText('التجربة العامة') as HTMLSelectElement).value).toBe('5');
     });
-
-    // Click resolve action -> all 3 resolution buttons become disabled while pending
-    const keepBtn = await screen.findByRole('button', { name: 'إبقاء التقييم' });
-    const redactBtn = screen.getByRole('button', { name: 'حجب التعليق فقط' });
-    const removeBtn = screen.getByRole('button', { name: 'إزالة التقييم' });
-
-    fireEvent.click(keepBtn);
-    await waitFor(() => {
-      expect(keepBtn).toBeDisabled();
-      expect(redactBtn).toBeDisabled();
-      expect(removeBtn).toBeDisabled();
-    });
-
-    resolvePendingChallenge(
-      new Response(JSON.stringify({ challenge: { id: 'rchl_pending', status: 'dismissed' } }), {
-        status: 200,
-      }),
-    );
-    expect(await screen.findByText('تم حفظ قرار المراجعة الإدارية للاعتراض.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إبقاء التقييم' })).not.toBeInTheDocument();
   });
 });

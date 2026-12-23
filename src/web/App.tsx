@@ -1,4 +1,4 @@
-import { Component, lazy, type ReactNode } from 'react';
+import { Component, Suspense, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SearchX } from 'lucide-react';
 import { Direction } from 'radix-ui';
@@ -6,39 +6,56 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { Layout } from '@web/components/Layout';
 import { buttonClass, EmptyState } from '@web/components/ui';
 import { isRetryableError } from '@web/lib/http';
-import { AuthPage } from '@web/pages/AuthPage';
-import { CartCheckoutPage } from '@web/pages/CartCheckoutPage';
-import { CreateListingPage } from '@web/pages/CreateListingPage';
+import { lazyRoute } from '@web/lib/lazy-route';
 import { HomePage } from '@web/pages/HomePage';
+// Not lazy: a card's photo grows into this page, which only works when the page is ready at once.
 import { ListingDetailPage } from '@web/pages/ListingDetailPage';
-import { MyListingsPage } from '@web/pages/MyListingsPage';
-import { SellerStatementPage } from '@web/pages/SellerStatementPage';
 
-const DonationsPage = lazy(() =>
+const AuthPage = lazyRoute('auth', () =>
+  import('@web/pages/AuthPage').then((m) => ({ default: m.AuthPage })),
+);
+
+const CartCheckoutPage = lazyRoute('cart', () =>
+  import('@web/pages/CartCheckoutPage').then((m) => ({ default: m.CartCheckoutPage })),
+);
+
+const CreateListingPage = lazyRoute('sell', () =>
+  import('@web/pages/CreateListingPage').then((m) => ({ default: m.CreateListingPage })),
+);
+
+const MyListingsPage = lazyRoute('my-listings', () =>
+  import('@web/pages/MyListingsPage').then((m) => ({ default: m.MyListingsPage })),
+);
+
+const SellerStatementPage = lazyRoute('statement', () =>
+  import('@web/pages/SellerStatementPage').then((m) => ({ default: m.SellerStatementPage })),
+);
+
+const DonationsPage = lazyRoute('donations', () =>
   import('@web/pages/DonationsPage').then((m) => ({ default: m.DonationsPage })),
 );
 
-const NotificationsPage = lazy(() =>
+const NotificationsPage = lazyRoute('notifications', () =>
   import('@web/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
 );
 
-const ReportsPage = lazy(() =>
+const ReportsPage = lazyRoute('reports', () =>
   import('@web/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 );
 
-const ReviewsPage = lazy(() =>
+const ReviewsPage = lazyRoute('reviews', () =>
   import('@web/pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage })),
 );
 
-const DisputesPage = lazy(() =>
+const DisputesPage = lazyRoute('disputes', () =>
   import('@web/pages/DisputesPage').then((m) => ({ default: m.DisputesPage })),
 );
 
-const AdminModerationPage = lazy(() =>
+const AdminModerationPage = lazyRoute('admin', () =>
   import('@web/pages/AdminModerationPage').then((m) => ({ default: m.AdminModerationPage })),
 );
 
-const MessagesPage = lazy(() =>
+const MessagesPage = lazyRoute('messages', () =>
   import('@web/pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
 );
 
@@ -62,7 +79,14 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/items/:id" element={<ListingDetailPage />} />
-        <Route path="/auth" element={<AuthPage />} />
+        <Route
+          path="/auth"
+          element={
+            <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
+              <AuthPage />
+            </Suspense>
+          }
+        />
         <Route path="/sell" element={<CreateListingPage />} />
         <Route path="/my-listings" element={<MyListingsPage />} />
         <Route path="/donations" element={<DonationsPage />} />
@@ -80,7 +104,7 @@ export function AppRoutes() {
   );
 }
 
-const defaultQueryClient = new QueryClient({
+export const defaultQueryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // Retry only a lost connection or a server that is still starting (502/503/504), never a 4xx answer.
@@ -105,7 +129,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: bo
     if (this.state.hasError) {
       return (
         <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 px-4 text-center">
-          <h1 className="m-0 text-title font-bold text-ink">حدث خطأ غير متوقع</h1>
+          <h1 className="text-title font-bold text-ink">حدث خطأ غير متوقع</h1>
           <button
             type="button"
             onClick={() => window.location.reload()}

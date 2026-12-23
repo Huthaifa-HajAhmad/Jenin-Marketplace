@@ -1,8 +1,10 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { REPORT_KEYS, type ReportKey, type StaffReportsBundle } from '@domain/reports/types';
 import { CashReconciliationCard, DonationsCard } from '@web/components/reports/MoneyAndDonationReportCards';
 import { DeliveryCard, DisputesCard, InspectionCard } from '@web/components/reports/OperationsReportCards';
+import { emptyReportsLabel, hasReportActivity } from '@web/components/reports/report-activity';
 import { CommercialRevenueCard, InventoryCard, RetentionCard } from '@web/components/reports/SalesReportCards';
+import { Button } from '@web/components/ui';
 
 type Reports = StaffReportsBundle['reports'];
 
@@ -25,14 +27,41 @@ const REPORT_CARDS: Record<ReportKey, (reports: Reports, ownerHoursSlot: ReactNo
   anonymous_donations: (r) => <DonationsCard report={r.anonymous_donations} />,
 };
 
-/** The nine staff reports in their fixed order (REPORT_KEYS), or only the one picked in the filter. */
+/** The nine staff reports in their fixed order, hiding empty ones in the all view until expanded. */
 export function ReportCardsGrid({ reports, selectedReport, ownerHoursSlot }: ReportCardsGridProps) {
-  const shown = REPORT_KEYS.filter((key) => selectedReport === 'all' || selectedReport === key);
+  const [showEmpty, setShowEmpty] = useState(false);
+
+  if (selectedReport !== 'all') {
+    return (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {REPORT_CARDS[selectedReport](reports, ownerHoursSlot)}
+      </div>
+    );
+  }
+
+  const emptyKeys = REPORT_KEYS.filter((key) => !hasReportActivity(key, reports));
+  const shown = REPORT_KEYS.filter((key) => showEmpty || hasReportActivity(key, reports));
+
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {shown.map((key) => (
-        <Fragment key={key}>{REPORT_CARDS[key](reports, ownerHoursSlot)}</Fragment>
-      ))}
+    <div className="space-y-4">
+      {emptyKeys.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken px-4 py-3 text-caption text-ink-muted">
+          <span>{emptyReportsLabel(emptyKeys.length)}</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-expanded={showEmpty}
+            onClick={() => setShowEmpty((prev) => !prev)}
+          >
+            {showEmpty ? 'إخفاء التقارير الفارغة' : 'عرض التقارير الفارغة'}
+          </Button>
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {shown.map((key) => (
+          <Fragment key={key}>{REPORT_CARDS[key](reports, ownerHoursSlot)}</Fragment>
+        ))}
+      </div>
     </div>
   );
 }

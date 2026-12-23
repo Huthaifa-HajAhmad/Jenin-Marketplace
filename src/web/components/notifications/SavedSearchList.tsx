@@ -7,8 +7,8 @@ import type { SavedSearchDto } from '@web/lib/notification-api';
 function SearchSummary({ s }: { s: SavedSearchDto }) {
   return (
     <div className="space-y-0.5">
-      <p className="m-0 text-subhead font-semibold text-ink">{s.labelAr}</p>
-      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink-muted">
+      <p className="text-subhead font-semibold text-ink">{s.labelAr}</p>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink-muted">
         {s.queryText && <span>الكلمات: {s.queryText}</span>}
         {s.area && <span>المنطقة: {s.area}</span>}
         {s.maxPriceAgorot !== null && (
@@ -75,7 +75,7 @@ function SavedSearchRow({ s, searches }: { s: SavedSearchDto; searches: SavedSea
 export function SavedSearchList({ searches }: { searches: SavedSearches }) {
   if (searches.isLoading) {
     return (
-      <p role="status" className="m-0 text-body text-ink-muted">
+      <p role="status" className="text-body text-ink-muted">
         جارٍ تحميل عمليات البحث المحفوظة...
       </p>
     );
@@ -95,7 +95,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearches }) {
     );
   }
   return (
-    <ul className="m-0 list-none space-y-3 p-0">
+    <ul className="list-none space-y-3 p-0">
       {searches.searches.map((s) => (
         <SavedSearchRow key={s.id} s={s} searches={searches} />
       ))}

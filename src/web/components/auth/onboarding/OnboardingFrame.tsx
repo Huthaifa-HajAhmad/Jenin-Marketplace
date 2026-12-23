@@ -93,8 +93,8 @@ export function StepHeading({ title, children }: { title: ReactNode; children?: 
   const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
     <>
-      <h1 ref={heading} tabIndex={-1} className="m-0 text-display font-bold text-ink outline-none">{title}</h1>
-      {children && <p className="m-0 mt-2 text-subhead text-ink-muted">{children}</p>}
+      <h1 ref={heading} tabIndex={-1} className="text-display font-bold text-ink outline-none">{title}</h1>
+      {children && <p className="mt-2 text-subhead text-ink-muted">{children}</p>}
     </>
   );
 }

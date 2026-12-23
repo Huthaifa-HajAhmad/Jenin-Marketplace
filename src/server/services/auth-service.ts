@@ -1,3 +1,4 @@
+import type Database from 'better-sqlite3';
 import type { AppDb } from '../db/connection';
 import crypto from 'node:crypto';
 import { sha256Hex, type AuthServiceDeps } from './phone-requests';
@@ -7,6 +8,7 @@ import { profileTextError } from './profile-service';
 import { parsePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
 import { sessions, users } from '../db/schema';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
+import { removePushSubscription } from './push-subscription-service';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
@@ -236,7 +238,21 @@ export function getUserBySessionToken(db: AppDb, rawToken: string | undefined, n
   return row?.user ?? null;
 }
 
-export function deleteSessionByToken(db: AppDb, rawToken: string | undefined): void {
+/**
+ * Signs a device out. Its push subscription is removed in the same transaction (a group
+ * of changes that all happen or none do), so a failed sign-out keeps both.
+ */
+export function endSession(
+  { db, sqlite }: { db: AppDb; sqlite: Database.Database },
+  rawToken: string | undefined,
+  pushEndpoint: string | undefined,
+): void {
   if (!rawToken) return;
-  db.delete(sessions).where(eq(sessions.tokenHash, sha256Hex(rawToken))).run();
+  const thisSession = eq(sessions.tokenHash, sha256Hex(rawToken));
+  sqlite.transaction(() => {
+    // An expired session still says whose device this is, so it is not filtered out here.
+    const session = db.select({ userId: sessions.userId }).from(sessions).where(thisSession).get();
+    if (session && pushEndpoint) removePushSubscription(sqlite, session.userId, pushEndpoint);
+    db.delete(sessions).where(thisSession).run();
+  }).immediate();
 }

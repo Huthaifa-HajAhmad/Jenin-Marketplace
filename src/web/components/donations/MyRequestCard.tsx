@@ -11,8 +11,8 @@ function RequestHeader({ req }: { req: RequesterOwnRequestDto }) {
           <img src={req.listingThumbUrl} alt={req.listingTitleAr} className="size-16 shrink-0 rounded-tile object-cover" />
         )}
         <div className="space-y-1">
-          <h3 className="m-0 text-subhead font-bold text-ink">{req.listingTitleAr}</h3>
-          <p className="m-0 text-caption text-ink-muted">
+          <h3 className="text-subhead font-bold text-ink">{req.listingTitleAr}</h3>
+          <p className="text-caption text-ink-muted">
             المقاس:{' '}
             <bdi dir="ltr" className="tabular-nums">
               {req.listingSizeLabel}
@@ -46,10 +46,10 @@ export function MyRequestCard({ req, isMutating, onCancel }: { req: RequesterOwn
         <DonationDates reservedAt={req.reservedAt} completedAt={req.completedAt} />
       </div>
       {req.donorNoteAr && (
-        <p className="m-0 rounded-tile bg-donation-soft p-3 text-caption text-donation">ملاحظة المتبرع للتسليم: {req.donorNoteAr}</p>
+        <p className="rounded-tile bg-donation-soft p-3 text-caption text-donation">ملاحظة المتبرع للتسليم: {req.donorNoteAr}</p>
       )}
       {req.handoverNoteAr && (
-        <p className="m-0 rounded-tile bg-brand-soft p-3 text-caption text-brand">ملاحظة التسليم: {req.handoverNoteAr}</p>
+        <p className="rounded-tile bg-brand-soft p-3 text-caption text-brand">ملاحظة التسليم: {req.handoverNoteAr}</p>
       )}
       {(req.status === 'pending' || req.status === 'selected') && (
         <Button variant="secondary" size="sm" disabled={isMutating} onClick={onCancel}>

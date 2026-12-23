@@ -13,7 +13,7 @@ function PhoneRequired() {
     <div className="space-y-6">
       <header className="flex items-center gap-2.5">
         <Star className="size-6 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="m-0 text-title font-bold text-ink">التقييمات</h1>
+        <h1 className="text-title font-bold text-ink">التقييمات</h1>
       </header>
       <Card>
         <EmptyState
@@ -34,7 +34,7 @@ function ReviewOrdersCard({ page }: { page: ReviewsPageState }) {
   const { activeOrder, actions } = page;
   return (
     <Card className="space-y-4">
-      <h2 className="m-0 text-heading font-bold text-ink">الطلبات المؤهلة للتقييم</h2>
+      <h2 className="text-heading font-bold text-ink">الطلبات المؤهلة للتقييم</h2>
       <ReviewOrderPicker page={page} />
       {activeOrder && (
         <ReviewSubmissionPanel
@@ -54,22 +54,17 @@ function ReviewOrdersCard({ page }: { page: ReviewsPageState }) {
 }
 
 function SellerReviews({ page }: { page: ReviewsPageState }) {
-  if (page.activeOrder) return <PublicSellerReviewsSection sellerReviewsData={page.lookups.sellerReviews.data} />;
-  return (
-    <Card className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="m-0 text-heading font-bold text-ink">التقييمات العامة للبائع</h2>
-      <span className="text-caption text-ink-muted">يُفعَّل بعد اختيار طلب</span>
-    </Card>
-  );
+  if (!page.activeOrder) return null;
+  return <PublicSellerReviewsSection sellerReviewsData={page.lookups.sellerReviews.data} />;
 }
 
-/** Blind two-way reviews: rate your orders, see the seller's public reviews, and (staff) moderate. */
+/** Blind two-way reviews: rate your orders and see the seller's public reviews. */
 export function ReviewsPage() {
   const page = useReviewsPage();
-  const { actions, lookups } = page;
+  const { actions } = page;
   if (page.me.isLoading) {
     return (
-      <p role="status" className="m-0 py-6 text-body text-ink-muted">
+      <p role="status" className="py-6 text-body text-ink-muted">
         جارٍ التحميل...
       </p>
     );
@@ -80,25 +75,14 @@ export function ReviewsPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2.5">
           <Star className="size-6 shrink-0 text-brand" aria-hidden="true" />
-          <h1 className="m-0 text-title font-bold text-ink">التقييمات</h1>
+          <h1 className="text-title font-bold text-ink">التقييمات</h1>
         </div>
       </header>
       {actions.feedback.notice && <InlineNotice>{actions.feedback.notice}</InlineNotice>}
       {actions.feedback.errorMsg && <InlineError>{actions.feedback.errorMsg}</InlineError>}
       <ReviewOrdersCard page={page} />
       <SellerReviews page={page} />
-      <PrivateBuyerAndModerationSection
-        activeOrder={page.activeOrder}
-        isStaff={page.isStaff}
-        lookupBuyerId={lookups.lookupBuyerId}
-        onLookupBuyerIdChange={lookups.setLookupBuyerId}
-        privateBuyerData={lookups.privateBuyer.data}
-        adminChallenges={lookups.adminChallenges.data?.items}
-        resolutionNotes={actions.resolutionNotes}
-        onResolutionNoteChange={actions.setResolutionNote}
-        isResolvingChallenge={actions.resolveChallenge.isPending}
-        onResolveChallenge={(challengeId, decision) => actions.resolveChallenge.mutate({ challengeId, decision })}
-      />
+      <PrivateBuyerAndModerationSection activeOrder={page.activeOrder} />
     </div>
   );
 }

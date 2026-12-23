@@ -46,6 +46,18 @@ export function normalizeArabicSearch(input: string): string {
     .trim();
 }
 
+/**
+ * Matches a listing town against a filter town after Arabic normalization.
+ * Matches exact values or sub-areas separated by a space (e.g. "جنين - وسط البلد"),
+ * without matching unrelated towns that only share leading letters.
+ */
+export function matchesArabicTown(listingTown: string, filterTown: string): boolean {
+  const filter = normalizeArabicSearch(filterTown);
+  if (!filter) return true;
+  const target = normalizeArabicSearch(listingTown);
+  return target === filter || target.startsWith(`${filter} `);
+}
+
 export const ARABIC_SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['بنطلون', 'بنطال', 'سروال'],
   ['جاكيت', 'جاكيتة', 'سترة', 'معطف', 'بليزر'],

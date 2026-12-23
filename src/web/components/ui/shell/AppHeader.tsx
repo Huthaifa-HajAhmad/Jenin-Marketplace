@@ -76,10 +76,9 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
   const unread = navCount('account', counts, isStaff);
   return (
     <>
-      <Link to="/auth" className={`${PILL_CLASS} relative max-w-[36vw] lg:hidden`}>
-        <AvatarInitial name={user.aliasName} />
+      <Link to="/auth" className={`${PILL_CLASS} max-w-[36vw] lg:hidden`}>
+        <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
         <span className="truncate">{user.aliasName}</span>
-        {unread > 0 && <span aria-hidden="true" className="absolute -top-0.5 -end-0.5 size-2.5 rounded-full bg-accent ring-2 ring-surface" />}
       </Link>
       <div className="hidden lg:block">
         <AccountMenu user={user} counts={counts} isStaff={isStaff} />

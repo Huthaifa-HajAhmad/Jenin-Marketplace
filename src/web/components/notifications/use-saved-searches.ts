@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
 import { parseShekelsToAgorot } from '@web/lib/formatters';
 import {
   checkSavedSearchApi,
@@ -17,6 +18,7 @@ interface SavedSearchDraft {
   category: string;
   area: string;
   maxPriceInput: string;
+  townSelectValue: string;
 }
 
 /** Reads the optional price limit in shekels. Empty means no limit; below 1 shekel or unreadable throws. */
@@ -29,8 +31,11 @@ function parseMaxPrice(input: string): number | null {
   return agorot;
 }
 
-/** Turns the form into the request; empty fields are left out. Throws when the price is not valid. */
+/** Turns the form into the request; empty fields are left out. Throws when the price or the town is not valid. */
 function buildSavedSearchPayload(draft: SavedSearchDraft) {
+  if (draft.townSelectValue === OTHER_TOWN && !draft.area.trim()) {
+    throw new Error('اكتب اسم المنطقة أو اختر كل المناطق.');
+  }
   const maxPriceAgorot = parseMaxPrice(draft.maxPriceInput);
   return {
     labelAr: draft.labelAr.trim() || draft.queryText.trim() || undefined,
@@ -47,6 +52,7 @@ function useSavedSearchDraft(initialQuery: string) {
   const [queryText, setQueryText] = useState(initialQuery);
   const [category, setCategory] = useState('all');
   const [area, setArea] = useState('');
+  const [isOtherArea, setIsOtherArea] = useState(false);
   const [maxPriceInput, setMaxPriceInput] = useState('');
   useEffect(() => {
     if (initialQuery) {
@@ -54,16 +60,29 @@ function useSavedSearchDraft(initialQuery: string) {
       setLabelAr((prev) => prev || initialQuery);
     }
   }, [initialQuery]);
+  const selectTown = (value: string) => {
+    if (value === OTHER_TOWN) {
+      setIsOtherArea(true);
+      setArea('');
+      return;
+    }
+    setIsOtherArea(false);
+    setArea(value);
+  };
+  const townSelectValue = isOtherArea || (area !== '' && !(TOWNS as readonly string[]).includes(area))
+    ? OTHER_TOWN
+    : area;
   const clear = () => {
     setLabelAr('');
     setQueryText('');
     setArea('');
+    setIsOtherArea(false);
     setMaxPriceInput('');
     setCategory('all');
   };
   return {
     labelAr, setLabelAr, queryText, setQueryText, category, setCategory,
-    area, setArea, maxPriceInput, setMaxPriceInput, clear,
+    area, setArea, isOtherArea, townSelectValue, selectTown, maxPriceInput, setMaxPriceInput, clear,
   };
 }
 

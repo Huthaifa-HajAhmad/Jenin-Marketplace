@@ -44,6 +44,15 @@ const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl">
 </body>
 </html>`;
 
+// Take control immediately; this worker stores no offline assets or API data.
+globalThis.addEventListener('install', event => {
+  event.waitUntil(globalThis.skipWaiting());
+});
+
+globalThis.addEventListener('activate', event => {
+  event.waitUntil(globalThis.clients.claim());
+});
+
 globalThis.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || event.request.mode !== 'navigate') return;
   event.respondWith(

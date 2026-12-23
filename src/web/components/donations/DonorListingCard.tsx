@@ -139,8 +139,8 @@ export function DonorListingCard({ listing, actions }: { listing: DonorOwnListin
         <div className="flex items-start gap-3">
           {listing.thumbUrl && <img src={listing.thumbUrl} alt={listing.titleAr} className="size-16 shrink-0 rounded-tile object-cover" />}
           <div className="space-y-1">
-            <h3 className="m-0 text-subhead font-bold text-ink">{listing.titleAr}</h3>
-            <p className="m-0 text-caption text-ink-muted">
+            <h3 className="text-subhead font-bold text-ink">{listing.titleAr}</h3>
+            <p className="text-caption text-ink-muted">
               المقاس:{' '}
               <bdi dir="ltr" className="tabular-nums">
                 {listing.sizeLabel}
@@ -154,7 +154,7 @@ export function DonorListingCard({ listing, actions }: { listing: DonorOwnListin
         </Badge>
       </div>
       {listing.requests.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد طلبات واردة لهذه القطعة بعد.</p>
+        <p className="text-caption text-ink-muted">لا توجد طلبات واردة لهذه القطعة بعد.</p>
       ) : (
         <div className="space-y-3">
           {listing.requests.map((req) => (

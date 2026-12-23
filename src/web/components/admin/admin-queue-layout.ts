@@ -29,6 +29,7 @@ export function queueChips({ queues, counts, listingStatus, showPhoneConfirm, vi
     { id: 'queue-listings', label: 'الإعلانات', count: listingStatus === 'pending_review' ? queues.listingItems.length : (counts?.pendingListings ?? 0) },
     ...visible.map(({ id, label, count }) => ({ id, label, count })),
     { id: 'queue-settlements', label: 'التسويات', count: queues.readySettlements },
+    { id: 'queue-reviews', label: 'اعتراضات التقييمات', count: queues.openReviewChallenges },
     { id: 'payment-review', label: 'الدفعات', count: counts?.pendingPayments ?? 0 },
   ];
 }

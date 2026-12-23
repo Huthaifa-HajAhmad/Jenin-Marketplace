@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { wholeNumber } from '../../../shared/contracts/zod3-behaviour';
 import {
   createReviewChallenge,
   getPrivateBuyerFeedback,
@@ -12,7 +13,7 @@ import {
 } from '../../services/review-service';
 import { requireStaff, requireVerifiedPhone, type AppDependencies } from '../context';
 
-const ratingField = z.number().int().min(1, 'التقييم بين 1 و 5').max(5, 'التقييم بين 1 و 5');
+const ratingField = wholeNumber().min(1, 'التقييم بين 1 و 5').max(5, 'التقييم بين 1 و 5');
 
 const submitReviewSchema = z.object({
   overallRating: ratingField,

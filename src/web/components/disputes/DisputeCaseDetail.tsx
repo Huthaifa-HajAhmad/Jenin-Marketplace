@@ -109,7 +109,7 @@ function CaseDetailBody({ page }: { page: DisputePageState }) {
   if (detail.isLoading || !dispute) {
     return (
       <Card>
-        <p role="status" className="m-0 py-6 text-center text-body text-ink-muted">
+        <p role="status" className="py-6 text-center text-body text-ink-muted">
           جارٍ تحميل تفاصيل القضية...
         </p>
       </Card>

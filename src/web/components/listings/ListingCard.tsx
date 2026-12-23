@@ -107,13 +107,13 @@ export function ListingCard({ item }: { item: ListingItemDto }) {
         </div>
 
         <div className="flex flex-col gap-0.5 px-0.5">
-          <h2 className="m-0 line-clamp-1 text-subhead font-semibold text-ink">{item.titleAr}</h2>
-          <p className="m-0 line-clamp-1 text-caption text-ink-muted">
+          <h2 className="line-clamp-1 text-subhead font-semibold text-ink">{item.titleAr}</h2>
+          <p className="line-clamp-1 text-caption text-ink-muted">
             <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi>
             {' · '}
             {CONDITION_META[item.condition]?.ar ?? item.condition}
           </p>
-          <p className="m-0 mt-1 flex items-baseline gap-2">
+          <p className="mt-1 flex items-baseline gap-2">
             <span className="text-heading font-bold text-ink">
               <Money agorot={item.priceAgorot} />
             </span>

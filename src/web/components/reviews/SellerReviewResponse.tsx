@@ -26,7 +26,7 @@ function ReceivedReview({ review }: { review: PublicReview }) {
         </span>
         <Badge tone={redacted ? 'neutral' : 'brand'}>{redacted ? 'تم حجب نص التعليق إدارياً' : 'منشور علناً'}</Badge>
       </div>
-      {review.commentAr && <p className="m-0 text-body text-ink">{review.commentAr}</p>}
+      {review.commentAr && <p className="text-body text-ink">{review.commentAr}</p>}
       {review.reply && (
         <div className="rounded-control bg-brand-soft p-3 text-caption text-brand">
           <strong>ردك العام:</strong> {review.reply.bodyAr}

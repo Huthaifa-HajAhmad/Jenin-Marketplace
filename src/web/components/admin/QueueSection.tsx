@@ -18,7 +18,7 @@ export function QueueSection({
   return (
     <Card id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="m-0 text-heading font-semibold text-ink">
+        <h2 id={`${id}-title`} className="text-heading font-semibold text-ink">
           {title}
           {count !== undefined && (
             <span className="ms-2 text-subhead font-medium text-ink-muted">
@@ -35,7 +35,7 @@ export function QueueSection({
 
 /** A list whose rows are separated by thin lines instead of boxes. */
 export function QueueList({ children }: { children: ReactNode }) {
-  return <ul className="m-0 list-none divide-y divide-line p-0">{children}</ul>;
+  return <ul className="list-none divide-y divide-line p-0">{children}</ul>;
 }
 
 /** One row: details at the start, actions at the end, an optional error below. */

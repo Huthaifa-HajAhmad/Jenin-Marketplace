@@ -1,22 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteAccount, logout } from '@web/lib/api';
+import { clearListingDraft } from '@web/components/listings/create/draft-storage';
 import { clearCheckoutHold } from '@web/lib/checkout-hold';
 import { clearPendingPhoneState } from '@web/lib/http';
-import { unsubscribePushApi } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
 
-async function unsubscribeDevicePushOnSignOut(): Promise<void> {
+/** This device's push subscription, or null when there is none or the browser cannot say. */
+async function devicePushSubscription(): Promise<PushSubscription | null> {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    return;
+    return null;
   }
   try {
     const registration = await navigator.serviceWorker.getRegistration();
-    const existing = await registration?.pushManager.getSubscription();
-    if (!existing) return;
-    await unsubscribePushApi(existing.endpoint).catch(() => undefined);
-    await existing.unsubscribe().catch(() => undefined);
+    return (await registration?.pushManager.getSubscription()) ?? null;
   } catch {
     // Sign-out must never fail because browser Push API is unavailable.
+    return null;
   }
 }
 
@@ -28,12 +27,17 @@ export function useEndSession() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (removeAccount: boolean) => {
-      await unsubscribeDevicePushOnSignOut();
-      return removeAccount ? deleteAccount() : logout();
+      const push = await devicePushSubscription();
+      // The server forgets the subscription only if this succeeds (deleting an account drops
+      // all of its subscriptions), so a failure leaves notifications working.
+      const result = await (removeAccount ? deleteAccount() : logout(push?.endpoint));
+      await push?.unsubscribe().catch(() => undefined);
+      return result;
     },
     onSuccess: () => {
       clearPendingPhoneState();
       clearCheckoutHold();
+      clearListingDraft();
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
       qc.setQueryData(queryKeys.me(), { user: null });

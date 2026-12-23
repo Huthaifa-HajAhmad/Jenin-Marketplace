@@ -87,11 +87,11 @@ export function OwnerHourLog({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   return (
     <div className="space-y-2.5 border-t border-line pt-4">
-      <h3 className="m-0 text-subhead font-bold text-ink">
+      <h3 className="text-subhead font-bold text-ink">
         سجل الساعات المسجّلة (<Digits>{entries.length}</Digits>)
       </h3>
       {entries.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد ساعات مسجّلة في هذه الفترة بعد.</p>
+        <p className="text-caption text-ink-muted">لا توجد ساعات مسجّلة في هذه الفترة بعد.</p>
       ) : (
         <div className="divide-y divide-line rounded-tile bg-sunken">
           {entries.map((entry) => (

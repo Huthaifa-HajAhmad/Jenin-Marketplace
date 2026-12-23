@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wholeNumber } from './zod3-behaviour';
 import {
   shouldCountAgainstBuyerReliability,
   BUYER_RELIABILITY_EVENT_TYPES,
@@ -20,7 +21,7 @@ export const openDisputeSchema = z.object({
   reason: z.enum(DISPUTE_REASONS),
   requestedRemedy: z.enum(DISPUTE_REMEDIES),
   detailsAr: z.string().trim().min(8, 'يرجى توضيح تفاصيل الشكوى بشكل كافٍ (8 أحرف على الأقل)').max(2000),
-  disputedAmountAgorot: z.number().int().positive().max(10_000_000).optional(),
+  disputedAmountAgorot: wholeNumber().positive().max(10_000_000).optional(),
   evidence: z.array(disputeEvidenceItemSchema).max(10).default([]),
 });
 
@@ -29,7 +30,7 @@ export const addDisputeResponseSchema = z.object({
   bodyAr: z.string().trim().min(4, 'يرجى كتابة الرد أو الدليل المرفق').max(2000),
   evidence: z.array(disputeEvidenceItemSchema).max(10).default([]),
   proposedRemedy: z.enum(DISPUTE_REMEDIES).optional(),
-  proposedAmountAgorot: z.number().int().min(0).max(10_000_000).optional(),
+  proposedAmountAgorot: wholeNumber().min(0).max(10_000_000).optional(),
 }).refine(
   input => input.proposedRemedy !== 'partial_refund' || (input.proposedAmountAgorot ?? 0) > 0,
   { message: 'أدخل مبلغ الاسترداد الجزئي.', path: ['proposedAmountAgorot'] },
@@ -54,7 +55,7 @@ const faultMessage = 'لا يمكن تحميل المشتري مسؤولية خ�
 
 export const adjudicateDisputeSchema = z.object({
   decidedRemedy: z.enum(DISPUTE_REMEDIES),
-  decidedRefundAgorot: z.number().int().min(0).max(10_000_000).optional(),
+  decidedRefundAgorot: wholeNumber().min(0).max(10_000_000).optional(),
   decisionSummaryAr: z.string().trim().min(8, 'يرجى كتابة أسباب وتفاصيل القرار بوضوح').max(2000),
   overrideResponseWindow: z.boolean().optional(),
   buyerReliabilityEvent: incident.refine(matchesFaultSource, faultMessage).optional(),
@@ -71,7 +72,7 @@ export const submitDisputeAppealSchema = z.object({
 export const resolveDisputeAppealSchema = z.object({
   outcome: z.enum(['upheld', 'overturned', 'modified']),
   decidedRemedy: z.enum(DISPUTE_REMEDIES),
-  decidedRefundAgorot: z.number().int().min(0).max(10_000_000).optional(),
+  decidedRefundAgorot: wholeNumber().min(0).max(10_000_000).optional(),
   appealDecisionAr: z.string().trim().min(8, 'يرجى كتابة قرار الاستئناف النهائي وأسبابه').max(2000),
 }).refine(
   input => input.decidedRemedy !== 'partial_refund' || (input.decidedRefundAgorot ?? 0) > 0,

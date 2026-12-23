@@ -35,6 +35,9 @@ for (const width of [360, 390]) {
     await checkLayout(page);
     await jacket.click();
     await expect(page).toHaveURL(/\/items\//);
+    // The item must still be open after any page animation has ended.
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('heading', { level: 1, name: /جاكيت جينز/ })).toBeVisible();
     await page.reload();
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /جاكيت جينز.*₪95/);
     const imageUrl = await page.locator('meta[property="og:image"]').getAttribute('content');
@@ -48,7 +51,7 @@ for (const width of [360, 390]) {
   });
 }
 
-test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page, context, browserName }) => {
+test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page }) => {
   await page.goto(origin + '/donations');
   await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
   await page.getByLabel('رقم هاتفك').fill('٠59٩88٧٧66');
@@ -69,8 +72,8 @@ test('mixed phone and code digits unlock private donation browsing without offli
     fetch(path).then(response => response.ok, () => false))), urls);
   expect(await reachable()).toEqual([true, true, true]);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  if (browserName === 'firefox') await stopServer();
-  else await context.setOffline(true);
+  // Really stops the server: the simulated offline switch can miss a service worker that is not running.
+  await stopServer();
   await page.goto(origin + '/donations');
   await expect(page.getByText(/لا يوجد اتصال/)).toBeVisible();
   expect(await reachable()).toEqual([false, false, false]);
@@ -90,8 +93,8 @@ test('Arabic app manifest and offline fallback', async ({ page, context, browser
     const cdp = await context.newCDPSession(page);
     expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
   }
-  if (browserName === 'firefox') await stopServer();
-  else await context.setOffline(true);
+  // Really stops the server: the simulated offline switch can miss a service worker that is not running.
+  await stopServer();
   await page.goto(origin + '/notifications');
   await expect(page.getByText(/لا يوجد اتصال/)).toBeVisible();
   await checkLayout(page);
@@ -110,7 +113,7 @@ test.describe('desktop browser', () => {
     await page.goto(origin + '/auth');
     await page.reload();
     await page.addStyleTag({ content: 'html { scrollbar-gutter: stable; }' });
-    await expect(page.getByRole('navigation', { name: 'خدمات الحساب' }).locator('a[href="/reports"]')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'خدمات حسابي' }).locator('a[href="/reports"]')).toBeVisible();
     await checkLayout(page);
     await expect(page.locator('header nav')).toBeHidden();
   });

@@ -54,7 +54,7 @@ function StepItem({ label, index, currentStep }: { label: string; index: number;
  */
 export function OrderStepper({ currentStep, className = '' }: { currentStep: number; className?: string }) {
   return (
-    <ol aria-label="مراحل الطلب" className={`m-0 grid list-none grid-cols-4 gap-1 p-0 ${className}`.trim()}>
+    <ol aria-label="مراحل الطلب" className={`grid list-none grid-cols-4 gap-1 p-0 ${className}`.trim()}>
       {STEPS.map((label, index) => (
         <StepItem key={label} label={label} index={index} currentStep={currentStep} />
       ))}

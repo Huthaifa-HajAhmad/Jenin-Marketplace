@@ -29,9 +29,11 @@ export interface ListingDraft {
   colorAr: string;
   sizeLabel: string;
   sizeType: SizeType;
-  condition: ConditionGrade;
+  /** Empty until the seller chooses, so nobody publishes a condition they did not pick. */
+  condition: ConditionGrade | '';
   isSealed: boolean;
-  noKnownDefects: boolean;
+  /** Null until the seller answers. */
+  noKnownDefects: boolean | null;
   defects: DefectCode[];
   defectDetails: string;
   measurements: Partial<Record<MeasurementKey, string>>;
@@ -58,9 +60,9 @@ export const INITIAL_DRAFT: ListingDraft = {
   colorAr: '',
   sizeLabel: '',
   sizeType: 'letter',
-  condition: 'worn_once',
+  condition: '',
   isSealed: false,
-  noKnownDefects: true,
+  noKnownDefects: null,
   defects: [],
   defectDetails: '',
   measurements: {},
@@ -70,19 +72,24 @@ export const INITIAL_DRAFT: ListingDraft = {
   privateMinInput: '',
   isNegotiable: false,
   fulfillmentOptions: ['shop_pickup'],
-  area: 'جنين',
+  area: '',
   primaryStock: '1',
   extraVariants: [],
 };
 
 export type DraftPatch = (patch: Partial<ListingDraft>) => void;
 
+/** An extra size row with only one of its size and colour filled in. */
+export function isIncompleteVariant(row: ExtraVariantDraft): boolean {
+  return Boolean(row.sizeLabel.trim()) !== Boolean(row.colorAr.trim());
+}
+
 /** A whole stock count of at least 1, accepting Arabic-Indic digits. */
 function parseStock(raw: string): number {
   return Math.max(1, Math.trunc(Number(normalizeDigits(raw)) || 1));
 }
 
-function parseMeasurements(raw: ListingDraft['measurements']): Partial<Record<MeasurementKey, number>> {
+export function parseMeasurements(raw: ListingDraft['measurements']): Partial<Record<MeasurementKey, number>> {
   const parsed: Partial<Record<MeasurementKey, number>> = {};
   for (const [key, value] of Object.entries(raw)) {
     const n = Number(normalizeDigits(value ?? ''));
@@ -128,7 +135,7 @@ function listingVariants(draft: ListingDraft) {
 }
 
 /** Turns the draft into the body of POST /api/seller/listings. */
-export function buildListingPayload(draft: ListingDraft, photoIds: string[], fallbackArea: string) {
+export function buildListingPayload(draft: ListingDraft, photoIds: string[]) {
   const isSale = draft.listingType === 'sale';
   const serviceMode = isSale ? draft.serviceMode : 'self';
   return {
@@ -151,7 +158,7 @@ export function buildListingPayload(draft: ListingDraft, photoIds: string[], fal
     measurements: parseMeasurements(draft.measurements),
     ...listingPrices(draft, isSale, serviceMode),
     fulfillmentOptions: draft.fulfillmentOptions,
-    area: draft.area.trim() || fallbackArea,
+    area: draft.area.trim(),
     photoIds,
     variants: listingVariants(draft),
   };

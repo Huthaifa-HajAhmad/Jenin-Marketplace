@@ -1,4 +1,3 @@
-import type { FormEvent } from 'react';
 import type { EditorMode } from '@domain/listings/rules';
 import { DeliveryOptionCards } from '@web/components/listings/create/DeliveryOptionCards';
 import { DefectFields, MeasurementFields, VariantRows } from '@web/components/listings/create/GarmentDetailFields';
@@ -9,7 +8,7 @@ import { PricingFields } from '@web/components/listings/create/PricingFields';
 import { PublishButton } from '@web/components/listings/create/PublishButton';
 import type { CreateListingForm as FormState } from '@web/components/listings/create/use-create-listing';
 import { Notice } from '@web/components/listings/Notice';
-import { Segmented } from '@web/components/ui';
+import { Button, Segmented } from '@web/components/ui';
 
 const EDITOR_MODES = [
   { value: 'simple', label: 'نشر سريع' },
@@ -18,40 +17,44 @@ const EDITOR_MODES = [
 
 /** The new-listing form, top to bottom: photos, type, garment details, price, delivery, publish. */
 export function CreateListingForm({ form, isShop }: { form: FormState; isShop: boolean }) {
-  const { draft, patch, submit } = form;
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    submit.mutate();
-  };
+  const { draft, patch, submit, errors } = form;
+  const fields = { draft, patch, errors };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-card bg-surface p-5 shadow-card sm:p-6 lg:col-span-8">
+    <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-6 rounded-card bg-surface p-5 shadow-card sm:p-6 lg:col-span-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 text-title font-bold text-ink">إضافة قطعة جديدة</h1>
+        <h1 className="text-title font-bold text-ink">إضافة قطعة جديدة</h1>
         <Segmented<EditorMode> label="مستوى التفاصيل" options={EDITOR_MODES} value={draft.editorMode} onChange={(editorMode) => patch({ editorMode })} />
       </div>
 
-      <PhotoDropzone photos={form.photos} onChange={form.setPhotos} />
+      {form.isRestored && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken py-1 ps-4 pe-1 text-caption text-ink">
+          رجّعنا ما كتبته سابقاً.
+          <Button variant="ghost" size="sm" onClick={form.startOver}>ابدأ من جديد</Button>
+        </div>
+      )}
+
+      <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} />
 
       <ListingTypeFields draft={draft} patch={patch} isShop={isShop} />
 
-      <CategoryAndCondition draft={draft} patch={patch} />
-      <TitleAndDescription draft={draft} patch={patch} />
-      <ColorAndSize draft={draft} patch={patch} />
+      <CategoryAndCondition {...fields} />
+      <TitleAndDescription {...fields} />
+      <ColorAndSize {...fields} />
 
       {draft.editorMode === 'advanced' && <VariantRows draft={draft} patch={patch} />}
-      <MeasurementFields draft={draft} patch={patch} />
-      <DefectFields draft={draft} patch={patch} />
+      <MeasurementFields {...fields} />
+      <DefectFields {...fields} />
 
-      {form.isSale && <PricingFields draft={draft} patch={patch} priceError={form.priceError} onPriceTouched={form.markPriceTouched} />}
+      {form.isSale && <PricingFields draft={draft} patch={patch} errors={errors} onPriceTouched={form.markPriceTouched} />}
 
-      <BrandAndArea draft={draft} patch={patch} />
+      <BrandAndArea key={form.resets} {...fields} />
 
-      <DeliveryOptionCards value={draft.fulfillmentOptions} onChange={(fulfillmentOptions) => patch({ fulfillmentOptions })} />
+      <DeliveryOptionCards value={draft.fulfillmentOptions} error={errors.fulfillment} onChange={(fulfillmentOptions) => patch({ fulfillmentOptions })} />
 
       {form.submitError && <Notice tone="error">{form.submitError}</Notice>}
 
-      <PublishButton draft={draft} needsPhoto={form.photos.length === 0} isPending={submit.isPending} />
+      <PublishButton hasErrors={form.needsAnswers} isPending={submit.isPending} />
     </form>
   );
 }

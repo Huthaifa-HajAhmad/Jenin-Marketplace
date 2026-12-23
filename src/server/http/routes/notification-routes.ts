@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { wholeNumber } from '../../../shared/contracts/zod3-behaviour';
 import {
   addFavorite,
   createSavedSearch,
@@ -36,8 +37,8 @@ const preferencesSchema = z.object({
   discoveryEnabled: z.boolean().optional(),
   donationsEnabled: z.boolean().optional(),
   quietHoursEnabled: z.boolean().optional(),
-  quietStartMinutes: z.number().int().min(0).max(1439).optional(),
-  quietEndMinutes: z.number().int().min(0).max(1439).optional(),
+  quietStartMinutes: wholeNumber().min(0).max(1439).optional(),
+  quietEndMinutes: wholeNumber().min(0).max(1439).optional(),
   lockScreenPrivateMode: z.boolean().optional(),
   digestMode: z.enum(['instant', 'daily']).optional(),
 });
@@ -51,8 +52,8 @@ const createSavedSearchSchema = z
     condition: z.string().trim().max(40).optional(),
     area: z.string().trim().max(60).optional(),
     sizeLabel: z.string().trim().max(24).optional(),
-    minPriceAgorot: z.number().int().min(0).max(10_000_000).optional(),
-    maxPriceAgorot: z.number().int().min(100).max(10_000_000).optional(),
+    minPriceAgorot: wholeNumber().min(0).max(10_000_000).optional(),
+    maxPriceAgorot: wholeNumber().min(100).max(10_000_000).optional(),
     inspectedOnly: z.boolean().optional(),
     negotiableOnly: z.boolean().optional(),
   })
