@@ -2,7 +2,23 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteAccount, logout } from '@web/lib/api';
 import { clearCheckoutHold } from '@web/lib/checkout-hold';
 import { clearPendingPhoneState } from '@web/lib/http';
+import { unsubscribePushApi } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
+
+async function unsubscribeDevicePushOnSignOut(): Promise<void> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return;
+  }
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const existing = await registration?.pushManager.getSubscription();
+    if (!existing) return;
+    await unsubscribePushApi(existing.endpoint).catch(() => undefined);
+    await existing.unsubscribe().catch(() => undefined);
+  } catch {
+    // Sign-out must never fail because browser Push API is unavailable.
+  }
+}
 
 /**
  * Signs out (false) or deletes the account (true). Afterwards every cached answer except
@@ -11,7 +27,10 @@ import { queryKeys } from '@web/lib/query-keys';
 export function useEndSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (removeAccount: boolean) => (removeAccount ? deleteAccount() : logout()),
+    mutationFn: async (removeAccount: boolean) => {
+      await unsubscribeDevicePushOnSignOut();
+      return removeAccount ? deleteAccount() : logout();
+    },
     onSuccess: () => {
       clearPendingPhoneState();
       clearCheckoutHold();

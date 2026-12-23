@@ -100,3 +100,16 @@ export const notificationEvents = sqliteTable('notification_events', {
   readAt: text('read_at'),
   createdAt: text('created_at').notNull(),
 });
+
+export const pushSubscriptions = sqliteTable('push_subscriptions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  userAgent: text('user_agent'),
+  createdAt: text('created_at').notNull(),
+  lastUsedAt: text('last_used_at'),
+});

@@ -12,11 +12,12 @@ Private, invite-only Arabic RTL clothing marketplace serving Jenin households an
 ## Pilot Operating Rules
 - **Access:** Invite-only (`INVITE_ONLY=true`) with individual hash-stored tokens (7-day expiry while unclaimed) and staff-confirmed phone verification.
 - **Payments:** Cash at the hub/shop (`PILOT_PAYMENTS=cash_only` during pilot); online bank transfer remains gated behind approval.
-- **Privacy & Security:** GPS/EXIF metadata stripped from all uploaded images. Notification lock-screen previews hide sensitive item names, amounts, and donation details by default. No third-party font or analytics requests.
+- **Privacy & Security:** GPS/EXIF metadata stripped from all uploaded images. Notification lock-screen previews and Web Push payloads hide sensitive item names, amounts, and donation details by default. Strict CSP/security headers, HTTPS HSTS, persistent SQLite rate limits, and no third-party font or analytics requests.
+- **Profile & Ops:** Post-onboarding display name and town editing via `PATCH /api/auth/profile` and `/auth`; full verified `.tar.gz` backups (DB + uploads + SHA-256 manifest); 24h orphan-photo GC; env-driven fee/clock/VAPID/maintenance settings; Q29 buyer reliability enforced on non-pickup checkout.
 - **Locale:** Arabic (`ar`, `dir="rtl"`), `Asia/Hebron` time zone, Western digits (`0-9`) with `<bdi dir="ltr">` bidi isolation for currency (`₪`), phone numbers, IDs, and mixed Latin/Arabic strings.
 - **Zero-clutter UX:** Cut taglines, redundant helper text, and repeated disclaimers. Layouts should explain themselves through hierarchy, clear labels, empty states with actions, and progressive disclosure.
 
 ## Engineering Experience Principles
 - **UX:** Tactile, cohesive Modern Levantine design system, single-tap mobile flows, honest disabled states, wake-up resilience on serverless sleep.
 - **DX:** Tailwind v4 `@theme` tokens as the single source of truth, thin UI primitives (`src/web/components/ui/`), centralized HTTP/query-key/image-upload helpers, strict TypeScript + ESLint + Vitest + Playwright verification.
-- **AX:** Clean module boundaries, accurate Arabic/English domain semantics, explicit contracts (`src/shared/contracts/api.ts`), zero dead dependencies/routes, self-documenting `DESIGN.md` and `PRODUCT.md`.
+- **AX:** Clean module boundaries (`src/web/` `<=300` lines/file, `src/server/` split into focused modules `<=450` lines/file with barrel re-exports), accurate Arabic/English domain semantics, explicit contracts (`src/shared/contracts/api.ts`), zero dead dependencies/routes, self-documenting `DESIGN.md` and `PRODUCT.md`.

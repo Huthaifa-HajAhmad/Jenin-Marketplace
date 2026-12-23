@@ -23,7 +23,7 @@ export function useCartCheckout() {
   const [fulfillmentMethod, setFulfillmentMethod] = useState<FulfillmentMethod>('shop_pickup');
   const session = useCheckoutSession(searchParams, setNotice);
   const data = useCartData(userId, enabled);
-  const support = useFulfillmentSupport(data.groups, enabled);
+  const support = useFulfillmentSupport(data.groups, enabled, data.cart?.buyerFulfillmentRestriction);
   const activeMethod = pickEffectiveMethod(fulfillmentMethod, support);
   const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, session.nowMs, userId);
   useCheckoutClock({ session, hasDecisionTimer, setNotice });

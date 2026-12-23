@@ -1,0 +1,230 @@
+import crypto from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { type ModerationStatus } from '../../domain/listings/rules';
+import { inspectChatMessage } from '../../domain/messaging/contact-filter';
+import { listingReports, listingVariants, listings, moderationLogs, users } from '../db/schema';
+
+import type { ListingServiceDeps } from './listing-create';
+
+export function submitMerchantApplication(
+  deps: ListingServiceDeps,
+  userId: string,
+  params: { shopName: string; area: string; proofNote: string },
+) {
+  if (!inspectChatMessage(params.shopName).allowed || !inspectChatMessage(params.area).allowed) {
+    return {
+      ok: false as const,
+      status: 400 as const,
+      error: 'لا يُسمح بوضع أرقام هاتف أو روابط أو وسائل تواصل خارجي في اسم المحل أو المنطقة.',
+    };
+  }
+
+  const user = deps.db.select().from(users).where(eq(users.id, userId)).get();
+  if (!user) {
+    return { ok: false as const, status: 404 as const, error: 'المستخدم غير موجود.' };
+  }
+
+  deps.db
+    .update(users)
+    .set({
+      shopName: params.shopName,
+      area: params.area,
+      merchantProofNote: params.proofNote,
+      merchantApplicationStatus: user.isApprovedMerchant ? 'approved' : 'pending',
+    })
+    .where(eq(users.id, user.id))
+    .run();
+
+  return {
+    ok: true as const,
+    status: user.isApprovedMerchant ? ('approved' as const) : ('pending' as const),
+  };
+}
+
+export function moderateListing(
+  deps: ListingServiceDeps,
+  params: {
+    listingId: string;
+    reviewerId: string;
+    decision: 'approve' | 'reject';
+    note?: string;
+    markInspected?: boolean;
+  },
+) {
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+
+  const runTx = deps.sqlite.transaction(() => {
+    const row = deps.db.select().from(listings).where(eq(listings.id, params.listingId)).get();
+    if (!row) {
+      return { ok: false as const, status: 404 as const, error: 'الإعلان غير موجود.' };
+    }
+
+    if (row.serviceMode === 'managed' && params.decision === 'approve' && !row.managedIntakeAt) {
+      return {
+        ok: false as const,
+        status: 409 as const,
+        error: 'إعلانات خدمة خلّيها علينا تتطلب تسجيل الاستلام والفحص المخصص قبل التفعيل.',
+      };
+    }
+
+    const nextStatus: ModerationStatus = params.decision === 'approve' ? 'active' : 'rejected';
+
+    deps.db
+      .update(listings)
+      .set({
+        moderationStatus: nextStatus,
+        archiveReason: nextStatus === 'active' ? null : row.archiveReason,
+        moderationNote: params.note ?? null,
+        isInspected: params.markInspected ? true : row.isInspected,
+        updatedAt: nowIso,
+      })
+      .where(eq(listings.id, row.id))
+      .run();
+
+    if (params.markInspected) {
+      deps.db
+        .update(listingVariants)
+        .set({ isInspected: true })
+        .where(eq(listingVariants.listingId, row.id))
+        .run();
+    }
+
+    deps.db
+      .insert(moderationLogs)
+      .values({
+        id: `mod_${crypto.randomUUID()}`,
+        listingId: row.id,
+        reviewerId: params.reviewerId,
+        decision: params.decision,
+        note: params.note ?? null,
+        createdAt: nowIso,
+      })
+      .run();
+
+    return { ok: true as const, moderationStatus: nextStatus };
+  });
+
+  return runTx.immediate();
+}
+
+export function decideMerchantApplication(
+  deps: ListingServiceDeps,
+  params: { targetUserId: string; decision: 'approve' | 'reject' },
+) {
+  const user = deps.db.select().from(users).where(eq(users.id, params.targetUserId)).get();
+  if (!user) {
+    return { ok: false as const, status: 404 as const, error: 'المستخدم غير موجود.' };
+  }
+
+  deps.db
+    .update(users)
+    .set({
+      isApprovedMerchant: params.decision === 'approve',
+      merchantApplicationStatus: params.decision === 'approve' ? 'approved' : 'rejected',
+    })
+    .where(eq(users.id, user.id))
+    .run();
+
+  return { ok: true as const, isApprovedMerchant: params.decision === 'approve' };
+}
+
+export function createListingReport(
+  deps: ListingServiceDeps,
+  params: { listingId: string; reporterId: string; reason: string; details: string },
+) {
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  const listing = deps.db
+    .select({ id: listings.id, moderationStatus: listings.moderationStatus, expiresAt: listings.expiresAt })
+    .from(listings)
+    .where(eq(listings.id, params.listingId))
+    .get();
+  if (!listing || listing.moderationStatus !== 'active' || listing.expiresAt <= nowIso) {
+    return { ok: false as const, status: 404 as const, error: 'الإعلان غير موجود.' };
+  }
+
+  const reportId = `rep_${crypto.randomUUID()}`;
+  deps.db
+    .insert(listingReports)
+    .values({
+      id: reportId,
+      listingId: listing.id,
+      reporterId: params.reporterId,
+      reason: params.reason,
+      details: params.details,
+      status: 'open',
+      createdAt: nowIso,
+    })
+    .run();
+
+  return { ok: true as const, reportId };
+}
+
+export function resolveListingReport(
+  deps: ListingServiceDeps,
+  params: {
+    reportId: string;
+    reviewerId: string;
+    resolution: 'dismissed' | 'action_taken';
+    note: string;
+    archiveListing?: boolean;
+    flagSeller?: boolean;
+  },
+) {
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  const runTx = deps.sqlite.transaction(() => {
+    const report = deps.db
+      .select()
+      .from(listingReports)
+      .where(eq(listingReports.id, params.reportId))
+      .get();
+    if (!report) {
+      return { ok: false as const, status: 404 as const, error: 'البلاغ غير موجود.' };
+    }
+    if (report.status !== 'open') {
+      return { ok: false as const, status: 409 as const, error: 'تمت معالجة هذا البلاغ مسبقاً.' };
+    }
+
+    deps.db
+      .update(listingReports)
+      .set({
+        status: params.resolution,
+        resolutionNote: params.note,
+        resolvedById: params.reviewerId,
+        resolvedAt: nowIso,
+      })
+      .where(eq(listingReports.id, report.id))
+      .run();
+
+    if (params.archiveListing || params.flagSeller) {
+      const listing = deps.db
+        .select({ id: listings.id, sellerId: listings.sellerId })
+        .from(listings)
+        .where(eq(listings.id, report.listingId))
+        .get();
+
+      if (listing && params.archiveListing) {
+        deps.db
+          .update(listings)
+          .set({
+            moderationStatus: 'archived',
+            archiveReason: 'admin_report',
+            moderationNote: params.note,
+            updatedAt: nowIso,
+          })
+          .where(eq(listings.id, listing.id))
+          .run();
+      }
+      if (listing && params.flagSeller) {
+        deps.db
+          .update(users)
+          .set({ isFlagged: true })
+          .where(eq(users.id, listing.sellerId))
+          .run();
+      }
+    }
+
+    return { ok: true as const };
+  });
+
+  return runTx.immediate();
+}

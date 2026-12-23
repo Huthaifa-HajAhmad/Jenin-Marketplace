@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BootstrapPanel } from '@web/components/auth/onboarding/BootstrapPanel';
 import { WhatsappGlyph } from '@web/components/auth/onboarding/hero-glyphs';
@@ -37,6 +37,32 @@ function WaitingLine() {
   );
 }
 
+function hasSetupHash(hash: string): boolean {
+  return new URLSearchParams(hash.replace(/^#/, '')).has('setup');
+}
+
+function WaitingNote({ autoVerify }: { autoVerify?: boolean }) {
+  return (
+    <p className="m-0 mt-1.5 text-caption text-ink-muted">
+      {autoVerify
+        ? 'أرسل الرسالة الجاهزة في واتساب ثم ارجع هنا للدخول تلقائياً.'
+        : 'أرسل الرسالة في واتساب ثم ارجع هنا؛ يتم الدخول تلقائياً فور تأكيد الإدارة.'}
+    </p>
+  );
+}
+
+function AdminSetupLink({ available, hash }: { available?: boolean; hash: string }) {
+  if (!available || hasSetupHash(hash)) return null;
+  return (
+    <>
+      {' · '}
+      <Link to="/auth#setup" className="font-semibold text-ink underline underline-offset-4">
+        دخول المشرف
+      </Link>
+    </>
+  );
+}
+
 /** Step 2 with WhatsApp: open the ready-made message; staff confirm it and we sign in by ourselves. */
 export function WhatsappConfirm({ s, otp }: StepProps) {
   const { hash } = useLocation();
@@ -50,14 +76,19 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
         <div className="mt-4 space-y-3">
           <ErrorBanner message={s.visibleVerifyError} />
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={s.retryCheck} disabled={s.verify.isPending}>إعادة المحاولة</Button>
+            {!s.isExpired && (
+              <Button variant="secondary" onClick={s.retryCheck} disabled={s.verify.isPending}>إعادة المحاولة</Button>
+            )}
             <Button variant="ghost" onClick={s.changeNumber}>ابدأ من جديد</Button>
           </div>
         </div>
       ) : (
-        <WaitingLine />
+        <>
+          <WaitingLine />
+          <WaitingNote autoVerify={otp.whatsappAutoVerify} />
+        </>
       )}
-      {hash === '#setup' && otp.bootstrapAvailable && otp.reference && <BootstrapPanel reference={otp.reference} />}
+      {hasSetupHash(hash) && otp.bootstrapAvailable && otp.reference && <BootstrapPanel reference={otp.reference} />}
       <StepActions>
         <a
           className={buttonClass({ className: cn(BIG_BUTTON, 'bg-brand hover:bg-brand-hover') })}
@@ -71,6 +102,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
         <p className="m-0 text-center text-subhead text-ink-muted">
           لا يوجد واتساب؟{' '}
           <a href={`tel:+${staff}`} className="font-semibold text-ink underline underline-offset-4">اتصل بالمحل</a>
+          <AdminSetupLink available={otp.bootstrapAvailable} hash={hash} />
         </p>
       </StepActions>
     </div>

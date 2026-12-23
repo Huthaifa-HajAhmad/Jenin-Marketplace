@@ -4,6 +4,7 @@ import { getCookie } from 'hono/cookie';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { ImageStorageProvider } from '../adapters/image-storage';
 import { maskPhoneE164, type PhoneVerificationProvider } from '../adapters/phone-verification';
+import type { PushDeliveryProvider } from '../adapters/web-push';
 import type { AppDb } from '../db/connection';
 import { users } from '../db/schema';
 import { getUserBySessionToken } from '../services/auth-service';
@@ -17,6 +18,7 @@ export interface AppDependencies {
   otpProvider: PhoneVerificationProvider;
   imageStorage: ImageStorageProvider;
   cashProvider?: CashCollectionProvider;
+  pushProvider?: PushDeliveryProvider;
   webDistDir?: string;
   now?: () => Date;
   config?: {
@@ -30,10 +32,14 @@ export interface AppDependencies {
     whatsappAppSecret?: string;
     whatsappAccessToken?: string;
     whatsappPhoneNumberId?: string;
+    vapidPublicKey?: string;
+    maintenanceToken?: string;
+    enableLazyMaintenance?: boolean;
     inspectionDecisionHours?: number;
     inspectionCompletionHours?: number;
     acceptedOfferCheckoutHours?: number;
     returnWindowHours?: number;
+    merchantReturnWindowHours?: number;
     defaultParcelDeliveryFeeAgorot?: number;
     defaultBankTransferFeeAgorot?: number;
     trustProxy?: boolean;
@@ -74,6 +80,23 @@ export function resolveCookieSecure(c: Context, deps: AppDependencies): boolean 
   return c.req.url.startsWith('https://');
 }
 
+export function resolveClientKey(
+  c: { req: { header: (name: string) => string | undefined }; env?: unknown },
+  deps: AppDependencies,
+): string {
+  if (deps.config?.trustProxy) {
+    const hops = (c.req.header('x-forwarded-for') ?? '')
+      .split(',')
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    if (hops.length > 0) return hops[hops.length - 1]!;
+    return 'local';
+  }
+  const remoteAddress = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)
+    ?.incoming?.socket?.remoteAddress?.trim();
+  return remoteAddress || 'local';
+}
+
 export function getAuthenticatedUser(c: Context, deps: AppDependencies): DbUser | null {
   const token = getCookie(c, SESSION_COOKIE_NAME);
   const now = (deps.now ?? (() => new Date()))();
@@ -99,6 +122,15 @@ export function requireStaff(c: Context, deps: AppDependencies): DbUser | Respon
   if (!user) {
     return c.json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' }, 401);
   }
+  if (!user.phoneVerified || !user.isAdultConfirmed) {
+    return c.json(
+      {
+        error: 'توثيق رقم الهاتف وتأكيد العمر 18+ مطلوبان.',
+        code: 'PHONE_VERIFICATION_REQUIRED',
+      },
+      403,
+    );
+  }
   if (user.role !== 'staff' && user.role !== 'admin') {
     return c.json({ error: 'هذه الصلاحية مخصصة لفريق الإدارة فقط.' }, 403);
   }
@@ -110,6 +142,12 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export function createCsrfOriginMiddleware(deps: AppDependencies): MiddlewareHandler {
   return async (c, next) => {
     if (!MUTATING_METHODS.has(c.req.method.toUpperCase()) || !c.req.path.startsWith('/api/')) {
+      return next();
+    }
+    if (
+      c.req.path === '/api/admin/maintenance/run' &&
+      c.req.header('authorization')?.startsWith('Bearer ')
+    ) {
       return next();
     }
 

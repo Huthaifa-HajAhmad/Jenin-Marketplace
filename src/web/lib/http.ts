@@ -105,6 +105,7 @@ export interface PendingPhoneState {
   staffWhatsapp?: string;
   maskedDestination?: string;
   bootstrapAvailable?: boolean;
+  whatsappAutoVerify?: boolean;
 }
 
 export function savePendingPhoneState(state: PendingPhoneState): void {

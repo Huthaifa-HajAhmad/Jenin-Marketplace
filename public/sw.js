@@ -63,3 +63,68 @@ globalThis.addEventListener('fetch', event => {
       })),
   );
 });
+
+function safeAppPath(raw) {
+  try {
+    const parsed = new globalThis.URL(String(raw || ''), globalThis.location.origin);
+    if (parsed.origin === globalThis.location.origin) {
+      return parsed.pathname + parsed.search + parsed.hash;
+    }
+  } catch {
+    // Fall back to notifications inbox for malformed URLs.
+  }
+  return '/notifications';
+}
+
+globalThis.addEventListener('push', event => {
+  let payload = {
+    title: 'سوق جنين للملابس',
+    body: 'لديك تحديث جديد في سوق جنين',
+    url: '/notifications',
+    tag: 'jenin-update',
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        payload = {
+          title: typeof parsed.title === 'string' && parsed.title ? parsed.title : payload.title,
+          body: typeof parsed.body === 'string' && parsed.body ? parsed.body : payload.body,
+          url: typeof parsed.url === 'string' ? safeAppPath(parsed.url) : payload.url,
+          tag: typeof parsed.tag === 'string' && parsed.tag ? parsed.tag : payload.tag,
+        };
+      }
+    } catch {
+      // Keep privacy-safe fallback copy when push payload cannot be parsed.
+    }
+  }
+  event.waitUntil(
+    globalThis.registration.showNotification(payload.title, {
+      body: payload.body,
+      dir: 'rtl',
+      lang: 'ar',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: payload.tag,
+      data: { url: payload.url },
+    }),
+  );
+});
+
+globalThis.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const rawUrl = event.notification.data && typeof event.notification.data.url === 'string'
+    ? event.notification.data.url
+    : '/notifications';
+  const targetPath = safeAppPath(rawUrl);
+  event.waitUntil(
+    globalThis.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if ('focus' in client && new globalThis.URL(client.url).origin === globalThis.location.origin) {
+          return client.navigate(targetPath).then(() => client.focus()).catch(() => client.focus());
+        }
+      }
+      return globalThis.clients.openWindow(targetPath);
+    }),
+  );
+});

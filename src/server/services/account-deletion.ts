@@ -37,10 +37,11 @@ export function deleteAccount(sqlite: Database.Database, id: string, now: string
     // Unconfirmed requests have no hold or fee. Close them so they cannot be confirmed after deletion.
     sqlite.prepare(`UPDATE inspection_requests SET status='expired', updated_at=?
       WHERE status='requested' AND ? IN (requester_id,seller_id)`).run(now, id);
-    for (const table of ['sessions', 'pilot_invitations', 'favorites', 'saved_searches', 'notification_preferences', 'cart_items']) {
+    for (const table of ['sessions', 'pilot_invitations', 'favorites', 'saved_searches', 'notification_preferences', 'push_subscriptions', 'cart_items']) {
       sqlite.prepare('DELETE FROM ' + table + ' WHERE user_id=?').run(id);
     }
     sqlite.prepare('DELETE FROM notification_events WHERE recipient_user_id=?').run(id);
+    sqlite.prepare('DELETE FROM listing_photos WHERE uploader_id=? AND listing_id IS NULL').run(id);
     const variants = palestinePhoneVariants(String(eligible));
     const phoneTargets = variants.length > 0 ? variants : [String(eligible)];
     const ph = phoneTargets.map(() => '?').join(', ');

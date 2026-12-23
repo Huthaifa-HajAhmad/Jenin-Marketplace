@@ -33,6 +33,7 @@ export function requestOtp(phone: string) {
     reference?: string;
     staffWhatsapp?: string;
     bootstrapAvailable?: boolean;
+    whatsappAutoVerify?: boolean;
     provider?: string;
     expiresAt: string;
     devCode?: string;
@@ -74,6 +75,11 @@ export async function verifyOtp(payload: {
 /** Saves the onboarding's "tell us about yourself" step for the signed-in visitor. */
 export function saveProfile(payload: { aliasName: string; area: string; isAdultConfirmed: true }) {
   return apiFetch<{ user: AuthUser }>('/api/auth/profile', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** Updates a verified account's public name and town after onboarding. */
+export function updateProfile(payload: { aliasName: string; area: string }) {
+  return apiFetch<{ user: AuthUser }>('/api/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) });
 }
 
 export function deleteAccount() {

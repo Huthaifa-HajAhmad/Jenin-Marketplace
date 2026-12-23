@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.1.0"
+  },
   "scripts": {
     "dev:api": "tsx watch src/server/index.ts",
     "dev:web": "vite",
@@ -15,6 +18,7 @@
     "check:production": "tsx src/server/index.ts --check-production",
     "backup": "tsx src/server/backup-cli.ts backup",
     "recovery": "tsx src/server/recovery-cli.ts",
+    "web-push:keys": "tsx src/server/vapid-cli.ts",
     "staging": "pnpm build && playwright test --project chromium -g \"four accounts rehearse\"",
     "restore": "tsx src/server/backup-cli.ts restore",
     "typecheck": "tsc --noEmit",

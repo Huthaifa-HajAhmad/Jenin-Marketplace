@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, SlidersHorizontal } from 'lucide-react';
 import type { NotificationDigestMode, NotificationPreferencesData } from '@domain/notifications/rules';
+import { PushToggleRow } from '@web/components/notifications/PushToggleRow';
 import { useNotificationPrefs, type NotificationPrefs } from '@web/components/notifications/use-notification-prefs';
 import { Button, Card, Field, Segmented, Select, SwitchRow } from '@web/components/ui';
 
@@ -135,6 +136,7 @@ export function NotificationPrefsCard({ userId }: { userId: string | null }) {
         ))}
         <DigestChoice prefs={prefs} />
         <QuietHours prefs={prefs} />
+        <PushToggleRow userId={userId} />
         <SwitchRow
           label="إخفاء التفاصيل الحساسة على شاشة القفل"
           checked={form.lockScreenPrivateMode}

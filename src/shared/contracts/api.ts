@@ -10,11 +10,11 @@ import {
 import { normalizeDigits } from '../arabic/normalize';
 
 export const requestOtpSchema = z.object({
-  phone: z.string().min(6, 'أدخل رقم هاتف صالح').max(30),
+  phone: z.string().min(6, 'أدخل رقم هاتف صالح').max(64, 'أدخل رقم هاتف صالح'),
 });
 
 export const verifyOtpSchema = z.object({
-  phone: z.string().min(6).max(30),
+  phone: z.string().min(6).max(64, 'أدخل رقم هاتف صالح'),
   code: z
     .string()
     .transform((v) => normalizeDigits(v).trim())
@@ -311,6 +311,17 @@ export interface AdminSystemStatus {
   uploadsBytes: number;
   bootstrapTokenConfigured: boolean;
   whatsappAutoVerifyConfigured?: boolean;
+  pushConfigured?: boolean;
+  maintenanceTokenConfigured?: boolean;
+  operationalConfig?: {
+    parcelDeliveryFeeAgorot: number;
+    bankTransferFeeAgorot: number;
+    inspectionDecisionHours: number;
+    inspectionCompletionHours: number;
+    acceptedOfferCheckoutHours: number;
+    returnWindowHours: number;
+    merchantReturnWindowHours?: number;
+  };
   lastBackupAt: string | null;
 }
 

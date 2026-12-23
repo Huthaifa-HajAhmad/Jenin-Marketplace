@@ -8,8 +8,10 @@ import { calculateProceeds, validateMerchantDiscount } from '../../src/domain/pr
 import {
   expandSearchGroups,
   formatShekels,
+  isSamePalestinePhone,
   normalizeArabicSearch,
   normalizeDigits,
+  palestinePhoneVariants,
   parsePalestinePhone,
   parseShekelsToAgorot,
 } from '../../src/shared/arabic/normalize';
@@ -50,6 +52,20 @@ describe('Arabic normalization, digits, and Palestinian phone parsing', () => {
     expect(parsePalestinePhone('00972521234567')?.e164).toBe('+972521234567');
     expect(parsePalestinePhone('٠٥٩-٩١٢-٣٤٥٦')?.e164).toBe('+970599123456');
     expect(parsePalestinePhone('0568123456')?.e164).toBe('+970568123456');
+    expect(parsePalestinePhone('599123456')?.e164).toBe('+970599123456');
+    expect(parsePalestinePhone('568123456')?.e164).toBe('+970568123456');
+    expect(parsePalestinePhone('521234567')?.e164).toBe('+972521234567');
+    expect(parsePalestinePhone('0511234567')?.e164).toBe('+972511234567');
+    expect(parsePalestinePhone('0571234567')?.e164).toBe('+972571234567');
+    expect(parsePalestinePhone('\u061C+970 59 123 4567')?.e164).toBe('+970591234567');
+    expect(parsePalestinePhone('\u200B059\uFEFF1234567')?.e164).toBe('+970591234567');
+    expect(parsePalestinePhone('+970\u201159\u2011123\u20114567')?.e164).toBe('+970591234567');
+    expect(parsePalestinePhone('059/123\u20134567')?.e164).toBe('+970591234567');
+    expect(parsePalestinePhone('\uFF0B970591234567')?.e164).toBe('+970591234567');
+    expect(parsePalestinePhone('970591234567+')?.e164).toBe('+970591234567');
+    expect(palestinePhoneVariants('0521234567')).toEqual(['+972521234567', '+970521234567']);
+    expect(isSamePalestinePhone('+970521234567', '0521234567')).toBe(true);
+    expect(parsePalestinePhone('059123456')).toBeNull();
     expect(parsePalestinePhone('12345')).toBeNull();
     expect(parsePalestinePhone('+14155551234')).toBeNull();
   });

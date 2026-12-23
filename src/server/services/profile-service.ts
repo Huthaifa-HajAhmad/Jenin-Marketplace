@@ -25,3 +25,12 @@ export function saveProfile(db: AppDb, userId: string, profile: { aliasName: str
     .run();
   return db.select().from(users).where(eq(users.id, userId)).get()!;
 }
+
+/** Updates a verified account's public name and town after onboarding. */
+export function updateProfile(db: AppDb, userId: string, profile: { aliasName: string; area: string }) {
+  db.update(users)
+    .set({ aliasName: profile.aliasName, area: profile.area })
+    .where(eq(users.id, userId))
+    .run();
+  return db.select().from(users).where(eq(users.id, userId)).get()!;
+}

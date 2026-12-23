@@ -9,6 +9,7 @@ interface OrderIdParamInput {
   mine: DisputeCaseDto[] | undefined;
   staff: DisputeCaseDto[] | undefined;
   isStaff: boolean;
+  hasManualSelection?: boolean;
   selectOrder: (orderId: string) => void;
   selectDispute: (disputeId: string) => void;
   setViewTab: (tab: DisputeViewTab) => void;
@@ -30,12 +31,12 @@ function findCaseForOrder(
  * with that order, or opens the case already filed for it.
  */
 export function useOrderIdParam(input: OrderIdParamInput) {
-  const { orderIdParam, orders, mine, staff, isStaff, selectOrder, selectDispute, setViewTab } = input;
+  const { orderIdParam, orders, mine, staff, isStaff, hasManualSelection = false, selectOrder, selectDispute, setViewTab } = input;
   const appliedOrderParamRef = useRef<string | null>(null);
   const appliedDisputeParamRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!orderIdParam) return;
+    if (!orderIdParam || hasManualSelection) return;
     const matchOrder =
       appliedOrderParamRef.current !== orderIdParam ? orders?.find((o) => o.id === orderIdParam) : undefined;
     if (matchOrder) {
@@ -54,5 +55,5 @@ export function useOrderIdParam(input: OrderIdParamInput) {
       setViewTab(match.tab);
       selectDispute(match.id);
     }
-  }, [orderIdParam, orders, mine, staff, isStaff, selectOrder, selectDispute, setViewTab]);
+  }, [orderIdParam, orders, mine, staff, isStaff, hasManualSelection, selectOrder, selectDispute, setViewTab]);
 }

@@ -23,6 +23,8 @@ import { registerCommerceRoutes } from './routes/commerce-routes';
 import { registerFulfillmentRoutes } from './routes/fulfillment-routes';
 import { registerListingRoutes } from './routes/listing-routes';
 import { registerOperations } from './operations';
+import { createSecurityHeadersMiddleware } from './security-headers';
+import { createThrottledMaintenance } from '../services/maintenance';
 import { invitationRequired } from '../services/invitations';
 
 export type { AppDependencies } from './context';
@@ -76,7 +78,21 @@ function contentTypeForStatic(filePath: string): string {
 
 export function createApp(deps: AppDependencies): Hono {
   const app = new Hono();
+  app.use('*', createSecurityHeadersMiddleware(deps));
   app.use('*', compress());
+  if (deps.config?.enableLazyMaintenance) {
+    const uploadsDir = deps.config.dataDir ? path.join(deps.config.dataDir, 'uploads') : undefined;
+    const throttled = createThrottledMaintenance({
+      sqlite: deps.sqlite,
+      imageStorage: deps.imageStorage,
+      pushProvider: deps.pushProvider,
+      uploadsDir,
+    });
+    app.use('*', async (_c, next) => {
+      throttled.maybeRun();
+      await next();
+    });
+  }
   const cashProvider = deps.config?.staffReceipts
     ? new StaffReceipts(deps.config.pilotPayments === 'cash_only')
     : deps.cashProvider ?? new SimulatedCashCollectionAdapter();
@@ -107,6 +123,9 @@ export function createApp(deps: AppDependencies): Hono {
     app.use('*', async (c, next) => {
       const route = c.req.path;
       if (signIn.has(route)) return next();
+      if (route === '/api/admin/maintenance/run' && c.req.header('authorization')?.startsWith('Bearer ')) {
+        return next();
+      }
       const api = route.startsWith('/api/') || route.startsWith('/uploads/');
       if (!api && route !== '/' && !route.startsWith('/items/')) return next();
       c.header('Cache-Control', 'private, no-store');

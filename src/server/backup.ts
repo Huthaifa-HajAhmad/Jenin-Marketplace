@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import Database from 'better-sqlite3';
+import { extractTarGzToDirectory, packDirectoryToTarGzFile } from './tar-gz';
 
 function uploadNames(directory: string) {
   if (!fs.existsSync(directory)) return [];
@@ -12,11 +15,21 @@ function uploadNames(directory: string) {
   }).sort();
 }
 
-function copyUploads(source: string, destination: string, names: string[]) {
+function copyUploads(source: string, destination: string, names: string[], ignoreMissing = false): string[] {
   fs.mkdirSync(destination);
+  const copied: string[] = [];
   for (const name of names) {
-    fs.copyFileSync(path.join(source, name), path.join(destination, name));
+    try {
+      fs.copyFileSync(path.join(source, name), path.join(destination, name));
+      copied.push(name);
+    } catch (err) {
+      if (ignoreMissing && err && typeof err === 'object' && 'code' in err && err.code === 'ENOENT') {
+        continue;
+      }
+      throw err;
+    }
   }
+  return copied;
 }
 
 function checkDatabase(directory: string, names: string[], newSnapshot = false) {
@@ -50,18 +63,76 @@ async function inventory(directory: string, uploads: string, names: string[]) {
 }
 
 export async function createBackup(db: Database.Database, uploads: string, destination: string) {
-  const names = uploadNames(uploads);
   fs.mkdirSync(destination, { mode: 0o700 });
+  // Snapshot SQLite before listing uploads so photos uploaded during backup are captured.
   await db.backup(path.join(destination, 'jenin.db'));
-  checkDatabase(destination, names, true);
-  const expected = await inventory(destination, uploads, names);
+  const names = uploads ? uploadNames(uploads) : [];
   const copies = path.join(destination, 'uploads');
-  copyUploads(uploads, copies, names);
-  if (await inventory(destination, copies, names) !== expected) throw new Error('Backup mismatch.');
+  const copiedNames = uploads ? copyUploads(uploads, copies, names, true) : (fs.mkdirSync(copies), []);
+  checkDatabase(destination, copiedNames, true);
+  const expected = await inventory(destination, copies, copiedNames);
   fs.writeFileSync(path.join(destination, 'manifest.json'), expected);
 }
 
+export async function createBackupArchive(db: Database.Database, uploads: string): Promise<Buffer> {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-archive-'));
+  const snapshotDir = path.join(tempRoot, 'snapshot');
+  const archiveFile = path.join(tempRoot, 'backup.tar.gz');
+  try {
+    await createBackup(db, uploads, snapshotDir);
+    await packDirectoryToTarGzFile(snapshotDir, archiveFile);
+    return fs.readFileSync(archiveFile);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
+}
+
+export async function createBackupArchiveStream(
+  db: Database.Database,
+  uploads: string,
+): Promise<{ stream: ReadableStream<Uint8Array>; cleanup: () => void }> {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-archive-stream-'));
+  const snapshotDir = path.join(tempRoot, 'snapshot');
+  const archiveFile = path.join(tempRoot, 'backup.tar.gz');
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  };
+  try {
+    await createBackup(db, uploads, snapshotDir);
+    await packDirectoryToTarGzFile(snapshotDir, archiveFile);
+    const nodeStream = fs.createReadStream(archiveFile);
+    nodeStream.once('close', cleanup);
+    nodeStream.once('error', cleanup);
+    return {
+      stream: Readable.toWeb(nodeStream) as unknown as ReadableStream<Uint8Array>,
+      cleanup,
+    };
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+}
+
 export async function restoreBackup(source: string, destination: string) {
+  const stat = fs.statSync(source);
+  if (stat.isFile()) {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-restore-'));
+    const extracted = path.join(tempRoot, 'snapshot');
+    try {
+      await extractTarGzToDirectory(source, extracted);
+      await restoreBackupFromDirectory(extracted, destination);
+      return;
+    } finally {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  }
+  await restoreBackupFromDirectory(source, destination);
+}
+
+async function restoreBackupFromDirectory(source: string, destination: string) {
   const uploads = path.join(source, 'uploads');
   const names = uploadNames(uploads);
   const expected = fs.readFileSync(path.join(source, 'manifest.json'), 'utf8');

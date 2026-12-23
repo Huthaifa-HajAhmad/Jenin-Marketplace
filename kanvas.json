@@ -2042,7 +2042,7 @@
     {
       "id": "DV-48",
       "title": "Add gated Railway CD and deploy storefront redesign",
-      "state": "doing",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-23T07:27:43Z",
       "by": "gemini",
@@ -2106,6 +2106,156 @@
       ],
       "started": {
         "at": "2026-12-23T09:40:08Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-49",
+      "title": "Security headers, SQLite rate limits, instant nav-counts & adult/staff guards",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-23T10:47:59Z",
+      "by": "gemini",
+      "desc": "Add Hono security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HTTPS HSTS), persist OTP/bootstrap/upload rate limits in SQLite (rate_limit_hits, Migration 14), process queued notifications on GET /api/nav-counts, and enforce isAdultConfirmed consistently in requireStaff and nav-counts.",
+      "notes": [
+        {
+          "at": "2026-12-23T10:58:34Z",
+          "by": "gemini",
+          "text": "Implemented and verified: Hono security headers (CSP script-src 'self', X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HTTPS HSTS), SQLite rate_limit_hits (Migration 14) replacing volatile Map + 40/hr upload limit, instant processNotificationQueue on GET /api/nav-counts, and isAdultConfirmed enforced in requireStaff/nav-counts (gated in use-shell.ts). Verified: typecheck, lint, 64/64 Vitest (338/338), build, 60/60 Playwright (Chromium/Firefox/WebKit)."
+        },
+        {
+          "at": "2026-12-23T11:15:16Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T11:15:16Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-50",
+      "title": "Post-onboarding profile editing & deferred PR-05/G-01 edge fixes",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-23T10:47:59Z",
+      "by": "gemini",
+      "desc": "Add PATCH /api/auth/profile and inline AccountHub editing for aliasName and area (with contact-filter validation). Fix combined #setup hash detection in ConfirmStep, stale in-flight verify poll guard in use-sign-in, and manual-click race in use-order-id-param.",
+      "notes": [
+        {
+          "at": "2026-12-23T10:58:34Z",
+          "by": "gemini",
+          "text": "Implemented and verified: PATCH /api/auth/profile + inline EditProfileForm inside AccountHub (shared towns.ts, contact-filter enforced), combined #setup hash check in ConfirmStep, attemptIdRef stale-poll guard in use-sign-in, and hasManualSelection race guard in use-order-id-param/use-dispute-page. Verified: dv49 integration + dv50 UI + 60/60 Playwright."
+        },
+        {
+          "at": "2026-12-23T11:15:22Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T11:15:22Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-51",
+      "title": "Full tar.gz admin backup/restore, orphan photo GC & serverless maintenance",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-23T10:47:59Z",
+      "by": "gemini",
+      "desc": "Upgrade GET /api/admin/backup to stream a verified POSIX ustar .tar.gz bundle (SQLite DB + uploads + SHA-256 manifest) with dual-format CLI restoreBackup, preserve ?format=sqlite, add 24h orphan-photo GC, lazy throttled maintenance on serverless wake, and POST /api/admin/maintenance/run (admin or MAINTENANCE_TOKEN).",
+      "notes": [
+        {
+          "at": "2026-12-23T10:58:34Z",
+          "by": "gemini",
+          "text": "Implemented and verified: zero-dep POSIX ustar tar-gz.ts with traversal/symlink guards, full verified .tar.gz GET /api/admin/backup (?format=sqlite preserved), dual-format restoreBackup, 24h orphan-photo GC, lazy throttled maintenance on serverless wake, and POST /api/admin/maintenance/run (admin or Bearer MAINTENANCE_TOKEN). Verified: tar-gz unit + dv49 integration + dv41 test."
+        },
+        {
+          "at": "2026-12-23T11:15:30Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T11:15:30Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-52",
+      "title": "Zero-cost privacy-preserving Web Push notifications (RFC 8291/8292)",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-23T10:47:59Z",
+      "by": "gemini",
+      "desc": "Add zero-dependency VAPID + aes128gcm Web Push adapter, push_subscriptions table (Migration 14, cleared on account deletion), push endpoints, lock-screen-only payload dispatch, sw.js push/notificationclick handlers, web-push:keys CLI, and NotificationPrefsCard toggle.",
+      "notes": [
+        {
+          "at": "2026-12-23T10:58:35Z",
+          "by": "gemini",
+          "text": "Implemented and verified: zero-dep RFC 8291 (aes128gcm) + RFC 8292 (VAPID) web-push.ts, pnpm web-push:keys CLI, push_subscriptions (Migration 14, cleared on account deletion), lock-screen-only payload dispatch with 404/410 auto-prune, sw.js push/notificationclick handlers, and PushToggleRow in NotificationPrefsCard. Verified: web-push unit round-trip decrypt + dv49 integration + dv50 UI + 60/60 Playwright."
+        },
+        {
+          "at": "2026-12-23T11:15:40Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T11:15:40Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-53",
+      "title": "Env-configurable fees/clocks & Q29 buyer reliability checkout enforcement",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-23T10:47:59Z",
+      "by": "gemini",
+      "desc": "Wire DEFAULT_PARCEL_DELIVERY_FEE_AGOROT, DEFAULT_BANK_TRANSFER_FEE_AGOROT, INSPECTION_DECISION_HOURS, INSPECTION_COMPLETION_HOURS, ACCEPTED_OFFER_CHECKOUT_HOURS, and RETURN_WINDOW_HOURS from settings.ts to index.ts and AdminSystemStatus. Enforce Q29 buyer reliability restrictions on non-pickup checkout in cart, startCheckout, submitCheckout, and FulfillmentChooser.",
+      "notes": [
+        {
+          "at": "2026-12-23T10:58:35Z",
+          "by": "gemini",
+          "text": "Implemented and verified: 6 fee/clock env overrides + all-or-nothing VAPID triple + MAINTENANCE_TOKEN in settings.ts -> index.ts -> AdminSystemStatus, and Q29 buyer reliability enforcement (2 refusals = prepay, 3 = codRestricted) in cart, startCheckout, submitCheckout, and FulfillmentChooser. Verified: dv49 integration + dv50 UI + check:production (unconfigured exit 1, configured exit 0)."
+        },
+        {
+          "at": "2026-12-23T11:15:50Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T11:15:50Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "DV-54",
+      "title": "Backend modularity refactor & documentation/device-QA sync",
+      "state": "done",
+      "group": "DV",
+      "at": "2026-12-23T10:47:59Z",
+      "by": "gemini",
+      "desc": "Split the 10 oversized backend files (>500 lines) into focused <=400-line modules with backwards-compatible barrel exports. Refresh RELEASE-READINESS.md, 06-mvp-scope.md, PRODUCT.md, DESIGN.md, and README.md with verified test counts, env docs, and a physical Android/iOS/screen-reader QA checklist.",
+      "notes": [
+        {
+          "at": "2026-12-23T10:58:35Z",
+          "by": "gemini",
+          "text": "Implemented and verified: split all 10 oversized backend files (>500 lines) into <=377-line modules with barrel re-exports (src/server max 402 lines; src/web 0 files >300 lines). Synced RELEASE-READINESS.md, 06-mvp-scope.md, PRODUCT.md, DESIGN.md, and README.md with verified counts (338 Vitest, 60 Playwright), env vars, and physical Android/iOS/screen-reader QA checklist."
+        },
+        {
+          "at": "2026-12-23T11:16:05Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T11:16:05Z",
         "by": "human"
       }
     }

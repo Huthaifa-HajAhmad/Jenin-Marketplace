@@ -5,36 +5,15 @@ import type { PhoneVerificationProvider } from '../adapters/phone-verification';
 import type { AppDb } from '../db/connection';
 import { otpChallenges } from '../db/schema';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
+import { recordRateLimitHit } from './rate-limit';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_OTPS_PER_WINDOW = 5;
 const MAX_CLIENT_OTPS_PER_WINDOW = 10;
 
-// Per-client sliding windows prevent unauthenticated callers from exhausting a member's phone quota.
-const clientRateWindows = new Map<string, number[]>();
-
-function recordClientWindowHit(key: string, nowMs: number, limit: number): boolean {
-  const cutoff = nowMs - OTP_RATE_LIMIT_WINDOW_MS;
-  const recent = (clientRateWindows.get(key) ?? []).filter((ts) => ts > cutoff);
-  if (recent.length >= limit) {
-    clientRateWindows.set(key, recent);
-    return false;
-  }
-  recent.push(nowMs);
-  clientRateWindows.set(key, recent);
-  if (clientRateWindows.size > 1000) {
-    for (const [k, list] of clientRateWindows) {
-      const kept = list.filter((ts) => ts > cutoff);
-      if (kept.length === 0) clientRateWindows.delete(k);
-      else clientRateWindows.set(k, kept);
-    }
-  }
-  return true;
-}
-
-export function allowBootstrapAttempt(clientKey: string, nowMs: number): boolean {
-  return recordClientWindowHit(`boot:${clientKey.trim() || 'local'}`, nowMs, 5);
+export function allowBootstrapAttempt(sqlite: Database.Database, clientKey: string, nowMs: number): boolean {
+  return recordRateLimitHit(sqlite, `boot:${clientKey.trim() || 'local'}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, 5);
 }
 
 export function sha256Hex(value: string): string {
@@ -87,8 +66,8 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
     // In staffWhatsapp mode, return a uniform response shape with no DB write to avoid member enumeration.
     if (deps.staffWhatsapp) {
       const clientBucket = deps.clientKey?.trim() || 'local';
-      const withinPhoneLimit = recordClientWindowHit(`p:${clientBucket}:${parsed.nationalNumber}`, nowMs, MAX_OTPS_PER_WINDOW);
-      const withinDecoyLimit = recordClientWindowHit(`decoy:${clientBucket}`, nowMs, MAX_CLIENT_OTPS_PER_WINDOW);
+      const withinPhoneLimit = recordRateLimitHit(deps.sqlite, `p:${clientBucket}:${parsed.nationalNumber}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, MAX_OTPS_PER_WINDOW);
+      const withinDecoyLimit = recordRateLimitHit(deps.sqlite, `decoy:${clientBucket}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, MAX_CLIENT_OTPS_PER_WINDOW);
       if (!withinPhoneLimit || !withinDecoyLimit) {
         return {
           ok: false as const,
@@ -120,7 +99,7 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
       .get(...phoneTargets, windowStartIso) as { cnt: number };
     if (
       (phoneTotalRow?.cnt ?? 0) >= 20 ||
-      !recordClientWindowHit(`p:${clientBucket}:${parsed.nationalNumber}`, nowMs, MAX_OTPS_PER_WINDOW)
+      !recordRateLimitHit(deps.sqlite, `p:${clientBucket}:${parsed.nationalNumber}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, MAX_OTPS_PER_WINDOW)
     ) {
       return {
         ok: false as const,

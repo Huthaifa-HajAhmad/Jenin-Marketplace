@@ -2,6 +2,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 import { parsePalestinePhone } from '../shared/arabic/normalize';
+import { validateVapidKeyPair } from './adapters/web-push';
 
 export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
 
@@ -29,6 +30,20 @@ const environment = storageSettings.extend({
   WHATSAPP_APP_SECRET: z.string().trim().min(16).optional(),
   WHATSAPP_ACCESS_TOKEN: z.string().trim().min(16).optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().trim().min(3).optional(),
+  DEFAULT_PARCEL_DELIVERY_FEE_AGOROT: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0).max(100_000)).optional(),
+  DEFAULT_BANK_TRANSFER_FEE_AGOROT: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0).max(50_000)).optional(),
+  INSPECTION_DECISION_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(168)).optional(),
+  INSPECTION_COMPLETION_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(336)).optional(),
+  ACCEPTED_OFFER_CHECKOUT_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(168)).optional(),
+  RETURN_WINDOW_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(336)).optional(),
+  MERCHANT_RETURN_WINDOW_HOURS: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(336)).optional(),
+  VAPID_PUBLIC_KEY: z.string().trim().min(40).optional(),
+  VAPID_PRIVATE_KEY: z.string().trim().min(30).optional(),
+  VAPID_SUBJECT: z.string().trim().refine(
+    (v) => v.startsWith('mailto:') || v.startsWith('https://'),
+    'VAPID_SUBJECT must start with mailto: or https://',
+  ).optional(),
+  MAINTENANCE_TOKEN: z.string().trim().min(16, 'Use at least 16 characters for MAINTENANCE_TOKEN').optional(),
   DEV_OTP_VISIBLE: z.enum(['true', 'false']).optional(),
   TRUSTED_ORIGINS: z.string().transform(value => value.split(',')).pipe(z.array(origin)).optional(),
   ALLOW_DEV_SEED: z.enum(['true', 'false']).optional(),
@@ -51,6 +66,16 @@ export function serverSettings(env: NodeJS.ProcessEnv) {
   if (Boolean(settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN) !== Boolean(settings.WHATSAPP_APP_SECRET)) {
     throw new Error('WHATSAPP_WEBHOOK_VERIFY_TOKEN and WHATSAPP_APP_SECRET must be set together.');
   }
+  const vapidCount = [settings.VAPID_PUBLIC_KEY, settings.VAPID_PRIVATE_KEY, settings.VAPID_SUBJECT].filter(Boolean).length;
+  if (vapidCount !== 0 && vapidCount !== 3) {
+    throw new Error('VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT must be set together.');
+  }
+  if (
+    vapidCount === 3 &&
+    !validateVapidKeyPair(settings.VAPID_PUBLIC_KEY!, settings.VAPID_PRIVATE_KEY!)
+  ) {
+    throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not a valid matching P-256 key pair.');
+  }
   if (settings.NODE_ENV === 'production') checkProduction(settings, adminPhone);
   if (!settings.STAFF_WHATSAPP && !['127.0.0.1', '::1'].includes(settings.HOST)) {
     throw new Error('Development phone codes require a local HOST of 127.0.0.1 or ::1.');
@@ -72,6 +97,17 @@ export function serverSettings(env: NodeJS.ProcessEnv) {
     whatsappAppSecret: settings.WHATSAPP_APP_SECRET,
     whatsappAccessToken: settings.WHATSAPP_ACCESS_TOKEN,
     whatsappPhoneNumberId: settings.WHATSAPP_PHONE_NUMBER_ID,
+    defaultParcelDeliveryFeeAgorot: settings.DEFAULT_PARCEL_DELIVERY_FEE_AGOROT,
+    defaultBankTransferFeeAgorot: settings.DEFAULT_BANK_TRANSFER_FEE_AGOROT,
+    inspectionDecisionHours: settings.INSPECTION_DECISION_HOURS,
+    inspectionCompletionHours: settings.INSPECTION_COMPLETION_HOURS,
+    acceptedOfferCheckoutHours: settings.ACCEPTED_OFFER_CHECKOUT_HOURS,
+    returnWindowHours: settings.RETURN_WINDOW_HOURS,
+    merchantReturnWindowHours: settings.MERCHANT_RETURN_WINDOW_HOURS,
+    vapidPublicKey: settings.VAPID_PUBLIC_KEY,
+    vapidPrivateKey: settings.VAPID_PRIVATE_KEY,
+    vapidSubject: settings.VAPID_SUBJECT,
+    maintenanceToken: settings.MAINTENANCE_TOKEN,
     inviteOnly: settings.INVITE_ONLY === 'true',
     hostname: settings.HOST, port: settings.PORT, dataDir: path.resolve(settings.DATA_DIR),
     trustProxy: settings.TRUST_PROXY === 'true', trustedOrigins: settings.TRUSTED_ORIGINS,

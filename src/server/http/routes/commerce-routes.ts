@@ -247,6 +247,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
           sqlite: deps.sqlite,
           now: deps.now,
           defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+          pilotPayments: deps.config?.pilotPayments,
         },
         userOrRes.id,
       ),
@@ -295,7 +296,12 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     }
 
     const res = startCheckout(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      {
+        db: deps.db,
+        sqlite: deps.sqlite,
+        now: deps.now,
+        pilotPayments: deps.config?.pilotPayments,
+      },
       userOrRes.id,
       parsed.data,
     );
@@ -314,6 +320,8 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
         now: deps.now,
         defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
         returnWindowHours: deps.config?.returnWindowHours,
+        merchantReturnWindowHours: deps.config?.merchantReturnWindowHours,
+        pilotPayments: deps.config?.pilotPayments,
       },
       userOrRes.id,
       c.req.param('id'),
