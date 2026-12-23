@@ -98,7 +98,7 @@ export function ListingCard({ item }: { item: ListingItemDto }) {
               alt={item.titleAr}
               loading="lazy"
               fallback={<NoPhoto />}
-              className="size-full object-cover transition-[opacity,transform] duration-500 ease-out-strong group-hover:scale-[1.03]"
+              className="pointer-events-none size-full object-cover transition-[opacity,transform] duration-500 ease-out-strong group-hover:scale-[1.03]"
             />
           ) : (
             <NoPhoto />
