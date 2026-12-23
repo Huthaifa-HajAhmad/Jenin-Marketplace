@@ -174,6 +174,47 @@ describe('new listing form', () => {
     expect(screen.getByLabelText('المنطقة')).toHaveValue('قباطية');
   });
 
+  it('keeps "for sale" after a reload of a page that was opened as a donation', async () => {
+    const { unmount } = open('/sell?type=donation');
+    fireEvent.click(await screen.findByRole('button', { name: 'للبيع' }));
+    type(/سعر البيع/, '80');
+    unmount();
+    open('/sell?type=donation');
+    expect(await screen.findByLabelText(/سعر البيع/)).toHaveValue('80');
+    expect(screen.getByRole('button', { name: 'للبيع' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('turns an older sale draft into a donation when a donation button is pressed', async () => {
+    const { unmount } = open('/sell');
+    await screen.findByLabelText('عنوان القطعة');
+    type('عنوان القطعة', 'جاكيت صوف');
+    unmount();
+    open('/donations');
+    fireEvent.click((await screen.findAllByRole('link', { name: /أضف قطعة للتبرع/ }, { timeout: 5000 })).at(-1)!);
+    expect(await screen.findByRole('button', { name: 'للتبرع' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('عنوان القطعة')).toHaveValue('جاكيت صوف');
+  });
+
+  it('keeps a new photo that was added after the old photos expired', async () => {
+    window.sessionStorage.setItem('jenin:listing-draft', JSON.stringify({
+      userId: USER.id, photosSince: 0, draft: {}, photos: [{ photoId: 'pho_old', displayUrl: '/uploads/o.webp', thumbUrl: '/uploads/o-t.webp' }],
+    }));
+    const { container, unmount } = open('/sell');
+    await screen.findByLabelText('عنوان القطعة');
+    await addPhoto(container);
+    unmount();
+    open('/sell');
+    expect(await screen.findByRole('img', { name: 'صورة القطعة 1' })).toBeInTheDocument();
+  });
+
+  it('does not ask to fix the form before the seller presses publish', async () => {
+    open('/sell');
+    fireEvent.blur(await screen.findByLabelText(/سعر البيع/));
+    expect(screen.queryByText(/أكمل الحقول المعلّمة/)).not.toBeInTheDocument();
+    publish();
+    expect(await screen.findByText(/أكمل الحقول المعلّمة/)).toBeInTheDocument();
+  });
+
   it('never shows one member’s draft to another', async () => {
     const { unmount } = open('/sell');
     await screen.findByLabelText('عنوان القطعة');

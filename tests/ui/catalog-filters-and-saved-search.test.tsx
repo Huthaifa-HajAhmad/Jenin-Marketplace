@@ -373,6 +373,11 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     expect(Array.from(townSelect.options).map((o) => o.textContent)).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
 
     fireEvent.change(townSelect, { target: { value: OTHER_TOWN } });
+    // "Other" without a name must not become an alert for every town.
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ البحث للتنبيهات' }));
+    expect(await screen.findByText('اكتب اسم المنطقة أو اختر كل المناطق.')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false);
+
     fireEvent.change(screen.getByLabelText('اسم المنطقة'), { target: { value: 'دير أبو ضعيف' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ البحث للتنبيهات' }));
 

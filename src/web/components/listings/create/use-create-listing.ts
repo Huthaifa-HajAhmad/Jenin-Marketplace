@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { calculateProceeds, validateMerchantDiscount } from '@domain/pricing/fees';
 import { draftErrors, focusFirstInvalid, type DraftErrors } from '@web/components/listings/create/draft-errors';
 import { clearListingDraft, readListingDraft, saveListingDraft } from '@web/components/listings/create/draft-storage';
@@ -38,6 +38,9 @@ interface FormState {
 function useSavedDraft(user: AuthUser) {
   // "/sell?type=donation" comes from the donation pages, so the form opens as a donation.
   const [searchParams] = useSearchParams();
+  // Reload and Back keep this key; pressing a link makes a new one.
+  const location = useLocation();
+  const visit = `${location.key}${location.search}`;
   const purpose: Partial<ListingDraft> = searchParams.get('type') === 'donation' ? { listingType: 'donation', serviceMode: 'self' } : {};
   const emptyForm = (): FormState => ({ draft: { ...INITIAL_DRAFT, area: user.area, ...purpose }, photos: [] });
 
@@ -45,7 +48,7 @@ function useSavedDraft(user: AuthUser) {
   const [resets, setResets] = useState(0);
   const [isRestored, setIsRestored] = useState(saved !== null);
   const [form, setForm] = useState<FormState>(() =>
-    saved ? { draft: { ...INITIAL_DRAFT, ...saved.draft, ...purpose }, photos: saved.photos } : emptyForm(),
+    saved ? { draft: { ...INITIAL_DRAFT, ...saved.draft, ...(saved.visit === visit ? {} : purpose) }, photos: saved.photos } : emptyForm(),
   );
   const isChanged = useRef(false);
 
@@ -54,8 +57,8 @@ function useSavedDraft(user: AuthUser) {
     setForm(change);
   };
   useEffect(() => {
-    if (isChanged.current) saveListingDraft(user.id, form.draft, form.photos);
-  }, [user.id, form]);
+    if (isChanged.current) saveListingDraft(user.id, { ...form, visit });
+  }, [user.id, form, visit]);
 
   const forget = () => {
     isChanged.current = false;
@@ -113,6 +116,7 @@ export function useCreateListing(user: AuthUser) {
       setPriceTouched(false);
     },
     errors: showErrors ? problems : priceOnly,
+    needsAnswers: showErrors && Object.keys(problems).length > 0,
     isSale: draft.listingType === 'sale',
     proceeds: draftProceeds(draft),
     discount: draftDiscount(draft),

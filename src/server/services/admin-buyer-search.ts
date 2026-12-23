@@ -12,10 +12,13 @@ export interface AdminBuyerSearchRow {
 const DEFAULT_LIMIT = 15;
 const MAX_LIMIT = 20;
 
-/** The digits to look for in stored numbers, or null when the text is not part of a phone number. */
+/**
+ * The digits to look for in stored numbers (+970599...), or null when the text is not part of one.
+ * Only the 0 of 059... and the 00 of 00970... are dropped, because stored numbers do not have them.
+ */
 function phoneFragment(rawQuery: string): string | null {
-  const compact = normalizeDigits(rawQuery).replace(/[\s()-]+/g, '').replace(/^0+/, '');
-  return /^\+?\d{2,}$/.test(compact) ? compact : null;
+  const compact = normalizeDigits(rawQuery).replace(/[\s()-]+/g, '');
+  return /^\+?\d{2,}$/.test(compact) ? compact.replace(/^(0(?=5)|00(?=97))/, '') : null;
 }
 
 /** Finds active accounts by display name or phone fragment without exposing full phone numbers. */

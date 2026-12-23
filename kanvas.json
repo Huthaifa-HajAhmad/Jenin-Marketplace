@@ -2446,20 +2446,52 @@
     {
       "id": "PRF-07",
       "title": "Upgrade zod to version 4",
-      "state": "todo",
+      "state": "doing",
       "group": "PRF",
       "at": "2026-12-23T13:19:10Z",
       "by": "claude-code",
-      "desc": "zod 3 has one high advisory (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6). The risk is reduced today by the 256 KB request limit and by limits on list lengths. Version 4 changes behaviour in about 13 files, so it needs its own change and tests."
+      "desc": "zod 3 has one high advisory (GHSA-mrhx-c7xc-m3w5, fixed in 4.6.6). The risk is reduced today by the 256 KB request limit and by limits on list lengths. Version 4 changes behaviour in about 13 files, so it needs its own change and tests.",
+      "notes": [
+        {
+          "at": "2026-12-23T13:34:55Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:35:16Z",
+          "by": "claude-code",
+          "text": "Plan: record today's validation behaviour in tests, upgrade, compare."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:35:16Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "PRF-08",
       "title": "Keep device notifications when sign-out fails",
-      "state": "todo",
+      "state": "doing",
       "group": "PRF",
       "at": "2026-12-23T13:19:10Z",
       "by": "claude-code",
-      "desc": "Sign-out removes this device's notifications before the server confirms. If the server then fails, the member stays signed in but stops getting notifications. Remove them only as part of a successful sign-out, or restore them on failure."
+      "desc": "Sign-out removes this device's notifications before the server confirms. If the server then fails, the member stays signed in but stops getting notifications. Remove them only as part of a successful sign-out, or restore them on failure.",
+      "notes": [
+        {
+          "at": "2026-12-23T13:34:59Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T13:35:20Z",
+          "by": "claude-code",
+          "text": "Plan: remove notifications only as part of a successful sign-out."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T13:35:20Z",
+        "by": "claude-code"
+      }
     }
   ]
 }

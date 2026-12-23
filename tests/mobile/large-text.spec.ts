@@ -27,6 +27,18 @@ const SIGNED_IN_ROUTES = [
   ['/admin', 'التسويات الأسبوعية'],
 ] as const;
 
+test('the advanced sell form with an extra size fits inside 360px at 200% text size', async ({ browser }) => {
+  const page = await account(browser, origin, '+970599000001', 360);
+  await page.goto('/sell');
+  await page.getByRole('button', { name: 'خيارات متقدمة' }).click();
+  await page.getByRole('button', { name: 'إضافة مقاس آخر' }).click();
+  await page.getByRole('button', { name: 'فيها عيوب' }).click();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  await expect(page.getByRole('textbox', { name: 'المقاس 2' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.close();
+});
+
 test('all signed-in routes fit inside 360px at 200% text size', async ({ browser }) => {
   test.setTimeout(120_000);
   const page = await account(browser, origin, '+970599000001', 360);

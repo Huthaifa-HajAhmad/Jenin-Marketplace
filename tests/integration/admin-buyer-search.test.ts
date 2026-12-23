@@ -113,6 +113,9 @@ describe('GET /api/admin/buyers/search', () => {
     };
     expect(await search('ساره رقم 007')).toEqual(['usr_sara_007']);
     expect(await search('00970599111222')).toEqual(['usr_member']);
+    // Zeros in the middle of a number are part of what staff typed.
+    expect(await search('007')).toEqual(['usr_sara_007']);
+    expect(await search('0004')).toEqual(['usr_sara_004']);
   });
 
   it('treats % and _ as plain text and ignores short queries', async () => {

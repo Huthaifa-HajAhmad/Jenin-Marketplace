@@ -115,7 +115,7 @@ export function VariantRows({ draft, patch }: Omit<FieldsProps, 'errors'>) {
         const incomplete = isIncompleteVariant(row);
         return (
           <div key={index} className="space-y-1">
-            <div className="grid grid-cols-[1fr_1fr_5rem_auto] gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-2">
               <Input aria-label={`المقاس ${index + 2}`} aria-invalid={incomplete && !row.sizeLabel.trim() ? true : undefined} value={row.sizeLabel} onChange={(e) => updateRow(index, { sizeLabel: e.target.value })} placeholder="المقاس" />
               <Input aria-label={`اللون ${index + 2}`} aria-invalid={incomplete && !row.colorAr.trim() ? true : undefined} value={row.colorAr} onChange={(e) => updateRow(index, { colorAr: e.target.value })} placeholder="اللون" />
               <Input aria-label={`الكمية ${index + 2}`} inputMode="numeric" value={row.stock} onChange={(e) => updateRow(index, { stock: e.target.value })} placeholder="الكمية" />
@@ -124,7 +124,7 @@ export function VariantRows({ draft, patch }: Omit<FieldsProps, 'errors'>) {
                 size="sm"
                 aria-label={`حذف المقاس ${index + 2}`}
                 onClick={() => patch({ extraVariants: draft.extraVariants.filter((_, i) => i !== index) })}
-                className="text-danger!"
+                className="justify-self-start text-danger!"
               >
                 حذف
               </Button>

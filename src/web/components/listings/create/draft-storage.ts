@@ -10,6 +10,8 @@ interface SavedDraft {
   photosSince: number;
   draft: ListingDraft;
   photos: UploadedPhoto[];
+  /** The page visit that saved it, so a donation link sets the purpose once and not on every reload. */
+  visit: string;
 }
 
 function readSaved(userId: string): SavedDraft | null {
@@ -26,16 +28,17 @@ function readSaved(userId: string): SavedDraft | null {
 export function readListingDraft(userId: string, nowMs = Date.now()) {
   const saved = readSaved(userId);
   if (!saved) return null;
-  return { draft: saved.draft, photos: nowMs - saved.photosSince < PHOTO_LIFETIME_MS ? saved.photos : [] };
+  return { draft: saved.draft, visit: saved.visit, photos: nowMs - saved.photosSince < PHOTO_LIFETIME_MS ? saved.photos : [] };
 }
 
 /** Saves the form in this tab only. Closing the tab, signing out or publishing removes it. */
-export function saveListingDraft(userId: string, draft: ListingDraft, photos: UploadedPhoto[], nowMs = Date.now()) {
+export function saveListingDraft(userId: string, form: Pick<SavedDraft, 'draft' | 'photos' | 'visit'>, nowMs = Date.now()) {
   const previous = readSaved(userId);
-  // The age counts from the first photo, because that one is deleted first.
-  const photosSince = previous && previous.photos.length > 0 ? previous.photosSince : nowMs;
+  // The age counts from the first photo still in the form, because that one is deleted first.
+  const keepsOldPhoto = previous?.photos.some((old) => form.photos.some((photo) => photo.photoId === old.photoId));
+  const photosSince = previous && keepsOldPhoto ? previous.photosSince : nowMs;
   try {
-    window.sessionStorage.setItem(KEY, JSON.stringify({ userId, photosSince, draft, photos } satisfies SavedDraft));
+    window.sessionStorage.setItem(KEY, JSON.stringify({ userId, photosSince, ...form } satisfies SavedDraft));
   } catch {
     // Blocked storage only means the draft is not kept.
   }

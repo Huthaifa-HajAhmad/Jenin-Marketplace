@@ -44,6 +44,14 @@ describe('loadWithChunkRetry', () => {
     expect(window.location.reload).not.toHaveBeenCalled();
   });
 
+  it('never reloads when the browser blocks storage, because the reload could not be counted', async () => {
+    const { loadWithChunkRetry } = await import('../../src/web/lib/lazy-route');
+    const blocked = () => { throw new Error('storage is blocked'); };
+    vi.stubGlobal('window', { sessionStorage: { getItem: blocked, setItem: blocked, removeItem: blocked }, location: { reload: vi.fn() } });
+    await expect(loadWithChunkRetry('test-route', () => Promise.reject(new Error('missing file')))).rejects.toThrow('missing file');
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
+
   it('clears the reload marker after a successful load', async () => {
     const { loadWithChunkRetry } = await import('../../src/web/lib/lazy-route');
     storage.set('jenin:chunk-reload:test-route', '1');

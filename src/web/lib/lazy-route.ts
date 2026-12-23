@@ -10,12 +10,14 @@ function readReloadFlag(key: string): boolean {
   }
 }
 
-function writeReloadFlag(key: string, value: boolean): void {
+/** Returns false when the browser blocks storage. */
+function writeReloadFlag(key: string, value: boolean): boolean {
   try {
     if (value) window.sessionStorage.setItem(key, '1');
     else window.sessionStorage.removeItem(key);
+    return true;
   } catch {
-    // Ignore storage errors (private mode or blocked storage).
+    return false;
   }
 }
 
@@ -30,8 +32,7 @@ export async function loadWithChunkRetry<T>(key: string, loader: () => Promise<T
     writeReloadFlag(storageKey, false);
     return mod;
   } catch (error) {
-    if (typeof window !== 'undefined' && !readReloadFlag(storageKey)) {
-      writeReloadFlag(storageKey, true);
+    if (typeof window !== 'undefined' && !readReloadFlag(storageKey) && writeReloadFlag(storageKey, true)) {
       window.location.reload();
     }
     throw error;

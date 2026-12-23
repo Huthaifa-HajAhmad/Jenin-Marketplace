@@ -54,7 +54,7 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
 
       {form.submitError && <Notice tone="error">{form.submitError}</Notice>}
 
-      <PublishButton hasErrors={Object.values(errors).some(Boolean)} isPending={submit.isPending} />
+      <PublishButton hasErrors={form.needsAnswers} isPending={submit.isPending} />
     </form>
   );
 }
