@@ -19,7 +19,7 @@ export const openDisputeSchema = z.object({
   orderId: z.string().trim().min(1, 'يرجى اختيار الطلب أولاً'),
   reason: z.enum(DISPUTE_REASONS),
   requestedRemedy: z.enum(DISPUTE_REMEDIES),
-  detailsAr: z.string().trim().min(8, 'يرجى توضيح تفاصيل الشكوى بشكل كافٍ (٨ أحرف على الأقل)').max(2000),
+  detailsAr: z.string().trim().min(8, 'يرجى توضيح تفاصيل الشكوى بشكل كافٍ (8 أحرف على الأقل)').max(2000),
   disputedAmountAgorot: z.number().int().positive().max(10_000_000).optional(),
   evidence: z.array(disputeEvidenceItemSchema).max(10).default([]),
 });
@@ -55,7 +55,7 @@ const faultMessage = 'لا يمكن تحميل المشتري مسؤولية خ�
 export const adjudicateDisputeSchema = z.object({
   decidedRemedy: z.enum(DISPUTE_REMEDIES),
   decidedRefundAgorot: z.number().int().min(0).max(10_000_000).optional(),
-  decisionSummaryAr: z.string().trim().min(8, 'يرجى كتابة حيثيات القرار بوضوح').max(2000),
+  decisionSummaryAr: z.string().trim().min(8, 'يرجى كتابة أسباب وتفاصيل القرار بوضوح').max(2000),
   overrideResponseWindow: z.boolean().optional(),
   buyerReliabilityEvent: incident.refine(matchesFaultSource, faultMessage).optional(),
 }).refine(
@@ -72,7 +72,7 @@ export const resolveDisputeAppealSchema = z.object({
   outcome: z.enum(['upheld', 'overturned', 'modified']),
   decidedRemedy: z.enum(DISPUTE_REMEDIES),
   decidedRefundAgorot: z.number().int().min(0).max(10_000_000).optional(),
-  appealDecisionAr: z.string().trim().min(8, 'يرجى كتابة قرار الاستئناف النهائي وحيثياته').max(2000),
+  appealDecisionAr: z.string().trim().min(8, 'يرجى كتابة قرار الاستئناف النهائي وأسبابه').max(2000),
 }).refine(
   input => input.decidedRemedy !== 'partial_refund' || (input.decidedRefundAgorot ?? 0) > 0,
   { message: 'أدخل مبلغ الاسترداد الجزئي.', path: ['decidedRefundAgorot'] },

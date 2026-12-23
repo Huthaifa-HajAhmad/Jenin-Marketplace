@@ -1,11 +1,13 @@
 import { notificationUpgradeSql } from './notification-upgrade';
 import { notificationSql } from './notification-migration';
+import { NOTIFICATION_TRIGGERS_SQL } from './notification-triggers-sql';
 import { donationAlertSql } from './donation-alerts';
 import { donationSql } from './donation-migration';
 import { reportSql } from './report-migration';
 import { disputeSql } from './dispute-migration';
 import { reviewSql } from './review-migration';
 import type Database from 'better-sqlite3';
+import { canonicalReceiptKey, detectPaymentChannel } from '../services/receipt-ref';
 
 export interface SqliteMigration {
   version: number;
@@ -615,6 +617,104 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       sqlite.exec(`
         CREATE INDEX idx_variants_listing ON listing_variants(listing_id);
         CREATE INDEX idx_photos_listing ON listing_photos(listing_id);
+      `);
+    },
+  },
+  {
+    version: 9,
+    name: 'pilot_invitations',
+    apply(sqlite) {
+      sqlite.exec(`CREATE TABLE pilot_invitations (
+        id TEXT PRIMARY KEY,
+        token_hash TEXT UNIQUE,
+        user_id TEXT UNIQUE REFERENCES users(id) ON DELETE CASCADE
+      )`);
+    },
+  },
+  {
+    version: 10,
+    name: 'invitation_phone_challenges',
+    apply(sqlite) {
+      sqlite.exec(`ALTER TABLE otp_challenges ADD COLUMN invitation_id TEXT
+        REFERENCES pilot_invitations(id) ON DELETE CASCADE;
+        ALTER TABLE otp_challenges ADD COLUMN staff_confirmed INTEGER`);
+    },
+  },
+  {
+    version: 11,
+    name: 'phone_audit_and_receipt_keys',
+    apply(sqlite) {
+      sqlite.exec(`
+        CREATE TABLE phone_confirmation_audit (
+          id TEXT PRIMARY KEY,
+          challenge_id TEXT NOT NULL,
+          phone_e164 TEXT NOT NULL,
+          staff_actor TEXT NOT NULL,
+          evidence_note TEXT,
+          confirmed_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_phone_confirmation_audit_phone ON phone_confirmation_audit(phone_e164, confirmed_at);
+        ALTER TABLE financial_operations ADD COLUMN receipt_key TEXT;
+        CREATE INDEX idx_financial_ops_receipt_key ON financial_operations(receipt_key);
+        ALTER TABLE cash_collection_events ADD COLUMN receipt_key TEXT;
+        ALTER TABLE cash_collection_events ADD COLUMN payment_channel TEXT;
+        CREATE INDEX idx_cash_events_receipt_key ON cash_collection_events(receipt_key);
+      `);
+      const finRows = sqlite.prepare('SELECT id, provider_ref FROM financial_operations WHERE provider_ref IS NOT NULL').all() as Array<{ id: string; provider_ref: string }>;
+      const updateFin = sqlite.prepare('UPDATE financial_operations SET receipt_key = ? WHERE id = ?');
+      for (const row of finRows) {
+        updateFin.run(canonicalReceiptKey(row.provider_ref), row.id);
+      }
+      const cashRows = sqlite.prepare('SELECT id, receipt_ref FROM cash_collection_events WHERE receipt_ref IS NOT NULL').all() as Array<{ id: string; receipt_ref: string }>;
+      const updateCash = sqlite.prepare('UPDATE cash_collection_events SET receipt_key = ?, payment_channel = ? WHERE id = ?');
+      for (const row of cashRows) {
+        updateCash.run(canonicalReceiptKey(row.receipt_ref), detectPaymentChannel(row.receipt_ref), row.id);
+      }
+    },
+  },
+  {
+    version: 12,
+    name: '012_beta_invitations_and_triggers',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'pilot_invitations', 'note', 'TEXT');
+      ensureColumn(sqlite, 'pilot_invitations', 'created_at', 'TEXT');
+      ensureColumn(sqlite, 'pilot_invitations', 'expires_at', 'TEXT');
+      ensureColumn(sqlite, 'pilot_invitations', 'used_at', 'TEXT');
+      ensureColumn(sqlite, 'pilot_invitations', 'revoked_at', 'TEXT');
+
+      sqlite.exec(`
+        UPDATE pilot_invitations
+        SET created_at = COALESCE(created_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        WHERE created_at IS NULL;
+
+        UPDATE pilot_invitations
+        SET used_at = COALESCE(used_at, created_at)
+        WHERE user_id IS NOT NULL AND used_at IS NULL;
+
+        UPDATE pilot_invitations
+        SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+7 days')
+        WHERE user_id IS NULL AND token_hash IS NOT NULL AND expires_at IS NULL AND revoked_at IS NULL;
+
+        DROP TRIGGER IF EXISTS trg_notif_order_status_updated;
+        DROP TRIGGER IF EXISTS trg_notif_message_created;
+        DROP TRIGGER IF EXISTS trg_notif_dispute_opened;
+        DROP TRIGGER IF EXISTS trg_notif_dispute_updated;
+        DROP TRIGGER IF EXISTS trg_notif_favorite_price_drop;
+        DROP TRIGGER IF EXISTS notify_donor_of_request;
+        DROP TRIGGER IF EXISTS notify_donation_status;
+      `);
+
+      sqlite.exec(NOTIFICATION_TRIGGERS_SQL);
+      sqlite.exec(donationAlertSql);
+    },
+  },
+  {
+    version: 13,
+    name: '013_photo_key_indexes',
+    apply(sqlite) {
+      sqlite.exec(`
+        CREATE INDEX IF NOT EXISTS idx_photos_display_key ON listing_photos(display_key);
+        CREATE INDEX IF NOT EXISTS idx_photos_thumb_key ON listing_photos(thumb_key);
       `);
     },
   },

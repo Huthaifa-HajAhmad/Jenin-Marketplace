@@ -1,7 +1,11 @@
-import { lazy } from 'react';
+import { Component, lazy, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { SearchX } from 'lucide-react';
+import { Direction } from 'radix-ui';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { Layout } from '@web/components/Layout';
+import { buttonClass, EmptyState } from '@web/components/ui';
+import { isRetryableError } from '@web/lib/http';
 import { AuthPage } from '@web/pages/AuthPage';
 import { CartCheckoutPage } from '@web/pages/CartCheckoutPage';
 import { CreateListingPage } from '@web/pages/CreateListingPage';
@@ -34,6 +38,24 @@ const AdminModerationPage = lazy(() =>
   import('@web/pages/AdminModerationPage').then((m) => ({ default: m.AdminModerationPage })),
 );
 
+const MessagesPage = lazy(() =>
+  import('@web/pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
+);
+
+function NotFoundPage() {
+  return (
+    <EmptyState
+      icon={SearchX}
+      title="الصفحة غير موجودة"
+      action={
+        <Link to="/" className={buttonClass({ fullWidthOnMobile: true })}>
+          العودة إلى التصفح
+        </Link>
+      }
+    />
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -51,6 +73,8 @@ export function AppRoutes() {
         <Route path="/cart" element={<CartCheckoutPage />} />
         <Route path="/statement" element={<SellerStatementPage />} />
         <Route path="/admin" element={<AdminModerationPage />} />
+        <Route path="/messages" element={<MessagesPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
@@ -59,18 +83,54 @@ export function AppRoutes() {
 const defaultQueryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: false,
+      // Retry only a lost connection or a server that is still starting (502/503/504), never a 4xx answer.
+      retry: (failureCount, error) => failureCount < 2 && isRetryableError(error),
+      retryDelay: (attempt) => 1_200 + attempt * 300,
       refetchOnWindowFocus: false,
+    },
+    mutations: {
+      retry: false,
     },
   },
 });
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 px-4 text-center">
+          <h1 className="m-0 text-title font-bold text-ink">حدث خطأ غير متوقع</h1>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={buttonClass({ variant: 'primary' })}
+          >
+            إعادة تحميل الصفحة
+          </button>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App() {
   return (
-    <QueryClientProvider client={defaultQueryClient}>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      {/* Menus and panels from shadcn/ui (Radix) read the reading direction from here. */}
+      <Direction.Provider dir="rtl">
+        <QueryClientProvider client={defaultQueryClient}>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </Direction.Provider>
+    </AppErrorBoundary>
   );
 }

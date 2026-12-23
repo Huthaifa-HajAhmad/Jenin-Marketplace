@@ -3,8 +3,8 @@ import { normalizeDigits } from '../../shared/arabic/normalize';
 export const STRUCTURED_PROMPTS_AR = [
   'هل القطعة متوفرة؟',
   'ممكن صورة إضافية؟',
-  'شو قياسات القطعة؟',
-  'هل يوجد عيوب غير مذكورة؟',
+  'ما قياسات القطعة؟',
+  'هل توجد عيوب غير مذكورة؟',
 ] as const;
 
 export type ContactBlockCategory = 'phone' | 'url' | 'email' | 'handle' | 'off_platform';
@@ -15,7 +15,7 @@ export interface ChatInspectionResult {
   warningAr?: string;
 }
 
-const DIRECTIONAL_MARKS_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+const FORMAT_CHARS_RE = /\p{Cf}/gu;
 
 // Matches URLs, domains, WhatsApp/Telegram shortlinks
 const URL_RE =
@@ -25,31 +25,31 @@ const URL_RE =
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 
 // Matches @handles
-const HANDLE_RE = /(?:^|\s)@[a-z0-9._]{3,}/i;
+const HANDLE_RE = /(?:^|[^\p{L}\p{N}._%+-])@[a-z0-9._]{3,}/iu;
 
 // Matches explicit off-platform contact instructions in Arabic/English
 const OFF_PLATFORM_RE =
-  /(?:واتساب|واتس\s*اب|واتس|whatsapp|تيليجرام|تليجرام|تيلجرام|telegram|انستغرام|انستقرام|انستا|instagram|فيسبوك|فيس\s*بوك|facebook|سناب\s*شات|سناب|snapchat|تواصل\s*بر[هة]|اتصل\s*على|ابعتلي\s*على\s*الخاص)/i;
+  /(?:واتساب|واتس\s*اب|واتس|whatsapp|تيليجرام|تليجرام|تيلجرام|telegram|انستغرام|انستقرام|انستا|instagram|فيسبوك|فيس\s*بوك|facebook|سناب\s*شات|سناب|snapchat|تيك\s*توك|tiktok|تواصل\s*بر[هة]|اتصل\s*على|ابعتلي\s*على\s*الخاص)/i;
 
 // Matches explicit Palestinian/Israeli dialing prefixes or 05x patterns with separators
 const PREFIX_PHONE_RE =
-  /(?:\+|00)?(?:970|972)[\s.\-/()_*•]*0?5(?:[\s.\-/()_*•]*\d){8}|\b0[\s.\-/()_*•]*5(?:[\s.\-/()_*•]*\d){8}\b/;
+  /(?:\+|00)?(?:970|972)[^\p{L}\p{N}]*0?5(?:[^\p{L}\p{N}]*\d){8}|(?<![\p{L}\p{N}])0[^\p{L}\p{N}]*5(?:[^\p{L}\p{N}]*\d){8}(?![\p{L}\p{N}])/u;
 
 // Matches any contiguous digit+separator sequence containing >= 9 digits (never crosses letters like "سم" or "شيكل")
-const LONG_DIGIT_RUN_RE = /\d(?:[\s.\-/()_*•]*\d){8,}/;
+const LONG_DIGIT_RUN_RE = /\d(?:[^\p{L}\p{N}]*\d){8,}/u;
 
 /**
  * Inspects chat text for disguised contact details while preserving garment
  * measurements (e.g. "طول ١٠٥ سم وعرض الصدر ٥٢ سم") and prices ("السعر ١٧٠ شيكل").
  */
 export function inspectChatMessage(rawText: string): ChatInspectionResult {
-  const normalized = normalizeDigits(rawText).replace(DIRECTIONAL_MARKS_RE, '').trim();
+  const normalized = normalizeDigits(rawText).replace(FORMAT_CHARS_RE, '').trim();
 
   if (!normalized) {
     return {
       allowed: false,
       matchedCategory: 'off_platform',
-      warningAr: 'الرسالة لا يمكن أن تكون فارغة.',
+      warningAr: 'لا يمكن أن تكون الرسالة فارغة.',
     };
   }
 

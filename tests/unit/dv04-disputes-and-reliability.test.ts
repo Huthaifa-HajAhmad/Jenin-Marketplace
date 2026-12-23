@@ -160,7 +160,7 @@ describe('DV-04B Domain Rules: 48h Disputes, Remedies, Appeals & Private Buyer R
       sellerChannel: 'merchant',
       reason: 'fit_or_change_of_mind',
     });
-    expect(merchantFit).toContain('٤٨ ساعة');
+    expect(merchantFit).toContain('48 ساعة');
 
     const personalFit = describeReturnEligibilityAr({
       sellerChannel: 'personal',

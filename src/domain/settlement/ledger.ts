@@ -1,3 +1,4 @@
+import { formatShekels } from '../../shared/arabic/normalize';
 import type { SellerChannel } from '../pricing/fees';
 
 export const DEFAULT_MERCHANT_RETURN_WINDOW_HOURS = 48;
@@ -187,6 +188,18 @@ export type ProportionalRefundPlanResult =
 export function computeProportionalRefundPlan(
   input: ProportionalRefundPlanInput,
 ): ProportionalRefundPlanResult {
+  if (
+    !Number.isFinite(input.orderDeliveryFeeAgorot) ||
+    (input.principalAgorot !== undefined && !Number.isFinite(input.principalAgorot)) ||
+    (input.deliveryRefundAgorot !== undefined && !Number.isFinite(input.deliveryRefundAgorot)) ||
+    (input.itemRequests ?? []).some(
+      (r) =>
+        (r.refundedQty !== undefined && !Number.isFinite(r.refundedQty)) ||
+        (r.principalAgorot !== undefined && !Number.isFinite(r.principalAgorot)),
+    )
+  ) {
+    return { ok: false, status: 400, error: 'قيم الاسترداد الرقمية غير صالحة.' };
+  }
   if (input.items.length === 0) {
     return { ok: false, status: 409, error: 'لا توجد بنود قابلة للاسترداد في هذا الطلب.' };
   }
@@ -212,7 +225,7 @@ export function computeProportionalRefundPlan(
     return {
       ok: false,
       status: 409,
-      error: `قيمة استرداد التوصيل (${requestedDelivery}) تتجاوز المتبقي القابل للاسترداد (${remainingDelivery}).`,
+      error: `قيمة استرداد التوصيل (\u2066${formatShekels(requestedDelivery)}\u2069) تتجاوز المتبقي القابل للاسترداد (\u2066${formatShekels(remainingDelivery)}\u2069).`,
     };
   }
 
@@ -252,6 +265,14 @@ export function computeProportionalRefundPlan(
 
   const allocations: ComputedRefundAllocation[] = [];
 
+  if (input.itemRequests && input.itemRequests.length > 0 && input.principalAgorot !== undefined) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'حدد إما بنود الاسترداد التفصيلية أو مبلغ الاسترداد الإجمالي، وليس الاثنين معاً.',
+    };
+  }
+
   if (input.itemRequests && input.itemRequests.length > 0) {
     const seen = new Set<string>();
     for (const req of input.itemRequests) {
@@ -262,7 +283,7 @@ export function computeProportionalRefundPlan(
 
       const st = stateById.get(req.orderItemId);
       if (!st) {
-        return { ok: false, status: 400, error: 'أحد البنود المطلوبة للاسترداد لا ينتمي لهذا الطلب.' };
+        return { ok: false, status: 400, error: 'أحد البنود المطلوبة للاسترداد لا ينتمي إلى هذا الطلب.' };
       }
       if (req.refundedQty === undefined && req.principalAgorot === undefined) {
         return { ok: false, status: 400, error: 'يجب تحديد الكمية أو المبلغ لكل بند في الاسترداد الجزئي.' };
@@ -273,7 +294,7 @@ export function computeProportionalRefundPlan(
         return {
           ok: false,
           status: 409,
-          error: `الكمية المطلوب استردادها (${qty}) تتجاوز المتبقي (${st.remainingQty}).`,
+          error: `الكمية المطلوب استردادها (\u2066${qty}\u2069) تتجاوز المتبقي (\u2066${st.remainingQty}\u2069).`,
         };
       }
 
@@ -290,7 +311,7 @@ export function computeProportionalRefundPlan(
         return {
           ok: false,
           status: 409,
-          error: `مبلغ استرداد البند (${principal}) يتجاوز المتبقي (${st.remainingPrincipal}).`,
+          error: `مبلغ استرداد البند (\u2066${formatShekels(principal)}\u2069) يتجاوز المتبقي (\u2066${formatShekels(st.remainingPrincipal)}\u2069).`,
         };
       }
 
@@ -311,7 +332,7 @@ export function computeProportionalRefundPlan(
       return {
         ok: false,
         status: 409,
-        error: `قيمة الاسترداد (${requestedPrincipal}) تتجاوز المتبقي القابل للاسترداد (${totalRemainingPrincipal}).`,
+        error: `قيمة الاسترداد (\u2066${formatShekels(requestedPrincipal)}\u2069) تتجاوز المتبقي القابل للاسترداد (\u2066${formatShekels(totalRemainingPrincipal)}\u2069).`,
       };
     }
 
@@ -665,8 +686,24 @@ export function reconcileSellerAccounting(input: ReconciliationInput): Reconcili
       ord.paymentStatus === 'partially_refunded' ||
       ord.custodyStatus === 'refunded' ||
       ras.length > 0 ||
-      refundedCash > 0
+      refundedCash > 0 ||
+      principalReversalSum !== 0 ||
+      commReversalSum !== 0
     ) {
+      if (
+        (ras.length > 0 || refundedCash > 0 || principalReversalSum !== 0 || commReversalSum !== 0) &&
+        ord.paymentStatus !== 'refunded' &&
+        ord.paymentStatus !== 'partially_refunded' &&
+        ord.custodyStatus !== 'refunded'
+      ) {
+        issues.push({
+          code: 'REFUND_ALLOCATION_MISMATCH',
+          entityType: 'order',
+          entityId: ord.id,
+          diffAgorot: Math.max(1, refundedCash, Math.abs(principalReversalSum), Math.abs(commReversalSum)),
+          detail: `Order ${ord.id} has refund records while paymentStatus is ${ord.paymentStatus}`,
+        });
+      }
       const raPrincipal = ras.reduce((s, r) => s + r.principalAgorot, 0);
       const raDelivery = ras.reduce((s, r) => s + r.deliveryRefundAgorot, 0);
       const raComm = ras.reduce((s, r) => s + r.commissionReversedAgorot, 0);

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { and, eq, inArray } from 'drizzle-orm';
+import type { SellerChannel } from '../../domain/pricing/fees';
 import {
   evaluateBlindRevealState,
   isOrderRefundedForReview,
@@ -32,11 +33,17 @@ export function getNow(ctx: ReviewServiceContext): Date {
   return (ctx.now ?? (() => new Date()))();
 }
 
-export function getDisplayName(user: {
-  aliasName: string;
-  shopName: string | null;
-  isApprovedMerchant: boolean;
-}): string {
+export function getDisplayName(
+  user: {
+    aliasName: string;
+    shopName: string | null;
+    isApprovedMerchant: boolean;
+  },
+  channel?: SellerChannel,
+): string {
+  if (channel === 'personal') {
+    return user.aliasName;
+  }
   if (user.isApprovedMerchant && user.shopName) {
     return user.shopName;
   }

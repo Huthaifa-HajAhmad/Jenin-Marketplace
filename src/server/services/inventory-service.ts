@@ -210,6 +210,8 @@ export function renewSellerListing(
   const nowIso = now.toISOString();
 
   const tx = deps.sqlite.transaction(() => {
+    expireStaleHolds(deps.sqlite, nowIso);
+
     const listing = deps.db.select().from(listings).where(eq(listings.id, listingId)).get();
     if (!listing) {
       return { ok: false as const, status: 404 as const, error: 'الإعلان غير موجود.' };
@@ -232,15 +234,19 @@ export function renewSellerListing(
       };
     }
 
-    const stockRow = deps.sqlite
-      .prepare('SELECT COALESCE(SUM(physical_stock), 0) AS total_stock FROM listing_variants WHERE listing_id = ?')
-      .get(listingId) as { total_stock: number };
+    const variants = deps.sqlite
+      .prepare('SELECT id FROM listing_variants WHERE listing_id = ?')
+      .all(listingId) as Array<{ id: string }>;
+    const availableStock = variants.reduce(
+      (sum, v) => sum + (getVariantAvailability(deps.sqlite, v.id, nowIso)?.availableStock ?? 0),
+      0,
+    );
 
-    if ((stockRow?.total_stock ?? 0) <= 0) {
+    if (availableStock <= 0) {
       return {
         ok: false as const,
         status: 400 as const,
-        error: 'لا يمكن تجديد الإعلان لأن الكمية المتوفرة تساوي صفراً.',
+        error: 'لا يمكن تجديد الإعلان لأن الكمية المتاحة غير المحجوزة تساوي صفراً.',
       };
     }
 

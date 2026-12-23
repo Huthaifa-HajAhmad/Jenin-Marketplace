@@ -6,22 +6,7 @@ import type {
   ReviewModerationStatus,
   SellerRatingSummary,
 } from '@domain/reviews/rules';
-
-async function reviewApiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `خطأ غير متوقع (${res.status})`);
-  }
-  return data;
-}
+import { apiFetch } from '@web/lib/http';
 
 export interface MyReviewOrderDto {
   orderId: string;
@@ -167,7 +152,7 @@ export interface AdminReviewChallengeDto {
 }
 
 export function fetchMyReviewOrders() {
-  return reviewApiFetch<{ orders: MyReviewOrderDto[]; isStaff: boolean }>('/api/reviews/mine');
+  return apiFetch<{ orders: MyReviewOrderDto[]; isStaff: boolean }>('/api/reviews/mine');
 }
 
 export function submitOrderReviewApi(
@@ -183,7 +168,7 @@ export function submitOrderReviewApi(
     subjectiveNoteAr?: string;
   },
 ) {
-  return reviewApiFetch<{ review: { id: string }; revealState: MyReviewOrderDto['revealState'] }>(
+  return apiFetch<{ review: { id: string }; revealState: MyReviewOrderDto['revealState'] }>(
     `/api/orders/${encodeURIComponent(orderId)}/reviews`,
     {
       method: 'POST',
@@ -192,20 +177,24 @@ export function submitOrderReviewApi(
   );
 }
 
-export function fetchPublicSellerReviews(sellerId: string) {
-  return reviewApiFetch<PublicSellerReviewsResponse>(
-    `/api/sellers/${encodeURIComponent(sellerId)}/reviews`,
+/** Public reviews of a seller; `channel` limits them to personal sales or shop deals. */
+export function fetchPublicSellerReviews(sellerId: string, channel?: 'personal' | 'merchant') {
+  const query = channel ? `?channel=${channel}` : '';
+  return apiFetch<PublicSellerReviewsResponse>(
+    `/api/sellers/${encodeURIComponent(sellerId)}/reviews${query}`,
   );
 }
 
+export const fetchSellerReviews = fetchPublicSellerReviews;
+
 export function fetchPrivateBuyerFeedback(buyerId: string) {
-  return reviewApiFetch<PrivateBuyerFeedbackResponse>(
+  return apiFetch<PrivateBuyerFeedbackResponse>(
     `/api/reviews/buyer/${encodeURIComponent(buyerId)}/private`,
   );
 }
 
 export function postSellerReplyApi(reviewId: string, bodyAr: string) {
-  return reviewApiFetch<{ reply: { id: string; bodyAr: string } }>(
+  return apiFetch<{ reply: { id: string; bodyAr: string } }>(
     `/api/reviews/${encodeURIComponent(reviewId)}/reply`,
     {
       method: 'POST',
@@ -218,7 +207,7 @@ export function createReviewChallengeApi(
   reviewId: string,
   payload: { category: ReviewChallengeCategory; reasonAr: string },
 ) {
-  return reviewApiFetch<{ challenge: { id: string; status: ReviewChallengeStatus } }>(
+  return apiFetch<{ challenge: { id: string; status: ReviewChallengeStatus } }>(
     `/api/reviews/${encodeURIComponent(reviewId)}/challenge`,
     {
       method: 'POST',
@@ -228,14 +217,14 @@ export function createReviewChallengeApi(
 }
 
 export function fetchAdminReviewChallenges() {
-  return reviewApiFetch<{ items: AdminReviewChallengeDto[] }>('/api/admin/reviews/challenges');
+  return apiFetch<{ items: AdminReviewChallengeDto[] }>('/api/admin/reviews/challenges');
 }
 
 export function resolveAdminReviewChallengeApi(
   challengeId: string,
   payload: { decision: ReviewChallengeDecision; resolutionNoteAr: string },
 ) {
-  return reviewApiFetch<{ challenge: { id: string; status: ReviewChallengeStatus } }>(
+  return apiFetch<{ challenge: { id: string; status: ReviewChallengeStatus } }>(
     `/api/admin/reviews/challenges/${encodeURIComponent(challengeId)}/resolve`,
     {
       method: 'POST',

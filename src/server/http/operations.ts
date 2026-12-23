@@ -28,7 +28,9 @@ function errorCategory(error: Error) {
 }
 
 export function registerOperations(app: Hono, deps: AppDependencies) {
-  app.onError((_error, c) => c.text('Internal Server Error', 500));
+  app.onError((_error, c) =>
+    c.json({ error: 'حدث خطأ غير متوقع في الخادم. يرجى المحاولة لاحقاً.' }, 500),
+  );
   app.use('*', async (c, next) => {
     const start = performance.now();
     await next();

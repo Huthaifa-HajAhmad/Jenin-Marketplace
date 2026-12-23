@@ -94,9 +94,15 @@ export function registerReviewRoutes(app: Hono, deps: AppDependencies): void {
   });
 
   app.get('/api/sellers/:sellerId/reviews', (c) => {
+    const rawChannel = c.req.query('channel');
+    if (rawChannel !== undefined && rawChannel !== '' && rawChannel !== 'personal' && rawChannel !== 'merchant') {
+      return c.json({ error: 'القناة المطلوبة غير صالحة.' }, 400);
+    }
+    const channel = rawChannel === 'merchant' ? 'merchant' : 'personal';
     const res = getPublicSellerReviews(
       { db: deps.db, sqlite: deps.sqlite, now: deps.now },
       c.req.param('sellerId'),
+      channel,
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json(res);

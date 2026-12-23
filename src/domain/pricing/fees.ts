@@ -15,6 +15,20 @@ export interface DiscountValidationResult {
 }
 
 /**
+ * Computes discount percentage rounded down to the nearest tenth (matching merchant deal validation).
+ */
+export function computeDiscountPct(
+  regularPriceAgorot: number,
+  salePriceAgorot: number,
+): number {
+  if (!Number.isInteger(regularPriceAgorot) || regularPriceAgorot <= 0) return 0;
+  if (!Number.isInteger(salePriceAgorot) || salePriceAgorot <= 0) return 0;
+  if (salePriceAgorot >= regularPriceAgorot) return 0;
+  const diff = regularPriceAgorot - salePriceAgorot;
+  return Math.floor((diff * 1000) / regularPriceAgorot) / 10;
+}
+
+/**
  * Enforces Q12: shop discounts must be at least 15% off a credible regular price.
  */
 export function validateMerchantDiscount(
@@ -39,20 +53,19 @@ export function validateMerchantDiscount(
     return {
       valid: false,
       discountPct: 0,
-      error: 'سعر العرض يجب أن يكون أقل من السعر الأصلي بنسبة ١٥٪ على الأقل.',
+      error: 'سعر العرض يجب أن يكون أقل من السعر الأصلي بنسبة 15% على الأقل.',
     };
   }
 
   const diff = regularPriceAgorot - salePriceAgorot;
-  const discountPctTenths = Math.floor((diff * 1000) / regularPriceAgorot);
-  const discountPct = discountPctTenths / 10;
+  const discountPct = computeDiscountPct(regularPriceAgorot, salePriceAgorot);
   const meetsMinimum = diff * 100 >= regularPriceAgorot * MERCHANT_MIN_DISCOUNT_PCT;
 
   if (!meetsMinimum) {
     return {
       valid: false,
       discountPct,
-      error: `نسبة الخصم الحالية (${discountPct}%) أقل من الحد الأدنى المطلوب لعروض المحلات (15%).`,
+      error: `نسبة الخصم الحالية (\u2066${discountPct}%\u2069) أقل من الحد الأدنى المطلوب لعروض المحلات (\u206615%\u2069).`,
     };
   }
 
@@ -120,7 +133,7 @@ export function calculateProceeds(input: ProceedsCalculationInput): ProceedsCalc
     if (!Number.isInteger(estimate) || estimate < MANAGED_MIN_ESTIMATE_AGOROT) {
       return {
         valid: false,
-        error: 'الحد الأدنى للقيمة التقديرية في خدمة خلّيها علينا (البيع المُدار) هو ₪30.',
+        error: 'الحد الأدنى للقيمة التقديرية في خدمة «خلّيها علينا» هو \u2066₪30\u2069.',
         grossAgorot: gross,
         feeRateBps: MANAGED_TOTAL_FEE_BPS,
         feeAgorot: 0,

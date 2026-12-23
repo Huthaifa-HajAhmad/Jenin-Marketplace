@@ -1,3 +1,4 @@
+import { palestinePhoneVariants } from '../../shared/arabic/normalize';
 import { expireStaleHolds } from './inventory-service';
 import type Database from 'better-sqlite3';
 
@@ -36,11 +37,15 @@ export function deleteAccount(sqlite: Database.Database, id: string, now: string
     // Unconfirmed requests have no hold or fee. Close them so they cannot be confirmed after deletion.
     sqlite.prepare(`UPDATE inspection_requests SET status='expired', updated_at=?
       WHERE status='requested' AND ? IN (requester_id,seller_id)`).run(now, id);
-    for (const table of ['sessions', 'favorites', 'saved_searches', 'notification_preferences', 'cart_items']) {
+    for (const table of ['sessions', 'pilot_invitations', 'favorites', 'saved_searches', 'notification_preferences', 'cart_items']) {
       sqlite.prepare('DELETE FROM ' + table + ' WHERE user_id=?').run(id);
     }
     sqlite.prepare('DELETE FROM notification_events WHERE recipient_user_id=?').run(id);
-    sqlite.prepare('DELETE FROM otp_challenges WHERE phone_e164=?').run(eligible);
+    const variants = palestinePhoneVariants(String(eligible));
+    const phoneTargets = variants.length > 0 ? variants : [String(eligible)];
+    const ph = phoneTargets.map(() => '?').join(', ');
+    sqlite.prepare(`DELETE FROM otp_challenges WHERE phone_e164 IN (${ph})`).run(...phoneTargets);
+    sqlite.prepare(`UPDATE phone_confirmation_audit SET phone_e164='deleted-' || ? WHERE phone_e164 IN (${ph})`).run(id, ...phoneTargets);
     sqlite.prepare("UPDATE listings SET moderation_status='archived', expires_at=? WHERE seller_id=?").run(now, id);
     sqlite.prepare(`UPDATE users SET phone_e164='deleted-' || id, phone_verified=0, is_adult_confirmed=0,
       alias_name='حساب محذوف', real_name=NULL, area='', shop_name=NULL, merchant_proof_note=NULL,

@@ -30,6 +30,7 @@ async function sampleJpeg(): Promise<Buffer> {
 export function createIsolatedNotificationApp(
   handles: IsolatedHandle[],
   initialIso = '2026-12-10T10:00:00.000Z',
+  staffReceipts = false,
 ) {
   let clockMs = new Date(initialIso).getTime();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-dv05b-'));
@@ -42,6 +43,7 @@ export function createIsolatedNotificationApp(
     imageStorage: new LocalDiskImageStorage(path.join(tmpDir, 'uploads')),
     now: () => new Date(clockMs),
     config: {
+      staffReceipts,
       inspectionDecisionHours: 24,
       acceptedOfferCheckoutHours: 12,
       returnWindowHours: 24,
@@ -87,7 +89,7 @@ export async function createApprovedTestListing(
   app: ReturnType<typeof createApp>,
   adminCookie: string,
   sellerCookie: string,
-  opts: { titleAr: string; priceAgorot?: number; listingType?: 'sale' | 'donation'; category?: string; managed?: boolean },
+  opts: { titleAr: string; priceAgorot?: number; listingType?: 'sale' | 'donation'; category?: string; managed?: boolean; fulfillmentOptions?: string[] },
 ) {
   const form = new FormData();
   form.append('file', new File([new Uint8Array(await sampleJpeg())], 'item.jpg', { type: 'image/jpeg' }));
@@ -118,7 +120,7 @@ export async function createApprovedTestListing(
       noKnownDefects: true,
       measurements: { waistCm: 40, inseamCm: 78, lengthCm: 102 },
       priceAgorot: isDonation ? 0 : (opts.priceAgorot ?? 12000),
-      fulfillmentOptions: ['shop_pickup'],
+      fulfillmentOptions: opts.fulfillmentOptions ?? ['shop_pickup'],
       area: 'جنين',
     }),
   });

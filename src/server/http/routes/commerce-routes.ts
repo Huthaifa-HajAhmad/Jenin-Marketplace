@@ -156,7 +156,12 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
   app.get('/api/threads', (c) => {
     const userOrRes = requireVerifiedPhone(c, deps);
     if (userOrRes instanceof Response) return userOrRes;
-    const items = listUserThreads({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id);
+    const listingId = c.req.query('listingId') || undefined;
+    const items = listUserThreads(
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      userOrRes.id,
+      listingId,
+    );
     return c.json({ items });
   });
 
@@ -276,7 +281,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       c.req.param('id'),
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json({ ok: true });
+    return c.json({ ok: true, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds });
   });
 
   app.post('/api/checkout/start', async (c) => {

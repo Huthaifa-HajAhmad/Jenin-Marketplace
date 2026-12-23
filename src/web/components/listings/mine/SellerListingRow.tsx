@@ -1,0 +1,124 @@
+import { Archive, PackageCheck, Pencil, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChannelBadge } from '@web/components/Badges';
+import { ListingEditPanel } from '@web/components/listings/mine/ListingEditPanel';
+import { ListingStatusBadge } from '@web/components/listings/mine/ListingStatusBadge';
+import { OutsideSaleForm } from '@web/components/listings/mine/OutsideSaleForm';
+import { useSellerListingActions, type SellerListingActions } from '@web/components/listings/mine/use-seller-listing-actions';
+import { Notice } from '@web/components/listings/Notice';
+import { Button, Card, Money } from '@web/components/ui';
+import type { SellerOwnListingDto } from '@web/lib/api';
+
+type Variant = NonNullable<SellerOwnListingDto['variants']>[number];
+
+function VariantStock({ variants }: { variants: readonly Variant[] }) {
+  return (
+    <p className="m-0 text-caption text-ink-muted">
+      {variants.map((v) => (
+        <span key={v.id} className="me-3 inline-block">
+          <bdi dir="ltr">{v.sizeLabel}</bdi>: متاح <bdi dir="ltr" className="tabular-nums">{v.availableStock}/{v.physicalStock}</bdi>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; variants: readonly Variant[] }) {
+  return (
+    <div className="flex gap-3">
+      {listing.thumbUrl && (
+        <img src={listing.thumbUrl} alt="" className="size-16 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
+      )}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/items/${listing.id}`} className="text-subhead font-bold text-ink no-underline hover:underline">{listing.titleAr}</Link>
+          <ListingStatusBadge listing={listing} />
+          <ChannelBadge channel={listing.sellerChannel} listingType={listing.listingType} serviceMode={listing.serviceMode} />
+        </div>
+        {listing.listingType === 'sale' ? (
+          <p className="m-0 text-caption text-ink-muted">
+            السعر <Money agorot={listing.priceAgorot} /> · صافي ربحك <Money agorot={listing.expectedProceedsAgorot} showDecimals />
+          </p>
+        ) : (
+          <p className="m-0 text-caption text-ink-muted">تبرع مجاني</p>
+        )}
+        {variants.length > 0 && <VariantStock variants={variants} />}
+        {listing.moderationNote && <p className="m-0 text-caption text-accent">ملاحظة الإدارة: {listing.moderationNote}</p>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Live listings (published or waiting for review) can be edited, marked as sold
+ * elsewhere and withdrawn. Renewal is free unless the listing was rejected or
+ * archived for any reason other than expiring.
+ */
+function ListingActions({ listing, hasStock, actions: { panel, toggle, renew } }: {
+  listing: SellerOwnListingDto;
+  hasStock: boolean;
+  actions: SellerListingActions;
+}) {
+  const isLive = listing.moderationStatus === 'active' || listing.moderationStatus === 'pending_review';
+  const canRenew =
+    listing.moderationStatus !== 'rejected' &&
+    !(listing.moderationStatus === 'archived' && listing.archiveReason !== 'expired');
+  return (
+    <div className="flex flex-wrap gap-2">
+      {isLive && (
+        <Button size="sm" variant="secondary" aria-expanded={panel === 'edit'} onClick={() => toggle('edit')}>
+          <Pencil className="size-4" aria-hidden="true" />تعديل
+        </Button>
+      )}
+      {isLive && hasStock && (
+        <Button size="sm" variant="secondary" aria-expanded={panel === 'outside'} onClick={() => toggle('outside')}>
+          <PackageCheck className="size-4" aria-hidden="true" />تم البيع خارج التطبيق
+        </Button>
+      )}
+      {canRenew && (
+        <Button size="sm" variant="tonal" disabled={renew.isPending} onClick={() => renew.mutate()}>
+          <RefreshCw className="size-4" aria-hidden="true" />تجديد مجاني
+        </Button>
+      )}
+      {isLive && (
+        <Button size="sm" variant="ghost" aria-expanded={panel === 'withdraw'} onClick={() => toggle('withdraw')} className="text-danger hover:bg-danger-soft">
+          <Archive className="size-4" aria-hidden="true" />سحب الإعلان
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function WithdrawConfirm({ actions: { withdraw, close } }: { actions: SellerListingActions }) {
+  return (
+    <div className="space-y-3 border-t border-line pt-4">
+      <p className="m-0 text-body text-ink">سيختفي الإعلان من التصفح ولن تستطيع تجديده.</p>
+      <div className="grid grid-cols-2 gap-2 sm:flex">
+        <Button variant="danger" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>تأكيد السحب</Button>
+        <Button variant="secondary" disabled={withdraw.isPending} onClick={close}>تراجع</Button>
+      </div>
+    </div>
+  );
+}
+
+/** One of the seller's listings with its actions; each action opens below the row. */
+export function SellerListingRow({ listing }: { listing: SellerOwnListingDto }) {
+  const actions = useSellerListingActions(listing);
+  const { panel, close, notice, error } = actions;
+  const variants = listing.variants ?? [];
+  const hasStock = variants.some((v) => v.availableStock > 0);
+
+  return (
+    <Card as="article" className="space-y-4">
+      <ListingSummary listing={listing} variants={variants} />
+      <ListingActions listing={listing} hasStock={hasStock} actions={actions} />
+
+      {notice && <Notice tone="success">{notice}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {panel === 'edit' && <ListingEditPanel listing={listing} onClose={close} />}
+      {panel === 'outside' && <OutsideSaleForm variants={variants} onClose={close} />}
+      {panel === 'withdraw' && <WithdrawConfirm actions={actions} />}
+    </Card>
+  );
+}

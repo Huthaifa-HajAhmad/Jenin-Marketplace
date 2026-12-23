@@ -29,9 +29,10 @@ export async function processGarmentPhoto(inputBuffer: Buffer): Promise<Processe
     throw new ImageValidationError('حجم الصورة يتجاوز الحد الأقصى المسموح (8 ميجابايت).');
   }
 
+  const sharpOptions: sharp.SharpOptions = { failOn: 'error', limitInputPixels: 40_000_000 };
   let metadata: sharp.Metadata;
   try {
-    metadata = await sharp(inputBuffer, { failOn: 'error' }).metadata();
+    metadata = await sharp(inputBuffer, sharpOptions).metadata();
   } catch {
     throw new ImageValidationError('تعذّر قراءة الصورة. يرجى رفع ملف JPG أو PNG أو WebP صالح.');
   }
@@ -43,9 +44,12 @@ export async function processGarmentPhoto(inputBuffer: Buffer): Promise<Processe
   if (!metadata.width || !metadata.height || metadata.width < 16 || metadata.height < 16) {
     throw new ImageValidationError('أبعاد الصورة صغيرة جداً.');
   }
+  if (metadata.width > 8000 || metadata.height > 8000) {
+    throw new ImageValidationError('أبعاد الصورة كبيرة جداً. يرجى رفع صورة أصغر.');
+  }
 
   // Sharp drops EXIF, XMP, ICC, and IPTC metadata by default unless keepMetadata/withMetadata is called.
-  const displayResult = await sharp(inputBuffer, { failOn: 'error' })
+  const displayResult = await sharp(inputBuffer, sharpOptions)
     .rotate()
     .resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82 })

@@ -189,12 +189,36 @@ export function parsePalestinePhone(rawInput: string): ParsedPalestinePhone | nu
 }
 
 /**
+ * Returns equivalent Palestinian international formats for +970 / +972 mobile prefixes
+ * (056/059 numbers are often normalized as +970 by local entry and +972 by WhatsApp).
+ */
+export function palestinePhoneVariants(rawInput: string): string[] {
+  const parsed = parsePalestinePhone(rawInput);
+  if (!parsed) return [];
+  const rest = parsed.nationalNumber.slice(1);
+  if (/^5[69]\d{7}$/.test(rest)) {
+    const alt = parsed.prefix === '+970' ? `+972${rest}` : `+970${rest}`;
+    return [parsed.e164, alt];
+  }
+  return [parsed.e164];
+}
+
+export function isSamePalestinePhone(a: string, b: string): boolean {
+  const va = palestinePhoneVariants(a);
+  const vb = new Set(palestinePhoneVariants(b));
+  return va.some((v) => vb.has(v));
+}
+
+/**
  * Parses a decimal shekel price (e.g. "161.50" or "١٧٠") into integer agorot.
  */
 export function parseShekelsToAgorot(rawInput: string | number): number | null {
   if (typeof rawInput === 'number') {
     if (!Number.isFinite(rawInput) || rawInput < 0) return null;
-    return Math.round(rawInput * 100);
+    const scaled = rawInput * 100;
+    const rounded = Math.round(scaled);
+    if (!Number.isSafeInteger(rounded) || Math.abs(scaled - rounded) > 1e-6) return null;
+    return rounded;
   }
 
   const normalized = normalizeDigits(rawInput)

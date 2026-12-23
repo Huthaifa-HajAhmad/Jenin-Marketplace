@@ -4,6 +4,7 @@ import { expandSearchGroups } from '../../shared/arabic/normalize';
 
 export interface SearchListingsParams {
   q?: string;
+  sellerId?: string;
   category?: string;
   sellerChannel?: 'all' | SellerChannel;
   listingType?: 'all' | ListingType;
@@ -92,6 +93,10 @@ function availableVariant(params: SearchListingsParams, args: unknown[], nowIso:
 }
 
 function addFilters(params: SearchListingsParams, conditions: string[], args: unknown[]) {
+  if (params.sellerId && params.sellerId.trim()) {
+    conditions.push('l.seller_id = ?');
+    args.push(params.sellerId.trim());
+  }
   if (params.category && params.category !== 'all') {
     conditions.push('l.category = ?');
     args.push(params.category);

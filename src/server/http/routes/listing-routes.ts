@@ -6,15 +6,22 @@ import {
   listingReportSchema,
   outsideSaleSchema,
   renewListingSchema,
+  updateListingSchema,
 } from '../../../shared/contracts/api';
 import { listingPhotos } from '../../db/schema';
-import { ImageValidationError, processGarmentPhoto } from '../../services/image-processor';
+import {
+  ImageValidationError,
+  MAX_UPLOAD_BYTES,
+  processGarmentPhoto,
+} from '../../services/image-processor';
 import { recordOutsideSale, renewSellerListing } from '../../services/inventory-service';
 import { getPublicListingById, searchPublicListings } from '../../services/listing-search';
 import {
+  archiveSellerListing,
   createListingReport,
   createSellerListing,
   listSellerOwnListings,
+  updateSellerListing,
 } from '../../services/listing-service';
 import {
   getAuthenticatedUser,
@@ -25,6 +32,7 @@ import {
 export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
   app.get('/api/listings', (c) => {
     const q = c.req.query('q');
+    const sellerId = c.req.query('sellerId');
     const category = c.req.query('category');
     const sellerChannel = c.req.query('sellerChannel') as 'all' | 'personal' | 'merchant' | undefined;
     const listingType = c.req.query('listingType') as 'all' | 'sale' | 'donation' | undefined;
@@ -48,13 +56,24 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
       const user = requireVerifiedPhone(c, deps);
       if (user instanceof Response) return user;
     }
+    const viewer = listingType === 'all' ? getAuthenticatedUser(c, deps) : null;
+    const isVerifiedViewer = Boolean(viewer?.phoneVerified && viewer.isAdultConfirmed);
+    if (listingType === 'all' && isVerifiedViewer) {
+      c.header('Cache-Control', 'private, no-store');
+    }
     const result = searchPublicListings(
       deps.sqlite,
       {
         q,
+        sellerId: sellerId || undefined,
         category,
         sellerChannel,
-        listingType: listingType === 'donation' ? 'donation' : 'sale',
+        listingType:
+          listingType === 'donation'
+            ? 'donation'
+            : listingType === 'all' && isVerifiedViewer
+              ? 'all'
+              : 'sale',
         condition,
         area,
         minPriceAgorot,
@@ -100,6 +119,14 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
       typeof candidate.arrayBuffer !== 'function'
     ) {
       return c.json({ error: 'يرجى إرفاق ملف صورة صالح.' }, 400);
+    }
+
+    if (
+      'size' in candidate &&
+      typeof candidate.size === 'number' &&
+      candidate.size > MAX_UPLOAD_BYTES
+    ) {
+      return c.json({ error: 'حجم الصورة يتجاوز الحد الأقصى المسموح (8 ميجابايت).' }, 413);
     }
 
     const inputBuffer = Buffer.from(await candidate.arrayBuffer());
@@ -248,6 +275,39 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
       userOrRes.id,
       c.req.param('id'),
       parsed.data.confirmStockAvailable,
+    );
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json(res);
+  });
+
+  app.patch('/api/seller/listings/:id', async (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+
+    const raw = await c.req.json().catch(() => null);
+    const parsed = updateListingSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات التعديل غير صالحة.' }, 400);
+    }
+
+    const res = updateSellerListing(
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      userOrRes.id,
+      c.req.param('id'),
+      parsed.data,
+    );
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json({ listing: res.listing });
+  });
+
+  app.post('/api/seller/listings/:id/archive', (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+
+    const res = archiveSellerListing(
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      userOrRes.id,
+      c.req.param('id'),
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json(res);

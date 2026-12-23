@@ -23,23 +23,32 @@ BEGIN
     id, recipient_user_id, category, event_type, entity_type, entity_id, dedupe_key,
     title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar, action_path,
     payload_json, delivery_status, created_at
-  )
-  SELECT
+  ) VALUES (
     'ntf_ordus_' || NEW.id || '_' || hex(randomblob(4)), NEW.seller_id, 'orders',
     'order_status_changed', 'order', NEW.id,
     'order_status:' || NEW.id || ':' || NEW.status || ':' || NEW.custody_status || ':seller',
     CASE
       WHEN NEW.status = 'cancelled' OR NEW.custody_status = 'cancelled' THEN 'تم إلغاء أحد طلباتك'
-      ELSE 'تم تسليم وإتمام أحد طلباتك'
+      WHEN NEW.status = 'completed' OR NEW.custody_status = 'handed_over' THEN 'تم تسليم وإتمام أحد طلباتك'
+      WHEN NEW.status = 'confirmed_preparing' THEN 'تم تأكيد الطلب وجارٍ التجهيز'
+      WHEN NEW.custody_status = 'at_hub' OR NEW.status = 'ready_for_handover' THEN 'وصل الطلب إلى المحل وجاهز للتسليم'
+      ELSE 'تحديث على أحد طلباتك'
     END,
     CASE
-      WHEN NEW.status = 'cancelled' OR NEW.custody_status = 'cancelled' THEN 'تم إلغاء الطلب وتحرير الحجز المخزني المرتبط به.'
-      ELSE 'تم تسليم الطلب للمشتري وإتمامه بنجاح. يمكنك متابعة المستحقات في كشف الحساب.'
+      WHEN NEW.status = 'cancelled' OR NEW.custody_status = 'cancelled' THEN 'تم إلغاء الطلب وإعادة القطعة للمتوفر في إعلانك.'
+      WHEN NEW.status = 'completed' OR NEW.custody_status = 'handed_over' THEN 'تم تسليم الطلب للمشتري وإتمامه بنجاح. يمكنك متابعة المستحقات في كشف الحساب.'
+      WHEN NEW.status = 'confirmed_preparing' THEN 'تم تأكيد الطلب. يرجى تجهيز القطعة وتسليمها حسب الموعد المحدد.'
+      WHEN NEW.custody_status = 'at_hub' OR NEW.status = 'ready_for_handover' THEN 'وصلت القطعة إلى المحل وهي جاهزة للتسليم للمشتري.'
+      ELSE 'تم تحديث حالة أحد طلباتك. افتح صفحة إعلاناتي للاطلاع على التفاصيل.'
     END,
-    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/my-listings',
+    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين',
+    CASE
+      WHEN NEW.status = 'completed' OR NEW.custody_status = 'handed_over' THEN '/statement'
+      ELSE '/my-listings'
+    END,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '","custodyStatus":"' || NEW.custody_status || '"}',
     'queued', NEW.updated_at
-  WHERE NEW.status IN ('cancelled', 'completed') OR NEW.custody_status IN ('cancelled', 'handed_over');
+  );
 END;
 
 DROP TRIGGER IF EXISTS trg_notif_payout_updated;

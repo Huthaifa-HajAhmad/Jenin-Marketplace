@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { deleteAccount } from '../../services/account-deletion';
 import { z } from 'zod';
 import type { Hono } from 'hono';
@@ -7,11 +8,15 @@ import {
   requestOtpSchema,
   verifyOtpSchema,
 } from '../../../shared/contracts/api';
+import { profileSchema } from '../../../shared/contracts/profile';
+import { profileTextError, saveProfile } from '../../services/profile-service';
 import {
   deleteSessionByToken,
   requestPhoneOtp,
   verifyPhoneOtp,
 } from '../../services/auth-service';
+import { allowBootstrapAttempt, sha256Hex } from '../../services/phone-requests';
+import { confirmSender } from '../../services/staff-confirmation';
 import { submitMerchantApplication } from '../../services/listing-service';
 import {
   SESSION_COOKIE_NAME,
@@ -22,6 +27,35 @@ import {
   type AppDependencies,
 } from '../context';
 
+function authConfigMeta(deps: AppDependencies) {
+  return {
+    ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
+    ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
+    ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
+    ...(deps.config?.staffWhatsapp ? { staffWhatsapp: deps.config.staffWhatsapp } : {}),
+    ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
+  };
+}
+
+type ClientKeyContext = {
+  req: { header: (name: string) => string | undefined };
+  env?: unknown;
+};
+
+function resolveClientKey(c: ClientKeyContext, deps: AppDependencies): string {
+  if (deps.config?.trustProxy) {
+    const hops = (c.req.header('x-forwarded-for') ?? '')
+      .split(',')
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    if (hops.length > 0) return hops[hops.length - 1]!;
+    return 'local';
+  }
+  const remoteAddress = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)
+    ?.incoming?.socket?.remoteAddress?.trim();
+  return remoteAddress || 'local';
+}
+
 export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
   app.post('/api/auth/request-otp', async (c) => {
     const raw = await c.req.json().catch(() => null);
@@ -30,14 +64,33 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
       return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
     }
 
+    const clientKey = resolveClientKey(c, deps);
     const result = await requestPhoneOtp(
-      { db: deps.db, sqlite: deps.sqlite, otpProvider: deps.otpProvider, now: deps.now },
+      {
+        ...deps, staffWhatsapp: deps.config?.staffWhatsapp,
+        clientKey,
+        invitation: deps.config?.inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
+      },
       parsed.data.phone,
     );
     if (!result.ok) {
       return c.json({ error: result.error }, result.status);
     }
 
+    if (result.browserProof) {
+      setCookie(c, 'jenin_proof', result.browserProof, {
+        path: '/api/auth', maxAge: 600, httpOnly: true, sameSite: 'Strict', secure: resolveCookieSecure(c, deps),
+      });
+      const bootstrapAvailable = Boolean(deps.config?.adminBootstrapToken);
+      return c.json({
+        reference: result.reference,
+        staffWhatsapp: result.staffWhatsapp,
+        phoneE164: result.phoneE164,
+        expiresAt: result.expiresAt,
+        ...(bootstrapAvailable ? { bootstrapAvailable: true } : {}),
+        ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
+      });
+    }
     return c.json({
       phoneE164: result.phoneE164,
       maskedDestination: result.maskedDestination,
@@ -47,15 +100,57 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     });
   });
 
+  app.post('/api/auth/bootstrap-confirm', async (c) => {
+    if (!deps.config?.staffWhatsapp || !deps.config?.adminPhone || !deps.config?.adminBootstrapToken) {
+      return c.json({ error: 'غير متاح.' }, 404);
+    }
+    const raw = await c.req.json().catch(() => null);
+    const parsed = z.object({
+      reference: z.string().trim().min(5).max(80),
+      token: z.string().trim().min(1).max(200),
+    }).safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'بيانات غير صالحة.' }, 400);
+    }
+    const now = (deps.now ?? (() => new Date()))();
+    if (!allowBootstrapAttempt(resolveClientKey(c, deps), now.getTime())) {
+      return c.json({ error: 'محاولات كثيرة. انتظر بضع دقائق.' }, 429);
+    }
+    const suppliedHash = Buffer.from(sha256Hex(parsed.data.token), 'utf8');
+    const expectedHash = Buffer.from(sha256Hex(deps.config.adminBootstrapToken), 'utf8');
+    const tokenMatches = suppliedHash.length === expectedHash.length && crypto.timingSafeEqual(suppliedHash, expectedHash);
+    if (!tokenMatches) {
+      return c.json({ error: 'تعذّر تأكيد رمز التهيئة.' }, 403);
+    }
+    const confirmed = confirmSender(
+      deps.sqlite,
+      parsed.data.reference,
+      deps.config.adminPhone,
+      now,
+      { actor: 'admin-bootstrap', note: 'تفعيل دخول المشرف' },
+    );
+    if (!confirmed) {
+      return c.json({ error: 'تعذّر تأكيد رمز التهيئة.' }, 403);
+    }
+    return c.json({ ok: true });
+  });
+
   app.post('/api/auth/verify-otp', async (c) => {
     const raw = await c.req.json().catch(() => null);
-    const parsed = verifyOtpSchema.safeParse(raw);
+    const proof = getCookie(c, 'jenin_proof');
+    if (deps.config?.staffWhatsapp && !proof) return c.json({ error: 'ارجع للمتصفح الذي طلب التحقق.' }, 403);
+    const parsed = deps.config?.staffWhatsapp
+      ? verifyOtpSchema.omit({ code: true }).transform(data => ({ ...data, code: proof! })).safeParse(raw)
+      : verifyOtpSchema.safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
     }
 
     const result = await verifyPhoneOtp(
-      { db: deps.db, sqlite: deps.sqlite, otpProvider: deps.otpProvider, now: deps.now },
+      {
+        ...deps, staffWhatsapp: deps.config?.staffWhatsapp,
+        invitation: deps.config?.inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
+      },
       parsed.data,
     );
     if (!result.ok) {
@@ -63,6 +158,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     }
 
     const secure = resolveCookieSecure(c, deps);
+    if (deps.config?.staffWhatsapp) deleteCookie(c, 'jenin_proof', { path: '/api/auth', secure });
     setCookie(c, SESSION_COOKIE_NAME, result.rawToken, {
       httpOnly: true,
       sameSite: 'Lax',
@@ -71,7 +167,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
       secure,
     });
 
-    return c.json({ user: toAuthUserDto(result.user) });
+    return c.json({ user: toAuthUserDto(result.user), ...authConfigMeta(deps) });
   });
 
   app.delete('/api/auth/account', async (c) => {
@@ -83,20 +179,33 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     if (!deleteAccount(deps.sqlite, user.id, (deps.now ?? (() => new Date()))().toISOString())) {
       return c.json({ error: 'تعذّر الحذف. أكمل المعاملات المعلّقة أو راجع الإدارة.' }, 409);
     }
-    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure: resolveCookieSecure(c, deps) });
     return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/profile', async (c) => {
+    const user = getAuthenticatedUser(c, deps);
+    if (!user?.phoneVerified) return c.json({ error: 'سجّل الدخول أولاً.' }, 401);
+    // Only for the onboarding step: a finished profile changes its public name through sign-in.
+    if (user.isAdultConfirmed) return c.json({ error: 'ملفك الشخصي مكتمل.' }, 409);
+    const parsed = profileSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
+    const textError = profileTextError(parsed.data);
+    if (textError) return c.json({ error: textError }, 400);
+    return c.json({ user: toAuthUserDto(saveProfile(deps.db, user.id, parsed.data)) });
   });
 
   app.post('/api/auth/logout', (c) => {
     const token = getCookie(c, SESSION_COOKIE_NAME);
     deleteSessionByToken(deps.db, token);
-    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/' });
+    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure: resolveCookieSecure(c, deps) });
     return c.json({ ok: true });
   });
 
   app.get('/api/auth/me', (c) => {
     const user = getAuthenticatedUser(c, deps);
-    return c.json({ user: user ? toAuthUserDto(user) : null });
+    if (!user) return c.json({ user: null });
+    return c.json({ user: toAuthUserDto(user), ...authConfigMeta(deps) });
   });
 
   app.post('/api/auth/merchant-application', async (c) => {

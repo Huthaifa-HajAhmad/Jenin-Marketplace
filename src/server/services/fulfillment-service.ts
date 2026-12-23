@@ -17,6 +17,7 @@ import {
 } from '../../domain/orders/state-machine';
 import { MANAGED_MIN_ESTIMATE_AGOROT } from '../../domain/pricing/fees';
 import { computeReturnWindowHours } from '../../domain/settlement/ledger';
+import { formatShekels } from '../../shared/arabic/normalize';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
 import {
@@ -29,7 +30,9 @@ import {
   orders,
   users,
 } from '../db/schema';
+import { enqueueNotificationEvent } from './notification-queue-service';
 import { executorFor } from './verified-payment';
+import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 
 export interface FulfillmentServiceDeps {
   db: AppDb;
@@ -215,7 +218,7 @@ export function recordManagedIntake(
       return {
         ok: false as const,
         status: 400 as const,
-        error: 'هذا الإعلان ليس ضمن خدمة البيع المُدار (خلّيها علينا).',
+        error: 'هذا الإعلان ليس ضمن خدمة «خلّيها علينا».',
       };
     }
 
@@ -224,7 +227,7 @@ export function recordManagedIntake(
       return {
         ok: false as const,
         status: 400 as const,
-        error: 'القيمة التقديرية للقطعة في خدمة خلّيها علينا يجب أن تكون ₪30 على الأقل.',
+        error: 'القيمة التقديرية للقطعة في خدمة «خلّيها علينا» يجب أن تكون \u2066₪30\u2069 على الأقل.',
       };
     }
 
@@ -659,6 +662,24 @@ export function checkCollectionReminders(
     ];
 
     if (due.length > 0) {
+      for (const day of due) {
+        enqueueNotificationEvent(
+          deps.sqlite,
+          {
+            recipientUserId: group.buyerId,
+            category: 'orders',
+            eventType: 'order_status_changed',
+            entityType: 'consolidation_group',
+            entityId: checkoutGroupId,
+            dedupeKey: `collection_reminder:${checkoutGroupId}:day${day}`,
+            titleAr: `تذكير باستلام طلبك (اليوم ${day})`,
+            bodyAr: 'طلبك جاهز في المحل وبانتظار استلامك قبل انتهاء مهلة 7 أيام.',
+            actionPath: '/cart',
+            payload: { checkoutGroupId, day },
+          },
+          now,
+        );
+      }
       deps.db
         .update(consolidationGroups)
         .set({
@@ -758,7 +779,7 @@ export async function completeOrderHandover(
       return {
         ok: false as const,
         status: 409 as const,
-        error: `يوجد فرق غير مفسّر في التحصيل (${variance} أغورة). يجب مطابقة المقبوض (${expectedTotal}) قبل إتمام التسليم.`,
+        error: `يوجد فرق غير مفسّر في التحصيل (\u2066${formatShekels(variance)}\u2069). يجب مطابقة المقبوض (\u2066${formatShekels(expectedTotal)}\u2069) قبل إتمام التسليم.`,
       };
     }
 
@@ -804,7 +825,7 @@ export async function completeOrderHandover(
 
   return executorFor(deps.cashProvider)({
     request: params,
-    manualReceipt: params?.receiptRef?.trim(),
+    manualReceipt: params?.receiptRef ? normalizeReceiptRef(params.receiptRef) : undefined,
     db: deps.db,
     sqlite: deps.sqlite,
     idempotencyKey: params.idempotencyKey,
@@ -814,7 +835,7 @@ export async function completeOrderHandover(
     prepareTx: validateHandoverPreconditions,
     runExternal: async (prep) =>
       params.receiptRef?.trim()
-        ? { receiptRef: params.receiptRef.trim() }
+        ? { receiptRef: normalizeReceiptRef(params.receiptRef) }
         : deps.cashProvider.recordCollection({
             orderId: prep.order.id,
             custodian: params.custodian,
@@ -893,6 +914,8 @@ export async function completeOrderHandover(
           eventType: params.custodian === 'shop' ? 'shop_receipt' : 'courier_collection',
           custodian: params.custodian,
           receiptRef: external.receiptRef,
+          receiptKey: canonicalReceiptKey(external.receiptRef),
+          paymentChannel: detectPaymentChannel(external.receiptRef),
           expectedAgorot: expectedTotal,
           actualAgorot: params.actualCollectedAgorot,
           deliveryFeeAgorot: order.quotedDeliveryFeeAgorot,
@@ -939,8 +962,8 @@ export async function completeOrderHandover(
             policySnapshotJson: policySnapshot,
             descriptionAr:
               order.serviceMode === 'managed'
-                ? 'عمولة البيع المُدار شاملة الفحص (٢٠٪)'
-                : 'عمولة البيع القياسية (٥٪)',
+                ? 'عمولة خدمة «خلّيها علينا» شاملة الفحص (20%)'
+                : 'عمولة البيع القياسية (5%)',
             createdAt: nowIso,
           })
           .run();

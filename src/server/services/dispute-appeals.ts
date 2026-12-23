@@ -148,6 +148,24 @@ export function resolveDisputeAppeal(
   if (!amount.ok) return amount;
   const decidedRefundAgorot = amount.value;
 
+  const sameRemedy = input.decidedRemedy === row.decidedRemedy;
+  const sameAmount = decidedRefundAgorot === (row.decidedRefundAgorot ?? 0);
+  if (input.outcome === 'upheld' && (!sameRemedy || !sameAmount)) {
+    return {
+      ok: false as const,
+      status: 400 as const,
+      error: 'تأييد القرار لا يسمح بتغيير الحل أو مبلغ الاسترداد.',
+    };
+  }
+  if (input.outcome === 'overturned' && sameRemedy && sameAmount) {
+    return {
+      ok: false as const,
+      status: 400 as const,
+      error: 'إلغاء القرار يتطلب تغيير الحل أو مبلغ الاسترداد.',
+    };
+  }
+
+  let holdId = row.holdId;
   let holdReleasedAt: string | null = row.holdReleasedAt;
   if (!refundRemedy && order?.isDisputed) {
     const rel = settlementService.releaseOrderDisputeHold(deps, row.orderId, input.appealDecisionAr);
@@ -169,6 +187,12 @@ export function resolveDisputeAppeal(
       `تجميد تسوية لقرار استئناف بالاسترداد #${row.id.slice(0, 8)}`,
     );
     if (!hold.ok) return hold;
+    const activeHold = deps.db
+      .select({ id: disputeHolds.id })
+      .from(disputeHolds)
+      .where(and(eq(disputeHolds.orderId, order.id), eq(disputeHolds.status, 'active')))
+      .get();
+    holdId = activeHold?.id ?? holdId;
     holdReleasedAt = null;
   }
 
@@ -182,6 +206,7 @@ export function resolveDisputeAppeal(
       appealDecidedById: staff.id,
       appealDecidedAt: nowIso,
       refundProcessingStatus: refundRemedy ? 'pending_cash_refund' : 'not_applicable',
+      holdId,
       holdReleasedAt,
       updatedAt: nowIso,
     })

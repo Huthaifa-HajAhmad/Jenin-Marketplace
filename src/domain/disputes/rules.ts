@@ -58,10 +58,10 @@ export const DISPUTE_STATUSES = [
 export type DisputeStatus = (typeof DISPUTE_STATUSES)[number];
 
 export const DISPUTE_STATUS_LABELS_AR: Record<DisputeStatus, string> = {
-  open_awaiting_response: 'مفتوحة — بانتظار رد الطرف الآخر (٤٨ ساعة)',
+  open_awaiting_response: 'مفتوحة — بانتظار رد الطرف الآخر (48 ساعة)',
   responded_under_review: 'تم الرد — قيد مراجعة الإدارة',
   mutual_agreement: 'اتفاق موثّق بين الطرفين',
-  decided: 'صدر قرار الإدارة (يقبل استئنافاً واحداً)',
+  decided: 'صدر قرار الإدارة (يحق الاعتراض مرة واحدة)',
   appealed: 'قيد مراجعة الاستئناف',
   final_closed: 'مغلقة بقرار نهائي',
 };
@@ -76,7 +76,7 @@ export type RefundProcessingStatus = (typeof REFUND_PROCESSING_STATUSES)[number]
 
 export const REFUND_PROCESSING_LABELS_AR: Record<RefundProcessingStatus, string> = {
   not_applicable: 'لا يتطلب صرف استرداد نقدي',
-  pending_cash_refund: 'قرار الاسترداد مسجّل — بانتظار التنفيذ المالي المنفصل',
+  pending_cash_refund: 'تمت الموافقة على الاسترداد — بانتظار الصرف',
   completed: 'تم تنفيذ الاسترداد المالي',
 };
 
@@ -129,7 +129,7 @@ export type BuyerReliabilityTier = (typeof BUYER_RELIABILITY_TIERS)[number];
 
 export const BUYER_RELIABILITY_TIER_LABELS_AR: Record<BuyerReliabilityTier, string> = {
   normal: 'عادي — سجل سليم',
-  warning: 'تنبيه أول (خلال ٩٠ يوماً)',
+  warning: 'تنبيه أول (خلال 90 يوماً)',
   delivery_prepayment: 'دفع رسوم التوصيل مسبقاً',
   cod_restricted: 'تقييد مؤقت للدفع عند الاستلام (الاستلام من المحل متاح)',
   manual_review: 'مراجعة يدوية من الإدارة',
@@ -163,7 +163,7 @@ export function canAdjudicateDispute(params: {
     if (nowMs < dueMs) {
       return {
         ok: false,
-        error: 'مهلة رد الطرف الآخر (٤٨ ساعة) ما زالت سارية. انتظر الرد أو انتهاء المهلة قبل إصدار القرار.',
+        error: 'مهلة رد الطرف الآخر (48 ساعة) ما زالت سارية. انتظر الرد أو انتهاء المهلة قبل إصدار القرار.',
       };
     }
   }
@@ -273,9 +273,9 @@ export function describeReturnEligibilityAr(params: {
   }
   if (params.reason === 'fit_or_change_of_mind') {
     if (params.sellerChannel === 'merchant') {
-      return 'إرجاع اختياري لمشتريات المحل: المهلة المقترحة ٤٨ ساعة من الاستلام، ويتحمّل المشتري تكلفة النقل في الإرجاع الاختياري.';
+      return 'إرجاع اختياري لمشتريات المحل: المهلة المقترحة 48 ساعة من الاستلام ويتحمّل المشتري تكلفة النقل في الإرجاع الاختياري.';
     }
-    return 'إرجاع اختياري لمشتريات الأفراد: يخضع لموافقة البائع الفردي، ويتحمّل المشتري تكلفة النقل عند الموافقة.';
+    return 'إرجاع اختياري لمشتريات الأفراد: يخضع لموافقة البائع الفردي ويتحمّل المشتري تكلفة النقل عند الموافقة.';
   }
   if (params.reason === 'courier_damage') {
     return 'تُراجع القضية وفق سجل العهدة والتسليم لتحديد مسؤولية شركة التوصيل وحفظ حقوق الطرفين.';

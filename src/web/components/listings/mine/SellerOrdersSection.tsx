@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Notice, errorText } from '@web/components/listings/Notice';
+import { Button, Card, Field, Input, Money } from '@web/components/ui';
+import { cancelSellerOrder, confirmSellerOrder, type OrderDto } from '@web/lib/api';
+import { ORDER_STATUS_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
+import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
+
+/** Incoming orders. A cancellation needs a short reason, which the buyer sees. */
+export function SellerOrdersSection({ orders }: { orders: OrderDto[] }) {
+  if (orders.length === 0) return null;
+  return (
+    <Card aria-labelledby="seller-orders-title" className="space-y-3">
+      <h2 id="seller-orders-title" className="m-0 text-heading font-bold text-ink">
+        طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)
+      </h2>
+      <ul className="m-0 list-none space-y-2.5 p-0">
+        {orders.map((order) => <SellerOrderRow key={order.id} order={order} />)}
+      </ul>
+    </Card>
+  );
+}
+
+function SellerOrderRow({ order }: { order: OrderDto }) {
+  const client = useQueryClient();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const confirm = useMutation({
+    mutationFn: () => confirmSellerOrder(order.id),
+    onSuccess: () => invalidateAfterOrderMutation(client),
+  });
+  const cancel = useMutation({
+    mutationFn: () => cancelSellerOrder(order.id, reason.trim()),
+    onSuccess: () => invalidateAfterOrderMutation(client),
+  });
+  const isPending = confirm.isPending || cancel.isPending;
+  const error = errorText(confirm.error) ?? errorText(cancel.error);
+
+  return (
+    <li className="space-y-3 rounded-tile bg-sunken p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="m-0 text-subhead font-semibold text-ink">
+            طلب <bdi dir="ltr">#{order.id.slice(0, 10)}</bdi> · {labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}
+          </p>
+          <p className="m-0 text-caption text-ink-muted">
+            الإجمالي <Money agorot={order.subtotalAgorot} />
+            {order.sellerProceedsAgorot !== undefined && <> · صافي ربحك <Money agorot={order.sellerProceedsAgorot} showDecimals /></>}
+          </p>
+        </div>
+        {order.status === 'pending_seller_confirmation' && (
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <Button size="sm" disabled={isPending} onClick={() => confirm.mutate()}>تأكيد التجهيز</Button>
+            <Button size="sm" variant="secondary" disabled={isPending} aria-expanded={cancelOpen} onClick={() => setCancelOpen((v) => !v)} className="text-danger">
+              إلغاء
+            </Button>
+          </div>
+        )}
+      </div>
+      {cancelOpen && order.status === 'pending_seller_confirmation' && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          <Field label="سبب الإلغاء" hint={reason.trim().length < 3 ? 'اكتب 3 أحرف على الأقل' : undefined} className="flex-1">
+            {(control) => <Input {...control} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: القطعة لم تعد متوفرة" />}
+          </Field>
+          <Button variant="danger" disabled={isPending || reason.trim().length < 3} onClick={() => cancel.mutate()} className="sm:mt-8">
+            تأكيد الإلغاء
+          </Button>
+        </div>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+    </li>
+  );
+}

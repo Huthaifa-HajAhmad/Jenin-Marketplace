@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import {
   isRefundRemedy,
   type DisputeRemedy,
@@ -150,20 +150,27 @@ export function acceptMutualAgreement(
         eq(disputeResponses.kind, 'agreement_proposal'),
       ),
     )
-    .orderBy(desc(disputeResponses.createdAt))
+    .orderBy(desc(disputeResponses.createdAt), desc(sql`rowid`))
     .all();
 
-  const targetProposal = input?.responseId
-    ? proposals.find((p) => p.id === input.responseId)
-    : proposals[0];
-
-  if (!targetProposal || !targetProposal.proposedRemedy) {
+  const newest = proposals[0];
+  if (!newest || !newest.proposedRemedy) {
     return {
       ok: false as const,
       status: 404 as const,
       error: 'لا يوجد مقترح اتفاق ودي متاح للقبول.',
     };
   }
+
+  if (input?.responseId && input.responseId !== newest.id) {
+    return {
+      ok: false as const,
+      status: 409 as const,
+      error: 'تم تجاوز هذا المقترح بمقترح أحدث.',
+    };
+  }
+
+  const targetProposal = newest;
 
   if (targetProposal.authorId !== (actor.id === row.buyerId ? row.sellerId : row.buyerId)) {
     return {

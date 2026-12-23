@@ -65,7 +65,7 @@ describe('DV-05B Arabic RTL NotificationsPage & FavoriteButton UI', () => {
     );
 
     renderWithRouter(<NotificationsPage />, '/notifications');
-    expect(await screen.findByText('الإشعارات والبحث المحفوظ')).toBeInTheDocument();
+    expect(await screen.findByText('الإشعارات')).toBeInTheDocument();
     expect(screen.getByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
   });
 

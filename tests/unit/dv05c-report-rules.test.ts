@@ -45,12 +45,12 @@ describe('DV-05C report domain rules', () => {
     expect(computeHourlyEarningsAgorot(-3000, 60)).toBe(-3000);
   });
 
-  it('normalizes YYYY-MM-DD report period boundaries into UTC ISO bounds', () => {
+  it('normalizes YYYY-MM-DD report period boundaries into Asia/Hebron UTC ISO bounds', () => {
     expect(normalizeReportPeriod('2026-12-01', '2026-12-31')).toEqual({
       fromDate: '2026-12-01',
       toDate: '2026-12-31',
-      fromIso: '2026-12-01T00:00:00.000Z',
-      toIso: '2026-12-31T23:59:59.999Z',
+      fromIso: '2026-11-30T22:00:00.000Z',
+      toIso: '2026-12-31T21:59:59.999Z',
     });
     expect(normalizeReportPeriod(undefined, undefined)).toEqual({
       fromDate: null,

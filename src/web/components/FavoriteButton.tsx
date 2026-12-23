@@ -1,63 +1,47 @@
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heart } from 'lucide-react';
-import {
-  addFavoriteApi,
-  fetchFavoriteStatus,
-  removeFavoriteApi,
-} from '@web/lib/notification-api';
+import { Button } from '@web/components/ui';
+import { useFavoriteToggle } from '@web/components/use-favorite-toggle';
 
 export interface FavoriteButtonProps {
   listingId: string;
   className?: string;
 }
 
+// The outline and filled hearts cross-fade: the leaving one shrinks and blurs out.
+const HEART_SHOWN = 'scale-100 opacity-100 blur-none';
+const HEART_HIDDEN = 'scale-25 opacity-0 blur-[4px]';
+const HEART_MOTION = 'absolute inset-0 size-4 transition-[opacity,transform,filter] duration-200 ease-swap';
+
+function SwappingHeart({ filled }: { filled: boolean }) {
+  return (
+    <span className="relative size-4" aria-hidden="true">
+      <Heart className={`${HEART_MOTION} ${filled ? HEART_HIDDEN : HEART_SHOWN}`} />
+      <Heart className={`${HEART_MOTION} fill-current ${filled ? HEART_SHOWN : HEART_HIDDEN}`} />
+    </span>
+  );
+}
+
 export function FavoriteButton({ listingId, className = '' }: FavoriteButtonProps) {
-  const qc = useQueryClient();
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const { data } = useQuery({
-    queryKey: ['favorite-status', listingId],
-    queryFn: () => fetchFavoriteStatus(listingId),
-    enabled: Boolean(listingId),
-  });
-
-  const isFavorited = Boolean(data?.isFavorited);
-
-  const toggleMutation = useMutation({
-    mutationFn: async () => {
-      if (isFavorited) {
-        return removeFavoriteApi(listingId);
-      }
-      return addFavoriteApi(listingId);
-    },
-    onSuccess: (res) => {
-      setErrorMsg(null);
-      qc.setQueryData(['favorite-status', listingId], { isFavorited: res.isFavorited });
-      qc.invalidateQueries({ queryKey: ['favorites'] });
-    },
-    onError: (err) => {
-      setErrorMsg((err as Error).message);
-    },
-  });
+  const { isFavorited, toggle } = useFavoriteToggle(listingId);
 
   return (
-    <div className="inline-flex flex-col items-start gap-1">
-      <button
-        type="button"
+    <div className="flex flex-col items-start gap-1">
+      <Button
+        variant={isFavorited ? 'tonal' : 'secondary'}
         aria-pressed={isFavorited}
-        disabled={toggleMutation.isPending}
-        onClick={() => toggleMutation.mutate()}
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition ${
-          isFavorited
-            ? 'border-[#b91c1c] bg-[#fef2f2] text-[#991b1b] hover:bg-[#fee2e2]'
-            : 'border-[#d7dfd9] bg-white text-[#1c2b23] hover:bg-[#f4f7f5]'
-        } disabled:opacity-60 ${className}`}
+        disabled={toggle.isPending}
+        onClick={() => toggle.mutate()}
+        fullWidthOnMobile
+        className={isFavorited ? `text-danger ${className}` : className}
       >
-        <Heart className={`h-4 w-4 ${isFavorited ? 'fill-current' : ''}`} />
-        <span>{isFavorited ? 'في المفضلة' : 'إضافة للمفضلة'}</span>
-      </button>
-      {errorMsg && <span className="text-xs text-[#991b1b]">{errorMsg}</span>}
+        <SwappingHeart filled={isFavorited} />
+        {isFavorited ? 'في المفضلة' : 'إضافة للمفضلة'}
+      </Button>
+      {toggle.error && (
+        <span role="alert" className="text-caption text-danger">
+          {toggle.error.message}
+        </span>
+      )}
     </div>
   );
 }

@@ -3,22 +3,7 @@ import type {
   DonationRequestStatus,
 } from '@domain/donations/rules';
 import type { ConditionGrade, DefectCode, FulfillmentOption, MeasurementKey } from '@domain/listings/rules';
-
-async function donationApiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `خطأ غير متوقع (${res.status})`);
-  }
-  return data;
-}
+import { apiFetch } from '@web/lib/http';
 
 export interface DonationPhotoDto {
   id: string;
@@ -124,19 +109,19 @@ export function fetchDonationListings(params: { q?: string; category?: string } 
   if (params.q?.trim()) qs.set('q', params.q.trim());
   if (params.category?.trim()) qs.set('category', params.category.trim());
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
-  return donationApiFetch<{ items: DonationDiscoveryItemDto[] }>(
+  return apiFetch<{ items: DonationDiscoveryItemDto[] }>(
     `/api/donations/listings${suffix}`,
   );
 }
 
 export function fetchDonationListingDetail(listingId: string) {
-  return donationApiFetch<{ item: DonationDiscoveryItemDto }>(
+  return apiFetch<{ item: DonationDiscoveryItemDto }>(
     `/api/donations/listings/${encodeURIComponent(listingId)}`,
   );
 }
 
 export function fetchMyDonationActivity() {
-  return donationApiFetch<{
+  return apiFetch<{
     myDonationListings: DonorOwnListingDto[];
     myRequests: RequesterOwnRequestDto[];
   }>('/api/donations/mine');
@@ -150,42 +135,42 @@ export function createDonationRequestApi(
     noteAr?: string;
   },
 ) {
-  return donationApiFetch<{ request: { id: string; status: DonationRequestStatus } }>(
+  return apiFetch<{ request: { id: string; status: DonationRequestStatus } }>(
     `/api/donations/listings/${encodeURIComponent(listingId)}/requests`,
     { method: 'POST', body: JSON.stringify(payload) },
   );
 }
 
 export function selectDonationRecipientApi(requestId: string, donorNoteAr?: string) {
-  return donationApiFetch<{ request: { id: string; status: 'selected' } }>(
+  return apiFetch<{ request: { id: string; status: 'selected' } }>(
     `/api/donations/requests/${encodeURIComponent(requestId)}/select`,
     { method: 'POST', body: JSON.stringify({ donorNoteAr }) },
   );
 }
 
 export function declineDonationRequestApi(requestId: string) {
-  return donationApiFetch<{ requestId: string; status: 'declined' }>(
+  return apiFetch<{ requestId: string; status: 'declined' }>(
     `/api/donations/requests/${encodeURIComponent(requestId)}/decline`,
     { method: 'POST' },
   );
 }
 
 export function releaseDonationReservationApi(requestId: string) {
-  return donationApiFetch<{ requestId: string; status: 'released' }>(
+  return apiFetch<{ requestId: string; status: 'released' }>(
     `/api/donations/requests/${encodeURIComponent(requestId)}/release`,
     { method: 'POST' },
   );
 }
 
 export function cancelDonationRequestApi(requestId: string) {
-  return donationApiFetch<{ requestId: string; status: 'cancelled' }>(
+  return apiFetch<{ requestId: string; status: 'cancelled' }>(
     `/api/donations/requests/${encodeURIComponent(requestId)}/cancel`,
     { method: 'POST' },
   );
 }
 
 export function completeDonationHandoverApi(requestId: string, handoverNoteAr?: string) {
-  return donationApiFetch<{ request: { id: string; status: 'completed' } }>(
+  return apiFetch<{ request: { id: string; status: 'completed' } }>(
     `/api/donations/requests/${encodeURIComponent(requestId)}/complete`,
     { method: 'POST', body: JSON.stringify({ handoverNoteAr }) },
   );

@@ -8,6 +8,7 @@ import {
   type InspectionFinding,
 } from '../../domain/inventory/rules';
 import { OPTIONAL_INSPECTION_FEE_AGOROT } from '../../domain/pricing/fees';
+import { formatShekels } from '../../shared/arabic/normalize';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
 import {
@@ -21,6 +22,7 @@ import {
   listings,
 } from '../db/schema';
 import { executorFor } from './verified-payment';
+import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 import { expireStaleHolds, getVariantAvailability } from './inventory-service';
 import { invalidateUnpaidSettlementsForSeller } from './settlement-service';
 
@@ -358,7 +360,7 @@ export async function collectRequesterInspectionFee(
 
   return executorFor(deps.cashProvider)({
     request: params,
-    manualReceipt: params?.receiptRef?.trim(),
+    manualReceipt: params?.receiptRef ? normalizeReceiptRef(params.receiptRef) : undefined,
     db: deps.db,
     sqlite: deps.sqlite,
     idempotencyKey: params.idempotencyKey,
@@ -388,7 +390,7 @@ export async function collectRequesterInspectionFee(
         return {
           ok: false as const,
           status: 409 as const,
-          error: `قيمة التحصيل (${params.actualCollectedAgorot}) لا تطابق رسوم الفحص (${insp.feeAgorot}).`,
+          error: `قيمة التحصيل (\u2066${formatShekels(params.actualCollectedAgorot)}\u2069) لا تطابق رسوم الفحص (\u2066${formatShekels(insp.feeAgorot)}\u2069).`,
         };
       }
 
@@ -402,7 +404,7 @@ export async function collectRequesterInspectionFee(
     },
     runExternal: async (prep) =>
       params.receiptRef?.trim()
-        ? { receiptRef: params.receiptRef.trim() }
+        ? { receiptRef: normalizeReceiptRef(params.receiptRef) }
         : deps.cashProvider.recordCollection({
             orderId: `insp:${prep.insp.id}`,
             custodian: params.custodian,
@@ -428,6 +430,8 @@ export async function collectRequesterInspectionFee(
           eventType: 'inspection_fee_receipt',
           custodian: params.custodian,
           receiptRef: external.receiptRef,
+          receiptKey: canonicalReceiptKey(external.receiptRef),
+          paymentChannel: detectPaymentChannel(external.receiptRef),
           expectedAgorot: prepared.amountAgorot,
           actualAgorot: prepared.amountAgorot,
           deliveryFeeAgorot: 0,

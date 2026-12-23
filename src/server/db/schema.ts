@@ -37,6 +37,8 @@ export const sessions = sqliteTable('sessions', {
 });
 
 export const otpChallenges = sqliteTable('otp_challenges', {
+  invitationId: text('invitation_id'),
+  staffConfirmed: integer('staff_confirmed'),
   id: text('id').primaryKey(),
   phoneE164: text('phone_e164').notNull(),
   codeHash: text('code_hash').notNull(),
@@ -84,7 +86,7 @@ export const listings = sqliteTable('listings', {
     enum: ['pending_review', 'active', 'rejected', 'archived'],
   }).notNull(),
   archiveReason: text('archive_reason', {
-    enum: ['expired', 'admin_report', 'admin_moderation', 'seller_manual'],
+    enum: ['expired', 'admin_report', 'admin_moderation', 'seller_manual', 'seller_withdrawn'],
   }),
   managedIntakeAt: text('managed_intake_at'),
   moderationNote: text('moderation_note'),
@@ -452,6 +454,7 @@ export const financialOperations = sqliteTable('financial_operations', {
   status: text('status', { enum: ['pending', 'succeeded', 'failed', 'not_paid'] }).notNull(),
   amountAgorot: integer('amount_agorot').notNull(),
   providerRef: text('provider_ref'),
+  receiptKey: text('receipt_key'),
   resultJson: text('result_json'),
   errorText: text('error_text'),
   createdAt: text('created_at').notNull(),
@@ -476,6 +479,8 @@ export const cashCollectionEvents = sqliteTable('cash_collection_events', {
   }).notNull(),
   custodian: text('custodian', { enum: ['shop', 'courier', 'bank'] }).notNull(),
   receiptRef: text('receipt_ref').notNull(),
+  receiptKey: text('receipt_key'),
+  paymentChannel: text('payment_channel', { enum: ['cash', 'bank'] }),
   expectedAgorot: integer('expected_agorot').notNull(),
   actualAgorot: integer('actual_agorot').notNull(),
   deliveryFeeAgorot: integer('delivery_fee_agorot').notNull().default(0),
@@ -587,6 +592,19 @@ export const disputeHolds = sqliteTable('dispute_holds', {
   status: text('status', { enum: ['active', 'released'] }).notNull(),
   openedAt: text('opened_at').notNull(),
   releasedAt: text('released_at'),
+});
+
+export const pilotInvitations = sqliteTable('pilot_invitations', {
+  id: text('id').primaryKey(),
+  tokenHash: text('token_hash').unique(),
+  userId: text('user_id')
+    .unique()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  note: text('note'),
+  createdAt: text('created_at'),
+  expiresAt: text('expires_at'),
+  usedAt: text('used_at'),
+  revokedAt: text('revoked_at'),
 });
 
 export * from './dispute-schema';

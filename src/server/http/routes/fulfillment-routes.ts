@@ -24,6 +24,8 @@ import {
   markOrderArrivedAtHub,
   recordManagedIntake,
 } from '../../services/fulfillment-service';
+import { getHeldCase } from '../../services/held-case';
+import { getOrderRefundSummary } from '../../services/refund-service';
 import { collectRequesterInspectionFee } from '../../services/inspection-service';
 import {
   getSellerStatementView,
@@ -90,7 +92,23 @@ export function registerFulfillmentRoutes(
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
     const rows = listAdminOrders({ db: deps.db, sqlite: deps.sqlite, now: deps.now });
-    return c.json({ items: rows.map((o) => toAdminOrderDto(o, o.items)) });
+    return c.json({
+      items: rows.map((o) => {
+        const held = getHeldCase(deps.db, o.id);
+        const refundSummary = held ? getOrderRefundSummary({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, o.id) : null;
+        const totalRefundable =
+          refundSummary && refundSummary.ok
+            ? refundSummary.remainingRefundableCashAgorot
+            : o.subtotalAgorot + (o.deliveryFeeAgorot ?? 0);
+        const hasBlockingDisputeCase =
+          (o.serviceMode === 'managed' && (!held || held.refundProcessingStatus !== 'pending_cash_refund')) ||
+          (held !== undefined &&
+            (held.status === 'appealed' ||
+              held.refundProcessingStatus !== 'pending_cash_refund' ||
+              held.decidedRefundAgorot !== totalRefundable));
+        return { ...toAdminOrderDto(o, o.items), hasBlockingDisputeCase };
+      }),
+    });
   });
 
   app.post('/api/admin/orders/:id/arrive-hub', (c) => {
@@ -287,6 +305,9 @@ export function registerFulfillmentRoutes(
     const parsed = payoutMethodSchema.safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: parsed.error.issues[0]?.message ?? 'طريقة السحب غير صالحة.' }, 400);
+    }
+    if (deps.config?.pilotPayments === 'cash_only' && parsed.data.payoutMethod === 'bank_transfer') {
+      return c.json({ error: 'التحويل البنكي غير متاح حالياً؛ الاستلام نقداً من المحل فقط.' }, 409);
     }
 
     return c.json(

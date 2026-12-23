@@ -3,6 +3,7 @@ import type {
   DonationRequestStatus,
 } from '../../domain/donations/rules';
 import type { ConditionGrade, FulfillmentOption } from '../../domain/listings/rules';
+import { archiveExpiredListings } from './inventory-service';
 import {
   loadDonationPhotosByListingIds,
   parseJsonSafe,
@@ -30,6 +31,9 @@ export function listMyDonationActivity(
   deps: DonationServiceDeps,
   userId: string,
 ): { myDonationListings: DonorOwnListingDto[]; myRequests: RequesterOwnRequestDto[] } {
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  archiveExpiredListings(deps.sqlite, nowIso);
+
   const ownListings = deps.sqlite
     .prepare(
       `SELECT id, category, title_ar, size_label, color_ar, condition, area,
@@ -116,7 +120,7 @@ export function listMyDonationActivity(
       ? 'completed'
       : hasSelected
         ? 'reserved'
-        : l.moderation_status === 'active'
+        : l.moderation_status === 'active' && l.expires_at > nowIso
           ? 'open'
           : 'closed';
 

@@ -18,12 +18,11 @@ export const verifyOtpSchema = z.object({
   code: z
     .string()
     .transform((v) => normalizeDigits(v).trim())
-    .pipe(z.string().regex(/^\d{6}$/, 'رمز التحقق يجب أن يتكون من ٦ أرقام')),
+    .pipe(z.string().regex(/^\d{6}$/, 'رمز التحقق يجب أن يتكون من 6 أرقام')),
   aliasName: z.string().trim().min(2).max(40).optional(),
   area: z.string().trim().min(2).max(40).optional(),
-  isAdultConfirmed: z.boolean().refine((v) => v === true, {
-    message: 'يجب تأكيد أن عمرك 18 عاماً فأكثر للمتابعة.',
-  }),
+  /** Optional: a new account may sign in first and answer the age question in the profile step. */
+  isAdultConfirmed: z.boolean().optional(),
 });
 
 export const merchantApplicationSchema = z.object({
@@ -88,6 +87,20 @@ export const createListingSchema = z.object({
   photoIds: z.array(z.string().min(1)).min(1, 'أضف صورة واحدة حقيقية على الأقل').max(8),
   hasCatalogPhoto: z.boolean().optional(),
   variants: z.array(listingVariantInputSchema).max(30).optional(),
+});
+
+export const updateListingSchema = z.object({
+  titleAr: z.string().trim().min(3, 'العنوان قصير جداً').max(120).optional(),
+  descriptionAr: z.string().trim().min(5, 'الوصف قصير جداً').max(2000).optional(),
+  priceAgorot: z.number().int().positive().max(10_000_000).optional(),
+  originalPriceAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
+  physicalStock: z.number().int().min(0).max(999).optional(),
+  brand: z.string().trim().max(60).nullable().optional(),
+  colorAr: z.string().trim().min(2, 'يرجى كتابة اللون').max(40).optional(),
+  sizeLabel: z.string().trim().min(1, 'يرجى كتابة المقاس').max(30).optional(),
+  condition: z.enum(CONDITION_GRADES).optional(),
+  flawSummaryAr: z.string().trim().max(400).nullable().optional(),
+  fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).optional(),
 });
 
 export const listingReportSchema = z.object({
@@ -155,10 +168,20 @@ export const createOfferSchema = z.object({
   offeredPriceAgorot: z.number().int().positive().max(10_000_000),
 });
 
-export const respondOfferSchema = z.object({
-  action: z.enum(['accept', 'reject', 'counter']),
-  counterPriceAgorot: z.number().int().positive().max(10_000_000).optional(),
-});
+export const respondOfferSchema = z
+  .object({
+    action: z.enum(['accept', 'reject', 'counter']),
+    counterPriceAgorot: z.number().int().positive().max(10_000_000).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === 'counter' && data.counterPriceAgorot === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['counterPriceAgorot'],
+        message: 'يرجى إدخال السعر المقترح عند إرسال عرض مضاد.',
+      });
+    }
+  });
 
 export const addToCartSchema = z.object({
   listingId: z.string().min(1),
@@ -179,6 +202,7 @@ export const startCheckoutSchema = z.object({
       }),
     )
     .min(1)
+    .max(50)
     .optional(),
 });
 
@@ -224,6 +248,7 @@ export const disputeHoldSchema = z.object({
 });
 
 export const fullRefundSchema = z.object({
+  receiptRef: z.string().trim().min(1).max(80).optional(),
   reason: z.string().trim().min(3).max(400),
   actualRefundedAgorot: z.number().int().min(0).max(50_000_000).optional(),
   idempotencyKey: z.string().trim().min(4).max(120).optional(),
@@ -231,7 +256,6 @@ export const fullRefundSchema = z.object({
 
 export const payoutMethodSchema = z.object({
   payoutMethod: z.enum(['cash_shop', 'bank_transfer']),
-  bankTransferFeeAgorot: z.number().int().min(0).max(50_000).optional(),
 });
 
 export const runWeeklySettlementSchema = z.object({
@@ -243,3 +267,66 @@ export const markSettlementPaidSchema = z.object({
   notes: z.string().trim().max(400).optional(),
   idempotencyKey: z.string().trim().min(4).max(120).optional(),
 });
+
+export interface NavCountsResponse {
+  unreadNotifications: number;
+  cartItems: number;
+  unreadMessages: number;
+  admin: {
+    pendingListings: number;
+    pendingMerchants: number;
+    pendingReports: number;
+    pendingPayments: number;
+    openDisputes: number;
+    pendingPhoneRequests: number;
+    ordersAtHub: number;
+    totalActionable: number;
+  } | null;
+}
+
+export interface AdminInvitationRow {
+  id: string;
+  note: string | null;
+  createdAt: string | null;
+  expiresAt: string | null;
+  usedAt: string | null;
+  revokedAt: string | null;
+  status: 'active' | 'used' | 'revoked' | 'expired';
+  claimedAlias: string | null;
+  claimedPhoneMasked: string | null;
+}
+
+export interface AdminInvitationsResponse {
+  items: AdminInvitationRow[];
+}
+
+export interface AdminSystemStatus {
+  uptimeSeconds: number;
+  version: string;
+  nodeVersion: string;
+  dataDirBytes: number | null;
+  diskFreeBytes: number | null;
+  diskTotalBytes: number | null;
+  dbSizeBytes: number;
+  uploadsBytes: number;
+  bootstrapTokenConfigured: boolean;
+  whatsappAutoVerifyConfigured?: boolean;
+  lastBackupAt: string | null;
+}
+
+export interface ThreadSummary {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  listingTitleAr: string;
+  listingThumbUrl: string | null;
+  listingChannel: 'personal' | 'merchant';
+  buyerId: string;
+  sellerId: string;
+  counterpartyAlias: string;
+  viewerRole: 'buyer' | 'seller';
+  lastMessageBody: string | null;
+  lastMessageAt: string | null;
+  messageCount: number;
+  updatedAt: string;
+}

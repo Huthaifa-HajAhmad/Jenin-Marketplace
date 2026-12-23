@@ -26,7 +26,7 @@ describe('Arabic RTL Storefront UI', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders guest browse with distinct بائع موثّق and منتج مفحوص badges', async () => {
+  it('renders guest browse cards with only the shop discount on the photo', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith('/api/auth/me')) {
@@ -89,15 +89,17 @@ describe('Arabic RTL Storefront UI', () => {
     renderWithRoute('/');
 
     expect(await screen.findByText('فستان سهرة مطرز')).toBeInTheDocument();
-    expect(screen.getByText('بائع موثّق')).toBeInTheDocument();
-    expect(screen.getByText('منتج مفحوص')).toBeInTheDocument();
+    // Trust badges live on the product page; the card keeps one label: the shop discount.
+    expect(screen.queryByText('بائع موثّق')).not.toBeInTheDocument();
+    expect(screen.queryByText('منتج مفحوص')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /عرض محل، خصم 15%/ })).toHaveAttribute('href', '/items/lst_1');
     expect(screen.getByText('₪170')).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'تبرعات خاصة' })).toHaveAttribute('href', '/donations');
     expect(screen.queryByRole('link', { name: 'تقارير التشغيل' })).not.toBeInTheDocument();
     const searchInput = screen.getByPlaceholderText(/ابحث بالعربي/);
     fireEvent.change(searchInput, { target: { value: 'بنطال' } });
-    fireEvent.click(screen.getByRole('button', { name: 'بحث' }));
+    fireEvent.submit(screen.getByRole('search'));
 
     await waitFor(() => {
       const calls = fetchMock.mock.calls.map(([u]) => String(u));
@@ -164,7 +166,7 @@ describe('Arabic RTL Storefront UI', () => {
   });
 
   it.each(['personal', 'merchant'] as const)('shows %s terms on the listing and cart with restricted chat and checkout holds', async (sellerChannel) => {
-    const terms = sellerChannel === 'personal' ? /بموافقة البائع/ : /٤٨ ساعة من الاستلام/;
+    const terms = sellerChannel === 'personal' ? /بموافقة البائع/ : /48 ساعة من الاستلام/;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -311,8 +313,8 @@ describe('Arabic RTL Storefront UI', () => {
     renderWithRoute('/cart');
     expect(await screen.findByText(/طلب البائع: أم سارة/)).toBeInTheDocument();
     expect(screen.getByText(terms)).toHaveTextContent(/عيب غير معلن/);
-    fireEvent.click(screen.getByRole('button', { name: /حجز القطع لمدة ١٠ دقائق/ }));
-    expect(await screen.findByText(/حجز الدفع النشط — مؤقت ١٠ دقائق/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /حجز القطع لمدة 10 دقائق/ }));
+    expect(await screen.findByText(/حجز الدفع النشط/)).toBeInTheDocument();
   });
 
   it('renders all 6 required Arabic seller statement blocks on SellerStatementPage', async () => {
@@ -406,7 +408,7 @@ describe('Arabic RTL Storefront UI', () => {
             { status: 200 },
           );
         }
-        if (url === '/api/sellers/usr_seller/reviews') {
+        if (url.startsWith('/api/sellers/usr_seller/reviews')) {
           return Response.json({
             seller: { id: 'usr_seller', displayName: 'أم سارة', completedSalesCount: 2 },
             summary: { reviewCount: 1, averageOverall: 5 },
@@ -495,7 +497,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(screen.queryByText('منتج مفحوص')).not.toBeInTheDocument();
 
     if (viewer === 'guest') {
-      expect(screen.getByText(/توثيق الهاتف مطلوب/)).toBeInTheDocument();
+      expect(screen.getByText(/أكّد رقم هاتفك للشراء/)).toBeInTheDocument();
       return;
     }
     expect(screen.getByRole('button', { name: 'إضافة للمفضلة' })).toBeInTheDocument();
@@ -791,7 +793,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(queryClient.getQueryData(['seller-statement', 'usr_old'])).toEqual({ stale: true });
 
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
-    expect(await screen.findByText('الدخول وتوثيق رقم الهاتف')).toBeInTheDocument();
+    expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
     await waitFor(() => {
       expect(queryClient.getQueryData(['seller-statement', 'usr_old'])).toBeUndefined();
     });

@@ -149,6 +149,14 @@ export function completeDonationHandover(
       .prepare(`UPDATE listing_variants SET physical_stock = 0 WHERE listing_id = ?`)
       .run(reqRow.listing_id);
 
+    deps.sqlite
+      .prepare(
+        `UPDATE donation_requests
+         SET status = 'declined', updated_at = ?
+         WHERE listing_id = ? AND id != ? AND status = 'pending'`,
+      )
+      .run(nowIso, reqRow.listing_id, reqRow.id);
+
     return {
       request: {
         id: reqRow.id,

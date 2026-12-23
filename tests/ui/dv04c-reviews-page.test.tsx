@@ -37,7 +37,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     );
 
     renderReviewsPage();
-    expect(await screen.findByText('التقييمات المتبادلة (مهلة 7 أيام)')).toBeInTheDocument();
+    expect(await screen.findByText('التقييمات')).toBeInTheDocument();
     expect(screen.getByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
   });
 
@@ -161,7 +161,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
 
     expect(await screen.findByText('فستان سهرة أخضر (×1)')).toBeInTheDocument();
     expect(await screen.findByText('تغليف ممتاز وتعامل راقٍ.')).toBeInTheDocument();
-    expect(screen.getByText(/معلومات المشتري الخاصة/)).toBeInTheDocument();
+    expect(screen.queryByText(/سجل التزام المشتري/)).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText(/القطعة مطابقة للقياسات/), {
       target: { value: 'قطعة رائعة ومطابقة للوصف.' },
@@ -434,9 +434,9 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     renderReviewsPage();
 
     expect(
-      await screen.findByText('لا توجد طلبات مكتملة ومُسلّمة مؤهلة للتقييم حالياً.'),
+      await screen.findByText('لا توجد طلبات مكتملة مؤهلة للتقييم حالياً'),
     ).toBeInTheDocument();
-    expect(screen.getByText('اختر طلباً لعرض التقييمات العامة للبائع.')).toBeInTheDocument();
+    expect(screen.getByText('يُفعَّل بعد اختيار طلب')).toBeInTheDocument();
 
     const sellerSelfCalls = fetchMock.mock.calls.filter(([u]) =>
       String(u).includes('/api/sellers/usr_buyer_only/reviews'),

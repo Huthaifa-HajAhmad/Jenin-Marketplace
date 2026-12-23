@@ -1,15 +1,55 @@
 ﻿import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { parseShekelsToAgorot } from '@shared/arabic/normalize';
+import { Button, Field, Input, Money } from '@web/components/ui';
 import { type OfferDto, respondOffer } from '@web/lib/api';
 import { OFFER_STATUS_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
-import { Money } from './Badges';
 
+const MAX_COUNTER_AGOROT = 10_000_000;
+
+function OfferSummary({ offer }: { offer: OfferDto }) {
+  return (
+    <p className="m-0 text-body text-ink">
+      {offer.listingTitle} (<bdi dir="ltr">{offer.sizeLabel}</bdi>) ·{' '}
+      <Money agorot={offer.agreedPriceAgorot ?? offer.counterPriceAgorot ?? offer.offeredPriceAgorot} className="font-semibold" />{' '}
+      <span className="text-caption text-ink-muted">({labelOrFallback(OFFER_STATUS_LABELS_AR, offer.status)})</span>
+    </p>
+  );
+}
+
+/** The counter price box. The button stays off until the price is between 0.01 and 100,000 shekels. */
+function CounterOfferForm({ price, onPriceChange, pending, onCounter }: {
+  price: string;
+  onPriceChange: (price: string) => void;
+  pending: boolean;
+  onCounter: (counterPriceAgorot: number) => void;
+}) {
+  const amount = parseShekelsToAgorot(price);
+  const valid = amount !== null && amount > 0 && amount <= MAX_COUNTER_AGOROT;
+  const priceError = price && !valid ? 'أدخل سعراً بين 0.01 و100,000 شيكل.' : null;
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <Field label="السعر المقابل بالشيكل" error={priceError} className="sm:w-56">
+        {(control) => (
+          <Input {...control} inputMode="decimal" placeholder="مثال: 90" value={price} onChange={(e) => onPriceChange(e.target.value)} />
+        )}
+      </Field>
+      <Button
+        variant="secondary"
+        disabled={!valid || pending}
+        className="sm:mt-8"
+        onClick={() => amount !== null && valid && onCounter(amount)}
+      >
+        إرسال عرض مقابل
+      </Button>
+    </div>
+  );
+}
+
+/** One buyer offer on the seller's side: accept, reject, or send a counter price. */
 export function SellerOffer({ offer }: { offer: OfferDto }) {
   const client = useQueryClient();
   const [price, setPrice] = useState('');
-  const amount = parseShekelsToAgorot(price);
-  const valid = amount !== null && amount > 0 && amount <= 10_000_000;
   const reply = useMutation({
     mutationFn: (body: Parameters<typeof respondOffer>[1]) => respondOffer(offer.id, body),
     onSuccess: () => {
@@ -18,28 +58,26 @@ export function SellerOffer({ offer }: { offer: OfferDto }) {
     },
   });
   const canReply = offer.turn === 'seller' && (offer.status === 'pending' || offer.status === 'countered');
+
   return (
-    <div className="space-y-2 rounded-xl bg-[#faf8f4] p-3 text-xs">
-      <span>
-        {offer.listingTitle} (<bdi dir="ltr">{offer.sizeLabel}</bdi>) —{' '}
-        <Money agorot={offer.agreedPriceAgorot ?? offer.counterPriceAgorot ?? offer.offeredPriceAgorot} />{' '}
-        ({labelOrFallback(OFFER_STATUS_LABELS_AR, offer.status)})
-      </span>
+    <div className="space-y-3 rounded-tile bg-sunken p-3">
+      <OfferSummary offer={offer} />
       {canReply && (
-        <fieldset disabled={reply.isPending} className="flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded-lg bg-[#295b42] px-3 py-2 text-white"
-            onClick={() => reply.mutate({ action: 'accept' })}>قبول</button>
-          <button type="button" className="rounded-lg border px-3 py-2 text-(--accent-terracotta)"
-            onClick={() => reply.mutate({ action: 'reject' })}>رفض</button>
-          <input aria-label="السعر المقابل بالشيكل" inputMode="decimal" placeholder="السعر المقابل بالشيكل"
-            className="w-36 rounded-lg border p-2" value={price} onChange={e => setPrice(e.target.value)} />
-          <button type="button" disabled={!valid} className="rounded-lg border p-2 disabled:opacity-50"
-            onClick={() => valid && reply.mutate({ action: 'counter', counterPriceAgorot: amount })}>
-            إرسال عرض مقابل
-          </button>
-          {price && !valid && <span role="alert">أدخل سعراً بين ٠٫٠١ و١٠٠٬٠٠٠ شيكل.</span>}
-          {reply.error && <span role="alert">{reply.error.message}</span>}
-        </fieldset>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button size="sm" disabled={reply.isPending} onClick={() => reply.mutate({ action: 'accept' })}>قبول</Button>
+            <Button size="sm" variant="secondary" disabled={reply.isPending} onClick={() => reply.mutate({ action: 'reject' })} className="text-danger">
+              رفض
+            </Button>
+          </div>
+          <CounterOfferForm
+            price={price}
+            onPriceChange={setPrice}
+            pending={reply.isPending}
+            onCounter={(counterPriceAgorot) => reply.mutate({ action: 'counter', counterPriceAgorot })}
+          />
+          {reply.error && <p role="alert" className="m-0 text-caption font-medium text-danger">{reply.error.message}</p>}
+        </div>
       )}
     </div>
   );

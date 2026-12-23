@@ -70,7 +70,7 @@ export const NOTIFICATION_CATEGORY_LABELS_AR: Record<NotificationCategory, strin
   orders: 'الطلبات والتسليم',
   messages: 'الرسائل والمحادثات',
   payouts: 'الدفعات والتسويات',
-  disputes: 'النزاعات والمرتجعات',
+  disputes: 'الإرجاع والشكاوى',
   discovery: 'البحث المحفوظ وتخفيضات الأسعار',
   donations: 'التبرعات الخاصة',
   security: 'أمان الحساب',
@@ -80,9 +80,9 @@ const SAFE_LOCK_SCREEN_BODY_AR: Record<NotificationCategory, string> = {
   orders: 'تحديث على طلبك في سوق جنين',
   messages: 'لديك رسالة جديدة في سوق جنين',
   payouts: 'تحديث مالي على حسابك في سوق جنين',
-  disputes: 'تحديث على حالة نزاع في سوق جنين',
+  disputes: 'تحديث على حالة شكوى في سوق جنين',
   discovery: 'تحديث جديد على عناصر المتابعة والبحث',
-  donations: 'لديك تحديث خاص في حسابك',
+  donations: 'لديك تحديث خاص في سوق جنين',
   security: 'تنبيه أمان لحسابك في سوق جنين',
 };
 

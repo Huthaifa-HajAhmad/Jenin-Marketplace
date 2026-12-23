@@ -69,6 +69,23 @@ interface SnapshotItem {
   inspectionId: string | null;
 }
 
+function supportsFulfillment(
+  optionsJson: string,
+  method: 'shop_pickup' | 'hub_delivery' | 'direct_courier',
+): boolean {
+  let options: string[];
+  try {
+    const parsed = JSON.parse(optionsJson);
+    options = Array.isArray(parsed) ? parsed : ['shop_pickup'];
+  } catch {
+    options = ['shop_pickup'];
+  }
+  if (method === 'shop_pickup') {
+    return options.includes('shop_pickup');
+  }
+  return options.includes('courier_delivery');
+}
+
 function resolveValidOffer(
   db: AppDb,
   params: {
@@ -317,16 +334,53 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
 }
 
 export function removeCartItem(deps: CheckoutServiceDeps, userId: string, cartItemId: string) {
-  const existing = deps.db
-    .select()
-    .from(cartItems)
-    .where(and(eq(cartItems.id, cartItemId), eq(cartItems.userId, userId)))
-    .get();
-  if (!existing) {
-    return { ok: false as const, status: 404 as const, error: 'العنصر غير موجود في السلة.' };
-  }
-  deps.db.delete(cartItems).where(eq(cartItems.id, cartItemId)).run();
-  return { ok: true as const };
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  const tx = deps.sqlite.transaction(() => {
+    const existing = deps.db
+      .select()
+      .from(cartItems)
+      .where(and(eq(cartItems.id, cartItemId), eq(cartItems.userId, userId)))
+      .get();
+    if (!existing) {
+      return { ok: false as const, status: 404 as const, error: 'العنصر غير موجود في السلة.' };
+    }
+    deps.db.delete(cartItems).where(eq(cartItems.id, cartItemId)).run();
+
+    const activeSessions = deps.db
+      .select()
+      .from(checkoutSessions)
+      .where(and(eq(checkoutSessions.buyerId, userId), eq(checkoutSessions.status, 'active')))
+      .all();
+
+    const cancelledCheckoutSessionIds: string[] = [];
+    for (const session of activeSessions) {
+      let matchesVariant = false;
+      try {
+        const items = JSON.parse(session.itemsSnapshotJson) as Array<{ variantId?: string }>;
+        matchesVariant = Array.isArray(items) && items.some((it) => it.variantId === existing.variantId);
+      } catch {
+        matchesVariant = false;
+      }
+      if (!matchesVariant) continue;
+      deps.db
+        .update(checkoutSessions)
+        .set({ status: 'cancelled', updatedAt: nowIso })
+        .where(eq(checkoutSessions.id, session.id))
+        .run();
+      deps.sqlite
+        .prepare(
+          `UPDATE inventory_reservations
+           SET status = 'released', updated_at = ?
+           WHERE checkout_session_id = ? AND kind = 'checkout_hold' AND status = 'active'`,
+        )
+        .run(nowIso, session.id);
+      cancelledCheckoutSessionIds.push(session.id);
+    }
+
+    return { ok: true as const, cancelledCheckoutSessionIds };
+  });
+
+  return tx.immediate();
 }
 
 /**
@@ -348,6 +402,8 @@ export function startCheckout(
   const tx = deps.sqlite.transaction(() => {
     expireStaleHolds(deps.sqlite, nowIso);
 
+    // Note: keep independent active holds intact (concurrent multi-round checkout relies on it);
+    // only cart-item removal cancels holds referencing the removed variant.
     let lineRequests: CheckoutLineRequest[] = params.items ?? [];
     if (lineRequests.length === 0) {
       const dbCart = deps.db.select().from(cartItems).where(eq(cartItems.userId, buyerId)).all();
@@ -389,6 +445,13 @@ export function startCheckout(
       }
       if (listing.sellerId === buyerId) {
         return { ok: false as const, status: 400 as const, error: 'لا يمكنك شراء قطعتك.' };
+      }
+      if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod)) {
+        return {
+          ok: false as const,
+          status: 400 as const,
+          error: `الإعلان (${listing.titleAr}) لا يدعم طريقة الاستلام أو التوصيل المختارة.`,
+        };
       }
 
       const variant = deps.db
@@ -550,7 +613,7 @@ export function startCheckout(
 
 class AbortCheckoutError extends Error {
   constructor(
-    public readonly status: 409 | 410,
+    public readonly status: 400 | 409 | 410,
     public readonly errorAr: string,
   ) {
     super(errorAr);
@@ -590,7 +653,7 @@ export function submitCheckout(
       return {
         ok: false as const,
         status: 410 as const,
-        error: 'انتهت مهلة حجز السلة (١٠ دقائق). أعد بدء إتمام الطلب للتحقق من التوفر.',
+        error: 'انتهت مهلة حجز السلة (10 دقائق). أعد بدء إتمام الطلب للتحقق من التوفر.',
       };
     }
     if (session.status !== 'active') {
@@ -598,6 +661,38 @@ export function submitCheckout(
     }
 
     const snapshots = JSON.parse(session.itemsSnapshotJson) as SnapshotItem[];
+    for (const item of snapshots) {
+      const liveListing = deps.db
+        .select({
+          titleAr: listings.titleAr,
+          fulfillmentOptionsJson: listings.fulfillmentOptionsJson,
+          moderationStatus: listings.moderationStatus,
+          expiresAt: listings.expiresAt,
+          listingType: listings.listingType,
+          sellerId: listings.sellerId,
+        })
+        .from(listings)
+        .where(eq(listings.id, item.listingId))
+        .get();
+      if (
+        !liveListing ||
+        liveListing.moderationStatus !== 'active' ||
+        liveListing.expiresAt <= nowIso ||
+        liveListing.listingType === 'donation' ||
+        liveListing.sellerId === buyerId
+      ) {
+        throw new AbortCheckoutError(
+          409,
+          `الإعلان (${item.titleAr}) لم يعد متاحاً للشراء. أزل القطعة وأعد بدء إتمام الطلب.`,
+        );
+      }
+      if (!supportsFulfillment(liveListing.fulfillmentOptionsJson, session.fulfillmentMethod)) {
+        throw new AbortCheckoutError(
+          400,
+          `الإعلان (${item.titleAr}) لا يدعم طريقة الاستلام أو التوصيل المختارة.`,
+        );
+      }
+    }
     const checkoutGroupId = `grp_${crypto.randomUUID()}`;
 
     // Group strictly by sellerId + sellerChannel + serviceMode (MVP #11 + #5)

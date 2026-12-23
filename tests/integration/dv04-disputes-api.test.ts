@@ -658,4 +658,178 @@ describe('DV-04 / DV-04B Integration: Complaint Intake, 48h Disputes, Appeals, H
     expect(bundle.db.select().from(disputeHolds).where(eq(disputeHolds.orderId, orderId)).get())
       .toMatchObject({ status: 'active', amountAgorot: 9500 });
   });
+
+  it('rejects superseded agreement proposals even within the same timestamp', async () => {
+    const { app, bundle } = setupApp();
+    const admin = await verifyUser(app, '+970599000050', 'مشرف');
+    bundle.db.update(users).set({ role: 'admin' }).where(eq(users.id, admin.userId)).run();
+    const seller = await verifyUser(app, '+970599111150', 'بائع ه');
+    const buyer = await verifyUser(app, '+970599222250', 'مشتري ه');
+
+    const { orderId } = await createCompletedCollectedOrder({
+      app,
+      adminCookie: admin.cookie,
+      sellerCookie: seller.cookie,
+      buyerCookie: buyer.cookie,
+      priceAgorot: 12000,
+    });
+
+    const openRes = await app.request('/api/disputes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({
+        orderId,
+        reason: 'measurement_mismatch',
+        requestedRemedy: 'partial_refund',
+        detailsAr: 'المقاس يختلف عن الوصف.',
+        disputedAmountAgorot: 4000,
+      }),
+    });
+    const { dispute } = (await openRes.json()) as { dispute: { id: string } };
+
+    const p1 = (await (await app.request(`/api/disputes/${dispute.id}/responses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: seller.cookie },
+      body: JSON.stringify({
+        kind: 'agreement_proposal',
+        bodyAr: 'المقترح الأول.',
+        proposedRemedy: 'partial_refund',
+        proposedAmountAgorot: 3000,
+      }),
+    })).json()) as { responseId: string };
+
+    const p2 = (await (await app.request(`/api/disputes/${dispute.id}/responses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({
+        kind: 'agreement_proposal',
+        bodyAr: 'المقترح الثاني الأحدث.',
+        proposedRemedy: 'partial_refund',
+        proposedAmountAgorot: 2000,
+      }),
+    })).json()) as { responseId: string };
+
+    // Superseded proposal cannot be accepted by buyer.
+    const staleAccept = await app.request(`/api/disputes/${dispute.id}/agreement/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({ responseId: p1.responseId }),
+    });
+    expect(staleAccept.status).toBe(409);
+
+    // Accepting newest proposal by buyer (its own author) fails with 409.
+    const selfAccept = await app.request(`/api/disputes/${dispute.id}/agreement/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({}),
+    });
+    expect(selfAccept.status).toBe(409);
+
+    // Counterparty (seller) accepting newest proposal succeeds.
+    const okAccept = await app.request(`/api/disputes/${dispute.id}/agreement/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: seller.cookie },
+      body: JSON.stringify({ responseId: p2.responseId }),
+    });
+    expect(okAccept.status).toBe(200);
+    expect(await okAccept.json()).toMatchObject({
+      status: 'mutual_agreement',
+      decidedRefundAgorot: 2000,
+    });
+  });
+
+  it('rejects inconsistent appeal outcome/remedy and refreshes holdId on overturned refund appeal', async () => {
+    const { app, bundle, advanceHours } = setupApp();
+    const admin = await verifyUser(app, '+970599000060', 'مشرف');
+    bundle.db.update(users).set({ role: 'admin' }).where(eq(users.id, admin.userId)).run();
+    const seller = await verifyUser(app, '+970599111160', 'بائع و');
+    const buyer = await verifyUser(app, '+970599222260', 'مشتري و');
+
+    const { orderId } = await createCompletedCollectedOrder({
+      app,
+      adminCookie: admin.cookie,
+      sellerCookie: seller.cookie,
+      buyerCookie: buyer.cookie,
+      priceAgorot: 9000,
+    });
+
+    const openRes = await app.request('/api/disputes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({
+        orderId,
+        reason: 'undisclosed_defect',
+        requestedRemedy: 'full_refund',
+        detailsAr: 'يوجد عيب غير مذكور في الوصف.',
+      }),
+    });
+    const { dispute } = (await openRes.json()) as { dispute: { id: string; holdId: string | null } };
+    advanceHours(49);
+
+    // Dismiss -> releases initial hold.
+    const dismissRes = await app.request(`/api/admin/disputes/${dispute.id}/decide`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: admin.cookie },
+      body: JSON.stringify({
+        decidedRemedy: 'dismissed',
+        decisionSummaryAr: 'رفض أولي للشكوى.',
+      }),
+    });
+    expect(dismissRes.status).toBe(200);
+
+    // Appeal -> re-freezes order; then simulate hold released before overturned refund decision.
+    const appealRes = await app.request(`/api/disputes/${dispute.id}/appeal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({ reasonAr: 'طلب إعادة النظر بالصور.' }),
+    });
+    expect(appealRes.status).toBe(200);
+
+    // Inconsistent: upheld with changed remedy -> 400.
+    const badUpheld = await app.request(`/api/admin/disputes/${dispute.id}/appeal-decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: admin.cookie },
+      body: JSON.stringify({
+        outcome: 'upheld',
+        decidedRemedy: 'full_refund',
+        appealDecisionAr: 'تناقض غير مسموح.',
+      }),
+    });
+    expect(badUpheld.status).toBe(400);
+
+    // Inconsistent: overturned with unchanged remedy -> 400.
+    const badOverturned = await app.request(`/api/admin/disputes/${dispute.id}/appeal-decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: admin.cookie },
+      body: JSON.stringify({
+        outcome: 'overturned',
+        decidedRemedy: 'dismissed',
+        appealDecisionAr: 'تناقض غير مسموح.',
+      }),
+    });
+    expect(badOverturned.status).toBe(400);
+
+    // Force hold released so resolveDisputeAppeal places a brand new hold and must update dispute_cases.hold_id.
+    const { releaseOrderDisputeHold } = await import('../../src/server/services/settlement-service');
+    expect(releaseOrderDisputeHold({ db: bundle.db, sqlite: bundle.sqlite }, orderId, 'release for test').ok).toBe(true);
+
+    const resolveRes = await app.request(`/api/admin/disputes/${dispute.id}/appeal-decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: admin.cookie },
+      body: JSON.stringify({
+        outcome: 'overturned',
+        decidedRemedy: 'full_refund',
+        appealDecisionAr: 'تم قبول الاستئناف وإرجاع كامل المبلغ.',
+      }),
+    });
+    expect(resolveRes.status).toBe(200);
+    const resolved = (await resolveRes.json()) as { dispute: { holdId: string | null; holdActive: boolean } };
+    const activeHold = bundle.sqlite
+      .prepare("SELECT id FROM dispute_holds WHERE order_id = ? AND status = 'active'")
+      .get(orderId) as { id: string } | undefined;
+    expect(resolved.dispute.holdActive).toBe(true);
+    expect(activeHold?.id).toBeTruthy();
+    expect(activeHold!.id).not.toBe(dispute.holdId);
+    expect(resolved.dispute.holdId).toBe(activeHold!.id);
+  });
 });

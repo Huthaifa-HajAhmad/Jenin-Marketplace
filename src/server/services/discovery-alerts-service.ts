@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
+import { CATEGORY_SPECS, isAllowedCategory } from '../../domain/listings/rules';
 import {
   evaluateSavedSearchMatches,
   type SavedSearchMatchPreviewDto,
@@ -104,7 +105,9 @@ export function createSavedSearch(
 ): SavedSearchDto {
   const id = `ss_${crypto.randomUUID().slice(0, 12)}`;
   const nowIso = now.toISOString();
-  const label = input.labelAr?.trim() || input.queryText?.trim() || input.category?.trim() || 'بحث محفوظ جديد';
+  const catKey = input.category?.trim();
+  const catLabel = catKey && isAllowedCategory(catKey) ? CATEGORY_SPECS[catKey].labelAr : null;
+  const label = input.labelAr?.trim() || input.queryText?.trim() || catLabel || 'بحث محفوظ جديد';
 
   sqlite
     .prepare(

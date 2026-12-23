@@ -1,5 +1,15 @@
 import { formatShekels } from '@shared/arabic/normalize';
 
+// Re-exported so pages get every display and parsing helper from one module.
+export { formatShekels, normalizeDigits, parseShekelsToAgorot } from '@shared/arabic/normalize';
+
+/**
+ * All dates and numbers use Western digits (0-9) and Palestine time.
+ * "nu-latn" asks the Arabic locale for Latin digits instead of Arabic-Indic ones.
+ */
+const LOCALE = 'ar-PS-u-nu-latn';
+const TIME_ZONE = 'Asia/Hebron';
+
 export const ORDER_STATUS_LABELS_AR: Record<string, string> = {
   pending_seller_confirmation: 'بانتظار تأكيد البائع',
   confirmed_preparing: 'مؤكد — قيد التجهيز',
@@ -82,27 +92,97 @@ export const SETTLEMENT_STATUS_LABELS_AR: Record<string, string> = {
   invalidated: 'ملغاة لتغيّر الرصيد',
 };
 
+export const REPORT_REASON_LABELS_AR: Record<string, string> = {
+  inflated_reference_price: 'سعر قبل الخصم مبالغ فيه',
+  suspected_counterfeit: 'يُشتبه أنها تقليد',
+  prohibited_item: 'قطعة ممنوعة',
+  contact_sharing: 'مشاركة رقم أو حساب تواصل',
+  misleading_condition: 'وصف الحالة غير دقيق',
+  other: 'سبب آخر',
+};
+
+export const REPORT_STATUS_LABELS_AR: Record<string, string> = {
+  open: 'بانتظار المراجعة',
+  dismissed: 'رُفض البلاغ',
+  action_taken: 'تم اتخاذ إجراء',
+};
+
+export const ROLE_LABELS_AR: Record<string, string> = {
+  user: 'مستخدم',
+  staff: 'موظف',
+  admin: 'مدير',
+};
+
+export const ARCHIVE_REASON_LABELS_AR: Record<string, string> = {
+  seller_manual: 'أوقفه البائع',
+  seller_withdrawn: 'سحبه البائع',
+  expired: 'انتهت مدة الإعلان',
+  admin_report: 'أوقفته الإدارة بعد بلاغ',
+  admin_moderation: 'أوقفته الإدارة',
+};
+
+export const PAYMENT_METHOD_LABELS_AR: Record<string, string> = {
+  cash_shop: 'نقداً من المحل أو المركز',
+  bank_transfer: 'تحويل بنكي',
+};
+
 export function labelOrFallback(map: Record<string, string>, key: string | null | undefined): string {
   if (!key) return '-';
   return map[key] ?? key;
 }
 
-export function formatPalestineDateTime(iso: string | null | undefined): string {
+const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const dateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+
+/** Shared guard: '-' for empty input, the raw text for an unreadable date. */
+function formatIso(iso: string | null | undefined, format: Intl.DateTimeFormat): string {
   if (!iso) return '-';
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  try {
-    return new Intl.DateTimeFormat('ar-PS', {
-      timeZone: 'Asia/Hebron',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  } catch {
-    return date.toISOString();
-  }
+  return Number.isNaN(date.getTime()) ? iso : format.format(date);
+}
+
+/** "22 ديسمبر 2026، 10:30 ص" in Palestine time. */
+export function formatPalestineDateTime(iso: string | null | undefined): string {
+  return formatIso(iso, dateTimeFormat);
+}
+
+/** "22 ديسمبر 2026" in Palestine time. */
+export function formatPalestineDate(iso: string | null | undefined): string {
+  return formatIso(iso, dateFormat);
+}
+
+const timeLabelFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+
+/** Turns a wall-clock "HH:mm" value (for example quiet hours) into an Arabic label such as "10:00 م". */
+export function formatHebronTimeLabel(hhmm: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!match) return hhmm;
+  return timeLabelFormat.format(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2])));
+}
+
+/** A whole percentage with Western digits, for example 15 -> "15%". Wrap it in <bdi dir="ltr">. */
+export function formatPercent(percent: number, fractionDigits = 0): string {
+  return `${percent.toFixed(fractionDigits)}%`;
+}
+
+const countFormat = new Intl.NumberFormat(LOCALE);
+
+/** A count with Western digits and thousands separators, for example 1250 -> "1,250". */
+export function formatCount(value: number): string {
+  return countFormat.format(value);
 }
 
 export function formatDeadlineCountdown(expiresAtIso: string, nowMs: number): string {
@@ -114,12 +194,6 @@ export function formatDeadlineCountdown(expiresAtIso: string, nowMs: number): st
     return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
-
-export function toArabicIndicDigits(value: number | string): string {
-  return String(value).replace(/\d/g, (d) => ARABIC_INDIC_DIGITS[Number(d)] ?? d);
 }
 
 /**
