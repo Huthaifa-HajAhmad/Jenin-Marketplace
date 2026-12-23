@@ -2,12 +2,14 @@ import { Suspense, useEffect } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
+import { PageLoading } from '@web/components/ui/PageLoading';
 import { AccountRail } from '@web/components/ui/shell/AccountRail';
 import { AppHeader } from '@web/components/ui/shell/AppHeader';
 import { BottomDock } from '@web/components/ui/shell/BottomDock';
 import { isRetryableError } from '@web/lib/http';
 import { isAccountRoute, navCount } from '@web/lib/navigation';
 import { rememberReturnPath } from '@web/lib/return-path';
+import { useScrollPosition } from '@web/lib/use-scroll-position';
 import { useAppBadge, useRouteTitleAndFocus, useShellAccount } from '@web/lib/use-shell';
 
 /** Shown while the account request fails, instead of wrongly treating the visitor as signed out. */
@@ -43,6 +45,7 @@ export function Layout() {
 
   useAppBadge(unreadTotal);
   useRouteTitleAndFocus(unreadTotal);
+  useScrollPosition();
   useEffect(() => rememberReturnPath(pathname + search), [pathname, search]);
 
   // A signed-in account without a finished profile can't use the app yet, so it goes back to finish.
@@ -75,7 +78,7 @@ export function Layout() {
         <div className={showAccountNav ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8' : ''}>
           {showAccountNav && <AccountRail counts={counts} isStaff={isStaff} hideOnMobile={pathname === '/auth'} />}
           <div id="page-content" tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
-            <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
+            <Suspense fallback={<PageLoading />}>
               <Outlet />
             </Suspense>
           </div>

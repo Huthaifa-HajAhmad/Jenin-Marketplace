@@ -23,6 +23,10 @@ const CreateListingPage = lazyRoute('sell', () =>
   import('@web/pages/CreateListingPage').then((m) => ({ default: m.CreateListingPage })),
 );
 
+const FavoritesPage = lazyRoute('favorites', () =>
+  import('@web/pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage })),
+);
+
 const MyListingsPage = lazyRoute('my-listings', () =>
   import('@web/pages/MyListingsPage').then((m) => ({ default: m.MyListingsPage })),
 );
@@ -89,6 +93,7 @@ export function AppRoutes() {
         />
         <Route path="/sell" element={<CreateListingPage />} />
         <Route path="/my-listings" element={<MyListingsPage />} />
+        <Route path="/favorites" element={<FavoritesPage />} />
         <Route path="/donations" element={<DonationsPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/reports" element={<ReportsPage />} />

@@ -2,6 +2,7 @@ import { MessageCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Inbox } from '@web/components/messages/Inbox';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -13,7 +14,7 @@ export function MessagesPage() {
   const { data: meData, isLoading: meLoading } = useMe();
   const user = meData?.user ?? null;
 
-  if (meLoading) return <p className="text-body text-ink-muted">جاري التحميل...</p>;
+  if (meLoading) return <PageLoading />;
 
   if (!user?.phoneVerified) {
     return (

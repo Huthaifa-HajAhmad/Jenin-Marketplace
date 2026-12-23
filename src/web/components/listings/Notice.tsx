@@ -11,7 +11,7 @@ export function Notice({ tone, children }: { tone: 'success' | 'error'; children
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`flex items-start gap-2 rounded-tile p-3 text-caption ${
+      className={`flex items-start gap-2 rounded-tile p-3 text-caption animate-reveal ${
         isError ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand'
       }`}
     >

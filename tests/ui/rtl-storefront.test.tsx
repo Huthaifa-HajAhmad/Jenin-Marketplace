@@ -493,7 +493,9 @@ describe('Arabic RTL Storefront UI', () => {
     renderWithRoute('/items/lst_var');
     expect(await screen.findByText('معطف متعدد المقاسات')).toBeInTheDocument();
     expect(await screen.findByText('القياسات مطابقة للوصف')).toBeInTheDocument();
-    expect(screen.getByText('₪120')).toBeInTheDocument();
+    // Buyers see the price twice: under the title, and beside the buy button.
+    const pricesShown = viewer === 'guest' ? 1 : 2;
+    expect(screen.getAllByText('₪120')).toHaveLength(pricesShown);
     expect(screen.queryByText('منتج مفحوص')).not.toBeInTheDocument();
 
     if (viewer === 'guest') {
@@ -502,7 +504,7 @@ describe('Arabic RTL Storefront UI', () => {
     }
     expect(screen.getByRole('button', { name: 'إضافة للمفضلة' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /L.*أسود/ }));
-    expect(await screen.findByText('₪95')).toBeInTheDocument();
+    expect(await screen.findAllByText('₪95')).toHaveLength(pricesShown);
     expect(screen.getByText('منتج مفحوص')).toBeInTheDocument();
   });
 

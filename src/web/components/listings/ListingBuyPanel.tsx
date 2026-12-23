@@ -1,16 +1,14 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShoppingBag } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { OPTIONAL_INSPECTION_FEE_AGOROT } from '@domain/pricing/fees';
-import { FavoriteButton } from '@web/components/FavoriteButton';
 import { Notice } from '@web/components/listings/Notice';
 import { OfferForm } from '@web/components/listings/OfferForm';
 import { StickyActionBar } from '@web/components/listings/StickyActionBar';
-import { Button, Money } from '@web/components/ui';
-import { addToCart, createOffer, requestInspection, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
+import { Button, Money, buttonClass } from '@web/components/ui';
+import { addToCart, createOffer, fetchCart, requestInspection, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
-
-type Result = { tone: 'success' | 'error'; text: string } | null;
 
 function stockLabel(variant: ListingVariantDto): string {
   if (variant.isInspectionReserved) {
@@ -50,64 +48,90 @@ function VariantPicker({
   );
 }
 
-/** Add to cart, request a paid inspection and make a price offer; each reports its result in one shared notice. */
-function useBuyActions(listingId: string, userId: string) {
-  const client = useQueryClient();
-  const [result, setResult] = useState<Result>(null);
-  const onError = (error: Error) => setResult({ tone: 'error', text: error.message });
-
-  const cart = useMutation({
-    mutationFn: (variantId: string) => addToCart({ listingId, variantId, quantity: 1 }),
-    onSuccess: () => {
-      setResult({ tone: 'success', text: 'أُضيفت القطعة إلى السلة. تُحجز عند بدء الدفع فقط.' });
-      return client.invalidateQueries({ queryKey: queryKeys.cart(userId) });
-    },
-    onError,
-  });
-  const inspection = useMutation({
-    mutationFn: (variantId: string) => requestInspection(listingId, variantId),
-    onSuccess: () => {
-      setResult({ tone: 'success', text: 'أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع.' });
-      return invalidateAfterOrderMutation(client);
-    },
-    onError,
-  });
-  const offer = useMutation({
-    mutationFn: (params: { variantId: string; offeredPriceAgorot: number }) => createOffer(listingId, params),
-    onSuccess: (res) => {
-      setResult({ tone: 'success', text: res.noteAr });
-      return client.invalidateQueries({ queryKey: queryKeys.myOffers(userId) });
-    },
-    onError,
-  });
-  return { result, cart, inspection, offer };
+/** The answer to one action: its own success text, or why it failed. */
+function ActionNotice({ action, success }: { action: { isSuccess: boolean; error: Error | null }; success: string | undefined }) {
+  if (action.error) return <Notice tone="error">{action.error.message}</Notice>;
+  return action.isSuccess ? <Notice tone="success">{success}</Notice> : null;
 }
 
-/** Add to cart, plus a paid inspection request for listings the seller handles themselves. */
-function BuyButtons({ item, variant, actions: { cart, inspection } }: {
-  item: ListingItemDto;
-  variant: ListingVariantDto;
-  actions: ReturnType<typeof useBuyActions>;
-}) {
-  const outOfStock = variant.availableStock < 1;
+/** Replaces the add button once the item is in the cart. After adding, focus moves here because the old button is gone. */
+function CartLink({ wasJustAdded }: { wasJustAdded: boolean }) {
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (wasJustAdded) linkRef.current?.focus({ preventScroll: true });
+  }, [wasJustAdded]);
   return (
-    <div className="grid grid-cols-1 gap-2">
-      <StickyActionBar>
-        <Button className="h-12" disabled={outOfStock || cart.isPending} onClick={() => cart.mutate(variant.id)}>
+    <Link ref={linkRef} to="/cart" className={buttonClass({ className: wasJustAdded ? 'h-12 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-200' : 'h-12' })}>
+      <ShoppingBag className="size-4" aria-hidden="true" />
+      عرض السلة
+    </Link>
+  );
+}
+
+function CartAction({ item, variant, userId }: { item: ListingItemDto; variant: ListingVariantDto; userId: string }) {
+  const client = useQueryClient();
+  const { data: cart } = useQuery({ queryKey: queryKeys.cart(userId), queryFn: fetchCart });
+  const add = useMutation({
+    mutationFn: () => addToCart({ listingId: item.id, variantId: variant.id, quantity: 1 }),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.cart(userId) }),
+  });
+  const isInCart = Boolean(cart?.groups.some((group) => group.items.some((line) => line.variantId === variant.id)));
+
+  return (
+    <StickyActionBar
+      message={<ActionNotice action={add} success="أُضيفت القطعة إلى السلة. تُحجز عند بدء الدفع فقط." />}
+      price={<Money agorot={variant.variantPriceAgorot ?? item.priceAgorot} />}
+    >
+      {isInCart ? (
+        <CartLink wasJustAdded={add.isSuccess} />
+      ) : (
+        <Button className="h-12" disabled={variant.availableStock < 1 || add.isPending} onClick={() => add.mutate()}>
           <ShoppingBag className="size-4" aria-hidden="true" />
           أضف إلى السلة
         </Button>
-      </StickyActionBar>
-      {item.serviceMode === 'self' && (
-        <Button variant="tonal" disabled={outOfStock || inspection.isPending} onClick={() => inspection.mutate(variant.id)}>
-          <span>طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)</span>
-        </Button>
       )}
+    </StickyActionBar>
+  );
+}
+
+/** A paid check by the shop before buying, for items the seller handles themselves. */
+function InspectionAction({ listingId, variant }: { listingId: string; variant: ListingVariantDto }) {
+  const client = useQueryClient();
+  const request = useMutation({
+    mutationFn: () => requestInspection(listingId, variant.id),
+    onSuccess: () => invalidateAfterOrderMutation(client),
+  });
+  return (
+    <div className="grid gap-2">
+      <Button variant="tonal" disabled={variant.availableStock < 1 || request.isPending} onClick={() => request.mutate()}>
+        <span>طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)</span>
+      </Button>
+      <ActionNotice action={request} success="أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع." />
     </div>
   );
 }
 
-/** Size picker, cart, paid inspection and price offer for a buyer viewing someone else's listing. */
+/** Most buyers pay the listed price, so the offer form stays closed until someone asks for it. */
+function OfferAction({ listingId, variantId, userId }: { listingId: string; variantId: string; userId: string }) {
+  const client = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
+  const offer = useMutation({
+    mutationFn: (offeredPriceAgorot: number) => createOffer(listingId, { variantId, offeredPriceAgorot }),
+    onSuccess: () => {
+      setIsOpen(false);
+      return client.invalidateQueries({ queryKey: queryKeys.myOffers(userId) });
+    },
+  });
+  return (
+    <div className="grid gap-2">
+      <Button variant="tonal" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>اقترح سعراً</Button>
+      {isOpen && <OfferForm isPending={offer.isPending} onSubmit={(agorot) => offer.mutate(agorot)} />}
+      <ActionNotice action={offer} success={offer.data?.noteAr} />
+    </div>
+  );
+}
+
+/** Size, cart, paid inspection and price offer for a buyer viewing someone else's listing. */
 export function ListingBuyPanel({
   item,
   userId,
@@ -119,22 +143,21 @@ export function ListingBuyPanel({
   activeVariant: ListingVariantDto | undefined;
   onSelectVariant: (variantId: string) => void;
 }) {
-  const actions = useBuyActions(item.id, userId);
-  const { result, offer } = actions;
   const variants = item.variants ?? [];
+  if (!activeVariant) return null;
+  // One piece in stock is the normal case here, so only anything else is worth a line.
+  const isPlainSingle = activeVariant.availableStock === 1 && !activeVariant.isInspectionReserved;
 
   return (
     <div className="space-y-4">
-      {variants.length > 0 && <VariantPicker variants={variants} activeId={activeVariant?.id} onSelect={onSelectVariant} />}
-      {result && <Notice tone={result.tone}>{result.text}</Notice>}
-      {activeVariant && <BuyButtons item={item} variant={activeVariant} actions={actions} />}
-      {activeVariant && item.isNegotiable && (
-        <OfferForm
-          isPending={offer.isPending}
-          onSubmit={(agorot, reset) => offer.mutate({ variantId: activeVariant.id, offeredPriceAgorot: agorot }, { onSuccess: reset })}
-        />
-      )}
-      <FavoriteButton listingId={item.id} />
+      {variants.length > 1 && <VariantPicker variants={variants} activeId={activeVariant.id} onSelect={onSelectVariant} />}
+      {variants.length === 1 && !isPlainSingle && <p className="text-subhead font-medium text-ink">{stockLabel(activeVariant)}</p>}
+      {/* A new size starts with no message from the previous one. */}
+      <CartAction key={activeVariant.id} item={item} variant={activeVariant} userId={userId} />
+      <div className="grid items-start gap-2 sm:auto-cols-fr sm:grid-flow-col">
+        {item.serviceMode === 'self' && <InspectionAction listingId={item.id} variant={activeVariant} />}
+        {item.isNegotiable && <OfferAction listingId={item.id} variantId={activeVariant.id} userId={userId} />}
+      </div>
     </div>
   );
 }

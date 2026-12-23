@@ -64,6 +64,7 @@ export function FulfillmentChooser({
   isStarting,
   startError,
   onStart,
+  summary,
 }: {
   value: FulfillmentMethod;
   onChange: (method: FulfillmentMethod) => void;
@@ -73,6 +74,8 @@ export function FulfillmentChooser({
   isStarting: boolean;
   startError: string | undefined;
   onStart: () => void;
+  /** The cost with the chosen method, shown just above the button. */
+  summary: ReactNode;
 }) {
   return (
     <fieldset className="space-y-3 border-0 p-0">
@@ -89,8 +92,9 @@ export function FulfillmentChooser({
           />
         ))}
       </div>
+      {summary}
       <ErrorBanner message={startError} />
-      <Button disabled={!canStart || isStarting} onClick={onStart} fullWidthOnMobile>
+      <Button disabled={!canStart || isStarting} onClick={onStart} className="w-full">
         حجز القطع لمدة 10 دقائق وبدء الدفع
       </Button>
     </fieldset>

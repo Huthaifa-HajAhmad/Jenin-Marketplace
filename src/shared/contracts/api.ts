@@ -289,6 +289,22 @@ export interface NavCountsResponse {
   } | null;
 }
 
+/** A visitor who asked to sign in and waits for staff to check their message or call. */
+export interface PendingPhoneRequest {
+  reference: string;
+  phoneE164: string;
+  /** The member's name, or the note staff wrote on the invitation. */
+  name: string | null;
+  /** True when this phone already has an account. */
+  isMember: boolean;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface PendingPhoneRequestsResponse {
+  items: PendingPhoneRequest[];
+}
+
 export interface AdminInvitationRow {
   id: string;
   note: string | null;

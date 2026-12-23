@@ -15,7 +15,7 @@ import {
   requestPhoneOtp,
   verifyPhoneOtp,
 } from '../../services/auth-service';
-import { allowBootstrapAttempt, sha256Hex } from '../../services/phone-requests';
+import { STAFF_REQUEST_TTL_MS, allowBootstrapAttempt, sha256Hex } from '../../services/phone-requests';
 import { confirmSender } from '../../services/staff-confirmation';
 import { submitMerchantApplication } from '../../services/listing-service';
 import {
@@ -64,7 +64,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
 
     if (result.browserProof) {
       setCookie(c, 'jenin_proof', result.browserProof, {
-        path: '/api/auth', maxAge: 600, httpOnly: true, sameSite: 'Strict', secure: resolveCookieSecure(c, deps),
+        path: '/api/auth', maxAge: STAFF_REQUEST_TTL_MS / 1000, httpOnly: true, sameSite: 'Strict', secure: resolveCookieSecure(c, deps),
       });
       const bootstrapAvailable = Boolean(deps.config?.adminBootstrapToken);
       return c.json({

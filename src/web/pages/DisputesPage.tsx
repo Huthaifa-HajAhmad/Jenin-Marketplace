@@ -6,6 +6,7 @@ import { DisputeCaseDetail } from '@web/components/disputes/DisputeCaseDetail';
 import { CaseQueueHeader, DisputeCaseList } from '@web/components/disputes/DisputeCaseQueue';
 import { useDisputePage } from '@web/components/disputes/use-dispute-page';
 import { Badge, buttonClass, Card, EmptyState } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 
 /** Shown instead of the page until the user has a confirmed phone number. */
 function PhoneRequired() {
@@ -52,11 +53,7 @@ function DisputesHeader() {
 export function DisputesPage() {
   const page = useDisputePage();
   if (page.me.isLoading) {
-    return (
-      <p role="status" className="py-6 text-body text-ink-muted">
-        جارٍ التحميل...
-      </p>
-    );
+    return <PageLoading />;
   }
   if (!page.user?.phoneVerified) return <PhoneRequired />;
   const { notice, errorMsg } = page.feedback;

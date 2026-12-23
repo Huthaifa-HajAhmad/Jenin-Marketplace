@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { parsePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
+import type { PendingPhoneRequest } from '../../shared/contracts/api';
 
 export function confirmSender(
   sqlite: Database.Database,
@@ -40,4 +41,30 @@ export function confirmSender(
     return true;
   });
   return tx.immediate();
+}
+
+/**
+ * Every request that `confirmSender` would accept now, oldest first. For an invitation that is
+ * only the newest request of each phone. The last nine digits identify the phone, because
+ * +970 and +972 can both be written before the same number.
+ */
+export function listPendingPhoneRequests(sqlite: Database.Database, now: Date): PendingPhoneRequest[] {
+  const rows = sqlite.prepare<[string], Omit<PendingPhoneRequest, 'isMember'> & { isMember: 0 | 1 }>(`
+    SELECT c.id AS reference, c.phone_e164 AS phoneE164, c.created_at AS createdAt, c.expires_at AS expiresAt,
+      COALESCE(u.alias_name, i.note) AS name, u.id IS NOT NULL AS isMember
+    FROM otp_challenges c
+    LEFT JOIN users u ON u.id = (
+      SELECT id FROM users WHERE substr(phone_e164, -9) = substr(c.phone_e164, -9) LIMIT 1
+    )
+    LEFT JOIN pilot_invitations i ON i.id = c.invitation_id
+    WHERE c.staff_confirmed = 0 AND c.consumed_at IS NULL AND c.expires_at > ?
+      AND NOT EXISTS (
+        SELECT 1 FROM otp_challenges newer
+        WHERE newer.invitation_id = c.invitation_id
+          AND substr(newer.phone_e164, -9) = substr(c.phone_e164, -9)
+          AND (newer.created_at, newer.rowid) > (c.created_at, c.rowid)
+      )
+    ORDER BY c.created_at, c.rowid
+  `).all(now.toISOString());
+  return rows.map((row) => ({ ...row, isMember: row.isMember === 1 }));
 }

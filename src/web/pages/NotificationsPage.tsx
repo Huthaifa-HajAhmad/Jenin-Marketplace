@@ -1,9 +1,10 @@
 import { Bell, Lock } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FavoritesAndPrefsSection } from '@web/components/notifications/FavoritesAndPrefsSection';
 import { NotificationInboxSection } from '@web/components/notifications/NotificationInboxSection';
+import { NotificationPrefsCard } from '@web/components/notifications/NotificationPrefsCard';
 import { SavedSearchesSection } from '@web/components/notifications/SavedSearchesSection';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 import { useAccount } from '@web/lib/use-account';
 
 function NotificationsHeader() {
@@ -15,7 +16,7 @@ function NotificationsHeader() {
   );
 }
 
-/** Saved searches, the inbox, favourites and notification preferences, for adults with a confirmed phone. */
+/** The inbox, saved searches and notification preferences, for adults with a confirmed phone. */
 export function NotificationsPage() {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q')?.trim() ?? '';
@@ -23,11 +24,7 @@ export function NotificationsPage() {
   const isVerified = Boolean(user && user.phoneVerified && user.isAdultConfirmed);
 
   if (me.isLoading) {
-    return (
-      <p role="status" className="text-body text-ink-muted">
-        جارٍ التحميل...
-      </p>
-    );
+    return <PageLoading />;
   }
 
   if (!isVerified || !user) {
@@ -52,9 +49,11 @@ export function NotificationsPage() {
   return (
     <div className="space-y-6">
       <NotificationsHeader />
-      <SavedSearchesSection userId={user.id} initialQuery={initialQuery} />
+      {/* "حفظ البحث" on the browse page leads here with the search text, so that form comes first then. */}
+      {initialQuery && <SavedSearchesSection userId={user.id} initialQuery={initialQuery} />}
       <NotificationInboxSection userId={user.id} />
-      <FavoritesAndPrefsSection userId={user.id} />
+      {!initialQuery && <SavedSearchesSection userId={user.id} initialQuery="" />}
+      <NotificationPrefsCard userId={user.id} />
     </div>
   );
 }

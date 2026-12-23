@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 
-const STEPS = ['مؤكد', 'قيد التجهيز', 'جاهز / في النقطة', 'مُسلَّم'] as const;
+const STEPS = ['التأكيد', 'قيد التجهيز', 'جاهز / في النقطة', 'مُسلَّم'] as const;
 
 /** Index of the step an order is on, or null for a cancelled order. */
 export function orderStepIndex(status: string): number | null {

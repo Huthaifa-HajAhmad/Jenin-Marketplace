@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { catalogPagesOptions, DEFAULT_FILTERS } from '@web/components/listings/use-catalog-browse';
+import { DEFAULT_FILTERS } from '@web/components/listings/catalog-address';
+import { catalogPagesOptions } from '@web/components/listings/use-catalog-browse';
 
 /** Photos in the first two rows on a phone. */
 const FIRST_PHOTOS = 4;

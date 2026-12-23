@@ -6,6 +6,7 @@ import { FinancialLog } from '@web/components/statement/FinancialLog';
 import { PayoutMethodCard } from '@web/components/statement/PayoutMethodCard';
 import { PayableCard, RecoverableNotice, StatementTiles } from '@web/components/statement/StatementSummary';
 import { Card, EmptyState, buttonClass } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchSellerStatement } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
 import { useAccount } from '@web/lib/use-account';
@@ -18,7 +19,7 @@ export function SellerStatementPage() {
     enabled: verified,
   });
 
-  if (me.isLoading) return <p className="text-body text-ink-muted">جاري التحميل...</p>;
+  if (me.isLoading) return <PageLoading />;
   if (!verified) {
     return (
       <Card className="mx-auto max-w-lg">

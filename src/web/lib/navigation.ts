@@ -1,6 +1,7 @@
 import {
   Bell,
   ClipboardCheck,
+  Heart,
   HeartHandshake,
   Layers,
   LineChart,
@@ -58,6 +59,7 @@ export const DOCK_NAV: readonly NavItem[] = [
 export const ACCOUNT_NAV: readonly NavItem[] = [
   { to: '/statement', label: 'كشف الحساب', icon: Wallet },
   { to: '/donations', label: 'تبرعاتي', icon: HeartHandshake },
+  { to: '/favorites', label: 'المفضلة', icon: Heart },
   { to: '/notifications', label: 'الإشعارات', icon: Bell, count: 'notifications' },
   { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
   { to: '/disputes', label: 'الإرجاع والشكاوى', icon: Scale },
@@ -89,6 +91,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/messages': 'الرسائل',
   '/statement': 'كشف الحساب',
   '/donations': 'التبرعات',
+  '/favorites': 'المفضلة',
   '/notifications': 'الإشعارات',
   '/disputes': 'الإرجاع والشكاوى',
   '/reviews': 'التقييمات',

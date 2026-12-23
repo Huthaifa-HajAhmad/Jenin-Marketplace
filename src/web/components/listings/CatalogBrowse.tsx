@@ -87,7 +87,7 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
         options={CATEGORY_OPTIONS}
         value={browse.filterState.category}
         onChange={(category) => browse.updateFilters({ category })}
-        className="-mx-4 w-[calc(100%+2rem)] px-4 sm:mx-0 sm:w-auto sm:px-0"
+        className="-mx-4 max-w-none px-4 max-sm:flex sm:mx-0 sm:max-w-full sm:px-0"
       />
     </>
   );

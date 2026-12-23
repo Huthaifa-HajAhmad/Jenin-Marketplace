@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { AvatarHero } from '@web/components/auth/onboarding/hero-glyphs';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -9,7 +10,7 @@ import { cn } from '@web/lib/cn';
 type ProfileState = ReturnType<typeof useProfileStep>;
 
 const CHIP =
-  'flex h-10 cursor-pointer items-center rounded-full bg-surface px-4 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-colors duration-150 ' +
+  'flex h-10 cursor-pointer items-center rounded-full bg-surface px-4 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[background-color,color,box-shadow,transform] duration-150 ease-out-strong motion-safe:active:scale-[0.96] ' +
   'has-[:checked]:bg-ink has-[:checked]:text-canvas has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink';
 
 /** Towns as tappable chips; "other" opens a field for any town not in the list. */
@@ -26,11 +27,33 @@ function TownPicker({ p }: { p: ProfileState }) {
         ))}
       </div>
       {p.town === OTHER_TOWN && (
-        <Field label="اسم البلدة" className="mt-3">
+        <Field label="اسم البلدة" className="mt-3 animate-reveal">
           {(control) => <Input {...control} value={p.otherTown} onChange={(e) => p.setOtherTown(e.target.value)} />}
         </Field>
       )}
     </fieldset>
+  );
+}
+
+/** The 18+ confirmation. The box is still a real checkbox; only its look and the tick are ours. */
+function AdultCheck({ p }: { p: ProfileState }) {
+  return (
+    <label className="mt-6 flex min-h-13 cursor-pointer items-center gap-3 rounded-tile bg-surface px-3.5 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[box-shadow] duration-150 has-[:checked]:ring-ink">
+      <span className="relative grid size-6 shrink-0 place-items-center">
+        <input
+          type="checkbox"
+          checked={p.isAdult}
+          onChange={(e) => p.setIsAdult(e.target.checked)}
+          className="peer absolute inset-0 size-6 cursor-pointer appearance-none rounded-[7px] bg-surface ring-1 ring-inset ring-line-strong transition-[background-color,box-shadow] duration-150 checked:bg-ink checked:ring-ink forced-colors:appearance-auto"
+        />
+        <Check
+          aria-hidden="true"
+          strokeWidth={3}
+          className="pointer-events-none relative size-4 scale-50 text-canvas opacity-0 transition-[opacity,transform] duration-150 ease-out-strong peer-checked:scale-100 peer-checked:opacity-100 forced-colors:hidden"
+        />
+      </span>
+      عمري 18 عاماً أو أكثر
+    </label>
   );
 }
 
@@ -53,10 +76,7 @@ export function ProfileStep({ user }: { user: AuthUser }) {
           )}
         </Field>
         <TownPicker p={p} />
-        <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 text-subhead text-ink">
-          <input type="checkbox" checked={p.isAdult} onChange={(e) => p.setIsAdult(e.target.checked)} className="size-5 shrink-0 accent-ink" />
-          عمري 18 عاماً أو أكثر
-        </label>
+        <AdultCheck p={p} />
         <ErrorBanner className="mt-3" message={p.save.error?.message} />
         <StepActions>
           <Button type="submit" disabled={!p.canSave} className={cn(BIG_BUTTON)}>

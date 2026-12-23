@@ -7,7 +7,9 @@ import { otpChallenges } from '../db/schema';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
 import { recordRateLimitHit } from './rate-limit';
 
-const OTP_TTL_MS = 10 * 60 * 1000;
+const CODE_TTL_MS = 10 * 60 * 1000;
+/** Staff may not see the WhatsApp message at once. The browser's proof cookie must live just as long. */
+export const STAFF_REQUEST_TTL_MS = 30 * 60 * 1000;
 const OTP_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_OTPS_PER_WINDOW = 5;
 const MAX_CLIENT_OTPS_PER_WINDOW = 10;
@@ -57,7 +59,7 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   const nowMs = now.getTime();
   const access = deps.invitation === undefined ? undefined :
     invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now);
-  const expiresAt = new Date(nowMs + OTP_TTL_MS).toISOString();
+  const expiresAt = new Date(nowMs + (deps.staffWhatsapp ? STAFF_REQUEST_TTL_MS : CODE_TTL_MS)).toISOString();
 
   if (access && !access.allowed) {
     if (access.expired) {

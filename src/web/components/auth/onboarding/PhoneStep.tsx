@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Check } from 'lucide-react';
 import { parsePalestinePhone } from '@shared/arabic/normalize';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BIG_BUTTON, StepActions } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -10,6 +11,19 @@ import { normalizeDigits } from '@web/lib/formatters';
 const MIN_PHONE_DIGITS = 9;
 
 const phoneDigits = (phone: string) => normalizeDigits(phone).replace(/\D/g, '').length;
+
+/** Shows that the number is complete. The active button already tells screen readers, so this stays silent. */
+function CompleteMark() {
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="number-complete"
+      className="pointer-events-none absolute inset-y-0 right-3.5 my-auto grid size-7 place-items-center rounded-full bg-brand text-white motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-200 motion-safe:ease-out-strong"
+    >
+      <Check className="size-4" strokeWidth={3} />
+    </span>
+  );
+}
 
 /** Step 1: the phone number. The heading is the field's label, so there is one line to read. */
 export function PhoneStep({ s }: { s: SignInState }) {
@@ -29,19 +43,22 @@ export function PhoneStep({ s }: { s: SignInState }) {
       <h1 className="text-display font-bold text-ink">
         <label htmlFor={inputId}>رقم هاتفك</label>
       </h1>
-      <input
-        id={inputId}
-        ref={s.phoneInput}
-        type="tel"
-        dir="ltr"
-        inputMode="tel"
-        autoComplete="tel"
-        placeholder="059 123 4567"
-        aria-describedby={showHint ? hintId : undefined}
-        value={s.phone}
-        onChange={(e) => s.setPhone(e.target.value)}
-        className={cn(CONTROL_CLASS, 'mt-6 h-14 rounded-tile text-[1.375rem] tracking-wide tabular-nums')}
-      />
+      <div className="relative mt-6">
+        <input
+          id={inputId}
+          ref={s.phoneInput}
+          type="tel"
+          dir="ltr"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="059 123 4567"
+          aria-describedby={showHint ? hintId : undefined}
+          value={s.phone}
+          onChange={(e) => s.setPhone(e.target.value)}
+          className={cn(CONTROL_CLASS, 'h-14 rounded-tile pr-[56px] text-[min(1.375rem,7vw)]! tracking-wide tabular-nums')}
+        />
+        {complete && <CompleteMark />}
+      </div>
       {showHint && (
         <p id={hintId} className="mt-2 text-caption text-ink-muted">
           {digits < MIN_PHONE_DIGITS ? (

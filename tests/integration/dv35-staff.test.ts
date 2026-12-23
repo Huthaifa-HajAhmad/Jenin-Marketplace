@@ -49,7 +49,7 @@ it('rejects replaced and expired references', async () => {
   const last = await (await request()).json();
   const { confirmSender } = await import('../../src/server/services/staff-confirmation');
   expect(confirmSender(sqlite, first.reference, phone, now)).toBe(false);
-  now.setMinutes(now.getMinutes() + 11);
+  now.setMinutes(now.getMinutes() + 31);
   expect(confirmSender(sqlite, last.reference, phone, now)).toBe(false);
 });
 

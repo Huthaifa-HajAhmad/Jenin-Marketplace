@@ -1,4 +1,4 @@
-import { Archive, PackageCheck, Pencil, RefreshCw } from 'lucide-react';
+import { Archive, Ellipsis, PackageCheck, Pencil, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChannelBadge } from '@web/components/Badges';
 import { ListingEditPanel } from '@web/components/listings/mine/ListingEditPanel';
@@ -6,7 +6,8 @@ import { ListingStatusBadge } from '@web/components/listings/mine/ListingStatusB
 import { OutsideSaleForm } from '@web/components/listings/mine/OutsideSaleForm';
 import { useSellerListingActions, type SellerListingActions } from '@web/components/listings/mine/use-seller-listing-actions';
 import { Notice } from '@web/components/listings/Notice';
-import { Button, Card, Money } from '@web/components/ui';
+import { Button, buttonClass, Card, Money } from '@web/components/ui';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@web/components/ui/shadcn/dropdown-menu';
 import type { SellerOwnListingDto } from '@web/lib/api';
 
 type Variant = NonNullable<SellerOwnListingDto['variants']>[number];
@@ -70,22 +71,34 @@ function ListingActions({ listing, hasStock, actions: { panel, toggle, renew } }
           <Pencil className="size-4" aria-hidden="true" />تعديل
         </Button>
       )}
-      {isLive && hasStock && (
-        <Button size="sm" variant="secondary" aria-expanded={panel === 'outside'} onClick={() => toggle('outside')}>
-          <PackageCheck className="size-4" aria-hidden="true" />تم البيع خارج التطبيق
-        </Button>
-      )}
       {canRenew && (
         <Button size="sm" variant="tonal" disabled={renew.isPending} onClick={() => renew.mutate()}>
           <RefreshCw className="size-4" aria-hidden="true" />تجديد مجاني
         </Button>
       )}
-      {isLive && (
-        <Button size="sm" variant="ghost" aria-expanded={panel === 'withdraw'} onClick={() => toggle('withdraw')} className="text-danger hover:bg-danger-soft">
-          <Archive className="size-4" aria-hidden="true" />سحب الإعلان
-        </Button>
-      )}
+      {isLive && <MoreActions title={listing.titleAr} hasStock={hasStock} toggle={toggle} />}
     </div>
+  );
+}
+
+/** The two ways to take a listing down, in a menu because sellers need them far less often than editing. */
+function MoreActions({ title, hasStock, toggle }: { title: string; hasStock: boolean; toggle: SellerListingActions['toggle'] }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={`المزيد: ${title}`} className={buttonClass({ variant: 'ghost', size: 'sm', className: 'ms-auto w-11 px-0' })}>
+        <Ellipsis className="size-5" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        {hasStock && (
+          <DropdownMenuItem onSelect={() => toggle('outside')}>
+            <PackageCheck aria-hidden="true" />تم البيع خارج التطبيق
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem variant="danger" onSelect={() => toggle('withdraw')}>
+          <Archive aria-hidden="true" />سحب الإعلان
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

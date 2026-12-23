@@ -1,32 +1,42 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { StitchBand, TatreezField } from '@web/components/auth/onboarding/tatreez';
+import { HemProgress, TatreezField } from '@web/components/auth/onboarding/tatreez';
 import { cn } from '@web/lib/cn';
 import { readReturnPath } from '@web/lib/return-path';
 
 const STEP_COUNT = 3;
 
-function StepDots({ step }: { step: number }) {
+/** Remembers the step before this one, so the motion can run forward or back. */
+function usePreviousStep(step: number) {
+  const [move, setMove] = useState({ step, previous: step - 1 });
+  if (step !== move.step) setMove({ step, previous: move.step });
+  return move.previous;
+}
+
+function CloseLink() {
   return (
-    <div role="img" aria-label={`الخطوة ${step} من ${STEP_COUNT}`} className="mb-6 flex justify-center gap-1.5">
-      {Array.from({ length: STEP_COUNT }, (_, i) => (
-        <i key={i} className={cn('h-1 w-5 rounded-full transition-colors duration-300', i < step ? 'bg-ink' : 'bg-line-strong')} />
-      ))}
-    </div>
+    <Link
+      to={readReturnPath()}
+      aria-label="رجوع للتصفح"
+      className="absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top))] grid size-11 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+    >
+      <X className="size-5" aria-hidden="true" />
+    </Link>
   );
 }
 
 /**
  * The onboarding screen: an olive brand panel with embroidered glyphs on top, and a white
  * sheet that holds one question. Full screen on phones; a centred card from 640px up.
- * `stepKey` replays the slide-in whenever the question changes. `full` fills the whole
+ * The embroidered hem between them is the progress line: each step sews it further.
+ * `stepKey` replays the motion whenever the question changes. `full` fills the whole
  * screen with the brand panel, for the closing welcome. `closable={false}` hides the close
  * link on a step that must be finished, such as the profile of a new account.
  */
 export function OnboardingFrame({
   hero,
-  step,
+  step = STEP_COUNT,
   stepKey,
   full = false,
   closable = true,
@@ -39,26 +49,35 @@ export function OnboardingFrame({
   closable?: boolean;
   children: ReactNode;
 }) {
+  const previous = usePreviousStep(step);
+  const direction = step < previous ? 'back' : 'forward';
   return (
-    <div className="mx-auto flex min-h-dvh w-full flex-col bg-canvas sm:min-h-[44rem] sm:max-w-md sm:overflow-hidden sm:rounded-card sm:shadow-raised">
+    <div
+      className={cn(
+        'mx-auto flex min-h-dvh w-full flex-col bg-canvas sm:min-h-[44rem] sm:max-w-md sm:overflow-hidden sm:rounded-card sm:shadow-raised',
+        full && 'bg-brand motion-safe:animate-panel-fill',
+      )}
+    >
       <header
         data-on-brand
         className={cn(
           'relative isolate flex flex-col items-center justify-center gap-3 overflow-hidden bg-brand px-6 text-white',
           'pt-[calc(2.5rem+env(safe-area-inset-top))]',
-          full ? 'flex-1 pb-10' : 'min-h-60 pb-14',
+          full ? 'flex-1 pb-10' : 'min-h-[max(15rem,32dvh)] pb-16 sm:min-h-60',
         )}
       >
         <TatreezField className="absolute inset-0 -z-10 text-white/[0.08]" />
-        {!full && <StitchBand className="absolute inset-x-0 bottom-9 -z-10 text-white/30" />}
-        {closable && <Link
-          to={readReturnPath()}
-          aria-label="رجوع للتصفح"
-          className="absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top))] grid size-11 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </Link>}
-        <div key={stepKey} className="flex flex-col items-center gap-3 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-500">
+        {!full && (
+          <HemProgress
+            key={stepKey}
+            step={step}
+            previous={previous}
+            count={STEP_COUNT}
+            className="absolute inset-x-0 bottom-9 -z-10"
+          />
+        )}
+        {closable && <CloseLink />}
+        <div key={`hero-${stepKey}`} className="flex flex-col items-center gap-3 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-500 motion-safe:ease-out-strong">
           {hero}
         </div>
       </header>
@@ -66,11 +85,18 @@ export function OnboardingFrame({
         data-on-brand={full || undefined}
         className={cn(
           'relative flex flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
-          full ? 'bg-brand' : '-mt-6 flex-1 rounded-t-[1.75rem] bg-canvas pt-6',
+          full ? 'bg-brand' : '-mt-6 flex-1 rounded-t-[1.75rem] bg-canvas pt-8',
         )}
       >
-        {step && <StepDots step={step} />}
-        <div key={stepKey} className="flex flex-1 flex-col motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-6 motion-safe:duration-300">
+        <div
+          key={stepKey}
+          data-direction={direction}
+          className={cn(
+            'flex flex-1 flex-col motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:ease-out-strong',
+            // Arabic reads from right to left, so "forward" arrives from the left.
+            direction === 'back' ? 'motion-safe:slide-in-from-right-6' : 'motion-safe:slide-in-from-left-6',
+          )}
+        >
           {children}
         </div>
       </section>

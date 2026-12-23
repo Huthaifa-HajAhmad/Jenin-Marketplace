@@ -25,6 +25,7 @@ export async function checkReportForm(page: Page, origin: string) {
   await page.goto(origin + '/items/lst_seed_dress_merchant');
   await expect(page.getByText('بقع', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'الإبلاغ عن المنتج' }).click();
+  await page.getByRole('button', { name: 'اقترح سعراً' }).click();
   await expect(page.getByRole('button', { name: 'إرسال البلاغ' })).toBeVisible();
   await checkAccessibility(page);
   for (const label of ['سبب البلاغ', 'تفاصيل البلاغ', 'قيمة عرضك بالشيكل', 'رسالة للبائع']) {

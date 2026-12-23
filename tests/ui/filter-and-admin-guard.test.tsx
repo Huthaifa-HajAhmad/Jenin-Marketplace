@@ -48,6 +48,6 @@ describe('filter button and admin guard', () => {
     renderAt('/admin');
     expect(await screen.findByRole('heading', { level: 1, name: 'لوحة الإدارة' })).toBeInTheDocument();
     expect(screen.getByText('هذه الصفحة لفريق الإدارة فقط')).toBeInTheDocument();
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'دخول' })).toHaveAttribute('href', '/auth');
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'دخول' })).toHaveAttribute('href', '/auth?return');
   });
 });

@@ -7,6 +7,7 @@ import { ReviewOrderPicker } from '@web/components/reviews/ReviewOrderPicker';
 import { ReviewSubmissionPanel } from '@web/components/reviews/ReviewSubmissionPanel';
 import { useReviewsPage, type ReviewsPageState } from '@web/components/reviews/use-reviews-page';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
 
 function PhoneRequired() {
   return (
@@ -63,11 +64,7 @@ export function ReviewsPage() {
   const page = useReviewsPage();
   const { actions } = page;
   if (page.me.isLoading) {
-    return (
-      <p role="status" className="py-6 text-body text-ink-muted">
-        جارٍ التحميل...
-      </p>
-    );
+    return <PageLoading />;
   }
   if (!page.user?.phoneVerified) return <PhoneRequired />;
   return (

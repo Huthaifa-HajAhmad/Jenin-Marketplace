@@ -16,9 +16,7 @@ function OrderItem({ order }: { order: OrderDto }) {
   return (
     <li className="space-y-3 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-subhead font-semibold text-ink">
-          طلب <bdi dir="ltr">#{order.id.slice(0, 10)}</bdi>
-        </span>
+        <h3 className="min-w-0 text-subhead font-semibold text-ink">{order.items.map((item) => item.titleArSnapshot).join('، ')}</h3>
         <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
       </div>
       {step !== null && <OrderStepper currentStep={step} />}
@@ -26,6 +24,7 @@ function OrderItem({ order }: { order: OrderDto }) {
         المجموع <Money agorot={order.subtotalAgorot} />
         {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /></>}
         {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
+        {' · '}طلب <bdi dir="ltr">#{order.id.slice(0, 10)}</bdi>
       </p>
       <ul className="list-disc space-y-0.5 ps-5 text-caption text-ink">
         {order.items.map((item) => (

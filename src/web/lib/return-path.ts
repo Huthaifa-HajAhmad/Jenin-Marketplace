@@ -1,5 +1,8 @@
 const KEY = 'jenin:return-path';
 
+/** A sign-in link for a page that needs an account: signing in leads back to it instead of the account page. */
+export const SIGN_IN_AND_RETURN = '/auth?return';
+
 /**
  * Only same-site pages outside sign-in count. "//host" and "/\host" are rejected because
  * browsers and the router treat them as other websites.

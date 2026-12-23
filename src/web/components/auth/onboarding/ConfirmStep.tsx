@@ -2,12 +2,12 @@ import { ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BootstrapPanel } from '@web/components/auth/onboarding/BootstrapPanel';
+import { CODE_LENGTH, CodeInput } from '@web/components/auth/onboarding/CodeInput';
 import { WhatsappGlyph } from '@web/components/auth/onboarding/hero-glyphs';
 import { BIG_BUTTON, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
 import type { OtpStep, SignInState } from '@web/components/auth/use-sign-in';
-import { Button, CONTROL_CLASS, buttonClass } from '@web/components/ui';
+import { Button, buttonClass } from '@web/components/ui';
 import { cn } from '@web/lib/cn';
-import { normalizeDigits } from '@web/lib/formatters';
 
 type StepProps = { s: SignInState; otp: OtpStep };
 
@@ -27,7 +27,7 @@ function SentTo({ s }: { s: SignInState }) {
 /** A calm "live" dot. Nothing else on the screen changes while the automatic check runs. */
 function WaitingLine() {
   return (
-    <p role="status" className="mt-4 flex items-center gap-2.5 text-subhead text-ink-muted">
+    <p role="status" className="flex items-center gap-2.5 text-subhead font-semibold text-ink">
       <span className="relative flex size-2.5" aria-hidden="true">
         <span className="absolute inline-flex size-full rounded-full bg-brand opacity-50 motion-safe:animate-ping" />
         <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
@@ -63,6 +63,14 @@ function AdminSetupLink({ available, hash }: { available?: boolean; hash: string
   );
 }
 
+/**
+ * The ready-made WhatsApp message. Its last line opens this request on the staff page. The phone
+ * number is left out on purpose: staff must read the real sender from WhatsApp, not from the text.
+ */
+function staffMessage(reference: string): string {
+  return `مرحباً، أريد الدخول إلى سوق جنين.\nرابط الطلب للإدارة:\n${window.location.origin}/admin?request=${reference}`;
+}
+
 /** Step 2 with WhatsApp: open the ready-made message; staff confirm it and we sign in by ourselves. */
 export function WhatsappConfirm({ s, otp }: StepProps) {
   const { hash } = useLocation();
@@ -83,10 +91,10 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
           </div>
         </div>
       ) : (
-        <>
+        <div className="mt-6 rounded-tile bg-sunken p-4">
           <WaitingLine />
           <WaitingNote autoVerify={otp.whatsappAutoVerify} />
-        </>
+        </div>
       )}
       {hasSetupHash(hash) && otp.bootstrapAvailable && otp.reference && <BootstrapPanel reference={otp.reference} />}
       <StepActions>
@@ -94,7 +102,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
           className={buttonClass({ className: cn(BIG_BUTTON, 'bg-brand hover:bg-brand-hover') })}
           target="_blank"
           rel="noreferrer"
-          href={`https://wa.me/${staff}?text=${encodeURIComponent(otp.reference ?? '')}`}
+          href={`https://wa.me/${staff}?text=${encodeURIComponent(staffMessage(otp.reference ?? ''))}`}
         >
           <WhatsappGlyph className="size-5" />
           افتح واتساب
@@ -122,11 +130,9 @@ function DevCodeNote({ devCode }: { devCode: string }) {
   );
 }
 
-const CODE_LENGTH = 6;
-
 /** Step 2 with a one-time code. It signs in by itself once all six digits are typed. */
 export function CodeConfirm({ s, otp }: StepProps) {
-  const ready = normalizeDigits(s.code).replace(/\D/g, '').length === CODE_LENGTH;
+  const ready = s.code.length === CODE_LENGTH;
   return (
     <form
       className="flex flex-1 flex-col"
@@ -140,20 +146,18 @@ export function CodeConfirm({ s, otp }: StepProps) {
       </StepHeading>
       {otp.devCode && <DevCodeNote devCode={otp.devCode} />}
       <label htmlFor="otp-code" className="sr-only">رمز التحقق</label>
-      <input
+      <CodeInput
         id="otp-code"
-        ref={s.codeInput}
-        dir="ltr"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        placeholder="••••••"
+        inputRef={s.codeInput}
         value={s.code}
-        onChange={(e) => {
-          const value = e.target.value;
+        // An unfinished code is a new try, so the red marks of the last one go away.
+        isInvalid={ready && Boolean(s.visibleVerifyError)}
+        onChange={(value) => {
+          // A seventh digit changes nothing, so a wrong code is not sent again.
+          if (value === s.code) return;
           s.setCode(value);
-          if (normalizeDigits(value).replace(/\D/g, '').length === CODE_LENGTH && !s.verify.isPending) s.submitCode(value);
+          if (value.length === CODE_LENGTH && !s.verify.isPending) s.submitCode(value);
         }}
-        className={cn(CONTROL_CLASS, 'mt-6 h-16 rounded-tile text-center text-[1.75rem] tracking-[0.5em] tabular-nums')}
       />
       <ErrorBanner className="mt-4" message={s.visibleVerifyError} />
       <StepActions>

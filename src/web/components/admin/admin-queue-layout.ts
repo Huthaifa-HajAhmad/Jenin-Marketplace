@@ -17,15 +17,16 @@ export function collapsibleQueues(q: AdminQueues) {
  * The counters at the top of the page. The listings counter uses the loaded list
  * when it shows pending listings, and the server's count for any other filter.
  */
-export function queueChips({ queues, counts, listingStatus, showPhoneConfirm, visible }: {
+export function queueChips({ queues, counts, listingStatus, waitingPhones, visible }: {
   queues: AdminQueues;
   counts: NavCountsDto['adminQueues'] | undefined;
   listingStatus: ModerationStatus;
-  showPhoneConfirm: boolean;
+  /** Left out when this server does not confirm numbers by hand. */
+  waitingPhones: number | undefined;
   visible: ReadonlyArray<{ id: string; label: string; count: number }>;
 }): QueueChip[] {
   return [
-    ...(showPhoneConfirm ? [{ id: 'queue-phones', label: 'أرقام بانتظار التأكيد', count: counts?.pendingPhoneRequests ?? 0 }] : []),
+    ...(waitingPhones === undefined ? [] : [{ id: 'queue-phones', label: 'أرقام بانتظار التأكيد', count: waitingPhones }]),
     { id: 'queue-listings', label: 'الإعلانات', count: listingStatus === 'pending_review' ? queues.listingItems.length : (counts?.pendingListings ?? 0) },
     ...visible.map(({ id, label, count }) => ({ id, label, count })),
     { id: 'queue-settlements', label: 'التسويات', count: queues.readySettlements },

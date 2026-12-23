@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { rankByPreference } from '@domain/listings/preference';
+import { DEFAULT_FILTERS, filtersFromAddress, filtersToAddress, type FilterState } from '@web/components/listings/catalog-address';
 import {
   CATALOG_PAGE_SIZE,
   fetchCatalogPage,
@@ -9,20 +10,6 @@ import {
   type CatalogFilters,
 } from '@web/components/listings/catalog-query';
 import { queryKeys } from '@web/lib/query-keys';
-
-export const DEFAULT_FILTERS: Omit<CatalogFilters, 'sellerId'> = {
-  q: '',
-  category: 'all',
-  sellerChannel: 'all',
-  condition: 'all',
-  area: '',
-  minPrice: '',
-  maxPrice: '',
-  minDiscountPct: 0,
-  inspectedOnly: false,
-  negotiableOnly: false,
-  sort: 'newest',
-};
 
 /** True when any filter narrows the catalog; sorting alone never counts as a filter. */
 export function hasActiveFilters(filters: CatalogFilters): boolean {
@@ -81,13 +68,40 @@ function useDebouncedSearch(searchInput: string, q: string, apply: (q: string) =
   }, [searchInput, q, apply]);
 }
 
+/**
+ * Keeps the filters and the page address the same, so Back, reload and a shared link all bring
+ * the filters back. A visit to a new address (a link or the Back button) is read from it once;
+ * after that, every change is written to it without adding a step to the Back button.
+ */
+function useFiltersInAddress(sellerId: string) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
+  const [filterState, setFilterState] = useState<FilterState>(() => filtersFromAddress(searchParams));
+  const [searchInput, setSearchInput] = useState(filterState.q);
+  const seenKey = useRef(key);
+
+  useEffect(() => {
+    const isNewVisit = seenKey.current !== key && navigationType !== 'REPLACE';
+    seenKey.current = key;
+    const inAddress = filtersFromAddress(searchParams);
+    if (isNewVisit) {
+      setFilterState(inAddress);
+      setSearchInput(inAddress.q);
+      return;
+    }
+    const wanted = filtersToAddress(filterState, sellerId);
+    if (wanted.toString() !== filtersToAddress(inAddress, sellerId).toString()) setSearchParams(wanted, { replace: true });
+  }, [key, navigationType, searchParams, setSearchParams, filterState, sellerId]);
+
+  return { filterState, setFilterState, searchInput, setSearchInput, setSearchParams };
+}
+
 /** Everything the browse page shows and changes: search text, filters, sort preference and the catalog pages. */
 export function useCatalogBrowse() {
-  const [searchParams, setSearchParams] = useSearchParams();
   // "?seller=<id>" comes from a shop name on a listing page: it shows that shop's deals only.
-  const sellerId = searchParams.get('seller') ?? '';
-  const [searchInput, setSearchInput] = useState('');
-  const [filterState, setFilterState] = useState(DEFAULT_FILTERS);
+  const sellerId = useSearchParams()[0].get('seller') ?? '';
+  const { filterState, setFilterState, searchInput, setSearchInput, setSearchParams } = useFiltersInAddress(sellerId);
   const [preferred, setPreferred] = useState('');
   const filters: CatalogFilters = { ...filterState, sellerId, sellerChannel: sellerId ? 'merchant' : filterState.sellerChannel };
   const updateFilters = (patch: Partial<CatalogFilters>) => setFilterState((prev) => ({ ...prev, ...patch }));
@@ -111,7 +125,7 @@ export function useCatalogBrowse() {
     filters, filterState, sellerId, searchInput, preferred, catalog, items,
     total, priceRangeInvalid, isCheckingMarket, canClearToRevealItems,
     updateFilters, setPreferred,
-    clearShop: () => setSearchParams({}),
+    clearShop: () => setSearchParams(filtersToAddress(filterState, '')),
     changeSearch: (value: string) => {
       setSearchInput(value);
       if (value === '') updateFilters({ q: '' });

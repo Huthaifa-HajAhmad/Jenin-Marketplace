@@ -43,13 +43,16 @@ export function QueueRow({
   details,
   actions,
   footer,
+  isLeaving = false,
 }: {
   details: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  /** Fades the row while its action runs, so staff see which one they answered. */
+  isLeaving?: boolean;
 }) {
   return (
-    <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <li className={`flex flex-col gap-3 py-3 transition-opacity duration-200 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${isLeaving ? 'opacity-50' : ''}`}>
       <div className="min-w-0 space-y-0.5 text-caption text-ink-muted">{details}</div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       {footer && <div className="w-full space-y-2">{footer}</div>}

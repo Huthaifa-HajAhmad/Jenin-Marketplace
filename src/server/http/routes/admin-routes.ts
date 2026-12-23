@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import type { NavCountsResponse } from '../../../shared/contracts/api';
 import { processNotificationQueue } from '../../services/notification-queue-service';
 import { dispatchPushForNotifications } from '../../services/push-subscription-service';
+import { listPendingPhoneRequests } from '../../services/staff-confirmation';
 import { getAuthenticatedUser, type AppDependencies } from '../context';
 import { scalarCount } from './admin-helpers';
 import { registerAdminModerationRoutes } from './admin-moderation-routes';
@@ -23,7 +24,6 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
       );
     }
     const now = (deps.now ?? (() => new Date()))();
-    const nowIso = now.toISOString();
     const queued = processNotificationQueue(deps.sqlite, now, user.id);
     if (deps.pushProvider && queued.deliveredItems.length > 0) {
       void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, queued.deliveredItems, now).catch(
@@ -70,11 +70,7 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
         deps.sqlite,
         "SELECT COUNT(*) FROM dispute_cases WHERE status IN ('open_awaiting_response', 'responded_under_review', 'appealed')",
       );
-      const pendingPhoneRequests = scalarCount(
-        deps.sqlite,
-        'SELECT COUNT(*) FROM otp_challenges WHERE staff_confirmed = 0 AND consumed_at IS NULL AND expires_at > ?',
-        nowIso,
-      );
+      const pendingPhoneRequests = listPendingPhoneRequests(deps.sqlite, now).length;
       const ordersAtHub = scalarCount(
         deps.sqlite,
         "SELECT COUNT(*) FROM orders WHERE custody_status = 'at_hub' AND status NOT IN ('completed', 'cancelled')",

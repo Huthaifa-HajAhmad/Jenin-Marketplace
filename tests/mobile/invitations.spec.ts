@@ -1,10 +1,16 @@
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { openDatabase } from '../../src/server/db/connection';
 import { issueInvite, revokeInvite } from '../../src/server/services/invitations';
 import { cleanupStage, origin, startStage } from './staging';
 import { confirmSender } from '../../src/server/services/staff-confirmation';
 import { completeProfile } from './onboarding';
+
+/** The staff link at the end of the ready-made WhatsApp message. */
+async function staffLink(whatsappLink: Locator) {
+  const message = new URL((await whatsappLink.getAttribute('href'))!).searchParams.get('text')!;
+  return message.split('\n').at(-1)!;
+}
 
 test.afterEach(async () => { await cleanupStage(); });
 
@@ -17,8 +23,8 @@ test('staff check the WhatsApp reference before the inviting browser signs in', 
     await page.getByLabel('رقم هاتفك').fill('٠٥٩٩٨٨٧٧٦٦');
     await page.getByRole('button', { name: 'متابعة' }).click();
     const link = page.getByRole('link', { name: 'افتح واتساب' });
-    await expect(link).toHaveAttribute('href', /^https:\/\/wa.me\/970599111222\?text=otp_/);
-    const reference = new URL((await link.getAttribute('href'))!).searchParams.get('text')!;
+    await expect(link).toHaveAttribute('href', /^https:\/\/wa.me\/970599111222\?text=/);
+    const reference = new URL(await staffLink(link)).searchParams.get('request')!;
     await expect(page.getByText(/رمز التطوير المحلي/)).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'بانتظار رسالتك' })).toBeVisible();
     expect(confirmSender(sqlite, reference, '+970599887766', new Date())).toBe(true);
@@ -79,6 +85,9 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
 
     await adminPage.goto(origin + '/admin');
     await expect(adminPage.getByText('تأكيد أرقام الهواتف')).toBeVisible();
+    // The cards above the button have finished loading, so it no longer moves.
+    await expect(adminPage.getByText('مدة التشغيل')).toBeVisible();
+    await expect(adminPage.getByText(/لا أحد ينتظر/)).toBeVisible();
     await adminPage.getByRole('button', { name: 'إصدار رابط دعوة جديد' }).click();
     const inviteUrl = await adminPage.locator('bdi', { hasText: /\/auth#invite=/ }).innerText();
     expect(await adminPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -88,13 +97,26 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
     await userPage.getByLabel('رقم هاتفك').fill('٠٥٩٩٥٥٤٤٣٣');
     await userPage.getByRole('button', { name: 'متابعة' }).click();
     const waLink = userPage.getByRole('link', { name: 'افتح واتساب' });
-    const reference = new URL((await waLink.getAttribute('href'))!).searchParams.get('text')!;
+    const requestLink = await staffLink(waLink);
 
-    await adminPage.getByLabel('المرجع الوارد').fill(reference);
-    await adminPage.getByLabel('رقم المرسل الظاهر مع رمز الدولة').fill('+970599554433');
-    await adminPage.getByLabel(/ملاحظة التحقق/).fill('مكالمة واردة');
-    await adminPage.getByRole('button', { name: 'تأكيد رقم المشارك' }).click();
-    await expect(adminPage.getByText('تم تأكيد رقم المشارك بنجاح')).toBeVisible();
+    // The request appears by itself, without reloading the staff page.
+    const waiting = adminPage.getByRole('listitem').filter({ hasText: '+970 599 55• •••' });
+    await expect(waiting).toContainText(requestLink.slice(-5), { timeout: 10_000 });
+
+    // Staff tap the link inside the WhatsApp message: this request is on screen, and nothing is confirmed yet.
+    await adminPage.goto(requestLink);
+    await expect(waiting.getByRole('button', { name: 'وصلت رسالته' })).toBeInViewport({ ratio: 1 });
+    await expect(waiting).toContainText('مشارك جديد');
+    expect(await adminPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    // A sender with another number is refused; the number that asked is accepted.
+    const sender = waiting.getByLabel(/آخر 4 أرقام/);
+    await sender.fill('9999');
+    await expect(waiting.getByRole('button', { name: /اتصل من رقمه/ })).toBeDisabled();
+    await sender.fill('4433');
+    await waiting.getByRole('button', { name: /اتصل من رقمه/ }).click();
+    await expect(adminPage.getByText(/^تم تأكيد/)).toBeVisible();
+    await expect(waiting).toHaveCount(0);
+    await adminPage.getByText('آخر التأكيدات').click();
     const auditItem = adminPage.getByRole('listitem').filter({ hasText: 'مكالمة واردة' });
     await expect(auditItem).toBeVisible();
     await expect(auditItem).toContainText('+9705***433');
