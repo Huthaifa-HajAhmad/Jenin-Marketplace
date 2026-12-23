@@ -1,0 +1,8 @@
+import { z } from 'zod';
+
+/** The onboarding's "tell us about yourself" step, sent once the visitor has signed in. */
+export const profileSchema = z.object({
+  aliasName: z.string().trim().min(2, 'اكتب اسماً من حرفين على الأقل').max(40),
+  area: z.string().trim().min(2, 'اختر البلدة').max(40),
+  isAdultConfirmed: z.literal(true, { message: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
+});

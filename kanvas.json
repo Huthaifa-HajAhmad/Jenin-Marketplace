@@ -1855,7 +1855,7 @@
     {
       "id": "DV-46",
       "title": "Admin recognition, automatic WhatsApp verification & live UX polish",
-      "state": "proposed",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-22T17:58:22Z",
       "by": "gemini",
@@ -1870,13 +1870,22 @@
           "at": "2026-12-22T18:28:24Z",
           "by": "gemini",
           "text": "Independent read-only review completed on Antigravity Gemini Helium (high) — Verdict: 0 CRITICAL, 2 HIGH, 7 MEDIUM, 6 LOW.\n\nFixed & verified (12 items):\n- Admin system status card no longer warns to delete the required operator bootstrap token (which would block production boot), replaces English \"Webhook\" copy with Arabic, separates Arabic size units from `<bdi dir=\"ltr\">`, and adds a \"تهيئة المشرف\" status row.\n- Weekly settlement (`runWeeklySettlement`) now uses `ACTIVE_DISPUTE_STATUSES` so non-refund `decided` / `mutual_agreement` disputes no longer freeze seller payouts indefinitely.\n- Account deletion (`deleteAccount`) and `isBootstrapCompleted` now handle both `+970` and `+972` phone variants; OTP rate limits key by canonical `nationalNumber` and query both prefixes.\n- `DELETE /api/cart/items/:id` now returns `cancelledCheckoutSessionIds` so `CartCheckoutPage` only cancels the matching active hold.\n- Expired invitation `410` responses clear stale tokens from `localStorage` client-side while preserving server-side zero-enumeration.\n- `AuthPage` stops 3s auto-polling on terminal non-waiting errors and resets cleanly on edit/retry/phone change.\n- `POST /api/admin/owner-hours` rejects invalid calendar dates (e.g. `2026-02-31`).\n- WhatsApp confirmation replies time out after 8s and log non-sensitive failure status.\n- Contact filter catches parenthesized `@handles` and `tiktok`/`تيك توك`; refund planner rejects `NaN` inputs; `AccountRail` hides WebKit scrollbar; `/` tab title matches `<h1>` (`تصفّح الملابس`).\n\nIntentionally kept unchanged (3 items):\n- `isAdultConfirmed` default `true` (1-tap WhatsApp return UX covered by mobile tests).\n- Server-wide `bootstrapAvailable: true` (zero-enumeration; `confirmSender` enforces `ADMIN_PHONE`).\n- `GET /api/admin/backup` buffered read (safe temp cleanup on Windows) and no Migration 14 for `otp_challenges` index.\n\nVerification: typecheck 0 errors, lint 0 issues, Vitest 52/52 files (278/278 tests), build passed, Playwright mobile 60/60 passed. Deployed to Railway: `7d2e3ae0-8ba5-4e10-b694-aaabacd74109` (`SUCCESS`)."
+        },
+        {
+          "at": "2026-12-23T06:56:36Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-23T06:56:36Z",
+        "by": "human"
+      }
     },
     {
       "id": "PR-01",
       "title": "Add shadcn/ui with right-to-left support on top of the existing design tokens",
-      "state": "doing",
+      "state": "done",
       "group": "PR",
       "at": "2026-12-22T18:40:43Z",
       "by": "claude-code",
@@ -1901,7 +1910,7 @@
     {
       "id": "PR-02",
       "title": "Make the browse page image-led and calm",
-      "state": "todo",
+      "state": "done",
       "group": "PR",
       "deps": ["PR-01"],
       "at": "2026-12-22T18:40:43Z",
@@ -1912,13 +1921,22 @@
           "at": "2026-12-22T19:01:27Z",
           "by": "claude-code",
           "text": "Done: search + filter on one row, filters in a slide-in panel with live result count, category chips, portrait 2-column photo grid, placeholder cards while loading. Trust badges moved from the card to the product page."
+        },
+        {
+          "at": "2026-12-23T07:56:45Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-23T07:56:45Z",
+        "by": "human"
+      }
     },
     {
       "id": "PR-03",
       "title": "Redesign the product page around the photo and the buy action",
-      "state": "todo",
+      "state": "done",
       "group": "PR",
       "deps": ["PR-01"],
       "at": "2026-12-22T18:40:43Z",
@@ -1929,13 +1947,22 @@
           "at": "2026-12-22T19:01:27Z",
           "by": "claude-code",
           "text": "Done: photo-first product page, title/price/size line, one main action, delivery and return rows with icons, one-line seller, measurements without repeated tiles; info column sticky on desktop."
+        },
+        {
+          "at": "2026-12-23T07:56:52Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-23T07:56:52Z",
+        "by": "human"
+      }
     },
     {
       "id": "PR-04",
       "title": "Cut taglines, helper text and secondary labels across all pages",
-      "state": "todo",
+      "state": "done",
       "group": "PR",
       "deps": ["PR-02", "PR-03"],
       "at": "2026-12-22T18:40:43Z",
@@ -1946,17 +1973,37 @@
           "at": "2026-12-22T19:01:27Z",
           "by": "claude-code",
           "text": "Done: about 20 helper lines and empty-state descriptions removed, the footer tagline removed, and the header sign-in shortened to 'دخول'. Kept: fees, return windows, privacy, validation and warnings. Checks: type check, lint, 280 unit/UI tests, and 60 phone tests (Chromium, Firefox, WebKit) all pass."
+        },
+        {
+          "at": "2026-12-23T07:56:58Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-23T07:56:58Z",
+        "by": "human"
+      }
     },
     {
       "id": "DV-47",
       "title": "Split oversized web screens into smaller parts without changing what users see",
-      "state": "proposed",
+      "state": "done",
       "group": "DV",
       "at": "2026-12-22T19:42:54Z",
       "by": "claude-code",
-      "desc": "Many web screens are written as one very long function (the disputes page alone is ~1,500 lines in one component). That makes them hard to read, review and change safely.\n\nThis task splits them so every web file is at most 300 lines, every function at most 50 lines, and every function's branching (\"cyclomatic complexity\") at most 10 — the usual ESLint/SonarSource defaults.\n\n- Pure refactor: no change to Arabic copy, colours, layout or behaviour.\n- Split by meaning: one section or one concern per component, data logic in `use-*.ts` hooks, API clients split by domain.\n- Finished means: the size/complexity check reports nothing in `src/web`, and typecheck, lint, unit tests (298), build and Playwright (60, three browsers) all pass as before.\n- Any real bug found along the way is listed, not silently fixed."
+      "desc": "Many web screens are written as one very long function (the disputes page alone is ~1,500 lines in one component). That makes them hard to read, review and change safely.\n\nThis task splits them so every web file is at most 300 lines, every function at most 50 lines, and every function's branching (\"cyclomatic complexity\") at most 10 — the usual ESLint/SonarSource defaults.\n\n- Pure refactor: no change to Arabic copy, colours, layout or behaviour.\n- Split by meaning: one section or one concern per component, data logic in `use-*.ts` hooks, API clients split by domain.\n- Finished means: the size/complexity check reports nothing in `src/web`, and typecheck, lint, unit tests (298), build and Playwright (60, three browsers) all pass as before.\n- Any real bug found along the way is listed, not silently fixed.",
+      "notes": [
+        {
+          "at": "2026-12-23T06:56:58Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T06:56:58Z",
+        "by": "human"
+      }
     },
     {
       "id": "G-01",
@@ -1990,6 +2037,76 @@
       "started": {
         "at": "2026-12-23T06:22:00Z",
         "by": "claude-code"
+      }
+    },
+    {
+      "id": "DV-48",
+      "title": "Add gated Railway CD and deploy storefront redesign",
+      "state": "doing",
+      "group": "DV",
+      "at": "2026-12-23T07:27:43Z",
+      "by": "gemini",
+      "desc": "Deploy the storefront redesign commit (`82dbf39` + CI stabilization `ce5b8f8`) to Railway production (`marketplace`) and add a gated GitHub Actions CD job in `.github/workflows/checks.yml` that deploys only after `verify` (`typecheck`, `lint`, `test`, `build`, `test:mobile`) passes on `main` or `workflow_dispatch`.",
+      "notes": [
+        {
+          "at": "2026-12-23T07:27:43Z",
+          "by": "gemini",
+          "text": "Deployed redesign live to Railway (`539766e1-9028-496b-9ee3-8c1881e5fdeb`, `SUCCESS`, `/data` volume `f54f3344-0ba5-4aba-9abd-56d6b909a899` preserved) and pushed gated CD workflow + 2-core CI stability fixes (`ce5b8f8`) to PR #2 (`pilot/individual-invitations`).\n\nRemaining manual step: add Railway `production` Project Token as GitHub Actions secret `RAILWAY_TOKEN` (CLI session lacks `projectTokenCreate` permission; secret card timed out after 3m). Watching PR #2 CI check run `51275529668`."
+        },
+        {
+          "at": "2026-12-23T07:31:15Z",
+          "by": "gemini",
+          "text": "PR #2 GitHub Actions check passed on ce5b8f8 (verify: pass in 5m10s across Vitest + 60 Playwright mobile tests; deploy: skipped on PR as designed, armed for main merges and workflow_dispatch once RAILWAY_TOKEN secret is saved)."
+        },
+        {
+          "at": "2026-12-23T07:57:07Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T08:20:01Z",
+          "by": "gemini",
+          "text": "Optimized CI from 7m35s to ~2m32s (~3x faster, 0 failures, 0 deprecation warnings) via 4 parallel cached jobs, per-worker seeded DB template clone, Radix sheet close fix, and WebKit FadeInImage pointer-events-none. All 8/8 CI shards passed on d6bd013 (workflow_dispatch 51283933711 + PR #2 51283945041). Deployed d6bd013 live to Railway: 7c517e9b-5218-4672-bf1c-3130b736a4f4 (SUCCESS, /api/health 200). Pending user action: Railway projectTokens API returned [] and GitHub RAILWAY_TOKEN secret is 16 chars (not a 36-char UUID Project Token); replace it with a real production Project Token to arm automated deploy."
+        },
+        {
+          "at": "2026-12-23T08:57:06Z",
+          "by": "gemini",
+          "text": "Switched CD from paid Railway Project Tokens to ₪0 native Railway GitHub Source + Wait for CI: removed paid RAILWAY_TOKEN deploy job from .github/workflows/checks.yml and deleted unused GitHub secret so the 4-shard parallel CI suite (~2.5m) gates Railway's native autodeploy directly."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T07:57:07Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "PR-05",
+      "title": "Premium step-by-step onboarding (direction B)",
+      "state": "done",
+      "group": "PR",
+      "at": "2026-12-23T09:11:02Z",
+      "by": "claude",
+      "desc": "Replace the one-card sign-in with a calm, step-by-step onboarding (mockup direction B: olive brand panel + white sheet).\n\nSteps: phone number -> confirm (WhatsApp or one-time code) -> \"tell us about yourself\" for new accounts only, after sign-in -> welcome, then back to the page the visitor came from.\n\nFixes found in the audit:\n- The automatic WhatsApp check every 3 s no longer flickers the button.\n- The internal reference is hidden; the WhatsApp button carries it.\n- The admin set-up panel only shows on /auth#setup.\n- The age box starts unticked and is asked after sign-in.\n- Returning users no longer have their town reset to جنين.\n\nServer: verify-otp accepts sign-in before the age confirmation (new accounts stay limited until it is given); new POST /api/auth/profile saves name, town and the age confirmation.\n\nTouches: Tatreez-style cross-stitch glyphs in the brand panel; one glyph per step.\n\nChecks: integration tests for the server change, UI tests for the steps, updated phone tests.",
+      "notes": [
+        {
+          "at": "2026-12-23T09:39:05Z",
+          "by": "claude",
+          "text": "Built at the owner's request before approval. typecheck, lint, 316/316 unit+UI+integration, build and 60/60 phone tests pass. Also fixed: typing a phone number before the account loaded wiped it (layout switch). Not committed."
+        },
+        {
+          "at": "2026-12-23T09:40:08Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-23T09:47:49Z",
+          "by": "claude",
+          "text": "Gemini Helium (high) review: fixed 8 findings (incomplete accounts sent back to finish profile, safe return path, profile endpoint only before completion, formatted codes, fresh start after dead WhatsApp request, heading focus per step, white focus outline on olive, no layout switch when the server wakes up). Deferred: stale in-flight check after changing number (rare race), staff/nav-counts age check, combined #setup hash. 322/322 tests, 60/60 phone tests."
+        }
+      ],
+      "started": {
+        "at": "2026-12-23T09:40:08Z",
+        "by": "human"
       }
     }
   ]

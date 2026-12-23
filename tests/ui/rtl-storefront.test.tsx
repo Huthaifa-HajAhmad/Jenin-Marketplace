@@ -793,7 +793,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(queryClient.getQueryData(['seller-statement', 'usr_old'])).toEqual({ stale: true });
 
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
-    expect(await screen.findByText('الدخول وتوثيق رقم الهاتف')).toBeInTheDocument();
+    expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
     await waitFor(() => {
       expect(queryClient.getQueryData(['seller-statement', 'usr_old'])).toBeUndefined();
     });

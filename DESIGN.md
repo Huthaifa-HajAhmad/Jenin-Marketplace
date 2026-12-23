@@ -77,6 +77,13 @@ Outer radius = inner radius + padding.
 - **Sticky buy bar:** `StickyActionBar` pins the main product action above the dock on phones and tablets and sits inline from `lg`. Pages that use it add `max-lg:pb-20` so the bar never covers content.
 - **Product (`/items/:id`):** photo first (edge to edge on phones), then badges, title, price, one line of size · condition · colour, one main action, description, delivery and return rows with icons, a one-line seller row, then measurements and defects. On desktop the info column is sticky.
 
+## 9b. Onboarding (`/auth`, signed out)
+- **Shape:** one question per screen in `OnboardingFrame` (`src/web/components/auth/onboarding/`): an olive brand panel on top and a `canvas` sheet with rounded top corners that overlaps it. Full screen on phones, a centred `max-w-md` card on `sunken` from 640px. The app header and dock step aside (`isOnboardingView`), also while the account is still loading, so typed input is never lost to a layout switch. A close (×) link in the panel returns to the last page visited (`rememberReturnPath`).
+- **Steps:** phone number (the heading is the field's label) → confirm (WhatsApp: one olive "افتح واتساب" button, a call link and a calm live dot; or a 6-digit code that submits itself) → "عرّفنا بك" for new accounts only, after sign-in (name, town chips with "أخرى", unticked 18+ box) → full-olive welcome, then back to the last page. Returning members go straight to their account. Three dashes in the sheet show the step.
+- **Glyphs:** Tatreez cross-stitch, drawn as SVG paths in `tatreez.tsx`: a faint diamond-and-cross field behind the panel, a stitched hem line above the sheet, and a ring of stitches around the welcome check. One hero glyph per step: the logo, a chat bubble with grey double ticks, the visitor's initial in a white circle, the check seal.
+- **Motion:** each step's content slides in from the left (RTL forward) and the hero glyph zooms in, both `motion-safe` only. The automatic WhatsApp check never changes what is on screen.
+- **Hidden on purpose:** the internal sign-in reference (the WhatsApp button carries it) and the first-admin set-up panel, which shows only on `/auth#setup`.
+
 ## 10. Components from shadcn/ui
 - `components.json` configures the shadcn CLI for right-to-left output. Vendored components live in `src/web/components/ui/shadcn/` (kebab-case files). Our own primitives stay in `src/web/components/ui/` (PascalCase files), so the two never collide on Windows' case-insensitive file system.
 - In use: `dropdown-menu` (account menu), `sheet` (filters), `skeleton` (loading). `Direction.Provider dir="rtl"` in `App.tsx` gives Radix the reading direction.

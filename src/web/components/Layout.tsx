@@ -1,11 +1,13 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
 import { AccountRail } from '@web/components/ui/shell/AccountRail';
 import { AppHeader } from '@web/components/ui/shell/AppHeader';
 import { BottomDock } from '@web/components/ui/shell/BottomDock';
 import { isRetryableError } from '@web/lib/http';
 import { isAccountRoute, navCount } from '@web/lib/navigation';
+import { rememberReturnPath } from '@web/lib/return-path';
 import { useAppBadge, useRouteTitleAndFocus, useShellAccount } from '@web/lib/use-shell';
 
 /** Shown while the account request fails, instead of wrongly treating the visitor as signed out. */
@@ -21,14 +23,35 @@ function ServerStatusStrip({ error }: { error: unknown }) {
   );
 }
 
+/** Onboarding gets the whole screen on phones and a centred card on larger screens, without the app's header and dock. */
+function OnboardingLayout({ statusError }: { statusError?: unknown }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink sm:items-center sm:justify-center sm:bg-sunken sm:p-6">
+      {statusError !== undefined && <ServerStatusStrip error={statusError} />}
+      <main id="page-content" tabIndex={-1} className="flex w-full flex-1 flex-col outline-none sm:flex-none">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
 export function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
   const { me, user, isLoadingAuth, isUnavailable, isStaff, counts } = useShellAccount();
   const unreadTotal = navCount('account', counts, isStaff);
   const showAccountNav = Boolean(user) && isAccountRoute(pathname);
 
   useAppBadge(unreadTotal);
   useRouteTitleAndFocus(unreadTotal);
+  useEffect(() => rememberReturnPath(pathname + search), [pathname, search]);
+
+  // A signed-in account without a finished profile can't use the app yet, so it goes back to finish.
+  if (user && !user.isAdultConfirmed && pathname !== '/auth') return <Navigate to="/auth" replace />;
+  // While the account is still loading or the server is waking up, /auth already uses the
+  // onboarding layout: switching later would rebuild the page and wipe a typed phone number.
+  if (pathname === '/auth' && (isLoadingAuth || isUnavailable || isOnboardingView(user, state))) {
+    return <OnboardingLayout statusError={isUnavailable ? me.error : undefined} />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">

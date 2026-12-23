@@ -59,7 +59,7 @@ describe('DV-45 UI Review Regressions', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderWithClient(<AuthPage />, ['/auth']);
-    await screen.findByText('otp_wait_1');
+    await screen.findByRole('link', { name: 'افتح واتساب' });
 
     fireEvent.focus(window);
     fireEvent(document, new Event('visibilitychange'));

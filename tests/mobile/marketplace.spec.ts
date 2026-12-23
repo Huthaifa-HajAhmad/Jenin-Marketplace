@@ -1,5 +1,6 @@
 import { checkAccessibility, checkReportForm, checkSellerForm } from './accessibility';
 import { keyboardSignIn, tabTo } from './keyboard';
+import { completeProfile } from './onboarding';
 import { account, rehearse, signIn } from './rehearsal';
 import { test, expect, type Page } from '@playwright/test';
 import { startStage, cleanupStage, stopServer, origin, restartAndCheck } from './staging';
@@ -50,14 +51,13 @@ for (const width of [360, 390]) {
 test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page, context, browserName }) => {
   await page.goto(origin + '/donations');
   await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
-  await page.getByPlaceholder(/970\s*599/).fill('٠59٩88٧٧66');
-  await page.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
+  await page.getByLabel('رقم هاتفك').fill('٠59٩88٧٧66');
+  await page.getByRole('button', { name: 'متابعة' }).click();
   const code = await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText({ timeout: 5000 });
-  await page.getByPlaceholder('123456', { exact: true }).fill(code.replace(/^\d/, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!));
-  await page.getByLabel(/اسم المستخدم/).fill('حساب تجريبي');
-  await page.getByRole('button', { name: 'تأكيد الرمز والدخول' }).click();
-  await expect(page.getByText('حسابك موثّق وجاهز')).toBeVisible();
-  await page.getByRole('navigation', { name: 'خدمات الحساب' }).getByRole('link', { name: 'تبرعاتي', exact: true }).click();
+  await page.getByLabel('رمز التحقق').fill(code.replace(/^\d/, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!));
+  await completeProfile(page, 'حساب تجريبي');
+  await page.getByRole('button', { name: 'متابعة التسوق' }).click();
+  await expect(page).toHaveURL(/\/donations$/);
   await expect(page.getByText(/عباية سوداء/).first()).toBeVisible();
   await checkLayout(page);
   const preview = await page.request.get(origin + '/items/lst_seed_abaya_donation', { headers: { Accept: 'text/html' } });
@@ -203,7 +203,7 @@ test('Arabic keyboard sign-in announces errors and follows verification steps', 
 test('keyboard shortcut skips navigation at phone and desktop widths', async ({ page }) => {
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(origin + '/auth');
+    await page.goto(origin + '/');
     const skip = page.getByRole('link', { name: 'انتقل إلى محتوى الصفحة' });
     await expect(skip).toBeAttached();
     await page.keyboard.press('Tab');
@@ -211,7 +211,7 @@ test('keyboard shortcut skips navigation at phone and desktop widths', async ({ 
     await expect(skip).toBeInViewport();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('رقم الهاتف')).toBeFocused();
+    await expect(page.locator('#page-content :focus')).toHaveCount(1);
   }
 });
 

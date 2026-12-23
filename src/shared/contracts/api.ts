@@ -21,9 +21,8 @@ export const verifyOtpSchema = z.object({
     .pipe(z.string().regex(/^\d{6}$/, 'رمز التحقق يجب أن يتكون من 6 أرقام')),
   aliasName: z.string().trim().min(2).max(40).optional(),
   area: z.string().trim().min(2).max(40).optional(),
-  isAdultConfirmed: z.boolean().refine((v) => v === true, {
-    message: 'يجب تأكيد أن عمرك 18 عاماً فأكثر للمتابعة.',
-  }),
+  /** Optional: a new account may sign in first and answer the age question in the profile step. */
+  isAdultConfirmed: z.boolean().optional(),
 });
 
 export const merchantApplicationSchema = z.object({

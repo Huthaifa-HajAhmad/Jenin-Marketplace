@@ -4,6 +4,7 @@ import { openDatabase } from '../../src/server/db/connection';
 import { issueInvite, revokeInvite } from '../../src/server/services/invitations';
 import { cleanupStage, origin, startStage } from './staging';
 import { confirmSender } from '../../src/server/services/staff-confirmation';
+import { completeProfile } from './onboarding';
 
 test.afterEach(async () => { await cleanupStage(); });
 
@@ -13,17 +14,15 @@ test('staff check the WhatsApp reference before the inviting browser signs in', 
   try {
     const { token } = issueInvite(sqlite);
     await page.goto(origin + '/auth#invite=' + token);
-    await page.getByPlaceholder(/970\s*599/).fill('٠٥٩٩٨٨٧٧٦٦');
-    await page.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
-    const link = page.getByRole('link', { name: /إرسال المرجع/ });
+    await page.getByLabel('رقم هاتفك').fill('٠٥٩٩٨٨٧٧٦٦');
+    await page.getByRole('button', { name: 'متابعة' }).click();
+    const link = page.getByRole('link', { name: 'افتح واتساب' });
     await expect(link).toHaveAttribute('href', /^https:\/\/wa.me\/970599111222\?text=otp_/);
     const reference = new URL((await link.getAttribute('href'))!).searchParams.get('text')!;
     await expect(page.getByText(/رمز التطوير المحلي/)).toHaveCount(0);
-    const signIn = page.getByRole('button', { name: 'تحقق من التأكيد' });
-    await signIn.click();
-    await expect(page.getByText(/بانتظار تأكيد الموظف/)).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'بانتظار رسالتك' })).toBeVisible();
     expect(confirmSender(sqlite, reference, '+970599887766', new Date())).toBe(true);
-    await signIn.click();
+    await completeProfile(page, 'سارة');
     await expect(page).toHaveURL(origin + '/auth');
     expect((await page.request.get(origin + '/api/listings')).status()).toBe(200);
   } finally {
@@ -41,11 +40,11 @@ test('an invitation opens private photos until the operator removes access', asy
     const photo = origin + '/uploads/' + key;
     expect((await request.get(photo)).status()).toBe(403);
     await page.goto(origin + '/auth#invite=' + token);
-    await page.getByPlaceholder(/970\s*599/).fill('0599887766');
-    await page.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
+    await page.getByLabel('رقم هاتفك').fill('0599887766');
+    await page.getByRole('button', { name: 'متابعة' }).click();
     const code = await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText();
-    await page.getByPlaceholder('123456', { exact: true }).fill(code);
-    await page.getByRole('button', { name: 'تأكيد الرمز والدخول' }).click();
+    await page.getByLabel('رمز التحقق').fill(code);
+    await completeProfile(page, 'سارة');
     await expect(page).toHaveURL(origin + '/auth');
     const response = await page.request.get(photo);
     expect(response.status()).toBe(200);
@@ -68,16 +67,15 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
   const userCtx = await browser.newContext({ viewport: { width: 360, height: 780 } });
   try {
     const adminPage = await adminCtx.newPage();
-    await adminPage.goto(origin + '/auth');
-    await adminPage.getByPlaceholder(/970\s*599/).fill('+970599000001');
-    await adminPage.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
-    await expect(adminPage.getByRole('link', { name: /الاتصال برقم المحل/ })).toHaveAttribute('href', 'tel:+970599111222');
+    await adminPage.goto(origin + '/auth#setup');
+    await adminPage.getByLabel('رقم هاتفك').fill('+970599000001');
+    await adminPage.getByRole('button', { name: 'متابعة' }).click();
+    await expect(adminPage.getByRole('link', { name: 'اتصل بالمحل' })).toHaveAttribute('href', 'tel:+970599111222');
     await adminPage.getByText('تأكيد دخول المشرف الأول (رمز التهيئة)').click();
     await adminPage.getByLabel('رمز التهيئة الإداري').fill(bootstrapToken);
     await adminPage.getByRole('button', { name: 'تأكيد رمز التهيئة' }).click();
     await expect(adminPage.getByText('تم تأكيد طلب المشرف')).toBeVisible();
-    await adminPage.getByRole('button', { name: 'تحقق من التأكيد' }).click();
-    await expect(adminPage.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible();
+    await expect(adminPage.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible({ timeout: 10_000 });
 
     await adminPage.goto(origin + '/admin');
     await expect(adminPage.getByText('تأكيد أرقام الهواتف')).toBeVisible();
@@ -87,9 +85,9 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
 
     const userPage = await userCtx.newPage();
     await userPage.goto(inviteUrl);
-    await userPage.getByPlaceholder(/970\s*599/).fill('٠٥٩٩٥٥٤٤٣٣');
-    await userPage.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
-    const waLink = userPage.getByRole('link', { name: /إرسال المرجع/ });
+    await userPage.getByLabel('رقم هاتفك').fill('٠٥٩٩٥٥٤٤٣٣');
+    await userPage.getByRole('button', { name: 'متابعة' }).click();
+    const waLink = userPage.getByRole('link', { name: 'افتح واتساب' });
     const reference = new URL((await waLink.getAttribute('href'))!).searchParams.get('text')!;
 
     await adminPage.getByLabel('المرجع الوارد').fill(reference);
@@ -102,8 +100,7 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
     await expect(auditItem).toContainText('+9705***433');
     await expect(auditItem).not.toContainText('970599554433');
 
-    await userPage.getByRole('button', { name: 'تحقق من التأكيد' }).click();
-    await expect(userPage.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible();
+    await completeProfile(userPage, 'مشارك');
   } finally {
     await Promise.all([adminCtx.close(), userCtx.close()]);
   }

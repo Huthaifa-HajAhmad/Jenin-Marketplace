@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { sha256Hex, type AuthServiceDeps } from './phone-requests';
 export { requestPhoneOtp, purgeExpiredAuth } from './phone-requests';
 import { and, eq, gt, inArray } from 'drizzle-orm';
-import { inspectChatMessage } from '../../domain/messaging/contact-filter';
+import { profileTextError } from './profile-service';
 import { parsePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
 import { sessions, users } from '../db/schema';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
@@ -23,7 +23,7 @@ export async function verifyPhoneOtp(
     code: string;
     aliasName?: string;
     area?: string;
-    isAdultConfirmed: boolean;
+    isAdultConfirmed?: boolean;
   },
 ) {
   const parsed = parsePalestinePhone(params.phone);
@@ -35,32 +35,8 @@ export async function verifyPhoneOtp(
     };
   }
 
-  if (!params.isAdultConfirmed) {
-    return {
-      ok: false as const,
-      status: 400 as const,
-      error: 'التسجيل والتعامل متاح للبالغين 18 عاماً فأكثر فقط.',
-    };
-  }
-
-  if (params.aliasName && params.aliasName.trim()) {
-    if (!inspectChatMessage(params.aliasName).allowed) {
-      return {
-        ok: false as const,
-        status: 400 as const,
-        error: 'لا يُسمح بوضع أرقام هاتف أو روابط أو وسائل تواصل خارجي في الاسم المستعار.',
-      };
-    }
-  }
-  if (params.area && params.area.trim()) {
-    if (!inspectChatMessage(params.area).allowed) {
-      return {
-        ok: false as const,
-        status: 400 as const,
-        error: 'لا يُسمح بوضع أرقام هاتف أو روابط أو وسائل تواصل خارجي في اسم المنطقة.',
-      };
-    }
-  }
+  const textError = profileTextError(params);
+  if (textError) return { ok: false as const, status: 400 as const, error: textError };
 
   const now = (deps.now ?? (() => new Date()))();
   const nowIso = now.toISOString();
@@ -192,7 +168,7 @@ export async function verifyPhoneOtp(
           id: userId,
           phoneE164: parsed.e164,
           phoneVerified: true,
-          isAdultConfirmed: true,
+          isAdultConfirmed: params.isAdultConfirmed === true,
           role: 'user',
           aliasName: defaultAlias,
           area: params.area?.trim() || 'جنين',
@@ -209,7 +185,7 @@ export async function verifyPhoneOtp(
         .update(users)
         .set({
           phoneVerified: true,
-          isAdultConfirmed: true,
+          ...(params.isAdultConfirmed ? { isAdultConfirmed: true } : {}),
           ...(params.aliasName?.trim() ? { aliasName: params.aliasName.trim() } : {}),
           ...(params.area?.trim() ? { area: params.area.trim() } : {}),
         })

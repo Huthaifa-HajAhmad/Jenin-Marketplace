@@ -55,7 +55,7 @@ export async function verifyOtp(payload: {
   code: string;
   aliasName?: string;
   area?: string;
-  isAdultConfirmed: boolean;
+  isAdultConfirmed?: boolean;
 }) {
   const result = await apiFetch<{
     user: AuthUser;
@@ -69,6 +69,11 @@ export async function verifyOtp(payload: {
   });
   clearInviteToken();
   return result;
+}
+
+/** Saves the onboarding's "tell us about yourself" step for the signed-in visitor. */
+export function saveProfile(payload: { aliasName: string; area: string; isAdultConfirmed: true }) {
+  return apiFetch<{ user: AuthUser }>('/api/auth/profile', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 export function deleteAccount() {

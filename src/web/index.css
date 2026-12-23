@@ -126,6 +126,11 @@
   outline-offset: 2px;
 }
 
+/* On the olive brand panel a dark outline is too faint, so focus shows in white. */
+[data-on-brand] :focus-visible:not([tabindex="-1"]) {
+  outline-color: white;
+}
+
 [tabindex="-1"]:focus {
   outline: none;
 }

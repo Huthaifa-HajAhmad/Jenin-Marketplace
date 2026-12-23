@@ -165,13 +165,12 @@ describe('store touches on the browse grid', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'جاكيت جينز' })).toBeInTheDocument();
   });
 
-  it('hides hearts from a verified phone that has not confirmed the age requirement', async () => {
+  it('sends a verified phone that has not confirmed the age requirement back to finish onboarding', async () => {
     stubApi({ ...BUYER, isAdultConfirmed: false });
     renderAt('/');
-    expect(await screen.findByText('جاكيت جينز')).toBeInTheDocument();
-    // The account name proves the signed-in user has loaded before checking for hearts.
-    expect((await screen.findAllByText('سلمى')).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('heading', { name: 'عرّفنا بك' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /المفضلة/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'رجوع للتصفح' })).not.toBeInTheDocument();
   });
 
   it('keeps hearts disabled until the favourites list has arrived', async () => {

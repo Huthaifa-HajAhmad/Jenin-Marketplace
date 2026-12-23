@@ -8,6 +8,8 @@ import {
   requestOtpSchema,
   verifyOtpSchema,
 } from '../../../shared/contracts/api';
+import { profileSchema } from '../../../shared/contracts/profile';
+import { profileTextError, saveProfile } from '../../services/profile-service';
 import {
   deleteSessionByToken,
   requestPhoneOtp,
@@ -179,6 +181,18 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     }
     deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure: resolveCookieSecure(c, deps) });
     return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/profile', async (c) => {
+    const user = getAuthenticatedUser(c, deps);
+    if (!user?.phoneVerified) return c.json({ error: 'سجّل الدخول أولاً.' }, 401);
+    // Only for the onboarding step: a finished profile changes its public name through sign-in.
+    if (user.isAdultConfirmed) return c.json({ error: 'ملفك الشخصي مكتمل.' }, 409);
+    const parsed = profileSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
+    const textError = profileTextError(parsed.data);
+    if (textError) return c.json({ error: textError }, 400);
+    return c.json({ user: toAuthUserDto(saveProfile(deps.db, user.id, parsed.data)) });
   });
 
   app.post('/api/auth/logout', (c) => {
