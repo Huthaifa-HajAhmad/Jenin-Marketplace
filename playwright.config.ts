@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/mobile',
   outputDir: './dist/mobile-results',
-  workers: 3,
+  workers: process.env.CI ? 2 : 3,
   use: { hasTouch: true, locale: 'ar-PS', viewport: { width: 360, height: 800 } },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium', isMobile: true } },

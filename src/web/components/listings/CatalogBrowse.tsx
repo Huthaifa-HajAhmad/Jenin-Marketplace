@@ -30,6 +30,12 @@ export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
           type="search"
           value={browse.searchInput}
           onChange={(e) => browse.changeSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              browse.updateFilters({ q: browse.searchInput });
+            }
+          }}
           placeholder="ابحث بالعربي أو الإنجليزي"
           aria-label="ابحث في سوق جنين للملابس"
           enterKeyHint="search"

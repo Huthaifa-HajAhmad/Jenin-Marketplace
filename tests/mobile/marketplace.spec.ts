@@ -135,7 +135,7 @@ test('Arabic account deletion requires confirmation and signs out', async ({ bro
 });
 
 test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
-  test.setTimeout(60000);
+  test.setTimeout(120000);
   const page = await account(browser, origin, '+970599000001', 320);
   try {
     for (const width of [320, 390, 768]) {

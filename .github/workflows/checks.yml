@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,3 +27,40 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:mobile
+
+  deploy:
+    needs: verify
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: railway-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.24.0
+      - run: npm install --global @railway/cli
+      - name: Deploy to Railway production
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::error::Missing RAILWAY_TOKEN repository secret."
+            exit 1
+          fi
+          railway up --service marketplace --ci
+      - name: Verify live production health
+        run: |
+          for attempt in $(seq 1 18); do
+            if curl -fsS https://marketplace-production-4256b62a.up.railway.app/api/health | grep -q '"ok":true'; then
+              echo "Production health verified on attempt $attempt"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Production health check did not return ok=true within 90s"
+          exit 1

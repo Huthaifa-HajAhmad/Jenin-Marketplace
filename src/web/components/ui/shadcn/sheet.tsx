@@ -35,7 +35,7 @@ export function SheetContent({
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-ink/30 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
+        className="fixed inset-0 z-50 bg-ink/30 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:pointer-events-none"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
@@ -46,7 +46,7 @@ export function SheetContent({
           (event.currentTarget as HTMLElement).focus();
         }}
         className={cn(
-          'fixed z-50 flex flex-col bg-surface text-ink shadow-raised outline-none duration-300 ease-out-strong data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200',
+          'fixed z-50 flex flex-col bg-surface text-ink shadow-raised outline-none duration-300 ease-out-strong data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:pointer-events-none',
           SIDES[side],
           className,
         )}
