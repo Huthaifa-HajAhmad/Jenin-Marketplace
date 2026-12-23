@@ -35,6 +35,9 @@ for (const width of [360, 390]) {
     await checkLayout(page);
     await jacket.click();
     await expect(page).toHaveURL(/\/items\//);
+    // The item must still be open after any page animation has ended.
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('heading', { level: 1, name: /جاكيت جينز/ })).toBeVisible();
     await page.reload();
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /جاكيت جينز.*₪95/);
     const imageUrl = await page.locator('meta[property="og:image"]').getAttribute('content');
