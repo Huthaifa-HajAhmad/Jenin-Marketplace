@@ -42,7 +42,7 @@ export function PaymentDecision({ id }: { id: string }) {
       onChange={resetFeedback}
       className="space-y-3"
     >
-      <fieldset disabled={decision.isPending} className="m-0 grid gap-3 border-0 p-0 sm:grid-cols-2">
+      <fieldset disabled={decision.isPending} className="grid gap-3 border-0 p-0 sm:grid-cols-2">
         <OutcomeSelect outcome={outcome} onChange={setOutcome} />
         <Field label="مرجع الدليل">
           {(control) => <Input {...control} name="evidence" required minLength={3} maxLength={160} />}

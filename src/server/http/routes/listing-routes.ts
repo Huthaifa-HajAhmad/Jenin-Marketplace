@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Hono } from 'hono';
 import { parseShekelsToAgorot } from '../../../shared/arabic/normalize';
 import {
+  catalogSortSchema,
   createListingSchema,
   listingReportSchema,
   outsideSaleSchema,
@@ -44,6 +45,11 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
     const minDiscountRaw = c.req.query('minDiscountPct');
     const inspectedOnly = c.req.query('inspectedOnly') === 'true';
     const negotiableOnly = c.req.query('negotiableOnly') === 'true';
+    const sortRaw = c.req.query('sort');
+    const sortParsed = sortRaw ? catalogSortSchema.safeParse(sortRaw) : { success: true as const, data: 'newest' as const };
+    if (!sortParsed.success) {
+      return c.json({ error: 'خيار الترتيب غير صالح.' }, 400);
+    }
     const limit = Number(c.req.query('limit') ?? 40);
     const offset = Number(c.req.query('offset') ?? 0);
 
@@ -82,6 +88,7 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
         inspectedOnly,
         negotiableOnly,
         minDiscountPct: Number.isFinite(minDiscountPct) ? minDiscountPct : undefined,
+        sort: sortParsed.data,
         limit: Number.isFinite(limit) ? limit : 40,
         offset: Number.isFinite(offset) ? offset : 0,
       },

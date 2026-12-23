@@ -19,10 +19,10 @@ function PayoutRow({ payout }: { payout: Payout }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0 space-y-0.5 text-caption text-ink-muted">
-        <p className="m-0 text-subhead font-semibold text-ink">
+        <p className="text-subhead font-semibold text-ink">
           <Money agorot={payout.netDisbursedAgorot} showDecimals />
         </p>
-        <p className="m-0">
+        <p>
           {payout.payoutMethod === 'cash_shop' ? (
             'استلام نقدي'
           ) : (
@@ -32,9 +32,9 @@ function PayoutRow({ payout }: { payout: Payout }) {
           {formatPalestineDate(payout.paidAt ?? payout.createdAt)}
         </p>
         {payout.status === 'paid' && payout.payoutReceiptRef && (
-          <p className="m-0">إيصال: <bdi dir="ltr">{payout.payoutReceiptRef}</bdi></p>
+          <p>إيصال: <bdi dir="ltr">{payout.payoutReceiptRef}</bdi></p>
         )}
-        {payout.status === 'invalidated' && payout.invalidationReason && <p className="m-0">{payout.invalidationReason}</p>}
+        {payout.status === 'invalidated' && payout.invalidationReason && <p>{payout.invalidationReason}</p>}
       </div>
       <Badge tone={PAYOUT_TONES[payout.status]}>{labelOrFallback(SETTLEMENT_STATUS_LABELS_AR, payout.status)}</Badge>
     </li>
@@ -45,8 +45,8 @@ function EntryRow({ entry }: { entry: Entry }) {
   return (
     <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0 text-caption">
-        <p className="m-0 text-subhead text-ink">{entry.descriptionAr}</p>
-        <p className="m-0 text-ink-muted">{labelOrFallback(LEDGER_ENTRY_LABELS_AR, entry.entryType)}</p>
+        <p className="text-subhead text-ink">{entry.descriptionAr}</p>
+        <p className="text-ink-muted">{labelOrFallback(LEDGER_ENTRY_LABELS_AR, entry.entryType)}</p>
       </div>
       <span className={`text-subhead font-semibold ${entry.amountAgorot < 0 ? 'text-danger' : 'text-brand'}`}>
         <Money agorot={entry.amountAgorot} showDecimals />
@@ -61,7 +61,7 @@ export function FinancialLog({ data }: { data: SellerStatementResponse }) {
   return (
     <Card aria-labelledby="financial-log-title" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="financial-log-title" className="m-0 flex items-center gap-2 text-heading font-semibold text-ink">
+        <h2 id="financial-log-title" className="flex items-center gap-2 text-heading font-semibold text-ink">
           <Receipt className="size-5 text-brand" aria-hidden="true" />
           السجل المالي
         </h2>
@@ -78,18 +78,18 @@ export function FinancialLog({ data }: { data: SellerStatementResponse }) {
       </div>
       <div role="tabpanel" aria-label="سجل الدفعات" hidden={tab !== 'payouts'}>
         {data.payouts.length === 0 ? (
-          <p className="m-0 text-caption text-ink-muted">لا توجد دفعات بعد.</p>
+          <p className="text-caption text-ink-muted">لا توجد دفعات بعد.</p>
         ) : (
-          <ul className="m-0 list-none divide-y divide-line p-0">
+          <ul className="list-none divide-y divide-line p-0">
             {data.payouts.map((payout) => <PayoutRow key={payout.id} payout={payout} />)}
           </ul>
         )}
       </div>
       <div role="tabpanel" aria-label="حركات الرصيد" hidden={tab !== 'entries'}>
         {data.entries.length === 0 ? (
-          <p className="m-0 text-caption text-ink-muted">لا توجد حركات مالية بعد.</p>
+          <p className="text-caption text-ink-muted">لا توجد حركات مالية بعد.</p>
         ) : (
-          <ul className="m-0 list-none divide-y divide-line p-0">
+          <ul className="list-none divide-y divide-line p-0">
             {data.entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
           </ul>
         )}

@@ -131,7 +131,7 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
         }}
       />
       {toggle.error && (
-        <p role="alert" className="m-0 pb-2 text-caption text-danger">
+        <p role="alert" className="pb-2 text-caption text-danger">
           {toggle.error.message}
         </p>
       )}

@@ -34,6 +34,11 @@ export async function checkReportForm(page: Page, origin: string) {
 
 export async function checkSellerForm(page: Page) {
   await expect(page.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
+  const toggle = page.getByRole('button', { name: 'تقديم طلب توثيق محل' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(page.getByRole('button', { name: 'إخفاء النموذج' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByLabel('اسم المحل بالمنصة')).toBeFocused();
   for (const label of ['اسم المحل بالمنصة', 'عنوان / منطقة المحل', 'وصف المحل أو إثبات النشاط']) {
     await expect(page.getByLabel(label)).toBeVisible();
   }

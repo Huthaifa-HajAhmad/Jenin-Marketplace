@@ -24,7 +24,7 @@ export function OutsideSaleForm({ variants, onClose }: { variants: Variant[]; on
   });
   const error = errorText(record.error);
 
-  if (!variant) return <p className="m-0 text-caption text-ink-muted">لا توجد كمية متاحة للخصم.</p>;
+  if (!variant) return <p className="text-caption text-ink-muted">لا توجد كمية متاحة للخصم.</p>;
   const quantities = Array.from({ length: variant.availableStock }, (_, i) => String(i + 1));
 
   return (

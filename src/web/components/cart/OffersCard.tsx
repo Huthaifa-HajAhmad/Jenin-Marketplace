@@ -30,7 +30,7 @@ type OfferActions = ReturnType<typeof useOfferActions>;
 
 function OfferPrices({ offer }: { offer: OfferDto }) {
   return (
-    <p className="m-0 text-caption text-ink-muted">
+    <p className="text-caption text-ink-muted">
       عرضك <Money agorot={offer.offeredPriceAgorot} />
       {offer.counterPriceAgorot !== null && <> · آخر عرض مقابل <Money agorot={offer.counterPriceAgorot} /></>}
       {offer.agreedPriceAgorot !== null && <> · السعر المتفق عليه <Money agorot={offer.agreedPriceAgorot} /></>}
@@ -87,8 +87,8 @@ export function OffersCard({
   const actions = useOfferActions(userId, onAddedToCart);
   return (
     <Card aria-labelledby="offers-title" className="space-y-3">
-      <h2 id="offers-title" className="m-0 text-heading font-semibold text-ink">عروضي السعرية</h2>
-      <ul className="m-0 list-none divide-y divide-line p-0">
+      <h2 id="offers-title" className="text-heading font-semibold text-ink">عروضي السعرية</h2>
+      <ul className="list-none divide-y divide-line p-0">
         {offers.map((offer) => <OfferItem key={offer.id} offer={offer} actions={actions} />)}
       </ul>
     </Card>

@@ -1,11 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/ibm-plex-sans-arabic/400.css';
-import '@fontsource/ibm-plex-sans-arabic/500.css';
-import '@fontsource/ibm-plex-sans-arabic/600.css';
-import '@fontsource/ibm-plex-sans-arabic/700.css';
-import { App } from '@web/App';
+import { App, defaultQueryClient } from '@web/App';
+import { bootstrapHomeLoad } from '@web/lib/prefetch-home';
 import '@web/index.css';
+
+void bootstrapHomeLoad(defaultQueryClient);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { desc, eq } from 'drizzle-orm';
 import { merchantDecisionSchema, moderationDecisionSchema, reportResolveSchema, submitInspectionReportSchema } from '../../../shared/contracts/api';
 import { listingReports, listings, users } from '../../db/schema';
+import { searchBuyersForAdmin } from '../../services/admin-buyer-search';
 import { listAdminInspections, submitInspectionReport } from '../../services/inspection-service';
 import { archiveExpiredListings } from '../../services/inventory-service';
 import { decideMerchantApplication, moderateListing, resolveListingReport } from '../../services/listing-service';
@@ -191,5 +192,14 @@ export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies):
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json({ inspection: res.inspection });
+  });
+
+  app.get('/api/admin/buyers/search', (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+
+    const query = c.req.query('q') ?? '';
+    const items = searchBuyersForAdmin(deps.sqlite, query);
+    return c.json({ items });
   });
 }

@@ -43,7 +43,7 @@ function MyReview({ activeOrder, form, onFormChange, isSubmittingReview, onSubmi
   }
   if (!activeOrder.myReview) {
     return (
-      <p className="m-0 text-caption text-ink-muted">
+      <p className="text-caption text-ink-muted">
         انتهت مهلة التقييم (<SevenDays /> أيام من التسليم) لهذا الطلب.
       </p>
     );
@@ -58,7 +58,7 @@ function MyReview({ activeOrder, form, onFormChange, isSubmittingReview, onSubmi
         )
       </div>
       {!activeOrder.revealState.isRevealed && (
-        <p className="m-0 text-ink-muted">
+        <p className="text-ink-muted">
           تقييمك محفوظ بانتظار تقييم الطرف الآخر أو انتهاء مهلة <SevenDays /> أيام.
         </p>
       )}

@@ -10,7 +10,7 @@ function NotificationsHeader() {
   return (
     <header className="flex items-center gap-2.5">
       <Bell className="size-6 shrink-0 text-brand" aria-hidden="true" />
-      <h1 className="m-0 text-title font-bold text-ink">الإشعارات</h1>
+      <h1 className="text-title font-bold text-ink">الإشعارات</h1>
     </header>
   );
 }

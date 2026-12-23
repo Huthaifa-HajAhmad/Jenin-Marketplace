@@ -58,11 +58,11 @@ function InspectionRow({
     <QueueRow
       details={
         <>
-          <p className="m-0 flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
+          <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
             <span>{inspection.listingTitle} (<bdi dir="ltr">{inspection.sizeLabel}</bdi>)</span>
             <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
           </p>
-          <p className="m-0 [overflow-wrap:anywhere]">رقم الفحص: <bdi dir="ltr">{inspection.id}</bdi></p>
+          <p className="[overflow-wrap:anywhere]">رقم الفحص: <bdi dir="ltr">{inspection.id}</bdi></p>
         </>
       }
       actions={

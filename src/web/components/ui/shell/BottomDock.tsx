@@ -17,7 +17,7 @@ function DockLink({ item, active, count }: { item: NavItem; active: boolean; cou
       }`}
     >
       <span
-        className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-[background-color] duration-160 ease-out-strong ${
+        className={`relative flex h-8 w-14 max-w-full items-center justify-center rounded-full transition-[background-color] duration-160 ease-out-strong ${
           active ? 'bg-sunken' : ''
         }`}
       >

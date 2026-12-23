@@ -265,4 +265,109 @@ describe('DV-05C Arabic RTL ReportsPage UI', () => {
       expect(postCall).toBeTruthy();
     });
   });
+
+  it('shows a compact summary first, hides empty reports in the all view behind a toggle, keeps owner hours reachable, and shows an empty report when picked directly', async () => {
+    const emptyBundle: StaffReportsBundle = {
+      generatedAt: '2026-12-18T12:00:00.000Z',
+      period: { fromDate: null, toDate: null, fromIso: null, toIso: null },
+      reports: {
+        commercial_revenue: {
+          completedPaidOrdersCount: 0, completedItemsCount: 0, grossMerchandiseAgorot: 0,
+          refundedPrincipalAgorot: 0, netMerchandiseAgorot: 0, averageOrderValueAgorot: 0,
+          averageItemValueAgorot: 0, standardFeeAgorot: 0, managedFeeAgorot: 0,
+          inspectionFeeRevenueAgorot: 0, reversedCommissionAgorot: 0, netFeeRevenueAgorot: 0,
+          effectiveTakeRatePct: 0, passedThroughDeliveryAgorot: 0,
+        },
+        marketplace_inventory: {
+          availableListingsCount: 0, totalSaleListingsCreatedCount: 0, totalPhysicalUnits: 0,
+          availableUnits: 0, soldListingsCount: 0, sellThrough: { numerator: 0, denominator: 0, ratePct: 0 },
+          avgTimeToSaleHours: null, byChannel: { personalListings: 0, merchantListings: 0 },
+          byServiceMode: { selfListings: 0, managedListings: 0 },
+        },
+        buyer_seller_retention: {
+          registeredAccountsCount: 0, activeSellersCount: 0, participatingMerchantsCount: 0,
+          uniqueCompletedBuyersCount: 0, repeatBuyersCount: 0, repeatBuyerRate: { numerator: 0, denominator: 0, ratePct: 0 },
+          revealedPublicReviewsCount: 0, averageSellerRating: null,
+        },
+        delivery_sla_refusals: {
+          attemptedDeliveriesCount: 0, successfulDeliveriesCount: 0,
+          deliverySuccessRate: { numerator: 0, denominator: 0, ratePct: 0 },
+          shopPickupCompletedCount: 0, hubDeliveryCompletedCount: 0, directCourierCompletedCount: 0,
+          cancelledOrdersCount: 0, cancellationRate: { numerator: 0, denominator: 0, ratePct: 0 },
+          lateSellerConfirmationsCount: 0, avgPreparationHours: null,
+          refusals: { totalEvents: 0, justifiedRefusals: 0, unjustifiedRefusals: 0, noShows: 0, emergencyExceptions: 0, unjustifiedRefusalRate: { numerator: 0, denominator: 0, ratePct: 0 } },
+        },
+        inspection_rates: {
+          totalRequestsCount: 0, completedReportsCount: 0, matchCount: 0, disclosedFlawCount: 0,
+          materialMismatchCount: 0, passRate: { numerator: 0, denominator: 0, ratePct: 0 },
+          mismatchRate: { numerator: 0, denominator: 0, ratePct: 0 }, buyerProceededCount: 0,
+          buyerDeclinedCount: 0, expiredCount: 0, feePayerBreakdown: { requesterPaidCount: 0, sellerPaidCount: 0 },
+          collectedInspectionFeesAgorot: 0,
+        },
+        disputes_refunds: {
+          totalDisputesCount: 0, openDisputesCount: 0, resolvedDisputesCount: 0, appealedDisputesCount: 0,
+          disputeRate: { numerator: 0, denominator: 0, ratePct: 0 }, activeDisputedHeldAgorot: 0,
+          refundAllocationsCount: 0, totalRefundedPrincipalAgorot: 0, totalDeliveryRefundedAgorot: 0,
+          totalCommissionReversedAgorot: 0, byReason: [], byRemedy: [],
+        },
+        cash_settlement_reconciliation: {
+          cashEventsCount: 0, expectedCashAgorot: 0, actualCashAgorot: 0, cashVarianceAgorot: 0, byCustodian: [],
+          settlements: {
+            totalCount: 0, readyCount: 0, paidCount: 0, invalidatedCount: 0, totalPayableAgorot: 0,
+            totalTransferFeesAgorot: 0, totalNetDisbursedAgorot: 0, totalDisputedHeldAgorot: 0,
+            totalPendingEligibilityAgorot: 0, totalReconciliationDiffAgorot: 0, unreconciledCount: 0,
+          },
+        },
+        owner_time_capacity: {
+          entriesCount: 0, ownerMinutes: 0, ownerHours: 0, volunteerDevMinutes: 0, volunteerDevHours: 0,
+          totalExpensesAgorot: 0, netFeeRevenueAgorot: 0, operatingIncomeAgorot: 0,
+          earningsPerOwnerHourAgorot: null, minutesPerCompletedOrder: null, byCategory: [],
+        },
+        anonymous_donations: {
+          requestsTableAvailable: true, activeDonationListingsCount: 0, totalDonationListingsCount: 0,
+          participatingDonorsCount: 0, pendingRequestsCount: 0, selectedRequestsCount: 0,
+          completedDonationsCount: 0, uniqueRequestersCount: 0, completionRate: { numerator: 0, denominator: 0, ratePct: 0 },
+          byCategory: [],
+        },
+      },
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith('/api/auth/me')) {
+          return Response.json({ user: { id: 'u_admin', aliasName: 'المالك', role: 'admin', phoneVerified: true } });
+        }
+        if (url.startsWith('/api/admin/staff-reports')) return Response.json(emptyBundle);
+        if (url.startsWith('/api/admin/owner-hours')) {
+          return Response.json({ period: { fromDate: null, toDate: null, fromIso: null, toIso: null }, entries: [] });
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
+    renderReportsPage();
+
+    expect(await screen.findByText('الطلبات المكتملة')).toBeInTheDocument();
+    expect(screen.getByText('صافي المبيعات')).toBeInTheDocument();
+    expect(screen.getByText('صافي دخل المنصة')).toBeInTheDocument();
+    expect(screen.getByText('القطع المتاحة')).toBeInTheDocument();
+
+    // Owner hours stays visible even with zero entries.
+    expect(screen.getByRole('heading', { name: /8\./ })).toBeInTheDocument();
+    // Other 8 empty reports are hidden behind the toggle line.
+    expect(screen.queryByRole('heading', { name: /1\. الإيرادات التجارية/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/8 تقارير بدون نشاط/)).toBeInTheDocument();
+
+    // Picking one report chip always shows it even if empty.
+    fireEvent.click(screen.getByRole('button', { name: 'الإيرادات التجارية ومعدل العمولة' }));
+    expect(screen.getByRole('heading', { name: /1\. الإيرادات التجارية/ })).toBeInTheDocument();
+
+    // Back to all view and reveal empty reports with the button.
+    fireEvent.click(screen.getByRole('button', { name: /عرض الكل/ }));
+    expect(screen.queryByRole('heading', { name: /1\. الإيرادات التجارية/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'عرض التقارير الفارغة' }));
+    expect(screen.getByRole('heading', { name: /1\. الإيرادات التجارية/ })).toBeInTheDocument();
+  });
 });

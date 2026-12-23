@@ -5,7 +5,7 @@ import { CatalogFilterSheet } from '@web/components/listings/CatalogFilterSheet'
 import type { CatalogFilters } from '@web/components/listings/catalog-query';
 import { ListingCard, ListingCardSkeleton } from '@web/components/listings/ListingCard';
 import { Notice } from '@web/components/listings/Notice';
-import { hasActiveFilters, type CatalogBrowse } from '@web/components/listings/use-catalog-browse';
+import { type CatalogBrowse } from '@web/components/listings/use-catalog-browse';
 import { Button, buttonClass, Card, EmptyState, Input, Segmented } from '@web/components/ui';
 
 const CHANNEL_TABS = [
@@ -49,7 +49,8 @@ export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
         onChange={browse.updateFilters}
         preferred={browse.preferred}
         onPreferredChange={browse.setPreferred}
-        total={catalog.isLoading || catalog.isError ? null : browse.total}
+        priceRangeInvalid={browse.priceRangeInvalid}
+        total={catalog.isLoading || catalog.isError || browse.priceRangeInvalid ? null : browse.total}
         onReset={browse.resetPanelFilters}
       />
     </form>
@@ -133,8 +134,16 @@ function CatalogProblem({ browse }: { browse: CatalogBrowse }) {
       </Card>
     );
   }
-  if (catalog.isLoading || browse.items.length > 0) return null;
-  return hasActiveFilters(browse.filters) ? (
+  if (catalog.isLoading || browse.items.length > 0 || browse.isCheckingMarket) return null;
+  if (browse.priceRangeInvalid) {
+    return (
+      <Card className="space-y-3">
+        <Notice tone="error">أقل سعر يجب ألا يتجاوز أعلى سعر.</Notice>
+        <Button variant="secondary" onClick={browse.resetPanelFilters}>مسح التصفية</Button>
+      </Card>
+    );
+  }
+  return browse.canClearToRevealItems ? (
     <EmptyState icon={SearchX} title="لا توجد قطع مطابقة" action={<Button onClick={browse.clearAll}>مسح البحث والتصفية</Button>} />
   ) : (
     <EmptyState icon={ShoppingBag} title="لا توجد قطع معروضة حالياً" action={<Link to="/sell" className={buttonClass()}>أضف أول قطعة</Link>} />
@@ -152,7 +161,7 @@ export function CatalogResults({ browse }: { browse: CatalogBrowse }) {
           ? Array.from({ length: 8 }, (_, index) => <ListingCardSkeleton key={index} />)
           : browse.items.map((item) => <ListingCard key={item.id} item={item} />)}
       </div>
-      {catalog.hasNextPage && (
+      {catalog.hasNextPage && !browse.priceRangeInvalid && (
         <div className="flex justify-center">
           <Button variant="secondary" fullWidthOnMobile disabled={catalog.isFetchingNextPage} onClick={() => void catalog.fetchNextPage()}>
             {catalog.isFetchingNextPage ? 'جاري التحميل...' : 'عرض المزيد'}

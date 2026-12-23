@@ -63,7 +63,7 @@ export function OwnerHourForm({
   const form = useOwnerHourForm(onCreateEntry);
   return (
     <form onSubmit={form.handleSubmit} className="space-y-4 border-t border-line pt-4">
-      <h3 className="m-0 text-subhead font-bold text-ink">تسجيل ساعات عمل المالك والمصاريف</h3>
+      <h3 className="text-subhead font-bold text-ink">تسجيل ساعات عمل المالك والمصاريف</h3>
       {form.formError && <InlineError>{form.formError}</InlineError>}
       <WorkFields form={form} />
       <div className="grid grid-cols-1 gap-3">

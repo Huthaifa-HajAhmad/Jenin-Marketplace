@@ -80,9 +80,9 @@ function ChallengeCard({ challenge: ch, ...decision }: DecisionProps & { challen
 export function ReviewChallengeQueue({ challenges, resolutionNotes, onResolutionNoteChange, isResolvingChallenge, onResolveChallenge }: QueueProps) {
   return (
     <div className="space-y-3 border-t border-line pt-4">
-      <h3 className="m-0 text-subhead font-bold text-ink">مراجعة اعتراضات التقييمات</h3>
+      <h3 className="text-subhead font-bold text-ink">مراجعة اعتراضات التقييمات</h3>
       {!challenges || challenges.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد اعتراضات مسجّلة حالياً.</p>
+        <p className="text-caption text-ink-muted">لا توجد اعتراضات مسجّلة حالياً.</p>
       ) : (
         <div className="space-y-3">
           {challenges.map((ch) => (

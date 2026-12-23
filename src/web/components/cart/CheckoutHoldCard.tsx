@@ -35,7 +35,7 @@ export function CheckoutHoldCard({
   return (
     <Card tier="raised" aria-labelledby="hold-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="hold-title" className="m-0 flex items-center gap-2 text-heading font-semibold text-accent">
+        <h2 id="hold-title" className="flex items-center gap-2 text-heading font-semibold text-accent">
           <Clock className="size-5" aria-hidden="true" />
           حجز الدفع النشط
         </h2>
@@ -43,7 +43,7 @@ export function CheckoutHoldCard({
           <bdi dir="ltr" className="tabular-nums">{formatDeadlineCountdown(expiresAt, nowMs)}</bdi>
         </span>
       </div>
-      {paymentNote && <p className="m-0 text-caption text-ink-muted">{PAYMENT_NOTES[paymentNote]}</p>}
+      {paymentNote && <p className="text-caption text-ink-muted">{PAYMENT_NOTES[paymentNote]}</p>}
       <ErrorBanner message={submit.error?.message} />
       <Button autoFocus={focusSubmit} disabled={submit.isPending} onClick={() => submit.mutate()} fullWidthOnMobile>
         {submit.isPending ? 'جاري الإرسال...' : 'تأكيد وإرسال الطلبات'}

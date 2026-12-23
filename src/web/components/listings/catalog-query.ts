@@ -1,3 +1,5 @@
+import { parseShekelsToAgorot } from '@shared/arabic/normalize';
+import type { CatalogSort } from '@shared/contracts/api';
 import type { ListingItemDto } from '@web/lib/api';
 import { apiFetch } from '@web/lib/http';
 
@@ -15,7 +17,18 @@ export interface CatalogFilters {
   minDiscountPct: number;
   inspectedOnly: boolean;
   negotiableOnly: boolean;
+  sort: CatalogSort;
   sellerId: string;
+}
+
+/** True when both prices are valid numbers and the minimum is greater than the maximum. */
+export function hasInvalidPriceRange(filters: Pick<CatalogFilters, 'minPrice' | 'maxPrice'>): boolean {
+  const minRaw = filters.minPrice.trim();
+  const maxRaw = filters.maxPrice.trim();
+  if (!minRaw || !maxRaw) return false;
+  const minAgorot = parseShekelsToAgorot(minRaw);
+  const maxAgorot = parseShekelsToAgorot(maxRaw);
+  return minAgorot !== null && maxAgorot !== null && minAgorot > maxAgorot;
 }
 
 /** Adds a text filter only when it holds more than spaces. */
@@ -33,7 +46,7 @@ function setUnlessAll(sp: URLSearchParams, key: string, value: string) {
  * limit (how many to return); `total` counts every match, so the page knows
  * whether more cards remain.
  */
-export function fetchCatalogPage(filters: CatalogFilters, offset: number) {
+export function fetchCatalogPage(filters: CatalogFilters, offset: number, limit = CATALOG_PAGE_SIZE) {
   const sp = new URLSearchParams();
   // The search text goes first so the address reads "/api/listings?q=...".
   setTrimmed(sp, 'q', filters.q);
@@ -47,8 +60,9 @@ export function fetchCatalogPage(filters: CatalogFilters, offset: number) {
   if (filters.minDiscountPct > 0) sp.set('minDiscountPct', String(filters.minDiscountPct));
   if (filters.inspectedOnly) sp.set('inspectedOnly', 'true');
   if (filters.negotiableOnly) sp.set('negotiableOnly', 'true');
+  if (filters.sort !== 'newest') sp.set('sort', filters.sort);
   if (filters.sellerId) sp.set('sellerId', filters.sellerId);
-  sp.set('limit', String(CATALOG_PAGE_SIZE));
+  sp.set('limit', String(limit));
   sp.set('offset', String(offset));
   return apiFetch<{ items: ListingItemDto[]; total: number }>(`/api/listings?${sp.toString()}`);
 }

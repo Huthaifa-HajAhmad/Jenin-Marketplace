@@ -4,6 +4,7 @@ import { InlineError, InlineNotice } from '@web/components/InlineMessages';
 import { OwnerHoursSection } from '@web/components/reports/OwnerHoursSection';
 import { PeriodFilter, ReportPicker } from '@web/components/reports/ReportFilters';
 import { ReportCardsGrid } from '@web/components/reports/ReportCardsGrid';
+import { ReportsSummaryCard } from '@web/components/reports/ReportsSummaryCard';
 import { useReportsPage, type ReportsPageState } from '@web/components/reports/use-reports-page';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
 
@@ -11,7 +12,7 @@ function ReportsHeader() {
   return (
     <header className="flex items-center gap-2.5">
       <BarChart3 className="size-6 shrink-0 text-brand" aria-hidden="true" />
-      <h1 className="m-0 text-title font-bold text-ink">تقارير التشغيل</h1>
+      <h1 className="text-title font-bold text-ink">تقارير التشغيل</h1>
     </header>
   );
 }
@@ -46,20 +47,23 @@ function ReportsBody({ page }: { page: ReportsPageState }) {
   }
   if (!reports.data) return null;
   return (
-    <ReportCardsGrid
-      reports={reports.data.reports}
-      selectedReport={page.selectedReport}
-      ownerHoursSlot={
-        <OwnerHoursSection
-          report={reports.data.reports.owner_time_capacity}
-          entries={page.hours.data?.entries ?? []}
-          isSubmitting={createHour.isPending}
-          isDeletingId={deleteHour.isPending ? (deleteHour.variables ?? null) : null}
-          onCreateEntry={(payload) => createHour.mutateAsync(payload)}
-          onDeleteEntry={(entryId) => deleteHour.mutate(entryId)}
-        />
-      }
-    />
+    <div className="space-y-4">
+      <ReportsSummaryCard reports={reports.data.reports} />
+      <ReportCardsGrid
+        reports={reports.data.reports}
+        selectedReport={page.selectedReport}
+        ownerHoursSlot={
+          <OwnerHoursSection
+            report={reports.data.reports.owner_time_capacity}
+            entries={page.hours.data?.entries ?? []}
+            isSubmitting={createHour.isPending}
+            isDeletingId={deleteHour.isPending ? (deleteHour.variables ?? null) : null}
+            onCreateEntry={(payload) => createHour.mutateAsync(payload)}
+            onDeleteEntry={(entryId) => deleteHour.mutate(entryId)}
+          />
+        }
+      />
+    </div>
   );
 }
 

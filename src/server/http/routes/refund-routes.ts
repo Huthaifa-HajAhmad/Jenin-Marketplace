@@ -22,7 +22,7 @@ export const partialRefundItemSchema = z
 export const partialRefundSchema = z
   .object({
     reason: z.string().trim().min(3, 'سبب الاسترداد الجزئي مطلوب.').max(400),
-    items: z.array(partialRefundItemSchema).min(1).optional(),
+    items: z.array(partialRefundItemSchema).min(1).max(100).optional(),
     principalAgorot: z.number().int().min(0).max(50_000_000).optional(),
     deliveryRefundAgorot: z.number().int().min(0).max(1_000_000).optional(),
     receiptRef: z.string().trim().min(1).max(80).optional(),

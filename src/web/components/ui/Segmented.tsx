@@ -24,7 +24,7 @@ const APPEARANCE = {
 } as const;
 
 /** The tab a Home, End or arrow key moves to, skipping disabled tabs; undefined for any other key. */
-function tabForKey<T extends string>(options: readonly SegmentedOption<T>[], value: T, key: string, isRtl: boolean) {
+function tabForKey<T extends string>(options: readonly SegmentedOption<T>[], value: T | null, key: string, isRtl: boolean) {
   const enabled = options.filter((option) => !option.disabled);
   if (enabled.length === 0) return undefined;
   if (key === 'Home') return enabled[0];
@@ -37,7 +37,8 @@ function tabForKey<T extends string>(options: readonly SegmentedOption<T>[], val
 
 export interface SegmentedProps<T extends string> {
   options: readonly SegmentedOption<T>[];
-  value: T;
+  /** The chosen option; null while a "toggle" question has no answer yet. */
+  value: T | null;
   onChange: (value: T) => void;
   /** Accessible name of the whole control. */
   label: string;
@@ -53,12 +54,14 @@ function SegmentButton<T extends string>({
   selected,
   isTabs,
   appearance,
+  canWrap,
   onSelect,
 }: {
   option: SegmentedOption<T>;
   selected: boolean;
   isTabs: boolean;
   appearance: keyof typeof APPEARANCE;
+  canWrap: boolean;
   onSelect: (value: T) => void;
 }) {
   const { segmentShape, selectedLook, restingLook } = APPEARANCE[appearance];
@@ -73,7 +76,7 @@ function SegmentButton<T extends string>({
       tabIndex={isTabs && !selected ? -1 : undefined}
       disabled={option.disabled}
       onClick={() => onSelect(option.value)}
-      className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 ${segmentShape} text-subhead whitespace-nowrap transition-[background-color,box-shadow,color] duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex min-h-10 items-center justify-center gap-1.5 ${segmentShape} text-subhead ${canWrap ? 'min-w-0 py-1 leading-tight' : 'shrink-0 whitespace-nowrap'} transition-[background-color,box-shadow,color] duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
         selected ? selectedLook : restingLook
       }`}
     >
@@ -122,7 +125,7 @@ export function Segmented<T extends string>({
       className={`${layout} ${APPEARANCE[appearance].frame} ${className}`.trim()}
     >
       {options.map((option) => (
-        <SegmentButton key={option.value} option={option} selected={option.value === value} isTabs={isTabs} appearance={appearance} onSelect={onChange} />
+        <SegmentButton key={option.value} option={option} selected={option.value === value} isTabs={isTabs} appearance={appearance} canWrap={fullWidth} onSelect={onChange} />
       ))}
     </div>
   );

@@ -82,7 +82,7 @@ export function SheetFooter({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function SheetTitle({ className, ...props }: ComponentProps<typeof SheetPrimitive.Title>) {
-  return <SheetPrimitive.Title data-slot="sheet-title" className={cn('m-0 text-heading font-bold text-ink', className)} {...props} />;
+  return <SheetPrimitive.Title data-slot="sheet-title" className={cn('text-heading font-bold text-ink', className)} {...props} />;
 }
 
 export const SheetDescription = SheetPrimitive.Description;

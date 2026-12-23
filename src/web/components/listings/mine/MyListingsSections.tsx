@@ -11,8 +11,8 @@ import { Button, buttonClass, Card, EmptyState } from '@web/components/ui';
 export function MyListingsHeader() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="m-0 text-title font-bold text-ink">إعلاناتي</h1>
-      <div className="flex gap-2">
+      <h1 className="text-title font-bold text-ink">إعلاناتي</h1>
+      <div className="flex flex-wrap gap-2">
         <Link to="/statement" className={buttonClass({ variant: 'secondary' })}>كشف الحساب</Link>
         <Link to="/sell" className={buttonClass({ className: 'ps-4 pe-3.5' })}>
           <PlusCircle className="size-4" aria-hidden="true" />
@@ -81,7 +81,7 @@ export function IncomingOffers({ offers, userId }: { offers: SellerDashboard['of
       <ErrorBanner message={offers.isError ? offers.error.message : undefined} />
       {incomingOffers.length > 0 && (
         <Card aria-labelledby="seller-offers-title" className="space-y-3">
-          <h2 id="seller-offers-title" className="m-0 text-heading font-bold text-ink">عروض المشترين الواردة</h2>
+          <h2 id="seller-offers-title" className="text-heading font-bold text-ink">عروض المشترين الواردة</h2>
           <div className="space-y-2">
             {incomingOffers.map((offer) => <SellerOffer key={offer.id} offer={offer} />)}
           </div>

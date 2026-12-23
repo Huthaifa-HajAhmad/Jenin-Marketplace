@@ -136,7 +136,7 @@ function ComplaintForm({ intake, orders }: IntakeProps & { orders: AccessibleDis
       </div>
 
       <div className="flex flex-col gap-2 sm:items-start">
-        {!canSubmit && <p className="m-0 text-caption text-ink-muted">اختر طلباً واكتب 8 أحرف على الأقل</p>}
+        {!canSubmit && <p className="text-caption text-ink-muted">اختر طلباً واكتب 8 أحرف على الأقل</p>}
         <Button
           type="button"
           disabled={!canSubmit || openMutation.isPending}
@@ -155,7 +155,7 @@ function IntakeBody({ page }: { page: DisputePageState }) {
   const orders = data?.items ?? [];
   if (isLoading) {
     return (
-      <p role="status" className="m-0 text-body text-ink-muted">
+      <p role="status" className="text-body text-ink-muted">
         جارٍ تحميل الطلبات المؤهلة...
       </p>
     );
@@ -184,7 +184,7 @@ export function ComplaintIntakeCard({ page }: { page: DisputePageState }) {
     <Card className="space-y-4">
       <div className="flex items-center gap-2">
         <FileWarning className="size-5 shrink-0 text-accent" aria-hidden="true" />
-        <h2 className="m-0 text-heading font-bold text-ink">فتح شكوى خاصة على طلب</h2>
+        <h2 className="text-heading font-bold text-ink">فتح شكوى خاصة على طلب</h2>
       </div>
       <IntakeBody page={page} />
     </Card>

@@ -32,7 +32,7 @@ export function MetricRow({ label, children }: { label: string; children: ReactN
 /** The numbered report heading, such as "1. Commercial revenue". */
 export function ReportTitle({ n, report }: { n: number; report: ReportKey }) {
   return (
-    <h2 className="m-0 text-heading font-bold text-ink">
+    <h2 className="text-heading font-bold text-ink">
       {n}. {REPORT_TITLES_AR[report]}
     </h2>
   );

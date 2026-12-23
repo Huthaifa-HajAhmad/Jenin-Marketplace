@@ -71,9 +71,9 @@ function ReviewArticle({ review: rev }: { review: PublicReview }) {
         ))}
       </div>
       {rev.commentAr ? (
-        <p className="m-0 text-body text-ink">{rev.commentAr}</p>
+        <p className="text-body text-ink">{rev.commentAr}</p>
       ) : rev.moderationStatus === 'redacted' ? (
-        <p className="m-0 text-caption italic text-ink-muted">تم حجب نص التعليق بعد مراجعة إدارية.</p>
+        <p className="text-caption italic text-ink-muted">تم حجب نص التعليق بعد مراجعة إدارية.</p>
       ) : null}
       {rev.reply && (
         <div className="rounded-control bg-brand-soft p-3 text-caption text-brand">
@@ -86,7 +86,7 @@ function ReviewArticle({ review: rev }: { review: PublicReview }) {
 
 function ReviewList({ reviews }: { reviews: PublicReview[] }) {
   if (reviews.length === 0) {
-    return <p className="m-0 text-caption text-ink-muted">لا توجد تقييمات علنية مكشوفة لهذا البائع بعد.</p>;
+    return <p className="text-caption text-ink-muted">لا توجد تقييمات علنية مكشوفة لهذا البائع بعد.</p>;
   }
   return (
     <div className="space-y-3">
@@ -102,7 +102,7 @@ export function PublicSellerReviewsSection({ sellerReviewsData }: PublicSellerRe
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-heading font-bold text-ink">
+        <h2 className="text-heading font-bold text-ink">
           التقييمات العامة للبائع
           {sellerReviewsData ? ` — ${sellerReviewsData.seller.displayName}` : ''}
         </h2>
@@ -114,7 +114,7 @@ export function PublicSellerReviewsSection({ sellerReviewsData }: PublicSellerRe
           <ReviewList reviews={sellerReviewsData.reviews} />
         </>
       ) : (
-        <p className="m-0 text-caption text-ink-muted">يُفعَّل بعد اختيار طلب.</p>
+        <p className="text-caption text-ink-muted">يُفعَّل بعد اختيار طلب.</p>
       )}
     </Card>
   );

@@ -6,7 +6,7 @@ import { formatPalestineDateTime } from '@web/lib/formatters';
 /** The inbox: one row per conversation, newest first as the server sends them. */
 export function ThreadList({ threads, activeId }: { threads: ThreadSummary[]; activeId: string | null }) {
   return (
-    <ul className="m-0 list-none divide-y divide-line p-0">
+    <ul className="list-none divide-y divide-line p-0">
       {threads.map((thread) => {
         const isActive = thread.id === activeId;
         return (

@@ -65,7 +65,7 @@ export function FavoritesCard({ userId }: { userId: string | null }) {
     <Card className="space-y-4">
       <div className="flex items-center gap-2">
         <Heart className="size-5 shrink-0 text-danger" aria-hidden="true" />
-        <h2 className="m-0 text-heading font-bold text-ink">المفضلة وتنبيهات انخفاض السعر</h2>
+        <h2 className="text-heading font-bold text-ink">المفضلة وتنبيهات انخفاض السعر</h2>
       </div>
       {favError && <InlineError>{favError}</InlineError>}
       {favorites.length === 0 ? (
@@ -80,7 +80,7 @@ export function FavoritesCard({ userId }: { userId: string | null }) {
           }
         />
       ) : (
-        <ul className="m-0 list-none space-y-2.5 p-0">
+        <ul className="list-none space-y-2.5 p-0">
           {favorites.map((fav) => (
             <FavoriteRow key={fav.listingId} fav={fav} removing={removeFav.isPending} onRemove={() => removeFav.mutate(fav.listingId)} />
           ))}

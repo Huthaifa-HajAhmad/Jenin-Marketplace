@@ -28,8 +28,8 @@ function SettlementRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0 space-y-1 text-caption text-ink-muted">
-        <p className="m-0 text-subhead font-semibold text-ink">{settlement.shopName ?? settlement.sellerAlias}</p>
-        <p className="m-0 flex flex-wrap items-center gap-2">
+        <p className="text-subhead font-semibold text-ink">{settlement.shopName ?? settlement.sellerAlias}</p>
+        <p className="flex flex-wrap items-center gap-2">
           <span>صافي الصرف <Money agorot={settlement.netDisbursedAgorot} showDecimals /></span>
           <Badge tone={STATUS_TONES[settlement.status] ?? 'neutral'}>
             {labelOrFallback(SETTLEMENT_STATUS_LABELS_AR, settlement.status)}
@@ -84,9 +84,9 @@ export function SettlementsQueue({ data, staffReceipts }: { data: Settlements | 
       )}
       <ErrorBanner message={run.error?.message} />
       {settlements.length === 0 ? (
-        <p className="m-0 text-caption text-ink-muted">لا توجد تسويات مسجلة.</p>
+        <p className="text-caption text-ink-muted">لا توجد تسويات مسجلة.</p>
       ) : (
-        <ul className="m-0 list-none divide-y divide-line p-0">
+        <ul className="list-none divide-y divide-line p-0">
           {settlements.map((settlement) => (
             <SettlementRow
               key={settlement.id}

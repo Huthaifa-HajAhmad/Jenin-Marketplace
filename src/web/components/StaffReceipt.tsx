@@ -112,7 +112,7 @@ export function StaffReceipt({
         receipt.submit();
       }}
     >
-      <p className="m-0 text-subhead font-semibold text-ink">
+      <p className="text-subhead font-semibold text-ink">
         {label} · <Money agorot={amount} showDecimals />
       </p>
       <ChannelSelect receipt={receipt} locked={!!method || receipt.isCashOnly} />

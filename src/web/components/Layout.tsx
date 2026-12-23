@@ -73,7 +73,7 @@ export function Layout() {
 
       <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pt-6 lg:pt-8 lg:pb-16">
         <div className={showAccountNav ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8' : ''}>
-          {showAccountNav && <AccountRail counts={counts} isStaff={isStaff} />}
+          {showAccountNav && <AccountRail counts={counts} isStaff={isStaff} hideOnMobile={pathname === '/auth'} />}
           <div id="page-content" tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
             <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
               <Outlet />

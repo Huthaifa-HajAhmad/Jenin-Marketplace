@@ -20,7 +20,7 @@ function CaseScope({ page }: PageProps) {
   const mineCount = page.lists.mine.data?.items.length;
   if (!page.isStaff) {
     return (
-      <h2 className="m-0 text-heading font-bold text-ink">
+      <h2 className="text-heading font-bold text-ink">
         قضاياي الخاصة (
         <CaseCount count={mineCount} />
         )
@@ -51,7 +51,7 @@ function StatusFilter({ page }: PageProps) {
         id="dispute-status-filter"
         value={page.statusFilter}
         onChange={(e) => page.changeStatusFilter(e.target.value)}
-        wrapperClassName="min-w-44"
+        wrapperClassName="min-w-[min(11rem,100%)] max-w-full"
       >
         <option value="all">جميع الحالات</option>
         {DISPUTE_STATUSES.map((st) => (
@@ -101,7 +101,7 @@ function CaseList({ page }: PageProps) {
   const list = page.viewTab === 'staff' ? page.lists.staff : page.lists.mine;
   if (list.isLoading) {
     return (
-      <p role="status" className="m-0 text-body text-ink-muted">
+      <p role="status" className="text-body text-ink-muted">
         جارٍ تحميل القضايا...
       </p>
     );

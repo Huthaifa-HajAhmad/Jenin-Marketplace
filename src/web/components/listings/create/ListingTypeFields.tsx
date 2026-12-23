@@ -17,7 +17,7 @@ const SERVICE_OPTIONS = [
 function ChannelField({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
   return (
     <div className="space-y-2">
-      <p className="m-0 text-subhead font-medium text-ink">انشر هذه القطعة بصفتك</p>
+      <p className="text-subhead font-medium text-ink">انشر هذه القطعة بصفتك</p>
       <Segmented<SellerChannel>
         label="انشر هذه القطعة بصفتك"
         fullWidth
@@ -49,7 +49,7 @@ export function ListingTypeFields({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <p className="m-0 text-subhead font-medium text-ink">الغرض</p>
+          <p className="text-subhead font-medium text-ink">الغرض</p>
           <Segmented<ListingType>
             label="الغرض"
             fullWidth
@@ -60,7 +60,7 @@ export function ListingTypeFields({
         </div>
         {draft.listingType === 'sale' && (
           <div className="space-y-2">
-            <p className="m-0 text-subhead font-medium text-ink">طريقة البيع</p>
+            <p className="text-subhead font-medium text-ink">طريقة البيع</p>
             <Segmented<ServiceMode>
               label="طريقة البيع"
               fullWidth

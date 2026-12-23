@@ -9,7 +9,7 @@ const MAX_COUNTER_AGOROT = 10_000_000;
 
 function OfferSummary({ offer }: { offer: OfferDto }) {
   return (
-    <p className="m-0 text-body text-ink">
+    <p className="text-body text-ink">
       {offer.listingTitle} (<bdi dir="ltr">{offer.sizeLabel}</bdi>) ·{' '}
       <Money agorot={offer.agreedPriceAgorot ?? offer.counterPriceAgorot ?? offer.offeredPriceAgorot} className="font-semibold" />{' '}
       <span className="text-caption text-ink-muted">({labelOrFallback(OFFER_STATUS_LABELS_AR, offer.status)})</span>
@@ -76,7 +76,7 @@ export function SellerOffer({ offer }: { offer: OfferDto }) {
             pending={reply.isPending}
             onCounter={(counterPriceAgorot) => reply.mutate({ action: 'counter', counterPriceAgorot })}
           />
-          {reply.error && <p role="alert" className="m-0 text-caption font-medium text-danger">{reply.error.message}</p>}
+          {reply.error && <p role="alert" className="text-caption font-medium text-danger">{reply.error.message}</p>}
         </div>
       )}
     </div>

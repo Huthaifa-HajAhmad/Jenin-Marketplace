@@ -69,7 +69,7 @@ export function GroupControls({ groupId }: { groupId: string }) {
 
   return (
     <div className="space-y-3 rounded-tile bg-sunken p-3">
-      <p className="m-0 text-caption font-semibold text-ink">
+      <p className="text-caption font-semibold text-ink">
         مجموعة التجميع <bdi dir="ltr" className="tabular-nums">#{groupId.slice(0, 8)}</bdi>
       </p>
       <div className="grid gap-2 sm:flex sm:flex-wrap">

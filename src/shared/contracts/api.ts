@@ -9,6 +9,10 @@ import {
 } from '../../domain/listings/rules';
 import { normalizeDigits } from '../arabic/normalize';
 
+export const CATALOG_SORTS = ['newest', 'price_asc', 'price_desc'] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
+export const catalogSortSchema = z.enum(CATALOG_SORTS);
+
 export const requestOtpSchema = z.object({
   phone: z.string().min(6, 'أدخل رقم هاتف صالح').max(64, 'أدخل رقم هاتف صالح'),
 });
@@ -74,7 +78,7 @@ export const createListingSchema = z.object({
   condition: z.enum(CONDITION_GRADES),
   isSealed: z.boolean().optional(),
   noKnownDefects: z.boolean(),
-  defects: z.array(z.enum(DEFECT_CODES)).default([]),
+  defects: z.array(z.enum(DEFECT_CODES)).max(DEFECT_CODES.length).default([]),
   defectDetails: z.string().trim().max(400).optional(),
   measurements: measurementsSchema.default({}),
   priceAgorot: z.number().int().min(0).max(10_000_000),
@@ -82,7 +86,7 @@ export const createListingSchema = z.object({
   estimatedValueAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
   privateMinPriceAgorot: z.number().int().positive().max(10_000_000).nullable().optional(),
   isNegotiable: z.boolean().default(false),
-  fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1),
+  fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).max(FULFILLMENT_OPTIONS.length),
   area: z.string().trim().min(2).max(40).default('جنين'),
   photoIds: z.array(z.string().min(1)).min(1, 'أضف صورة واحدة حقيقية على الأقل').max(8),
   hasCatalogPhoto: z.boolean().optional(),
@@ -100,7 +104,7 @@ export const updateListingSchema = z.object({
   sizeLabel: z.string().trim().min(1, 'يرجى كتابة المقاس').max(30).optional(),
   condition: z.enum(CONDITION_GRADES).optional(),
   flawSummaryAr: z.string().trim().max(400).nullable().optional(),
-  fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).optional(),
+  fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).max(FULFILLMENT_OPTIONS.length).optional(),
 });
 
 export const listingReportSchema = z.object({

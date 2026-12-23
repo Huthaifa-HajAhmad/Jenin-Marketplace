@@ -9,6 +9,7 @@ import {
   fetchAdminSettlements,
 } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
+import { fetchAdminReviewChallenges } from '@web/lib/review-api';
 
 function itemsOf<T>(data: { items: readonly T[] } | undefined): readonly T[] {
   return data?.items ?? [];
@@ -25,6 +26,7 @@ export function useAdminQueues(userId: string | null, listingStatus: ModerationS
   const inspections = useQuery({ queryKey: [...queryKeys.adminInspections(), userId], queryFn: fetchAdminInspections });
   const orders = useQuery({ queryKey: [...queryKeys.adminOrders(), userId], queryFn: fetchAdminOrders });
   const settlements = useQuery({ queryKey: [...queryKeys.adminSettlements(), userId], queryFn: fetchAdminSettlements });
+  const reviewChallenges = useQuery({ queryKey: [...queryKeys.adminReviewChallenges(), userId], queryFn: fetchAdminReviewChallenges });
   return {
     listingItems: itemsOf(listings.data),
     merchantItems: itemsOf(merchants.data),
@@ -33,6 +35,7 @@ export function useAdminQueues(userId: string | null, listingStatus: ModerationS
     orderItems: itemsOf(orders.data),
     settlements: settlements.data,
     readySettlements: settlements.data?.settlements.filter((s) => s.status === 'ready').length ?? 0,
+    openReviewChallenges: reviewChallenges.data?.items.filter((c) => c.status === 'open').length ?? 0,
   };
 }
 

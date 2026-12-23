@@ -6,7 +6,7 @@ import { Money } from '@web/components/ui';
 /** A valid discount is a detail row; an invalid one is an error that always shows. */
 function DiscountNote({ discount, detailVisibility }: { discount: DiscountValidationResult; detailVisibility: string }) {
   return (
-    <p className={`m-0 text-caption ${discount.valid ? `text-brand ${detailVisibility}` : 'font-medium text-danger'}`}>
+    <p className={`text-caption ${discount.valid ? `text-brand ${detailVisibility}` : 'font-medium text-danger'}`}>
       {discount.valid ? (
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <CheckCircle2 className="size-4" aria-hidden="true" />
@@ -29,7 +29,7 @@ function NetPayoutRow({ hasPrice, netAgorot, expanded, onToggle }: {
   return (
     <div className="flex items-center justify-between gap-2 lg:border-t lg:border-line lg:pt-2">
       <dt className="font-bold text-ink">صافي ربحك</dt>
-      <dd className="m-0 flex items-center gap-2 text-heading font-bold text-brand">
+      <dd className="flex items-center gap-2 text-heading font-bold text-brand">
         {hasPrice ? <Money agorot={netAgorot} showDecimals /> : <span className="text-caption font-normal text-ink-muted">بعد إدخال السعر</span>}
         <button
           type="button"
@@ -46,8 +46,8 @@ function NetPayoutRow({ hasPrice, netAgorot, expanded, onToggle }: {
 }
 
 /**
- * Fees and net payout. From 1024px it is a sticky side card; below that it is
- * one compact bar fixed above the bottom dock, and the fee rows open on demand.
+ * Fees and net payout. From 1024px it is a sticky side card; below that, once a
+ * price is typed, it is one compact bar fixed above the bottom dock, and the fee rows open on demand.
  * Each amount is rendered once, whatever the screen size.
  */
 export function PayoutSummary({
@@ -69,24 +69,24 @@ export function PayoutSummary({
   return (
     <aside
       aria-labelledby="payout-title"
-      className="z-30 space-y-3 bg-surface p-4 shadow-raised max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.25rem))] max-md:rounded-none max-md:border-t max-md:border-line md:max-lg:fixed md:max-lg:inset-x-4 md:max-lg:bottom-24 md:max-lg:rounded-card lg:sticky lg:top-20 lg:rounded-card lg:p-5"
+      className={`${hasPrice ? '' : 'max-lg:hidden'} z-30 space-y-3 bg-surface p-4 shadow-raised max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.25rem))] max-md:rounded-none max-md:border-t max-md:border-line md:max-lg:fixed md:max-lg:inset-x-4 md:max-lg:bottom-24 md:max-lg:rounded-card lg:sticky lg:top-20 lg:rounded-card lg:p-5`}
     >
-      <h2 id="payout-title" className="m-0 text-heading font-bold text-ink max-lg:sr-only">ملخص أرباحك</h2>
+      <h2 id="payout-title" className="text-heading font-bold text-ink max-lg:sr-only">ملخص أرباحك</h2>
       {isDonation ? (
-        <p className="m-0 text-caption text-donation">التبرع بلا عمولة: <Money agorot={0} /></p>
+        <p className="text-caption text-donation">التبرع بلا عمولة: <Money agorot={0} /></p>
       ) : (
         <>
           {discount && <DiscountNote discount={discount} detailVisibility={detailVisibility} />}
-          <dl className="m-0 space-y-2 text-body">
+          <dl className="space-y-2 text-body">
             <div className={`flex items-center justify-between ${detailVisibility}`}>
               <dt className="text-ink-muted">سعر البيع</dt>
-              <dd className="m-0 font-semibold"><Money agorot={proceeds.grossAgorot} showDecimals /></dd>
+              <dd className="font-semibold"><Money agorot={proceeds.grossAgorot} showDecimals /></dd>
             </div>
             <div className={`flex items-center justify-between ${detailVisibility}`}>
               <dt className="text-ink-muted">
                 {serviceMode === 'managed' ? 'رسوم خلّيها علينا' : 'عمولة المنصة'} (<bdi dir="ltr">{serviceMode === 'managed' ? '20%' : '5%'}</bdi>)
               </dt>
-              <dd className="m-0 font-semibold text-accent"><Money agorot={proceeds.feeAgorot} showDecimals /></dd>
+              <dd className="font-semibold text-accent"><Money agorot={proceeds.feeAgorot} showDecimals /></dd>
             </div>
             <NetPayoutRow
               hasPrice={hasPrice}

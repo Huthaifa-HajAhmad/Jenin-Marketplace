@@ -11,7 +11,7 @@ export function QueueSummary({ chips }: { chips: readonly QueueChip[] }) {
       aria-label="ملخص الطوابير"
       className="sticky top-14 z-10 -mx-1 overflow-x-auto bg-canvas/90 px-1 py-2 backdrop-blur"
     >
-      <ul className="m-0 flex list-none gap-2 p-0">
+      <ul className="flex list-none gap-2 p-0">
         {chips.map((chip) => (
           <li key={chip.id} className="shrink-0">
             <a
@@ -35,11 +35,11 @@ export function QueueSummary({ chips }: { chips: readonly QueueChip[] }) {
 }
 
 /** One quiet line that replaces every queue with nothing waiting in it. */
-export function EmptyQueuesRow({ names, total }: { names: readonly string[]; total: number }) {
+export function EmptyQueuesRow({ names }: { names: readonly string[] }) {
   if (names.length === 0) return null;
   return (
-    <p className="m-0 rounded-tile bg-sunken px-4 py-3 text-caption text-ink-muted">
-      {names.length === total ? 'كل الطوابير فارغة' : `لا يوجد شيء في: ${names.join('، ')}`}
+    <p className="rounded-tile bg-sunken px-4 py-3 text-caption text-ink-muted">
+      لا يوجد شيء في: {names.join('، ')}
     </p>
   );
 }

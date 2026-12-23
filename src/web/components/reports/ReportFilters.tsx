@@ -50,7 +50,7 @@ export function PeriodFilter({ period }: { period: ReportPeriod }) {
         )}
       </div>
       {period.preset === 'custom' && <CustomDates period={period} />}
-      {summary && <p className="m-0 text-caption font-medium text-ink-muted">{summary}</p>}
+      {summary && <p className="text-caption font-medium text-ink-muted">{summary}</p>}
     </div>
   );
 }

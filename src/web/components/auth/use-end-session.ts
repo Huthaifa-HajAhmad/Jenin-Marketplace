@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteAccount, logout } from '@web/lib/api';
+import { clearListingDraft } from '@web/components/listings/create/draft-storage';
 import { clearCheckoutHold } from '@web/lib/checkout-hold';
 import { clearPendingPhoneState } from '@web/lib/http';
 import { unsubscribePushApi } from '@web/lib/notification-api';
@@ -34,6 +35,7 @@ export function useEndSession() {
     onSuccess: () => {
       clearPendingPhoneState();
       clearCheckoutHold();
+      clearListingDraft();
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
       qc.setQueryData(queryKeys.me(), { user: null });

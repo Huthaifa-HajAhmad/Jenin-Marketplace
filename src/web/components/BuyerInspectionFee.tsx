@@ -3,7 +3,7 @@ import { Money } from '@web/components/ui';
 
 type Fee = Pick<InspectionRecordDto, 'feePayer' | 'feeAgorot' | 'feeCollectionStatus' | 'feeReceiptRef'>;
 
-const NOTE_CLASS = 'm-0 text-caption text-ink-muted';
+const NOTE_CLASS = 'text-caption text-ink-muted';
 
 export function BuyerInspectionFee({ inspection }: { inspection: Fee }) {
   const { feePayer, feeCollectionStatus, feeAgorot, feeReceiptRef } = inspection;

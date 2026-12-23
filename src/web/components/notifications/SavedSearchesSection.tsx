@@ -16,7 +16,7 @@ export function SavedSearchesSection({ userId = null, initialQuery }: SavedSearc
     <Card className="space-y-5">
       <div className="flex items-center gap-2">
         <Search className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <h2 className="m-0 text-heading font-bold text-ink">عمليات البحث المحفوظة</h2>
+        <h2 className="text-heading font-bold text-ink">عمليات البحث المحفوظة</h2>
       </div>
       <SavedSearchForm searches={searches} />
       <div className="border-t border-line pt-4">

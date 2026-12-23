@@ -10,7 +10,7 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
   const { groups, activeMethod, support, start } = page;
   return (
     <Card aria-labelledby="cart-title" className="space-y-5">
-      <h1 id="cart-title" className="m-0 text-title font-bold text-ink">سلة المشتريات</h1>
+      <h1 id="cart-title" className="text-title font-bold text-ink">سلة المشتريات</h1>
       {groups.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}

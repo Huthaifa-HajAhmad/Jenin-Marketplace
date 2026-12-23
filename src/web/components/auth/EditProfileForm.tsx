@@ -23,7 +23,7 @@ function TownChoices({
   onOtherTown: (value: string) => void;
 }) {
   return (
-    <fieldset className="m-0 space-y-2 border-0 p-0">
+    <fieldset className="space-y-2 border-0 p-0">
       <legend className="mb-1 text-subhead font-semibold text-ink">البلدة أو المنطقة</legend>
       <div role="radiogroup" aria-label="البلدة أو المنطقة" className="flex flex-wrap gap-2">
         {[...TOWNS, OTHER_TOWN].map((choice) => {

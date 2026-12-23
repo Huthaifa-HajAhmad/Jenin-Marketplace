@@ -75,7 +75,7 @@ export function FulfillmentChooser({
   onStart: () => void;
 }) {
   return (
-    <fieldset className="m-0 space-y-3 border-0 p-0">
+    <fieldset className="space-y-3 border-0 p-0">
       <legend className="mb-2 text-subhead font-semibold text-ink">طريقة الاستلام</legend>
       <div className="grid gap-2">
         {METHODS.map((method) => (

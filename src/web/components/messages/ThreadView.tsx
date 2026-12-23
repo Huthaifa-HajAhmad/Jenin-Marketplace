@@ -25,14 +25,14 @@ export function ThreadView({ thread, userId }: { thread: ThreadSummary; userId: 
           <ArrowRight className="size-5 ltr:rotate-180" aria-hidden="true" />
         </Link>
         <div className="min-w-0">
-          <h2 id="thread-title" className="m-0 truncate text-heading font-bold text-ink">{thread.counterpartyAlias}</h2>
+          <h2 id="thread-title" className="truncate text-heading font-bold text-ink">{thread.counterpartyAlias}</h2>
           <Link to={`/items/${thread.listingId}`} className="block truncate text-caption font-medium text-ink underline underline-offset-4">
             {thread.listingTitleAr}
           </Link>
         </div>
       </header>
 
-      {messages.isLoading && <p className="m-0 text-caption text-ink-muted">جاري تحميل الرسائل...</p>}
+      {messages.isLoading && <p className="text-caption text-ink-muted">جاري تحميل الرسائل...</p>}
       {messages.isError && <Notice tone="error">{messages.error.message}</Notice>}
       {messages.data && <MessageList messages={messages.data.messages} viewerId={userId} />}
 

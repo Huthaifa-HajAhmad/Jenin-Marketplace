@@ -29,7 +29,7 @@ export function ReturnTerms({
     : `المقاس غير المناسب أو تغيير الرأي: الإرجاع بموافقة البائع خلال ${snapshotHours ?? 24} ساعة من الاستلام.`;
 
   return (
-    <p className="m-0 text-caption text-ink-muted">
+    <p className="text-caption text-ink-muted">
       <strong className="font-semibold text-ink">الإرجاع</strong> · عيب غير معلن أو اختلاف عن الوصف يتحمّل البائع تكلفة إرجاعه.{' '}
       {fitRule} النقل في الإرجاع الاختياري على المشتري.
     </p>

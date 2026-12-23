@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
 import { parseShekelsToAgorot } from '@web/lib/formatters';
 import {
   checkSavedSearchApi,
@@ -47,6 +48,7 @@ function useSavedSearchDraft(initialQuery: string) {
   const [queryText, setQueryText] = useState(initialQuery);
   const [category, setCategory] = useState('all');
   const [area, setArea] = useState('');
+  const [isOtherArea, setIsOtherArea] = useState(false);
   const [maxPriceInput, setMaxPriceInput] = useState('');
   useEffect(() => {
     if (initialQuery) {
@@ -54,16 +56,29 @@ function useSavedSearchDraft(initialQuery: string) {
       setLabelAr((prev) => prev || initialQuery);
     }
   }, [initialQuery]);
+  const selectTown = (value: string) => {
+    if (value === OTHER_TOWN) {
+      setIsOtherArea(true);
+      setArea('');
+      return;
+    }
+    setIsOtherArea(false);
+    setArea(value);
+  };
+  const townSelectValue = isOtherArea || (area !== '' && !(TOWNS as readonly string[]).includes(area))
+    ? OTHER_TOWN
+    : area;
   const clear = () => {
     setLabelAr('');
     setQueryText('');
     setArea('');
+    setIsOtherArea(false);
     setMaxPriceInput('');
     setCategory('all');
   };
   return {
     labelAr, setLabelAr, queryText, setQueryText, category, setCategory,
-    area, setArea, maxPriceInput, setMaxPriceInput, clear,
+    area, setArea, isOtherArea, townSelectValue, selectTown, maxPriceInput, setMaxPriceInput, clear,
   };
 }
 

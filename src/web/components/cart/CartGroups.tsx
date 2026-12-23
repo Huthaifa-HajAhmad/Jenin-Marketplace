@@ -13,7 +13,7 @@ import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
 function GroupHeading({ group }: { group: CartSellerGroup }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <h3 className="m-0 text-subhead font-semibold text-ink">طلب البائع: {group.sellerDisplayName}</h3>
+      <h3 className="text-subhead font-semibold text-ink">طلب البائع: {group.sellerDisplayName}</h3>
       {group.sellerChannel === 'merchant' ? (
         <Badge tone="accent">محل موثّق</Badge>
       ) : (
@@ -44,7 +44,7 @@ function CartItemRow({ item, remove }: { item: CartItem; remove: ReturnType<type
           <Link to={`/items/${item.listingId}`} className="text-subhead font-semibold text-ink no-underline hover:underline">
             {item.titleAr}
           </Link>
-          <p className="m-0 text-caption text-ink-muted">
+          <p className="text-caption text-ink-muted">
             المقاس <bdi dir="ltr">{item.sizeLabel}</bdi> · {item.colorAr} · الكمية{' '}
             <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi>
             {' '}(المتاح <bdi dir="ltr" className="tabular-nums">{item.availableStock}</bdi>)
@@ -88,7 +88,7 @@ export function CartGroups({
         <div key={`${group.sellerId}-${group.sellerChannel}-${group.serviceMode ?? 'self'}`} className="space-y-3">
           <GroupHeading group={group} />
           <ReturnTerms channel={group.sellerChannel} />
-          <ul className="m-0 list-none divide-y divide-line p-0">
+          <ul className="list-none divide-y divide-line p-0">
             {group.items.map((item) => <CartItemRow key={item.cartItemId} item={item} remove={remove} />)}
           </ul>
         </div>

@@ -12,16 +12,16 @@ function DonationsHeader({ isVerified }: { isVerified: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Gift className="size-6 shrink-0 text-donation" aria-hidden="true" />
-          <h1 className="m-0 text-title font-bold text-ink">التبرعات الخاصة</h1>
+          <h1 className="text-title font-bold text-ink">التبرعات الخاصة</h1>
         </div>
         {isVerified && (
-          <Link to="/sell" className={buttonClass({ variant: 'primary', size: 'sm' })}>
+          <Link to="/sell?type=donation" className={buttonClass({ variant: 'primary', size: 'sm' })}>
             <PlusCircle className="size-4" aria-hidden="true" />
             <span>أضف قطعة للتبرع</span>
           </Link>
         )}
       </div>
-      <p className="m-0 text-body text-ink-muted">
+      <p className="text-body text-ink-muted">
         جميع القطع مجانية (<Money agorot={0} />) بدون عمولة، ويختار المتبرع المستفيد بسرية تامة دون قوائم علنية.
       </p>
     </header>
@@ -105,7 +105,7 @@ export function DonationsPage() {
     <div className="space-y-6">
       <DonationsHeader isVerified={page.isVerified} />
       {page.me.isLoading ? (
-        <p role="status" className="m-0 py-6 text-body text-ink-muted">
+        <p role="status" className="py-6 text-body text-ink-muted">
           جارٍ التحميل...
         </p>
       ) : !page.isVerified ? (

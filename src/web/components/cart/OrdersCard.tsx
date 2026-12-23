@@ -22,12 +22,12 @@ function OrderItem({ order }: { order: OrderDto }) {
         <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
       </div>
       {step !== null && <OrderStepper currentStep={step} />}
-      <p className="m-0 text-caption text-ink-muted">
+      <p className="text-caption text-ink-muted">
         المجموع <Money agorot={order.subtotalAgorot} />
         {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /></>}
         {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
       </p>
-      <ul className="m-0 list-disc space-y-0.5 ps-5 text-caption text-ink">
+      <ul className="list-disc space-y-0.5 ps-5 text-caption text-ink">
         {order.items.map((item) => (
           <li key={item.id}>
             {item.titleArSnapshot} (<bdi dir="ltr">{item.sizeLabel} × {item.quantity}</bdi>) — <Money agorot={item.lineTotalAgorot} />
@@ -50,10 +50,10 @@ function GroupStatus({ group, parcelFeeAgorot, onChosen }: { group: Consolidatio
         </Badge>
       </div>
       {group.consolidationExpiresAt && (
-        <p className="m-0 text-caption text-ink-muted">مهلة التجميع: {formatPalestineDateTime(group.consolidationExpiresAt)}</p>
+        <p className="text-caption text-ink-muted">مهلة التجميع: {formatPalestineDateTime(group.consolidationExpiresAt)}</p>
       )}
       {group.collectionExpiresAt && (
-        <p className="m-0 text-caption text-ink-muted">مهلة الاستلام: {formatPalestineDateTime(group.collectionExpiresAt)}</p>
+        <p className="text-caption text-ink-muted">مهلة الاستلام: {formatPalestineDateTime(group.collectionExpiresAt)}</p>
       )}
       {group.status === 'delayed_buyer_choice' && (
         <ConsolidationChoices groupId={group.checkoutGroupId} parcelFeeAgorot={parcelFeeAgorot} onDone={onChosen} />
@@ -84,7 +84,7 @@ export function OrdersCard({
 
   return (
     <Card aria-labelledby="orders-title" className="space-y-4">
-      <h2 id="orders-title" className="m-0 text-heading font-semibold text-ink">
+      <h2 id="orders-title" className="text-heading font-semibold text-ink">
         طلباتي <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
       </h2>
       {groupIds.map((groupId, index) => {
@@ -98,7 +98,7 @@ export function OrdersCard({
                 onChosen={onChoiceSaved}
               />
             )}
-            <ul className="m-0 list-none divide-y divide-line p-0">
+            <ul className="list-none divide-y divide-line p-0">
               {orders
                 .filter((order) => order.checkoutGroupId === groupId)
                 .map((order) => <OrderItem key={order.id} order={order} />)}

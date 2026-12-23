@@ -29,7 +29,7 @@ export function MessagesPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="m-0 text-title font-bold text-ink">الرسائل</h1>
+      <h1 className="text-title font-bold text-ink">الرسائل</h1>
       <Inbox userId={user.id} activeId={searchParams.get('threadId')} />
     </section>
   );

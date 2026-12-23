@@ -6,9 +6,9 @@ import type { SellerStatementResponse } from '@web/lib/api';
 function StatTile({ label, children, caption }: { label: string; children: ReactNode; caption?: ReactNode }) {
   return (
     <div className="space-y-1 rounded-tile bg-sunken p-3">
-      <p className="m-0 text-caption text-ink-muted">{label}</p>
-      <p className="m-0 text-heading font-semibold text-ink">{children}</p>
-      {caption && <p className="m-0 text-caption text-ink-muted">{caption}</p>}
+      <p className="text-caption text-ink-muted">{label}</p>
+      <p className="text-heading font-semibold text-ink">{children}</p>
+      {caption && <p className="text-caption text-ink-muted">{caption}</p>}
     </div>
   );
 }
@@ -31,11 +31,11 @@ export function RecoverableNotice({ summary }: { summary: SellerStatementRespons
 export function PayableCard({ eligiblePayableAgorot }: { eligiblePayableAgorot: number }) {
   return (
     <Card tier="raised" aria-labelledby="payable-title" className="space-y-1">
-      <h2 id="payable-title" className="m-0 text-subhead font-medium text-ink-muted">المبلغ المستحق</h2>
-      <p className="m-0 text-display font-bold text-ink">
+      <h2 id="payable-title" className="text-subhead font-medium text-ink-muted">المبلغ المستحق</h2>
+      <p className="text-display font-bold text-ink">
         <Money agorot={eligiblePayableAgorot} showDecimals />
       </p>
-      <p className="m-0 text-caption text-ink-muted">بعد خصم العمولات والرسوم</p>
+      <p className="text-caption text-ink-muted">بعد خصم العمولات والرسوم</p>
     </Card>
   );
 }

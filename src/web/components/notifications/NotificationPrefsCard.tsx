@@ -28,7 +28,7 @@ function DigestChoice({ prefs: { form, setForm } }: PrefsProps) {
         <div className="space-y-0.5">
           <div className="text-subhead font-medium text-ink">وتيرة استلام الإشعارات</div>
           {form.digestMode === 'daily' && (
-            <p className="m-0 text-caption text-ink-muted">
+            <p className="text-caption text-ink-muted">
               تُجمع الإشعارات غير العاجلة في ملخص يومي الساعة{' '}
               <bdi dir="ltr" className="tabular-nums">
                 09:00
@@ -128,7 +128,7 @@ export function NotificationPrefsCard({ userId }: { userId: string | null }) {
     <Card className="space-y-5">
       <div className="flex items-center gap-2">
         <SlidersHorizontal className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <h2 className="m-0 text-heading font-bold text-ink">تفضيلات الإشعارات وساعات الهدوء</h2>
+        <h2 className="text-heading font-bold text-ink">تفضيلات الإشعارات وساعات الهدوء</h2>
       </div>
       <div className="max-w-2xl divide-y divide-line">
         {PREF_TOGGLES.map(({ key, labelAr }) => (

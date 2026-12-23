@@ -66,7 +66,7 @@ function CategoryBreakdown({ byCategory }: { byCategory: OwnerTimeCapacityReport
   if (byCategory.length === 0) return null;
   return (
     <div className="space-y-2 border-t border-line pt-4">
-      <h3 className="m-0 text-subhead font-bold text-ink">توزيع الساعات حسب النشاط</h3>
+      <h3 className="text-subhead font-bold text-ink">توزيع الساعات حسب النشاط</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {byCategory.map((cat) => (
           <div key={cat.category} className="flex items-center justify-between gap-2 rounded-tile bg-sunken p-3 text-caption">
@@ -94,7 +94,7 @@ export function OwnerHoursSection({ report, entries, isSubmitting, isDeletingId,
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Clock className="size-5 shrink-0 text-brand" aria-hidden="true" />
-          <h2 className="m-0 text-heading font-bold text-ink">8. {REPORT_TITLES_AR.owner_time_capacity}</h2>
+          <h2 className="text-heading font-bold text-ink">8. {REPORT_TITLES_AR.owner_time_capacity}</h2>
         </div>
         <span className="text-caption text-ink-muted">يُفصل وقت التطوير التطوعي عن ساعات التشغيل</span>
       </div>

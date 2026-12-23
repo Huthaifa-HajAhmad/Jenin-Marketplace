@@ -36,7 +36,7 @@ export function SellerStatementPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="m-0 text-title font-bold text-ink">كشف الحساب</h1>
+      <h1 className="text-title font-bold text-ink">كشف الحساب</h1>
       <RecoverableNotice summary={data.summary} />
       <PayableCard eligiblePayableAgorot={data.summary.eligiblePayableAgorot} />
       <StatementTiles data={data} />

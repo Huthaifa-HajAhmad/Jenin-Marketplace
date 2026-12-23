@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { BuyerReliabilityTag, ReviewChallengeCategory, ReviewChallengeDecision } from '@domain/reviews/rules';
+import type { BuyerReliabilityTag, ReviewChallengeCategory } from '@domain/reviews/rules';
 import {
   createReviewChallengeApi,
   postSellerReplyApi,
-  resolveAdminReviewChallengeApi,
   submitOrderReviewApi,
   type MyReviewOrderDto,
 } from '@web/lib/review-api';
@@ -114,29 +113,14 @@ function useOrderReviewMutations(activeOrder: MyReviewOrderDto | null) {
 /** Every action on the reviews page, with one shared success or error line. */
 export function useReviewActions(activeOrder: MyReviewOrderDto | null) {
   const order = useOrderReviewMutations(activeOrder);
-  const { feedback, setForm, invalidate } = order;
-  const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
+  const { setForm } = order;
   const activeOrderId = activeOrder?.orderId ?? null;
 
   useEffect(() => {
     setForm(INITIAL_FORM_STATE);
   }, [activeOrderId, setForm]);
 
-  const resolveChallenge = useMutation({
-    mutationFn: (params: { challengeId: string; decision: ReviewChallengeDecision }) =>
-      resolveAdminReviewChallengeApi(params.challengeId, {
-        decision: params.decision,
-        resolutionNoteAr: resolutionNotes[params.challengeId]?.trim() || 'تمت المراجعة الإدارية للطلب والتقييم.',
-      }),
-    onSuccess: () => {
-      feedback.succeed('تم حفظ قرار المراجعة الإدارية للاعتراض.');
-      invalidate('admin-review-challenges', 'seller-reviews', 'reviews-mine');
-    },
-    onError: (err: Error) => feedback.fail(err.message),
-  });
-  const setResolutionNote = (challengeId: string, note: string) =>
-    setResolutionNotes((prev) => ({ ...prev, [challengeId]: note }));
-  return { ...order, resolutionNotes, setResolutionNote, resolveChallenge };
+  return order;
 }
 
 export type ReviewActions = ReturnType<typeof useReviewActions>;

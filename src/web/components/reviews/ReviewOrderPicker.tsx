@@ -47,7 +47,7 @@ export function ReviewOrderPicker({ page }: { page: ReviewsPageState }) {
   const { myOrders, orders } = page;
   if (myOrders.isLoading) {
     return (
-      <p role="status" className="m-0 text-body text-ink-muted">
+      <p role="status" className="text-body text-ink-muted">
         جارٍ تحميل الطلبات المؤهلة للتقييم...
       </p>
     );

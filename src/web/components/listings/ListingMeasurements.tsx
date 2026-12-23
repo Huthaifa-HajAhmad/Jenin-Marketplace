@@ -11,7 +11,7 @@ export function ListingMeasurements({ item, className = '' }: { item: ListingIte
 
   return (
     <section id="measurements" aria-labelledby="measurements-title" className={cn('scroll-mt-24 space-y-4', className)}>
-      <h2 id="measurements-title" className="m-0 text-heading font-bold text-ink">
+      <h2 id="measurements-title" className="text-heading font-bold text-ink">
         القياسات والحالة
       </h2>
 
@@ -48,9 +48,9 @@ export function ListingMeasurements({ item, className = '' }: { item: ListingIte
 function DeclaredDefects({ item }: { item: ListingItemDto }) {
   return (
     <div className="space-y-2">
-      <h3 className="m-0 text-subhead font-semibold text-ink">العيوب</h3>
+      <h3 className="text-subhead font-semibold text-ink">العيوب</h3>
       {item.noKnownDefects ? (
-        <p className="m-0 text-body text-brand">لم يذكر البائع وجود عيوب.</p>
+        <p className="text-body text-brand">لم يذكر البائع وجود عيوب.</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-1.5">
@@ -58,7 +58,7 @@ function DeclaredDefects({ item }: { item: ListingItemDto }) {
               <Badge key={code} tone="accent">{DEFECT_LABELS_AR[code] ?? code}</Badge>
             ))}
           </div>
-          {item.defectDetails && <p className="m-0 text-caption text-ink-muted">{item.defectDetails}</p>}
+          {item.defectDetails && <p className="text-caption text-ink-muted">{item.defectDetails}</p>}
         </>
       )}
     </div>

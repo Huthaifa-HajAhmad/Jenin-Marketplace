@@ -15,7 +15,7 @@ const CHIP =
 /** Towns as tappable chips; "other" opens a field for any town not in the list. */
 function TownPicker({ p }: { p: ProfileState }) {
   return (
-    <fieldset className="m-0 mt-5 border-0 p-0">
+    <fieldset className="mt-5 border-0 p-0">
       <legend className="mb-2 p-0 text-subhead font-medium text-ink">البلدة</legend>
       <div className="flex flex-wrap gap-2">
         {[...TOWNS, OTHER_TOWN].map((town) => (

@@ -27,7 +27,7 @@ function InspectionDecision({ inspection, nowMs, busy, onDecide }: {
   return (
     <>
       {inspection.decisionExpiresAt && (
-        <p className="m-0 flex items-center gap-1.5 text-caption font-medium text-accent">
+        <p className="flex items-center gap-1.5 text-caption font-medium text-accent">
           <Clock className="size-4" aria-hidden="true" />
           <span>
             متبقي لقرارك <bdi dir="ltr" className="tabular-nums">{formatDeadlineCountdown(inspection.decisionExpiresAt, nowMs)}</bdi>
@@ -68,13 +68,13 @@ function InspectionItem({
         </span>
         <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
       </div>
-      <p className="m-0 text-caption text-ink-muted [overflow-wrap:anywhere]">
+      <p className="text-caption text-ink-muted [overflow-wrap:anywhere]">
         رقم الفحص: <bdi dir="ltr">{inspection.id}</bdi>
       </p>
       <BuyerInspectionFee inspection={inspection} />
       <ErrorBanner message={error} />
       {inspection.reportNotes && (
-        <p className="m-0 text-caption text-ink-muted">
+        <p className="text-caption text-ink-muted">
           نتيجة الفحص: {labelOrFallback(INSPECTION_FINDING_LABELS_AR, inspection.finding)}. {inspection.reportNotes}
         </p>
       )}
@@ -113,8 +113,8 @@ export function InspectionsCard({
 
   return (
     <Card aria-labelledby="inspections-title" className="space-y-3">
-      <h2 id="inspections-title" className="m-0 text-heading font-semibold text-ink">طلبات الفحص</h2>
-      <ul className="m-0 list-none divide-y divide-line p-0">
+      <h2 id="inspections-title" className="text-heading font-semibold text-ink">طلبات الفحص</h2>
+      <ul className="list-none divide-y divide-line p-0">
         {inspections.map((inspection) => (
           <InspectionItem
             key={inspection.id}

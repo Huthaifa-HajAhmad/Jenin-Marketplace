@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
-import { formatShekels } from '../../shared/arabic/normalize';
+import { formatShekels, normalizeArabicSearch } from '../../shared/arabic/normalize';
 import { buildFtsMatchQuery } from './listing-search';
 import { enqueueNotificationEvent } from './notification-queue-service';
 
@@ -91,8 +91,8 @@ function findMatchingSaleListings(
     conds.push('l.condition = ?');
     args.push(search.condition);
   }
-  if (search.area && search.area.trim()) {
-    conds.push('l.area = ?');
+  if (search.area && normalizeArabicSearch(search.area)) {
+    conds.push('town_matches(l.area, ?) = 1');
     args.push(search.area.trim());
   }
   if (search.inspected_only) conds.push('l.is_inspected = 1');

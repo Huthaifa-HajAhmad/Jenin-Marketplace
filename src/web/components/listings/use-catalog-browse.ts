@@ -1,8 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { rankByPreference } from '@domain/listings/preference';
-import { CATALOG_PAGE_SIZE, fetchCatalogPage, type CatalogFilters } from '@web/components/listings/catalog-query';
+import {
+  CATALOG_PAGE_SIZE,
+  fetchCatalogPage,
+  hasInvalidPriceRange,
+  type CatalogFilters,
+} from '@web/components/listings/catalog-query';
 import { queryKeys } from '@web/lib/query-keys';
 
 export const DEFAULT_FILTERS: Omit<CatalogFilters, 'sellerId'> = {
@@ -16,27 +21,55 @@ export const DEFAULT_FILTERS: Omit<CatalogFilters, 'sellerId'> = {
   minDiscountPct: 0,
   inspectedOnly: false,
   negotiableOnly: false,
+  sort: 'newest',
 };
 
-/** True when anything narrows the catalog, so an empty result offers "clear" instead of "add the first item". */
+/** True when any filter narrows the catalog; sorting alone never counts as a filter. */
 export function hasActiveFilters(filters: CatalogFilters): boolean {
   return Object.entries(DEFAULT_FILTERS).some(([key, value]) => {
+    if (key === 'sort') return false;
     const current = filters[key as keyof typeof DEFAULT_FILTERS];
     return typeof current === 'string' ? current.trim() !== value : current !== value;
   }) || filters.sellerId !== '';
 }
 
-function useCatalogPages(filters: CatalogFilters) {
-  return useInfiniteQuery({
+/** The catalog request, shared by the browse page and the early load of the home page. */
+export function catalogPagesOptions(filters: CatalogFilters) {
+  return infiniteQueryOptions({
     queryKey: queryKeys.listings({ ...filters }),
     queryFn: ({ pageParam }) => fetchCatalogPage(filters, pageParam),
     initialPageParam: 0,
-    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage, pages) => {
       const loaded = pages.length * CATALOG_PAGE_SIZE;
       return loaded < lastPage.total ? loaded : undefined;
     },
   });
+}
+
+function useCatalogPages(filters: CatalogFilters, enabled: boolean) {
+  return useInfiniteQuery({ ...catalogPagesOptions(filters), enabled, placeholderData: keepPreviousData });
+}
+
+function useEmptyMarketCheck(active: boolean, total: number, isSuccess: boolean, priceRangeInvalid: boolean) {
+  const qc = useQueryClient();
+  const cached = qc.getQueryData<{ pages: Array<{ total: number }> }>(
+    queryKeys.listings({ ...DEFAULT_FILTERS, sellerId: '' }),
+  );
+  // Only a cached "there are items" is trusted: an empty market may have items by now.
+  const cachedTotal = cached?.pages[0]?.total || undefined;
+  const shouldProbe = active && !priceRangeInvalid && isSuccess && total === 0 && cachedTotal === undefined;
+  const probe = useQuery({
+    queryKey: queryKeys.listings({ marketProbe: true }),
+    queryFn: () => fetchCatalogPage({ ...DEFAULT_FILTERS, sellerId: '' }, 0, 1),
+    enabled: shouldProbe,
+    staleTime: 30_000,
+  });
+  const marketTotal = cachedTotal ?? probe.data?.total;
+  // When the check itself fails, offering to clear the filters is the harmless guess.
+  return {
+    isCheckingMarket: shouldProbe && probe.isLoading,
+    canClearToRevealItems: active && (probe.isError || (marketTotal ?? 0) > 0),
+  };
 }
 
 /** Typing searches after a short pause, so each key press does not start a request. */
@@ -61,11 +94,22 @@ export function useCatalogBrowse() {
   const [applySearch] = useState(() => (q: string) => setFilterState((prev) => (prev.q === q ? prev : { ...prev, q })));
   useDebouncedSearch(searchInput, filterState.q, applySearch);
 
-  const catalog = useCatalogPages(filters);
-  const items = rankByPreference(catalog.data?.pages.flatMap((page) => page.items) ?? [], preferred);
+  const priceRangeInvalid = hasInvalidPriceRange(filters);
+  const catalog = useCatalogPages(filters, !priceRangeInvalid);
+  const total = catalog.data?.pages[0]?.total ?? 0;
+  const activeFilters = hasActiveFilters(filters);
+  const { isCheckingMarket, canClearToRevealItems } = useEmptyMarketCheck(
+    activeFilters,
+    total,
+    catalog.isSuccess,
+    priceRangeInvalid,
+  );
+  const loaded = priceRangeInvalid ? [] : (catalog.data?.pages.flatMap((page) => page.items) ?? []);
+  // The category preference only reorders the default list; a chosen price order stays exact.
+  const items = filters.sort === 'newest' ? rankByPreference(loaded, preferred) : loaded;
   return {
     filters, filterState, sellerId, searchInput, preferred, catalog, items,
-    total: catalog.data?.pages[0]?.total ?? 0,
+    total, priceRangeInvalid, isCheckingMarket, canClearToRevealItems,
     updateFilters, setPreferred,
     clearShop: () => setSearchParams({}),
     changeSearch: (value: string) => {

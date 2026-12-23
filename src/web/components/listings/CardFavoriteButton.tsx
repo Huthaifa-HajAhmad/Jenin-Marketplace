@@ -31,7 +31,7 @@ export function CardFavoriteButton({ listingId, title }: { listingId: string; ti
         </span>
       </button>
       {toggle.error && (
-        <p role="alert" className="absolute inset-x-1 top-12 m-0 rounded-tile bg-danger-soft px-2.5 py-1.5 text-micro font-medium text-danger shadow-segment">
+        <p role="alert" className="absolute inset-x-1 top-12 rounded-tile bg-danger-soft px-2.5 py-1.5 text-micro font-medium text-danger shadow-segment">
           {toggle.error.message}
         </p>
       )}

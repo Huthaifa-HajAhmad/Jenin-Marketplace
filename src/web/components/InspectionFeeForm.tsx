@@ -29,7 +29,7 @@ export function InspectionFeeForm(props: Props) {
   if (inspection.feePayer !== 'requester') return null;
   if (inspection.feeCollectionStatus === 'collected_cash') {
     return (
-      <p className="m-0 text-caption font-medium text-brand [overflow-wrap:anywhere]">
+      <p className="text-caption font-medium text-brand [overflow-wrap:anywhere]">
         تم التحصيل. رقم الإيصال: <bdi dir="ltr">{inspection.feeReceiptRef}</bdi>
       </p>
     );
@@ -113,10 +113,10 @@ function CashConfirmation(props: Props) {
         if (ready) collection.mutate(holder);
       }}
     >
-      <p className="m-0 text-subhead font-semibold text-ink">
+      <p className="text-subhead font-semibold text-ink">
         رسوم طالب الفحص: <Money agorot={inspection.feeAgorot} showDecimals />
       </p>
-      <fieldset disabled={collection.isPending} className="m-0 grid min-w-0 gap-3 border-0 p-0">
+      <fieldset disabled={collection.isPending} className="grid min-w-0 gap-3 border-0 p-0">
         <legend className="sr-only">تحصيل رسوم الفحص</legend>
         <AmountField
           amount={amount}

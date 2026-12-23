@@ -31,7 +31,7 @@ function MethodOption({ form, method, children }: FormProps & { method: Donation
 
 function MethodChoice({ form, deliveryFeeAgorot }: FormProps & { deliveryFeeAgorot: number }) {
   return (
-    <fieldset className="m-0 space-y-2 border-0 p-0">
+    <fieldset className="space-y-2 border-0 p-0">
       <legend className="text-subhead font-semibold text-ink">اختر طريقة الاستلام</legend>
       <div className="grid gap-2.5 sm:grid-cols-2">
         {form.supportsPickup && (
@@ -92,7 +92,7 @@ function RequestState(props: FormProps & { item: DonationDiscoveryItemDto; isSub
   const openRequest = item.myRequest && (item.myRequest.status === 'pending' || item.myRequest.status === 'selected');
   if (item.isOwnListing) {
     return (
-      <p className="m-0 rounded-tile bg-donation-soft p-3 text-caption font-medium text-donation">
+      <p className="rounded-tile bg-donation-soft p-3 text-caption font-medium text-donation">
         هذه القطعة من تبرعاتك. يمكنك مراجعة الطلبات الواردة من تبويب «تبرعاتي وطلباتي».
       </p>
     );
@@ -124,15 +124,15 @@ export function DonationRequestCard({
             </Badge>
             <Money agorot={0} className="text-caption font-semibold text-donation" />
           </div>
-          <h2 className="m-0 text-heading font-bold text-ink">{item.titleAr}</h2>
-          <p className="m-0 text-caption text-ink-muted">
+          <h2 className="text-heading font-bold text-ink">{item.titleAr}</h2>
+          <p className="text-caption text-ink-muted">
             {CONDITION_META[item.condition]?.ar ?? item.condition} • المقاس:{' '}
             <bdi dir="ltr" className="tabular-nums">
               {item.sizeLabel}
             </bdi>{' '}
             • اللون: {item.colorAr} • {item.area}
           </p>
-          <p className="m-0 text-body text-ink">{item.descriptionAr}</p>
+          <p className="text-body text-ink">{item.descriptionAr}</p>
         </div>
         <Button variant="secondary" size="sm" onClick={onClose}>
           إغلاق

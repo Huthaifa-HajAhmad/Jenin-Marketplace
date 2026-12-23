@@ -27,7 +27,7 @@ function SentTo({ s }: { s: SignInState }) {
 /** A calm "live" dot. Nothing else on the screen changes while the automatic check runs. */
 function WaitingLine() {
   return (
-    <p role="status" className="m-0 mt-4 flex items-center gap-2.5 text-subhead text-ink-muted">
+    <p role="status" className="mt-4 flex items-center gap-2.5 text-subhead text-ink-muted">
       <span className="relative flex size-2.5" aria-hidden="true">
         <span className="absolute inline-flex size-full rounded-full bg-brand opacity-50 motion-safe:animate-ping" />
         <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
@@ -43,7 +43,7 @@ function hasSetupHash(hash: string): boolean {
 
 function WaitingNote({ autoVerify }: { autoVerify?: boolean }) {
   return (
-    <p className="m-0 mt-1.5 text-caption text-ink-muted">
+    <p className="mt-1.5 text-caption text-ink-muted">
       {autoVerify
         ? 'أرسل الرسالة الجاهزة في واتساب ثم ارجع هنا للدخول تلقائياً.'
         : 'أرسل الرسالة في واتساب ثم ارجع هنا؛ يتم الدخول تلقائياً فور تأكيد الإدارة.'}
@@ -99,7 +99,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
           <WhatsappGlyph className="size-5" />
           افتح واتساب
         </a>
-        <p className="m-0 text-center text-subhead text-ink-muted">
+        <p className="text-center text-subhead text-ink-muted">
           لا يوجد واتساب؟{' '}
           <a href={`tel:+${staff}`} className="font-semibold text-ink underline underline-offset-4">اتصل بالمحل</a>
           <AdminSetupLink available={otp.bootstrapAvailable} hash={hash} />
@@ -113,7 +113,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
 function DevCodeNote({ devCode }: { devCode: string }) {
   return (
     <div className="mt-4 rounded-tile bg-info-soft p-3 text-caption text-info">
-      <p className="m-0 flex items-center gap-1.5 font-semibold">
+      <p className="flex items-center gap-1.5 font-semibold">
         <ShieldCheck className="size-4" aria-hidden="true" />
         رمز التطوير المحلي
       </p>

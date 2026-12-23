@@ -62,7 +62,7 @@ function DonorListings({ listings, actions }: { listings: DonorOwnListingDto[]; 
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-heading font-bold text-ink">تبرعاتي والطلبات الواردة</h2>
+        <h2 className="text-heading font-bold text-ink">تبرعاتي والطلبات الواردة</h2>
         <Badge tone="donation" icon={Lock}>
           سري لك فقط
         </Badge>
@@ -74,7 +74,7 @@ function DonorListings({ listings, actions }: { listings: DonorOwnListingDto[]; 
             title="لم تنشر قطعاً للتبرع بعد"
             headingLevel={3}
             action={
-              <Link to="/sell" className={buttonClass({ variant: 'primary' })}>
+              <Link to="/sell?type=donation" className={buttonClass({ variant: 'primary' })}>
                 أضف قطعة للتبرع
               </Link>
             }
@@ -99,7 +99,7 @@ export function MyDonationsSection(props: MyDonationsSectionProps) {
     <div className="space-y-8">
       <DonorListings listings={props.myDonationListings} actions={actions} />
       <section className="space-y-4">
-        <h2 className="m-0 text-heading font-bold text-ink">طلباتي الخاصة للتبرعات</h2>
+        <h2 className="text-heading font-bold text-ink">طلباتي الخاصة للتبرعات</h2>
         {myRequests.length === 0 ? (
           <Card>
             <EmptyState icon={Gift} title="لم ترسل أي طلب تبرع بعد" headingLevel={3} />

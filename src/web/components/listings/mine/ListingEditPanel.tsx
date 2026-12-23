@@ -8,7 +8,7 @@ import { queryKeys } from '@web/lib/query-keys';
 /** Loads the full description first, then shows the edit form. */
 export function ListingEditPanel({ listing, onClose }: { listing: SellerOwnListingDto; onClose: () => void }) {
   const detail = useQuery({ queryKey: queryKeys.listing(listing.id), queryFn: () => fetchListingById(listing.id) });
-  if (detail.isLoading) return <p className="m-0 text-caption text-ink-muted">جاري تحميل الإعلان...</p>;
+  if (detail.isLoading) return <p className="text-caption text-ink-muted">جاري تحميل الإعلان...</p>;
   if (detail.isError) return <Notice tone="error">{errorText(detail.error)}</Notice>;
   return <EditForm listing={listing} initialDescription={detail.data?.listing.descriptionAr ?? ''} onClose={onClose} />;
 }
