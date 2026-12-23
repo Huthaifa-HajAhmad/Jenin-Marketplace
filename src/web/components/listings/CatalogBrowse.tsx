@@ -33,7 +33,9 @@ export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              browse.updateFilters({ q: browse.searchInput });
+              const q = e.currentTarget.value;
+              browse.changeSearch(q);
+              browse.updateFilters({ q });
             }
           }}
           placeholder="ابحث بالعربي أو الإنجليزي"

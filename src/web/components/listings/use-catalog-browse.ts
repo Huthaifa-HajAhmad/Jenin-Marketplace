@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { rankByPreference } from '@domain/listings/preference';
 import { CATALOG_PAGE_SIZE, fetchCatalogPage, type CatalogFilters } from '@web/components/listings/catalog-query';
@@ -31,6 +31,7 @@ function useCatalogPages(filters: CatalogFilters) {
     queryKey: queryKeys.listings({ ...filters }),
     queryFn: ({ pageParam }) => fetchCatalogPage(filters, pageParam),
     initialPageParam: 0,
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage, pages) => {
       const loaded = pages.length * CATALOG_PAGE_SIZE;
       return loaded < lastPage.total ? loaded : undefined;
@@ -71,9 +72,12 @@ export function useCatalogBrowse() {
       setSearchInput(value);
       if (value === '') updateFilters({ q: '' });
     },
-    submitSearch: (event: FormEvent) => {
+    submitSearch: (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      updateFilters({ q: searchInput });
+      const liveValue =
+        event.currentTarget.querySelector<HTMLInputElement>('input[type="search"]')?.value ?? searchInput;
+      setSearchInput(liveValue);
+      updateFilters({ q: liveValue });
     },
     clearSearch: () => {
       setSearchInput('');

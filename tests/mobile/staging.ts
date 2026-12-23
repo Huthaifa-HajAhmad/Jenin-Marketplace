@@ -4,7 +4,7 @@ import { restoreBackup } from '../../src/server/backup';
 import { account } from './rehearsal';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
@@ -14,16 +14,38 @@ import { seedDatabase } from '../../src/server/db/seed';
 export let origin: string;
 let directory: string;
 let server: ChildProcess;
+let templateDir: string | null = null;
+
+async function ensureSeededTemplate(): Promise<string> {
+  if (templateDir && existsSync(templateDir)) return templateDir;
+  const tpl = mkdtempSync(path.join(os.tmpdir(), 'jenin-mobile-tpl-'));
+  const bundle = openDatabase(path.join(tpl, 'jenin.db'));
+  const imageStorage = new LocalDiskImageStorage(path.join(tpl, 'uploads'));
+  try {
+    await seedDatabase({ ...bundle, imageStorage });
+    bundle.sqlite.pragma('wal_checkpoint(TRUNCATE)');
+  } finally {
+    bundle.sqlite.close();
+  }
+  for (const suffix of ['-wal', '-shm']) {
+    const sidecar = path.join(tpl, `jenin.db${suffix}`);
+    if (existsSync(sidecar)) rmSync(sidecar, { force: true });
+  }
+  templateDir = tpl;
+  process.once('exit', () => {
+    if (templateDir) rmSync(templateDir, { recursive: true, force: true });
+  });
+  return tpl;
+}
 
 export async function startStage(
   inviteOnly = false,
   staffWhatsapp?: string,
   extraEnv?: Record<string, string | undefined>,
 ) {
+  const tpl = await ensureSeededTemplate();
   directory = mkdtempSync(path.join(os.tmpdir(), 'jenin-mobile-'));
-  const bundle = openDatabase(path.join(directory, 'jenin.db'));
-  const imageStorage = new LocalDiskImageStorage(path.join(directory, 'uploads'));
-  await seedDatabase({ ...bundle, imageStorage }).finally(() => bundle.sqlite.close());
+  cpSync(tpl, directory, { recursive: true });
   await startServer(directory, inviteOnly, staffWhatsapp, extraEnv);
   return directory;
 }
