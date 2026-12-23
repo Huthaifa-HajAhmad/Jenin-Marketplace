@@ -86,8 +86,9 @@ export function deleteAccount() {
   return apiFetch<{ ok: boolean }>('/api/auth/account', { method: 'DELETE', body: JSON.stringify({ confirm: true }) });
 }
 
-export function logout() {
-  return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+/** `pushEndpoint` is this device's push address, so the server stops sending to it. */
+export function logout(pushEndpoint?: string) {
+  return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST', body: JSON.stringify({ pushEndpoint }) });
 }
 
 export function submitMerchantApplication(payload: {

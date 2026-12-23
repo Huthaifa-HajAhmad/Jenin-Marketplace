@@ -11,7 +11,7 @@ import {
 import { profileSchema, updateProfileSchema } from '../../../shared/contracts/profile';
 import { profileTextError, saveProfile, updateProfile } from '../../services/profile-service';
 import {
-  deleteSessionByToken,
+  endSession,
   requestPhoneOtp,
   verifyPhoneOtp,
 } from '../../services/auth-service';
@@ -27,6 +27,9 @@ import {
   toAuthUserDto,
   type AppDependencies,
 } from '../context';
+
+/** The device's push address. An unreadable body must not stop anyone signing out. */
+const logoutSchema = z.object({ pushEndpoint: z.string().max(2000).optional() });
 
 function authConfigMeta(deps: AppDependencies) {
   return {
@@ -187,9 +190,9 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     return c.json({ user: toAuthUserDto(updateProfile(deps.db, userOrRes.id, parsed.data)) });
   });
 
-  app.post('/api/auth/logout', (c) => {
-    const token = getCookie(c, SESSION_COOKIE_NAME);
-    deleteSessionByToken(deps.db, token);
+  app.post('/api/auth/logout', async (c) => {
+    const body = logoutSchema.safeParse(await c.req.json().catch(() => null));
+    endSession(deps, getCookie(c, SESSION_COOKIE_NAME), body.data?.pushEndpoint);
     deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure: resolveCookieSecure(c, deps) });
     return c.json({ ok: true });
   });
