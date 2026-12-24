@@ -57,7 +57,7 @@ export function ShopDealScene() {
       ))}
       <PriceTag />
       <Move as="from-right" delay={0.4}><Place x={312} y={212} scale={0.92}><AbuKhalil /></Place></Move>
-      <Thread d="M392 330C366 346 340 384 280 384S90 392 50 376S14 338-4 330" />
+      <Thread d="M592 330C530 350 418 314 392 330C366 346 340 384 280 384S90 392 50 376S14 338-4 330S-140 350-202 330" />
     </>
   );
 }

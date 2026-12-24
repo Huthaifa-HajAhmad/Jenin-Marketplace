@@ -2,6 +2,9 @@
 /* Enter and exit animations used by the shadcn/ui components (animate-in, fade-in-0, slide-in-from-bottom). */
 @import "tw-animate-css";
 
+/* A window at least 640px wide that is wider than it is tall: there is room for two halves side by side. */
+@custom-variant wide (@media (min-width: 40rem) and (orientation: landscape));
+
 /*
  * Design tokens for the Modern Levantine design system (see DESIGN.md).
  * Tailwind v4 turns every token here into utility classes, for example

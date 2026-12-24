@@ -46,7 +46,7 @@ export function PickupScene() {
         <Paper d="M44 380V214A151 151 0 0 1 346 214V380Z" fill="#2a6684" />
         <Paper d="M66 380V218A129 129 0 0 1 324 218V380Z" fill="#4384a2" />
       </Move>
-      <Thread d="M392 330C360 300 376 226 334 164S228 82 158 98S50 262-4 330" />
+      <Thread d="M592 330C530 350 424 360 392 330C360 300 376 226 334 164S228 82 158 98S50 262-4 330S-140 350-202 330" />
       <Move as="from-left" delay={0.1}><Place x={78} y={200} scale={0.92} mirrored><ShopKeeper /></Place></Move>
       <Move as="from-right" delay={0.1}><Place x={312} y={200} scale={0.92}><Salma /></Place></Move>
       <Counter />
