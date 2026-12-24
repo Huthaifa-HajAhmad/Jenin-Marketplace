@@ -153,6 +153,17 @@ export function canCompleteHandover(
   return { ok: true };
 }
 
+/**
+ * A buyer may cancel until the item reaches the shop. A direct delivery never passes through the
+ * shop, so there the seller's confirmation is the limit: after it, the courier may be on the way.
+ */
+export function canBuyerCancelOrder(order: TransitionGuardInput): TransitionGuardResult {
+  if (order.fulfillmentMethod === 'direct_courier' && order.status === 'confirmed_preparing') {
+    return { ok: false, status: 409, error: 'أكّد البائع الطلب وقد يكون في الطريق إليك. تواصل مع المحل للإلغاء.' };
+  }
+  return canCancelOrderBeforeCustody(order);
+}
+
 export function canCancelOrderBeforeCustody(order: TransitionGuardInput): TransitionGuardResult {
   if (order.status === 'completed' || order.status === 'cancelled') {
     return {

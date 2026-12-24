@@ -1,9 +1,12 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
-import { canCancelOrderBeforeCustody } from '../../domain/orders/state-machine';
+import { and, desc, eq, inArray, notInArray } from 'drizzle-orm';
+import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/state-machine';
 import type { AppDb } from '../db/connection';
 import { financialOperations, orderItems, orders } from '../db/schema';
 
 import { type CheckoutServiceDeps } from './checkout-helpers';
+import { evaluateConsolidationGroupStatus } from './fulfillment-consolidation';
+
+type DbOrder = typeof orders.$inferSelect;
 
 export function confirmSellerOrder(deps: CheckoutServiceDeps, sellerId: string, orderId: string) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
@@ -41,14 +44,33 @@ export function confirmSellerOrder(deps: CheckoutServiceDeps, sellerId: string, 
   return tx.immediate();
 }
 
-export function cancelSellerOrder(
+/**
+ * A combined parcel has one delivery fee, stored on one of its orders. When that order is
+ * cancelled, the fee moves to another order of the parcel, which still has to be delivered.
+ */
+function moveParcelFee(db: AppDb, cancelled: DbOrder, nowIso: string) {
+  if (cancelled.fulfillmentMethod !== 'hub_delivery' || cancelled.quotedDeliveryFeeAgorot === 0) return;
+  const next = db.select({ id: orders.id }).from(orders).where(and(
+    eq(orders.checkoutGroupId, cancelled.checkoutGroupId),
+    eq(orders.fulfillmentMethod, 'hub_delivery'),
+    eq(orders.quotedDeliveryFeeAgorot, 0),
+    notInArray(orders.status, ['completed', 'cancelled']),
+  )).get();
+  if (!next) return;
+  db.update(orders).set({ quotedDeliveryFeeAgorot: cancelled.quotedDeliveryFeeAgorot, updatedAt: nowIso }).where(eq(orders.id, next.id)).run();
+  db.update(orders).set({ quotedDeliveryFeeAgorot: 0 }).where(eq(orders.id, cancelled.id)).run();
+}
+
+/** Cancels an order for its seller, its buyer or staff, and returns the items to stock. */
+export function cancelOrder(
   deps: CheckoutServiceDeps,
   actorId: string,
   role: string,
   orderId: string,
   reason: string,
 ) {
-  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  const now = (deps.now ?? (() => new Date()))();
+  const nowIso = now.toISOString();
 
   const tx = deps.sqlite.transaction(() => {
     const order = deps.db.select().from(orders).where(eq(orders.id, orderId)).get();
@@ -69,7 +91,8 @@ export function cancelSellerOrder(
       return { ok: false as const, status: 409 as const, error: 'تعذّر الإلغاء حتى تتم مراجعة تحصيل الطلب.' };
     }
 
-    const guard = canCancelOrderBeforeCustody({
+    const isBuyer = !isStaff && order.buyerId === actorId;
+    const guard = (isBuyer ? canBuyerCancelOrder : canCancelOrderBeforeCustody)({
       status: order.status,
       custodyStatus: order.custodyStatus,
       paymentStatus: order.paymentStatus,
@@ -100,6 +123,10 @@ export function cancelSellerOrder(
       })
       .where(eq(orders.id, orderId))
       .run();
+
+    moveParcelFee(deps.db, order, nowIso);
+    // The late seller may have been the only thing the rest of the parcel was waiting for.
+    evaluateConsolidationGroupStatus(deps.db, order.checkoutGroupId, now);
 
     return { ok: true as const, status: 'cancelled' as const };
   });

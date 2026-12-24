@@ -13,17 +13,18 @@ export interface MethodSupport {
 
 const METHODS: readonly FulfillmentMethod[] = ['shop_pickup', 'hub_delivery', 'direct_courier'];
 
-function feeNote(method: FulfillmentMethod, feeAgorot: number): ReactNode {
+function methodNote(method: FulfillmentMethod, feeAgorot: number, shopAddress: string | null): ReactNode {
   if (method === 'hub_delivery') return <><Money agorot={feeAgorot} /> للطرد المجمّع</>;
   if (method === 'direct_courier') return <><Money agorot={feeAgorot} /> لكل طلب</>;
-  return null;
+  return shopAddress && <bdi>{shopAddress}</bdi>;
 }
 
-function MethodOption({ method, support: { supported, reason }, checked, parcelFeeAgorot, onChange }: {
+function MethodOption({ method, support: { supported, reason }, checked, parcelFeeAgorot, shopAddress, onChange }: {
   method: FulfillmentMethod;
   support: MethodSupport;
   checked: boolean;
   parcelFeeAgorot: number;
+  shopAddress: string | null;
   onChange: (method: FulfillmentMethod) => void;
 }) {
   return (
@@ -45,7 +46,7 @@ function MethodOption({ method, support: { supported, reason }, checked, parcelF
           {FULFILLMENT_LABELS_AR[method]}
         </span>
         {supported ? (
-          <span className="block text-caption text-ink-muted">{feeNote(method, parcelFeeAgorot)}</span>
+          <span className="block text-caption text-ink-muted">{methodNote(method, parcelFeeAgorot, shopAddress)}</span>
         ) : (
           <span className="block text-caption text-accent">{reason}</span>
         )}
@@ -60,6 +61,7 @@ export function FulfillmentChooser({
   onChange,
   support,
   parcelFeeAgorot,
+  shopAddress,
   canStart,
   isStarting,
   startError,
@@ -70,6 +72,7 @@ export function FulfillmentChooser({
   onChange: (method: FulfillmentMethod) => void;
   support: Record<FulfillmentMethod, MethodSupport>;
   parcelFeeAgorot: number;
+  shopAddress: string | null;
   canStart: boolean;
   isStarting: boolean;
   startError: string | undefined;
@@ -88,6 +91,7 @@ export function FulfillmentChooser({
             support={support[method]}
             checked={value === method}
             parcelFeeAgorot={parcelFeeAgorot}
+            shopAddress={shopAddress}
             onChange={onChange}
           />
         ))}

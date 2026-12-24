@@ -40,6 +40,7 @@ export function deleteAccount(sqlite: Database.Database, id: string, now: string
     for (const table of ['sessions', 'pilot_invitations', 'favorites', 'saved_searches', 'notification_preferences', 'push_subscriptions', 'cart_items']) {
       sqlite.prepare('DELETE FROM ' + table + ' WHERE user_id=?').run(id);
     }
+    sqlite.prepare('DELETE FROM delivery_details WHERE checkout_session_id IN (SELECT id FROM checkout_sessions WHERE buyer_id=?)').run(id);
     sqlite.prepare('DELETE FROM notification_events WHERE recipient_user_id=?').run(id);
     sqlite.prepare('DELETE FROM listing_photos WHERE uploader_id=? AND listing_id IS NULL').run(id);
     const variants = palestinePhoneVariants(String(eligible));

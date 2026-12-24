@@ -85,6 +85,8 @@ Outer radius = inner radius + padding.
 - **Product photos:** `ListingGallery` is a swipe track with a counter; the heart and share buttons sit on the photo (`PHOTO_BUTTON`). A size picker appears only when there is more than one size, and the offer form stays behind "اقترح سعراً".
 - **Buy bar states:** the price sits beside the button below `lg`; the answer to "أضف إلى السلة" appears inside the bar, and the button becomes a "عرض السلة" link once the item is in the cart.
 - **Cart:** one photo per item, each return rule once, and a "ملخص الطلب" total that follows the delivery choice. Sticky second column from `lg`.
+- **Delivery address:** `CheckoutHoldCard` asks for the town, the street with a landmark and an optional second number only when the hold is a delivery. Staff see the address and number on the order until it is completed or cancelled.
+- **Buyer's orders:** each order offers "إلغاء الطلب" while `canBuyerCancelOrder` allows it (with a second press to confirm) and a WhatsApp link that already names the order. The shop's address and hours show once above the orders.
 - **Favourites (`/favorites`):** the same card shape as browsing, opened from the header heart or the account menu. Saved searches live here too, below the items; "حفظ البحث" on the browse page opens `/favorites?q=…`, where the filled-in form comes first.
 - **Page titles:** every account page uses `PageTitle`: the icon the navigation uses for that page, then the `<h1>`.
 - **Folded content:** `Disclosure` (a heading with an arrow that turns) for anything needed less often.
@@ -95,6 +97,7 @@ Outer radius = inner radius + padding.
 ## 9a. Staff Pages
 - **Phone requests:** `PhoneConfirmationCard` lists everyone waiting, refreshed every 5 seconds, with one button per kind of proof (message or call). The page hides the last 4 digits of each number, and the buttons work only after staff type them from the real sender in WhatsApp: a matching link proves nothing, because anyone can ask to sign in with another person's number. The visitor's WhatsApp message ends with `/admin?request=<reference>`, which puts that request first. The link never confirms anything, and the message never states a phone number, because staff must read the real sender from WhatsApp.
 - **Reviews:** `/reviews` holds only the member's own reviews. Buyer records and review challenges live in `/admin`, where staff search by name or part of a phone number and see masked numbers only.
+- **Shop details:** `ShopDetailsCard` (admin only) holds the address, hours, numbers and map link. While it is empty the form is open with a one-line reminder. Buyers see the details at checkout, on pickups and in `/help`.
 - **Orders:** `OrdersQueue` shows orders that need staff; finished ones fold under "طلبات منتهية". `openOrderStep` offers only the step the server would accept now (arrival, then handover) or says who must act. Forms open from their button, and the result notice stays above the list because the row moves after a payment. A cash receipt number is optional; the form then sends its own number.
 - **Reports:** `Counts` isolates each number under a label like "مفتوحة / محسومة", so the numbers follow the reading order of the label. A four-number summary comes first. Reports with no activity fold into one line that can be opened; the owner-hours report always shows, because staff enter time there.
 
@@ -106,6 +109,9 @@ Outer radius = inner radius + padding.
 - **Hidden on purpose:** the internal sign-in reference (the WhatsApp button carries it) and the first-admin set-up panel, which shows only on `/auth#setup` (also works with combined hashes like `/auth#invite=...&setup=1`). When bootstrap is enabled, Step 2 includes a quiet `دخول المشرف` link to `/auth#setup` so operators do not get stuck on the plain `/auth` URL.
 - **Post-onboarding edit (`/auth`, signed in):** `AccountHub` keeps a compact **تعديل البيانات** toggle revealing `EditProfileForm` inline with the shared `TOWNS` + `أخرى` chips (`src/web/components/auth/towns.ts`).
 - **Device push (`/notifications`):** `PushToggleRow` appears in `NotificationPrefsCard` only when the server has VAPID enabled and the browser supports `PushManager`. A notification is pushed right after the request that caused it (`deliverQueuedNotifications` in `app.ts`), not when the receiver opens the app; payloads contain lock-screen-safe text only.
+
+## 9c. Help and Legal Pages
+- `/help`, `/terms` and `/privacy` open without signing in (`PUBLIC_INFO_ROUTES`), even before a new account finishes its profile. The phone step links the two legal pages in a new tab, so a typed number is kept. State only what the app really does, and change these pages together with the rules in `src/domain/`.
 
 ## 10. Components from shadcn/ui
 - `components.json` configures the shadcn CLI for right-to-left output. Vendored components live in `src/web/components/ui/shadcn/` (kebab-case files). Our own primitives stay in `src/web/components/ui/` (PascalCase files), so the two never collide on Windows' case-insensitive file system.

@@ -9,6 +9,7 @@ import { NOTIFICATION_TRIGGERS_SQL } from './notification-triggers-sql';
 import { notificationUpgradeSql } from './notification-upgrade';
 import { reportSql } from './report-migration';
 import { reviewSql } from './review-migration';
+import { shopSql } from './shop-migration';
 
 export type { SqliteMigration };
 
@@ -197,6 +198,13 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
         CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user
           ON push_subscriptions(user_id);
       `);
+    },
+  },
+  {
+    version: 15,
+    name: '015_shop_and_delivery_details',
+    apply(sqlite) {
+      sqlite.exec(shopSql);
     },
   },
 ];

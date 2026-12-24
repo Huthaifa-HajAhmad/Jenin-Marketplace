@@ -32,6 +32,7 @@ export function BuyerActivityCards({ page }: { page: CartCheckoutState }) {
           orders={orders}
           userId={userId}
           defaultParcelFeeAgorot={page.parcelFeeAgorot}
+          onCancelled={() => setNotice({ text: 'تم إلغاء الطلب.', focus: true })}
           onChoiceSaved={() => setNotice({ text: 'تم تحديث قرار التجميع.', focus: true })}
         />
       )}

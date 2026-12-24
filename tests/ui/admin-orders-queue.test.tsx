@@ -14,6 +14,7 @@ const order = (changes: Partial<AdminOrder>): AdminOrder => ({
   subtotalAgorot: 5000, quotedDeliveryFeeAgorot: 0, deliveryFeeAgorot: 0, isDisputed: false, disputeReason: null,
   confirmByAt: '', readyByAt: '', createdAt: '2026-12-20T10:00:00.000Z',
   items: [{ id: 'i1', titleArSnapshot: 'جاكيت صوف', sizeLabel: 'M', colorAr: 'أسود', quantity: 1, unitPriceAgorot: 5000, lineTotalAgorot: 5000 }],
+  buyerAlias: 'سلمى', delivery: null,
   ...changes,
 });
 const READY = { status: 'ready_for_handover', custodyStatus: 'at_hub' };
@@ -86,4 +87,11 @@ it('explains a payout hold and asks once more before placing it', async () => {
   expect(requests).toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: 'تأكيد الإيقاف' }));
   await waitFor(() => expect(requests[0]?.url).toContain('/dispute-hold'));
+});
+
+it('shows staff who ordered and, for an open delivery, where to take it and whom to call', () => {
+  renderQueue([order({ fulfillmentMethod: 'hub_delivery', delivery: { town: 'يعبد', landmark: 'شارع المدرسة', phone: '+970591234567' } })]);
+  expect(screen.getByText('سلمى', { exact: false })).toBeInTheDocument();
+  expect(screen.getByText('يعبد، شارع المدرسة')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /0591234567|970591234567/ })).toHaveAttribute('href', 'tel:+970591234567');
 });

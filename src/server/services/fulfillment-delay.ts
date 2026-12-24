@@ -50,6 +50,10 @@ export function applyBuyerDelayChoice(
       };
     }
 
+    if (params.choice === 'split_delivery' && evaluated.fulfillmentMethod === 'shop_pickup') {
+      return { ok: false as const, status: 400 as const, error: 'طلبك للاستلام من المحل، فلا يوجد شحن منفصل. اختر استلام الجاهز.' };
+    }
+
     const validation = validateDelayChoice(params.choice, {
       consentGiven: params.consentGiven,
       consentedExtraFeeAgorot: params.consentedExtraFeeAgorot,

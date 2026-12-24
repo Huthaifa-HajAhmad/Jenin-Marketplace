@@ -13,6 +13,7 @@ import {
   shortReference,
 } from '@web/lib/formatters';
 import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
+import type { CheckoutHold } from '@web/lib/checkout-hold';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
 
 type Decision = Awaited<ReturnType<typeof decideInspection>>;
@@ -97,7 +98,7 @@ export function InspectionsCard({
   nowMs: number;
   userId: string | null;
   fulfillmentMethod: FulfillmentMethod;
-  onProceed: (session: { checkoutSessionId: string; expiresAt: string }) => void;
+  onProceed: (session: CheckoutHold) => void;
   onDeclined: () => void;
 }) {
   const qc = useQueryClient();
@@ -106,7 +107,7 @@ export function InspectionsCard({
       decideInspection(p.id, { action: p.action, fulfillmentMethod }),
     onError: () => qc.invalidateQueries({ queryKey: queryKeys.buyerInspections(userId) }),
     onSuccess: (res) => {
-      if (res.checkoutSessionId && res.expiresAt) onProceed({ checkoutSessionId: res.checkoutSessionId, expiresAt: res.expiresAt });
+      if (res.checkoutSessionId && res.expiresAt) onProceed({ checkoutSessionId: res.checkoutSessionId, expiresAt: res.expiresAt, fulfillmentMethod });
       else onDeclined();
       return invalidateAfterOrderMutation(qc);
     },

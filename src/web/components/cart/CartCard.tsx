@@ -6,10 +6,12 @@ import { CartSummary } from '@web/components/cart/CartSummary';
 import { FulfillmentChooser } from '@web/components/cart/FulfillmentChooser';
 import type { CartCheckoutState } from '@web/components/cart/use-cart-checkout';
 import { Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
+import { useShop } from '@web/lib/shop-api';
 
 /** The cart: items per seller, then how to receive them, the total and the button that starts the hold. */
 export function CartCard({ page }: { page: CartCheckoutState }) {
   const { groups, activeMethod, support, start, parcelFeeAgorot } = page;
+  const { shop } = useShop();
   if (groups.length === 0) {
     return (
       <Card aria-labelledby="cart-title" className="space-y-5">
@@ -34,6 +36,7 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
           onChange={page.setFulfillmentMethod}
           support={support}
           parcelFeeAgorot={parcelFeeAgorot}
+          shopAddress={shop?.address ?? null}
           canStart={support[activeMethod].supported}
           isStarting={start.isPending}
           startError={start.error?.message}

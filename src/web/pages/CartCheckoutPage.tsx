@@ -29,11 +29,14 @@ function ActiveHold({ page }: { page: CartCheckoutState }) {
   if (!session.activeSession) return null;
   return (
     <CheckoutHoldCard
+      key={session.activeSession.checkoutSessionId}
       sessionId={session.activeSession.checkoutSessionId}
       expiresAt={session.activeSession.expiresAt}
       nowMs={session.nowMs}
       paymentNote={page.paymentNote}
       focusSubmit={session.focusSubmit}
+      fulfillmentMethod={session.activeSession.fulfillmentMethod}
+      defaultTown={page.user?.area ?? ''}
       onSubmitted={(res) => {
         session.endSession();
         page.setNotice({ text: `تم إرسال ${res.orders.length} طلب بنجاح. وصل كل بائع طلب مستقل.`, focus: true });

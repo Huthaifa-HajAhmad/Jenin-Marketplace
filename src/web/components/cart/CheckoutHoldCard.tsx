@@ -1,10 +1,16 @@
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
+import type { DeliveryDetailsInput } from '@shared/contracts/shop';
 import { ErrorBanner } from '@web/components/admin/Banners';
+import { DeliveryFields } from '@web/components/cart/DeliveryFields';
+import { deliveryErrors } from '@web/components/cart/delivery-form';
+import { focusFirstInvalid } from '@web/components/listings/create/draft-errors';
 import { Button, Card } from '@web/components/ui';
 import { submitCheckout } from '@web/lib/api';
 import { formatDeadlineCountdown } from '@web/lib/formatters';
 import type { PilotPaymentsMode } from '@web/lib/api';
+import { ApiError } from '@web/lib/http';
 
 type Submitted = Awaited<ReturnType<typeof submitCheckout>>;
 
@@ -14,6 +20,30 @@ const PAYMENT_NOTES: Record<PilotPaymentsMode, string> = {
   cash_and_bank: 'يؤكّد الموظف الدفع عند التسليم، وتأكيد الطلب لا يعني الدفع.',
 };
 
+/** The address form and the button that sends the orders. */
+function useHoldSubmit(sessionId: string, method: string | undefined, defaultTown: string, onSubmitted: (result: Submitted) => void) {
+  const [delivery, setDelivery] = useState<DeliveryDetailsInput>({ town: defaultTown, landmark: '', phone: '' });
+  const [attempted, setAttempted] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  // A hold from an old link does not say how it is delivered; then the server's answer opens the form.
+  const [isDelivery, setIsDelivery] = useState(method !== undefined && method !== 'shop_pickup');
+  const submit = useMutation({
+    mutationFn: () => submitCheckout(sessionId, isDelivery ? delivery : undefined),
+    onSuccess: onSubmitted,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'DELIVERY_DETAILS_REQUIRED') setIsDelivery(true);
+    },
+  });
+  const errors = deliveryErrors(delivery);
+
+  function send() {
+    if (isDelivery) setAttempted(true);
+    if (isDelivery && Object.keys(errors).length > 0) window.setTimeout(() => formRef.current && focusFirstInvalid(formRef.current));
+    else submit.mutate();
+  }
+  return { delivery, setDelivery, formRef, submit, isDelivery, errors: attempted ? errors : {}, send };
+}
+
 /** The running payment hold: a countdown and one button that sends one order per seller. */
 export function CheckoutHoldCard({
   sessionId,
@@ -21,6 +51,8 @@ export function CheckoutHoldCard({
   nowMs,
   paymentNote,
   focusSubmit,
+  fulfillmentMethod,
+  defaultTown,
   onSubmitted,
 }: {
   sessionId: string;
@@ -28,9 +60,12 @@ export function CheckoutHoldCard({
   nowMs: number;
   paymentNote: PilotPaymentsMode | null;
   focusSubmit: boolean;
+  fulfillmentMethod: string | undefined;
+  /** The buyer's own town, the usual place to deliver to. */
+  defaultTown: string;
   onSubmitted: (result: Submitted) => void;
 }) {
-  const submit = useMutation({ mutationFn: () => submitCheckout(sessionId), onSuccess: onSubmitted });
+  const { delivery, setDelivery, formRef, submit, isDelivery, errors, send } = useHoldSubmit(sessionId, fulfillmentMethod, defaultTown, onSubmitted);
 
   return (
     <Card tier="raised" aria-labelledby="hold-title" className="space-y-3">
@@ -44,8 +79,13 @@ export function CheckoutHoldCard({
         </span>
       </div>
       {paymentNote && <p className="text-caption text-ink-muted">{PAYMENT_NOTES[paymentNote]}</p>}
+      {isDelivery && (
+        <div ref={formRef}>
+          <DeliveryFields value={delivery} errors={errors} focusLandmark={focusSubmit} onChange={setDelivery} />
+        </div>
+      )}
       <ErrorBanner message={submit.error?.message} />
-      <Button autoFocus={focusSubmit} disabled={submit.isPending} onClick={() => submit.mutate()} fullWidthOnMobile>
+      <Button autoFocus={focusSubmit && !isDelivery} disabled={submit.isPending} onClick={send} fullWidthOnMobile>
         {submit.isPending ? 'جاري الإرسال...' : 'تأكيد وإرسال الطلبات'}
       </Button>
     </Card>

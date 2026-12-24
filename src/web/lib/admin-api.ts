@@ -180,6 +180,9 @@ export function fetchAdminOrders() {
         isDisputed: boolean;
         disputeReason: string | null;
         hasBlockingDisputeCase?: boolean;
+        buyerAlias: string;
+        /** Only for a delivery that has not arrived yet. */
+        delivery: { town: string; landmark: string; phone: string } | null;
       }
     >;
   }>('/api/admin/orders');

@@ -22,6 +22,7 @@ import { registerWhatsappWebhookRoutes } from './routes/whatsapp-webhook-routes'
 import { registerCommerceRoutes } from './routes/commerce-routes';
 import { registerFulfillmentRoutes } from './routes/fulfillment-routes';
 import { registerListingRoutes } from './routes/listing-routes';
+import { registerShopRoutes } from './routes/shop-routes';
 import { registerOperations } from './operations';
 import { createSecurityHeadersMiddleware } from './security-headers';
 import { createThrottledMaintenance } from '../services/maintenance';
@@ -156,6 +157,7 @@ export function createApp(deps: AppDependencies): Hono {
   registerDonationRoutes(app, deps);
   registerNotificationRoutes(app, deps);
   registerReportRoutes(app, deps);
+  registerShopRoutes(app, deps);
 
   app.get('/uploads/:key', async (c) => {
     const key = c.req.param('key');

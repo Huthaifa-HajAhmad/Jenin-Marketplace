@@ -1,4 +1,5 @@
 import type { SellerChannel, ServiceMode } from '@domain/pricing/fees';
+import type { DeliveryDetailsInput } from '@shared/contracts/shop';
 import { apiFetch } from '@web/lib/http';
 
 export interface CartSellerGroup {
@@ -58,15 +59,17 @@ export function startCheckout(payload: {
   return apiFetch<{
     checkoutSessionId: string;
     expiresAt: string;
+    fulfillmentMethod: string;
     items: Array<{ listingId: string; titleAr: string; quantity: number; unitPriceAgorot: number }>;
   }>('/api/checkout/start', { method: 'POST', body: JSON.stringify(payload) });
 }
 
-export function submitCheckout(checkoutSessionId: string) {
+/** Deliveries need an address; shop pickups send none. */
+export function submitCheckout(checkoutSessionId: string, delivery?: DeliveryDetailsInput) {
   return apiFetch<{
     checkoutGroupId: string;
     orders: OrderDto[];
-  }>(`/api/checkout/${encodeURIComponent(checkoutSessionId)}/submit`, { method: 'POST' });
+  }>(`/api/checkout/${encodeURIComponent(checkoutSessionId)}/submit`, { method: 'POST', body: JSON.stringify({ delivery }) });
 }
 
 export interface OrderDto {
@@ -105,6 +108,10 @@ export interface OrderDto {
 
 export function fetchBuyerOrders() {
   return apiFetch<{ items: OrderDto[] }>('/api/orders/buyer');
+}
+
+export function cancelBuyerOrder(orderId: string) {
+  return apiFetch<{ status: string }>(`/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' });
 }
 
 export function fetchSellerOrders() {

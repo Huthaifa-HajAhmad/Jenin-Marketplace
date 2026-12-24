@@ -306,7 +306,8 @@ describe('DV-03 Integration: MVP Checks #5, #6, #7, #10 End-to-End & Cash Varian
     const { checkoutSessionId } = (await startRes.json()) as { checkoutSessionId: string };
     const subRes = await app.request(`/api/checkout/${checkoutSessionId}/submit`, {
       method: 'POST',
-      headers: { Cookie: buyer.cookie },
+      headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+      body: JSON.stringify({ delivery: { town: 'جنين', landmark: 'شارع المدرسة، بجانب المسجد' } }),
     });
     const subJson = (await subRes.json()) as {
       checkoutGroupId: string;

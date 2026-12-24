@@ -106,7 +106,7 @@ export function registerFulfillmentRoutes(
             (held.status === 'appealed' ||
               held.refundProcessingStatus !== 'pending_cash_refund' ||
               held.decidedRefundAgorot !== totalRefundable));
-        return { ...toAdminOrderDto(o, o.items), hasBlockingDisputeCase };
+        return { ...toAdminOrderDto(o, o.items), buyerAlias: o.buyerAlias, delivery: o.delivery, hasBlockingDisputeCase };
       }),
     });
   });
