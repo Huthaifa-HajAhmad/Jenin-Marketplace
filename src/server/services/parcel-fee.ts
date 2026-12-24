@@ -32,7 +32,5 @@ export function moveParcelFee(db: AppDb, cancelled: DbOrder, nowIso: string) {
     notInArray(orders.custodyStatus, ['dispatched_courier']),
     notInArray(orders.id, JSON.parse(group?.dispatched ?? '[]') as string[]),
   )).all();
-  if (parcel.length === 0) return;
   chargeParcelOnce(db, parcel, cancelled.quotedDeliveryFeeAgorot, nowIso);
-  db.update(orders).set({ quotedDeliveryFeeAgorot: 0 }).where(eq(orders.id, cancelled.id)).run();
 }

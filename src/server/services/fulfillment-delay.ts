@@ -3,7 +3,7 @@ import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT, computeCollectionDeadline, computeD
 import { consolidationGroups, orders } from '../db/schema';
 import { enqueueNotificationEvent } from './notification-queue-service';
 
-import { ensureConsolidationGroup, evaluateConsolidationGroupStatus, type FulfillmentServiceDeps } from './fulfillment-consolidation';
+import { ensureConsolidationGroup, evaluateConsolidationGroupStatus, isSellerLate, type FulfillmentServiceDeps } from './fulfillment-consolidation';
 import { releaseAcceptedOffer } from './checkout-helpers';
 import { chargeParcelOnce } from './parcel-fee';
 
@@ -94,7 +94,10 @@ export function applyBuyerDelayChoice(
     const nextDispatched = [...prevDispatched, ...newlyArrived.map((o) => o.id)];
 
     if (params.choice === 'cancel_missing') {
-      for (const m of missingOrders) {
+      // Direct deliveries travel one by one, so a seller who is still on time keeps the order.
+      const cancelledOrders = missingOrders.filter((o) => o.fulfillmentMethod !== 'direct_courier' || isSellerLate(o, nowIso));
+      const isStillWaiting = cancelledOrders.length < missingOrders.length;
+      for (const m of cancelledOrders) {
         deps.sqlite
           .prepare(
             `UPDATE inventory_reservations
@@ -118,10 +121,10 @@ export function applyBuyerDelayChoice(
         releaseAcceptedOffer(deps.db, m.id, nowIso);
       }
       // One of the cancelled orders may have carried the fee of the parcel that still ships.
-      chargeParcelOnce(deps.db, waitingParcel, Math.max(0, ...missingOrders.map((m) => m.quotedDeliveryFeeAgorot)), nowIso);
+      chargeParcelOnce(deps.db, waitingParcel, Math.max(0, ...cancelledOrders.map((m) => m.quotedDeliveryFeeAgorot)), nowIso);
 
-      const collectionStartedAt = evaluated.collectionStartedAt ?? nowIso;
-      const collectionExpiresAt = evaluated.collectionExpiresAt ?? computeCollectionDeadline(now);
+      const collectionStartedAt = evaluated.collectionStartedAt ?? (isStillWaiting ? null : nowIso);
+      const collectionExpiresAt = evaluated.collectionExpiresAt ?? (isStillWaiting ? null : computeCollectionDeadline(now));
 
       for (const a of arrivedOrders) {
         deps.db
@@ -134,7 +137,7 @@ export function applyBuyerDelayChoice(
       deps.db
         .update(consolidationGroups)
         .set({
-          status: arrivedOrders.length > 0 ? 'ready_for_collection' : 'completed',
+          status: isStillWaiting ? 'waiting_arrivals' : arrivedOrders.length > 0 ? 'ready_for_collection' : 'completed',
           buyerDelayChoice: params.choice,
           extraShippingConsentAgorot: 0,
           collectionStartedAt,
@@ -160,6 +163,7 @@ export function applyBuyerDelayChoice(
       };
     }
 
+    // One deadline for everything at the shop. A new arrival restarts it, so the buyer can collect all of it in one visit.
     const collectionStartedAt = nowIso;
     const collectionExpiresAt = computeCollectionDeadline(now);
 

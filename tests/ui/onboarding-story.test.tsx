@@ -128,6 +128,13 @@ it('turns with a swipe, the way Arabic pages turn', async () => {
   swipe(/أم محمد تصوّر/, 100, 220, { down: 200 });
   swipe(/أم محمد تصوّر/, 100, 220, { button: 2 });
   swipe(/أم محمد تصوّر/, 100, 220, { isPrimary: false });
+  // A second finger that lifts far away does not count as the end of the first finger's swipe.
+  const picture = screen.getByRole('img', { name: /أم محمد تصوّر/ });
+  const finger = (type: string, clientX: number, isPrimary: boolean) =>
+    fireEvent(picture, Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { isPrimary }));
+  finger('pointerdown', 100, true);
+  finger('pointerup', 300, false);
+  finger('pointerup', 100, true);
   expect(screen.getByRole('heading', { name: FIRST })).toBeInTheDocument();
   swipe(/أم محمد تصوّر/, 100, 220);
   expect(screen.getByRole('heading', { name: SECOND })).toBeInTheDocument();

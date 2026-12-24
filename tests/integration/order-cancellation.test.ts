@@ -103,6 +103,17 @@ describe('choosing again while an earlier parcel is still at the shop', () => {
     expect(fee(third.id)).toBe(PARCEL_FEE);
   });
 
+  it('has one fee when a late order is cancelled and the others are both at the shop', async () => {
+    const { payer, second, third, fee, onlyArrived, choose, cancel, status } = await parcel();
+    await onlyArrived(payer);
+    await choose('split_delivery', SPLIT);
+    const [carrier, other] = fee(second.id) === PARCEL_FEE ? [second, third] : [third, second];
+    await onlyArrived(other);
+    await cancel(carrier.id);
+    expect(status(other.id)).toBe('ready_for_handover');
+    expect(Number(fee(payer.id)) + Number(fee(other.id))).toBe(PARCEL_FEE);
+  });
+
   it('needs a new arrival, so the time to collect cannot be extended by asking again', async () => {
     const { payer, onlyArrived, choose, checkoutGroupId, send, buyer, bundle, advanceHours } = await parcel();
     await onlyArrived(payer);
@@ -136,6 +147,25 @@ describe('after a cancellation', () => {
     bundle.sqlite.prepare("UPDATE consolidation_groups SET status='delayed_buyer_choice' WHERE checkout_group_id=?").run(checkoutGroupId);
     for (const { id } of [payer, second, third]) await cancel(id);
     expect((await group())?.status).not.toBe('delayed_buyer_choice');
+  });
+
+  it('leaves no delivery fee on cancelled orders', async () => {
+    const { payer, second, third, fee, cancel } = await parcel();
+    for (const { id } of [payer, second, third]) await cancel(id);
+    expect([fee(payer.id), fee(second.id), fee(third.id)]).toEqual([0, 0, 0]);
+  });
+
+  it('cancels only the late direct deliveries and keeps a confirmed one that is on time', async () => {
+    const { order, send, seller, seller2, buyer, status, advanceHours, read } = await setupOrders(handles);
+    const { orders, checkoutGroupId } = await order('direct_courier', [seller, seller2]);
+    const onTime = orders.find((o) => o.sellerId === seller.userId)!;
+    const late = orders.find((o) => o.sellerId === seller2.userId)!;
+    await send('POST', `seller/orders/${onTime.id}/confirm`, seller.cookie);
+    advanceHours(25);
+    expect((await send('POST', `orders/groups/${checkoutGroupId}/delay-choice`, buyer.cookie, { choice: 'cancel_missing' })).status).toBe(200);
+    expect([status(onTime.id), status(late.id)]).toEqual(['confirmed_preparing', 'cancelled']);
+    const { group } = await read<{ group: { status: string; collectionExpiresAt: string | null } }>(`orders/groups/${checkoutGroupId}`, buyer.cookie);
+    expect(group).toMatchObject({ status: 'waiting_arrivals', collectionExpiresAt: null });
   });
 
   it('refuses the buyer route to sellers and staff, who must give a reason', async () => {

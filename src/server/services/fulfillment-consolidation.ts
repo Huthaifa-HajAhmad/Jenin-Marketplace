@@ -6,6 +6,7 @@ import { MANAGED_MIN_ESTIMATE_AGOROT } from '../../domain/pricing/fees';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
 import { consolidationGroups, listingVariants, listings, orders } from '../db/schema';
+import { chargeParcelOnce } from './parcel-fee';
 
 
 export interface FulfillmentServiceDeps {
@@ -54,6 +55,12 @@ export function ensureConsolidationGroup(
     .from(consolidationGroups)
     .where(eq(consolidationGroups.checkoutGroupId, params.checkoutGroupId))
     .get()!;
+}
+
+/** The seller missed the time to confirm the order or the time to have it ready. */
+export function isSellerLate(order: typeof orders.$inferSelect, nowIso: string) {
+  return order.custodyStatus === 'with_seller' &&
+    (order.readyByAt <= nowIso || (!order.confirmedAt && order.confirmByAt <= nowIso));
 }
 
 /**
@@ -115,6 +122,9 @@ export function evaluateConsolidationGroupStatus(
       }
     }
 
+    // They leave the shop together, also when an earlier parcel is still here with its own fee.
+    chargeParcelOnce(db, pendingOrders.filter((o) => o.fulfillmentMethod === 'hub_delivery'), 0, nowIso);
+
     const needFreshCollectionClock =
       group.collectionStartedAt === null ||
       (group.status !== 'ready_for_collection' && hasCompletedPreviousBatch);
@@ -144,11 +154,7 @@ export function evaluateConsolidationGroupStatus(
       .get()!;
   }
 
-  const anySellerOverdue = pendingOrders.some(
-    (o) =>
-      o.custodyStatus === 'with_seller' &&
-      (o.readyByAt <= nowIso || (!o.confirmedAt && o.confirmByAt <= nowIso)),
-  );
+  const anySellerOverdue = pendingOrders.some((o) => isSellerLate(o, nowIso));
   const consolidationExpired =
     group.consolidationExpiresAt !== null && group.consolidationExpiresAt <= nowIso;
 

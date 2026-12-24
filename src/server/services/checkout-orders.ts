@@ -110,6 +110,7 @@ export function cancelOrder(
       .set({
         status: 'cancelled',
         custodyStatus: 'cancelled',
+        quotedDeliveryFeeAgorot: 0,
         cancelledAt: nowIso,
         cancellationType: 'pre_custody_cancel',
         cancelReason: reason,

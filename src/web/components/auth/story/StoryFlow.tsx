@@ -17,7 +17,7 @@ function useSwipe(onForward: () => void, onBack: () => void) {
     onPointerDown: (e: PointerEvent) => { start.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null; },
     onPointerCancel: () => { start.current = null; },
     onPointerUp: (e: PointerEvent) => {
-      if (!start.current) return;
+      if (!start.current || !e.isPrimary) return;
       const [across, down] = [e.clientX - start.current.x, e.clientY - start.current.y];
       start.current = null;
       if (Math.abs(across) < SWIPE_PX || Math.abs(across) < Math.abs(down)) return;
