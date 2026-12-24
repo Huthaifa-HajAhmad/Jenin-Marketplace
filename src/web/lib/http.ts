@@ -10,7 +10,7 @@ const NETWORK_ERROR_MESSAGE_AR = 'تعذّر الاتصال بالخادم. تح
 const INVITE_STORAGE_KEY = 'jenin_invite_token';
 const PENDING_PHONE_STORAGE_KEY = 'jenin_pending_phone';
 
-function safeStorageGet(key: string): string | null {
+export function safeStorageGet(key: string): string | null {
   try {
     return typeof window === 'undefined' ? null : window.localStorage.getItem(key);
   } catch {
@@ -18,7 +18,7 @@ function safeStorageGet(key: string): string | null {
   }
 }
 
-function safeStorageSet(key: string, value: string): void {
+export function safeStorageSet(key: string, value: string): void {
   try {
     if (typeof window !== 'undefined') window.localStorage.setItem(key, value);
   } catch {

@@ -72,8 +72,11 @@ export function OrdersCard({
   onCancelled: () => void;
 }) {
   const groupIds = [...new Set(orders.map((order) => order.checkoutGroupId))];
+  const isAllCancelled = (groupId: string) =>
+    orders.every((order) => order.checkoutGroupId !== groupId || order.status === 'cancelled');
   const groupQueries = useQueries({
     queries: groupIds.map((groupId) => ({
+      enabled: !isAllCancelled(groupId),
       queryKey: queryKeys.consolidationGroup(userId, groupId),
       queryFn: () => fetchConsolidationGroup(groupId),
     })),
@@ -88,10 +91,9 @@ export function OrdersCard({
       {groupIds.map((groupId, index) => {
         const payload = groupQueries[index]?.data;
         const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
-        const isAllCancelled = groupOrders.every((order) => order.status === 'cancelled');
         return (
           <div key={groupId} className="space-y-3">
-            {payload?.group && !isAllCancelled && (
+            {payload?.group && !isAllCancelled(groupId) && (
               <GroupStatus
                 group={payload.group}
                 parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}

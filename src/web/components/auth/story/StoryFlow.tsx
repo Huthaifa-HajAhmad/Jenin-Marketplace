@@ -11,15 +11,18 @@ const SWIPE_PX = 50;
 
 /** Arabic pages turn from left to right, so a swipe to the right moves forward. */
 function useSwipe(onForward: () => void, onBack: () => void) {
-  const startX = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
   return {
-    onPointerDown: (e: PointerEvent) => { startX.current = e.clientX; },
-    onPointerCancel: () => { startX.current = null; },
+    // Only the first finger or the main mouse button can turn the page.
+    onPointerDown: (e: PointerEvent) => { start.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null; },
+    onPointerCancel: () => { start.current = null; },
     onPointerUp: (e: PointerEvent) => {
-      const moved = startX.current === null ? 0 : e.clientX - startX.current;
-      startX.current = null;
-      if (moved > SWIPE_PX) onForward();
-      if (moved < -SWIPE_PX) onBack();
+      if (!start.current || !e.isPrimary) return;
+      const [across, down] = [e.clientX - start.current.x, e.clientY - start.current.y];
+      start.current = null;
+      if (Math.abs(across) < SWIPE_PX || Math.abs(across) < Math.abs(down)) return;
+      if (across > 0) onForward();
+      else onBack();
     },
   };
 }
@@ -31,10 +34,24 @@ function ScenePicture({ alt, Art }: Pick<StoryScene, 'alt' | 'Art'>) {
       aria-label={alt}
       viewBox="0 60 390 340"
       preserveAspectRatio="xMidYMax meet"
-      className="absolute inset-x-0 top-0 h-[calc(100%-57px)] w-full"
+      // Ends where the 21px progress line begins, which sits 2.25rem above the bottom.
+      className="absolute inset-x-0 top-0 h-[calc(100%-2.25rem-21px)] w-full"
     >
       <Art />
     </svg>
+  );
+}
+
+function SceneButtons({ isFirst, isLast, onForward, onBack }: { isFirst: boolean; isLast: boolean; onForward: () => void; onBack: () => void }) {
+  return (
+    <div className="flex gap-2.5">
+      <Button onClick={onForward} className={cn(BIG_BUTTON, 'min-w-0 flex-1')}>{isLast ? 'ابدأ' : 'التالي'}</Button>
+      {!isFirst && (
+        <Button variant="secondary" aria-label="المشهد السابق" onClick={onBack} className="size-14 shrink-0 p-0">
+          <ChevronRight className="size-5" aria-hidden="true" />
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -62,7 +79,7 @@ export function StoryFlow({ onDone }: { onDone: () => void }) {
         <button
           type="button"
           onClick={onDone}
-          className="absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top))] min-h-11 rounded-full bg-black/25 px-4 text-subhead font-medium text-white transition-colors hover:bg-black/40"
+          className="absolute end-3 top-[calc(0.75rem+env(safe-area-inset-top))] min-h-11 rounded-full bg-black/60 px-4 text-subhead font-medium text-white transition-colors hover:bg-black/75"
         >
           تخطٍّ
         </button>
@@ -78,14 +95,7 @@ export function StoryFlow({ onDone }: { onDone: () => void }) {
           <StepHeading title={title}>{fact}</StepHeading>
         </div>
         <StepActions>
-          <div className="flex gap-2.5">
-            <Button onClick={forward} className={cn(BIG_BUTTON, 'min-w-0 flex-1')}>{isLast ? 'ابدأ' : 'التالي'}</Button>
-            {index > 0 && (
-              <Button variant="secondary" aria-label="المشهد السابق" onClick={back} className="size-14 shrink-0 p-0">
-                <ChevronRight className="size-5" aria-hidden="true" />
-              </Button>
-            )}
-          </div>
+          <SceneButtons isFirst={index === 0} isLast={isLast} onForward={forward} onBack={back} />
         </StepActions>
       </section>
     </div>

@@ -1,11 +1,11 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { desc, eq, inArray } from 'drizzle-orm';
 import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/state-machine';
 import type { AppDb } from '../db/connection';
-import { financialOperations, offers, orderItems, orders } from '../db/schema';
+import { orderItems, orders } from '../db/schema';
 
-import { type CheckoutServiceDeps } from './checkout-helpers';
+import { releaseAcceptedOffer, type CheckoutServiceDeps } from './checkout-helpers';
 import { evaluateConsolidationGroupStatus } from './fulfillment-consolidation';
-import { moveParcelFee } from './parcel-fee';
+import { moveParcelFee, ordersBeingCollected } from './parcel-fee';
 
 export function confirmSellerOrder(deps: CheckoutServiceDeps, sellerId: string, orderId: string) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
@@ -75,13 +75,7 @@ export function cancelOrder(
       return { ok: false as const, status: 403 as const, error: 'لا تملك صلاحية إلغاء هذا الطلب.' };
     }
 
-    const collection = deps.db.select({ id: financialOperations.id }).from(financialOperations)
-      .where(and(
-        eq(financialOperations.operationType, 'order_collection'),
-        eq(financialOperations.entityId, orderId),
-        inArray(financialOperations.status, ['pending', 'failed']),
-      )).get();
-    if (collection) {
+    if (ordersBeingCollected(deps.db, [orderId]).size > 0) {
       return { ok: false as const, status: 409 as const, error: 'تعذّر الإلغاء حتى تتم مراجعة تحصيل الطلب.' };
     }
 
@@ -110,6 +104,7 @@ export function cancelOrder(
       .set({
         status: 'cancelled',
         custodyStatus: 'cancelled',
+        quotedDeliveryFeeAgorot: 0,
         cancelledAt: nowIso,
         cancellationType: 'pre_custody_cancel',
         cancelReason: reason,
@@ -118,11 +113,8 @@ export function cancelOrder(
       .where(eq(orders.id, orderId))
       .run();
 
-    // The buyer may order again at the agreed price until the offer's own deadline, unless the seller withdrew.
-    if (order.sellerId !== actor.id) {
-      deps.db.update(offers).set({ consumedByOrderId: null, consumedAt: null, updatedAt: nowIso })
-        .where(eq(offers.consumedByOrderId, orderId)).run();
-    }
+    // Staff often cancel for a seller who withdrew, so only the buyer's own cancellation gives the price back.
+    if (isBuyer) releaseAcceptedOffer(deps.db, orderId, nowIso);
     moveParcelFee(deps.db, order, nowIso);
     // The late seller may have been the only thing the rest of the parcel was waiting for.
     evaluateConsolidationGroupStatus(deps.db, order.checkoutGroupId, now);

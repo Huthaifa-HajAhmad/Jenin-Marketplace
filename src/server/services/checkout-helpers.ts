@@ -147,3 +147,9 @@ export function resolveValidOffer(
   }
   return { ok: true as const, offer, agreedPriceAgorot: offer.agreedPriceAgorot };
 }
+
+/** After the buyer's own cancellation, the agreed price can be used again until the offer's own deadline. */
+export function releaseAcceptedOffer(db: AppDb, orderId: string, nowIso: string) {
+  db.update(offers).set({ consumedByOrderId: null, consumedAt: null, updatedAt: nowIso })
+    .where(eq(offers.consumedByOrderId, orderId)).run();
+}

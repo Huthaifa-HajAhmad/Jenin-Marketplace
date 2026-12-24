@@ -160,9 +160,9 @@ it('asks for no decision about a parcel whose orders were all cancelled', async 
     'GET /api/orders/groups/grp_1': { group: { checkoutGroupId: 'grp_1', fulfillmentMethod: 'hub_delivery', status: 'delayed_buyer_choice' }, orders: [] },
   });
   show(ordersCard([order({ status: 'cancelled', custodyStatus: 'cancelled' })]));
-  await waitFor(() => expect(sent.map((r) => r.key)).toContain('GET /api/orders/groups/grp_1'));
   await new Promise((done) => setTimeout(done, 50));
   expect(screen.queryByText(/تجميع الطلبات/)).not.toBeInTheDocument();
+  expect(sent.map((r) => r.key)).not.toContain('GET /api/orders/groups/grp_1');
 });
 
 it('reminds the admin to add the shop details and saves them', async () => {
