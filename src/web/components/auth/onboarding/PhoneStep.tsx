@@ -25,6 +25,11 @@ function CompleteMark() {
   );
 }
 
+/** Opens in a new tab, so a number that is already typed is not lost. */
+function LegalLink({ to, children }: { to: string; children: string }) {
+  return <a href={to} target="_blank" rel="noreferrer" className="font-semibold text-ink underline">{children}</a>;
+}
+
 /** Step 1: the phone number. The heading is the field's label, so there is one line to read. */
 export function PhoneStep({ s }: { s: SignInState }) {
   const inputId = useId();
@@ -73,6 +78,9 @@ export function PhoneStep({ s }: { s: SignInState }) {
         <Button type="submit" disabled={!complete || s.request.isPending} className={BIG_BUTTON}>
           {s.request.isPending ? 'جارٍ الإرسال…' : 'متابعة'}
         </Button>
+        <p className="text-center text-caption text-ink-muted">
+          بالمتابعة توافق على <LegalLink to="/terms">شروط الاستخدام</LegalLink> و<LegalLink to="/privacy">سياسة الخصوصية</LegalLink>
+        </p>
       </StepActions>
     </form>
   );

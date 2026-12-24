@@ -7,7 +7,7 @@ import { AccountRail } from '@web/components/ui/shell/AccountRail';
 import { AppHeader } from '@web/components/ui/shell/AppHeader';
 import { BottomDock } from '@web/components/ui/shell/BottomDock';
 import { isRetryableError } from '@web/lib/http';
-import { isAccountRoute, navCount } from '@web/lib/navigation';
+import { PUBLIC_INFO_ROUTES, isAccountRoute, navCount } from '@web/lib/navigation';
 import { rememberReturnPath } from '@web/lib/return-path';
 import { useScrollPosition } from '@web/lib/use-scroll-position';
 import { useAppBadge, useRouteTitleAndFocus, useShellAccount } from '@web/lib/use-shell';
@@ -49,7 +49,8 @@ export function Layout() {
   useEffect(() => rememberReturnPath(pathname + search), [pathname, search]);
 
   // A signed-in account without a finished profile can't use the app yet, so it goes back to finish.
-  if (user && !user.isAdultConfirmed && pathname !== '/auth') return <Navigate to="/auth" replace />;
+  const needsProfile = user !== null && !user.isAdultConfirmed;
+  if (needsProfile && pathname !== '/auth' && !PUBLIC_INFO_ROUTES.includes(pathname)) return <Navigate to="/auth" replace />;
   // While the account is still loading or the server is waking up, /auth already uses the
   // onboarding layout: switching later would rebuild the page and wipe a typed phone number.
   if (pathname === '/auth' && (isLoadingAuth || isUnavailable || isOnboardingView(user, state))) {

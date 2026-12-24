@@ -187,7 +187,8 @@ describe('DV-04A refund accounting, dispute release & post-payout recovery integ
 
     const subRes = await app.request(`/api/checkout/${checkoutSessionId}/submit`, {
       method: 'POST',
-      headers: { Cookie: buyerCookie },
+      headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
+      body: JSON.stringify({ delivery: { town: 'جنين', landmark: 'شارع المدرسة، بجانب المسجد' } }),
     });
     expect(subRes.status).toBe(201);
     const { orders: createdOrders } = (await subRes.json()) as {

@@ -5,9 +5,11 @@ import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolid
 import { determineReturnPolicyCode } from '../../domain/orders/state-machine';
 import { calculateProceeds } from '../../domain/pricing/fees';
 import { computeReturnWindowHours } from '../../domain/settlement/ledger';
+import type { DeliveryDetails } from '../../shared/contracts/shop';
 import { cartItems, checkoutSessions, inventoryReservations, listings, orderItems, orders } from '../db/schema';
 import { ensureConsolidationGroup, evaluateConsolidationGroupStatus } from './fulfillment-service';
 import { expireStaleHolds } from './inventory-service';
+import { saveDeliveryDetails } from './order-delivery';
 
 import { checkDeliveryEligibility, supportsFulfillment, type CheckoutServiceDeps, type SnapshotItem } from './checkout-helpers';
 
@@ -29,6 +31,7 @@ export function submitCheckout(
   deps: CheckoutServiceDeps,
   buyerId: string,
   checkoutSessionId: string,
+  delivery?: DeliveryDetails,
 ) {
   const now = (deps.now ?? (() => new Date()))();
   const nowIso = now.toISOString();
@@ -62,6 +65,10 @@ export function submitCheckout(
 
     const deliveryCheck = checkDeliveryEligibility(deps, buyerId, session.fulfillmentMethod);
     if (!deliveryCheck.ok) return deliveryCheck;
+    const isDelivery = session.fulfillmentMethod !== 'shop_pickup';
+    if (isDelivery && !delivery) {
+      return { ok: false as const, status: 400 as const, code: 'DELIVERY_DETAILS_REQUIRED', error: 'اكتب عنوان التوصيل أولاً.' };
+    }
 
     const snapshots = JSON.parse(session.itemsSnapshotJson) as SnapshotItem[];
     for (const item of snapshots) {
@@ -293,6 +300,8 @@ export function submitCheckout(
       nowIso,
     });
     evaluateConsolidationGroupStatus(deps.db, checkoutGroupId, now);
+
+    if (isDelivery && delivery) saveDeliveryDetails(deps.db, checkoutSessionId, delivery, nowIso);
 
     const variantIds = snapshots.map((s) => s.variantId);
     if (variantIds.length > 0) {

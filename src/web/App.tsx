@@ -63,6 +63,18 @@ const MessagesPage = lazyRoute('messages', () =>
   import('@web/pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
 );
 
+const HelpPage = lazyRoute('help', () =>
+  import('@web/pages/HelpPage').then((m) => ({ default: m.HelpPage })),
+);
+
+const TermsPage = lazyRoute('terms', () =>
+  import('@web/pages/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
+
+const PrivacyPage = lazyRoute('privacy', () =>
+  import('@web/pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+);
+
 function NotFoundPage() {
   return (
     <EmptyState
@@ -103,6 +115,9 @@ export function AppRoutes() {
         <Route path="/statement" element={<SellerStatementPage />} />
         <Route path="/admin" element={<AdminModerationPage />} />
         <Route path="/messages" element={<MessagesPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

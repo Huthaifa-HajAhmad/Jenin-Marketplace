@@ -9,9 +9,11 @@ import {
   sendMessageSchema,
   startCheckoutSchema,
 } from '../../../shared/contracts/api';
+import { submitCheckoutSchema } from '../../../shared/contracts/shop';
 import {
   addToCart,
-  cancelSellerOrder,
+  cancelOrder,
+  type CancelActor,
   confirmSellerOrder,
   getCartGroupedBySeller,
   listBuyerOrders,
@@ -317,9 +319,14 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     return c.json(res, 201);
   });
 
-  app.post('/api/checkout/:id/submit', (c) => {
+  app.post('/api/checkout/:id/submit', async (c) => {
     const userOrRes = requireVerifiedPhone(c, deps);
     if (userOrRes instanceof Response) return userOrRes;
+
+    // A shop pickup has nothing to add, so it may arrive without a body. A broken body is still refused.
+    const raw = (await c.req.text()) === '' ? {} : await c.req.json().catch(() => null);
+    const parsed = submitCheckoutSchema.safeParse(raw);
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'عنوان التوصيل غير صالح.' }, 400);
 
     const res = submitCheckout(
       {
@@ -333,8 +340,9 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       },
       userOrRes.id,
       c.req.param('id'),
+      parsed.data.delivery,
     );
-    if (!res.ok) return c.json({ error: res.error }, res.status);
+    if (!res.ok) return c.json({ error: res.error, ...('code' in res ? { code: res.code } : {}) }, res.status);
 
     const orderIds = res.orders.map((o) => o.id);
     const items =
@@ -385,6 +393,18 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     return c.json(res);
   });
 
+  const cancelFor = (actor: CancelActor, orderId: string, reason: string) =>
+    cancelOrder({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, actor, orderId, reason);
+
+  /** The buyer owes nobody a reason, so none is asked. */
+  app.post('/api/orders/:id/cancel', (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+    const res = cancelFor({ ...userOrRes, mustBeBuyer: true }, c.req.param('id'), 'ألغاه المشتري');
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json(res);
+  });
+
   app.post('/api/seller/orders/:id/cancel', async (c) => {
     const userOrRes = requireVerifiedPhone(c, deps);
     if (userOrRes instanceof Response) return userOrRes;
@@ -395,13 +415,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       return c.json({ error: parsed.error.issues[0]?.message ?? 'يرجى توضيح سبب الإلغاء.' }, 400);
     }
 
-    const res = cancelSellerOrder(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
-      userOrRes.id,
-      userOrRes.role,
-      c.req.param('id'),
-      parsed.data.reason,
-    );
+    const res = cancelFor(userOrRes, c.req.param('id'), parsed.data.reason);
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json(res);
   });

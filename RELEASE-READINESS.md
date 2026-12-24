@@ -286,6 +286,8 @@ The [isolated tests](tests/integration/dv11-replacement-payout.test.ts) simulate
 ## Before operating with real customers
 
 - Obtain written confirmation covering registration, tax and the permitted payment and settlement arrangements. Keep real money handling disabled.
+- Have a local lawyer review `/terms` and `/privacy`; the wording is a draft.
+- Fill in the shop details in `/admin` (address, hours, numbers).
 - Obtain signed courier terms covering city and village prices, failed delivery and return costs.
 - Measure available owner hours against actual workload, including time spent on items that never sell.
 - Decide who covers costs when the shop makes a measurement or description error. Keep delegated seller actions disabled.

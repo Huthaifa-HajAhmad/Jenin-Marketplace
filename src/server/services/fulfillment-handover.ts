@@ -6,6 +6,7 @@ import { canCompleteHandover } from '../../domain/orders/state-machine';
 import { computeReturnWindowHours } from '../../domain/settlement/ledger';
 import { formatShekels } from '../../shared/arabic/normalize';
 import { cashCollectionEvents, ledgerEntries, listingVariants, orderItems, orders, users } from '../db/schema';
+import { withBuyerContact } from './order-delivery';
 import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 
@@ -299,7 +300,7 @@ export function listAdminOrders(deps: Omit<FulfillmentServiceDeps, 'cashProvider
     itemMap.set(it.orderId, arr);
   }
 
-  return orderRows
+  return withBuyerContact(deps.db, orderRows)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((o) => ({ ...o, items: itemMap.get(o.id) ?? [] }));
 }

@@ -25,6 +25,9 @@ const SIGNED_IN_ROUTES = [
   ['/reviews', 'التقييمات'],
   ['/reports', 'تقارير التشغيل'],
   ['/admin', 'التسويات الأسبوعية'],
+  ['/help', 'أسئلة شائعة'],
+  ['/terms', 'الشراء والاستلام'],
+  ['/privacy', 'ما نحفظه'],
 ] as const;
 
 test('the advanced sell form with an extra size fits inside 360px at 200% text size', async ({ browser }) => {

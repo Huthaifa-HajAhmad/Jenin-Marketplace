@@ -212,7 +212,8 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     const { checkoutSessionId } = (await startRes.json()) as { checkoutSessionId: string };
     const subRes = await app.request(`/api/checkout/${checkoutSessionId}/submit`, {
       method: 'POST',
-      headers: { Cookie: buyerCookie },
+      headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
+      body: JSON.stringify({ delivery: { town: 'جنين', landmark: 'شارع المدرسة، بجانب المسجد' } }),
     });
     expect(subRes.status).toBe(201);
     const subJson = (await subRes.json()) as {
@@ -855,7 +856,8 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     const subJson = (await (
       await app.request(`/api/checkout/${checkoutSessionId}/submit`, {
         method: 'POST',
-        headers: { Cookie: buyer.cookie },
+        headers: { 'Content-Type': 'application/json', Cookie: buyer.cookie },
+        body: JSON.stringify({ delivery: { town: 'جنين', landmark: 'شارع المدرسة، بجانب المسجد' } }),
       })
     ).json()) as {
       checkoutGroupId: string;
@@ -1234,7 +1236,7 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     handles.push({ bundle, tmpDir });
     const { sqlite, db } = bundle;
     expect(sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').pluck().all())
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     expect(sqlite.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='phone_confirmation_audit'`).all()).toHaveLength(1);
     expect(db.select().from(users).get()).toMatchObject({ id: 'seller', aliasName: 'بائع' });
     expect(db.select().from(listings).get()).toMatchObject({

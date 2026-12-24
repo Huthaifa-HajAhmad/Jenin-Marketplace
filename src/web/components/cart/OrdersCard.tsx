@@ -1,42 +1,32 @@
 import { useQueries } from '@tanstack/react-query';
 import { ConsolidationChoices } from '@web/components/cart/ConsolidationChoices';
-import { Badge, Card, Money, OrderStepper, orderStepIndex } from '@web/components/ui';
+import { BuyerOrderItem } from '@web/components/cart/BuyerOrderItem';
+import { ShopInfo } from '@web/components/shop/ShopInfo';
+import { Badge, Card } from '@web/components/ui';
 import { fetchConsolidationGroup, type ConsolidationGroupDto, type OrderDto } from '@web/lib/api';
 import {
   CONSOLIDATION_STATUS_LABELS_AR,
-  FULFILLMENT_LABELS_AR,
-  ORDER_STATUS_LABELS_AR,
   formatPalestineDateTime,
   labelOrFallback,
   shortReference,
 } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
+import { useShop } from '@web/lib/shop-api';
 
-function OrderItem({ order }: { order: OrderDto }) {
-  const step = orderStepIndex(order.status);
+/** Shown once above the orders, because every pickup is collected from the same place. */
+function PickupPlace() {
+  const { shop } = useShop();
+  if (!shop) return null;
   return (
-    <li className="space-y-3 py-4 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="min-w-0 text-subhead font-semibold text-ink">{order.items.map((item) => item.titleArSnapshot).join('، ')}</h3>
-        <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
-      </div>
-      {step !== null && <OrderStepper currentStep={step} />}
-      <p className="text-caption text-ink-muted">
-        المجموع <Money agorot={order.subtotalAgorot} />
-        {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /></>}
-        {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
-        {' · '}طلب <bdi dir="ltr">{shortReference(order.id)}</bdi>
-      </p>
-      <ul className="list-disc space-y-0.5 ps-5 text-caption text-ink">
-        {order.items.map((item) => (
-          <li key={item.id}>
-            {item.titleArSnapshot} (<bdi dir="ltr">{item.sizeLabel} × {item.quantity}</bdi>) — <Money agorot={item.lineTotalAgorot} />
-          </li>
-        ))}
-      </ul>
-    </li>
+    <div className="space-y-2 rounded-tile bg-sunken p-3">
+      <h3 className="text-subhead font-semibold text-ink">الاستلام من <bdi>{shop.name}</bdi></h3>
+      <ShopInfo shop={shop} />
+    </div>
   );
 }
+
+const awaitsPickup = (order: OrderDto) =>
+  order.fulfillmentMethod === 'shop_pickup' && order.status !== 'completed' && order.status !== 'cancelled';
 
 function GroupStatus({ group, parcelFeeAgorot, onChosen }: { group: ConsolidationGroupDto; parcelFeeAgorot: number; onChosen: () => void }) {
   return (
@@ -56,7 +46,12 @@ function GroupStatus({ group, parcelFeeAgorot, onChosen }: { group: Consolidatio
         <p className="text-caption text-ink-muted">مهلة الاستلام: {formatPalestineDateTime(group.collectionExpiresAt)}</p>
       )}
       {group.status === 'delayed_buyer_choice' && (
-        <ConsolidationChoices groupId={group.checkoutGroupId} parcelFeeAgorot={parcelFeeAgorot} onDone={onChosen} />
+        <ConsolidationChoices
+          groupId={group.checkoutGroupId}
+          parcelFeeAgorot={parcelFeeAgorot}
+          canShip={group.fulfillmentMethod !== 'shop_pickup'}
+          onDone={onChosen}
+        />
       )}
     </div>
   );
@@ -68,11 +63,13 @@ export function OrdersCard({
   userId,
   defaultParcelFeeAgorot,
   onChoiceSaved,
+  onCancelled,
 }: {
   orders: readonly OrderDto[];
   userId: string | null;
   defaultParcelFeeAgorot: number;
   onChoiceSaved: () => void;
+  onCancelled: () => void;
 }) {
   const groupIds = [...new Set(orders.map((order) => order.checkoutGroupId))];
   const groupQueries = useQueries({
@@ -87,11 +84,14 @@ export function OrdersCard({
       <h2 id="orders-title" className="text-heading font-semibold text-ink">
         طلباتي <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
       </h2>
+      {orders.some(awaitsPickup) && <PickupPlace />}
       {groupIds.map((groupId, index) => {
         const payload = groupQueries[index]?.data;
+        const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
+        const isAllCancelled = groupOrders.every((order) => order.status === 'cancelled');
         return (
           <div key={groupId} className="space-y-3">
-            {payload?.group && (
+            {payload?.group && !isAllCancelled && (
               <GroupStatus
                 group={payload.group}
                 parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}
@@ -99,9 +99,7 @@ export function OrdersCard({
               />
             )}
             <ul className="list-none divide-y divide-line p-0">
-              {orders
-                .filter((order) => order.checkoutGroupId === groupId)
-                .map((order) => <OrderItem key={order.id} order={order} />)}
+              {groupOrders.map((order) => <BuyerOrderItem key={order.id} order={order} onCancelled={onCancelled} />)}
             </ul>
           </div>
         );

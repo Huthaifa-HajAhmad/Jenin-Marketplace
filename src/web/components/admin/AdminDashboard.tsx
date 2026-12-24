@@ -11,6 +11,7 @@ import { PhoneConfirmationCard } from '@web/components/admin/PhoneConfirmationCa
 import { EmptyQueuesRow, QueueSummary } from '@web/components/admin/QueueSummary';
 import { ReviewModerationSection } from '@web/components/admin/ReviewModerationSection';
 import { SettlementsQueue } from '@web/components/admin/SettlementsQueue';
+import { ShopDetailsCard } from '@web/components/admin/ShopDetailsCard';
 import { SystemStatusCard } from '@web/components/admin/SystemStatusCard';
 import { useAdminQueues } from '@web/components/admin/use-admin-queues';
 import { usePhoneRequests } from '@web/components/admin/use-phone-requests';
@@ -49,6 +50,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
       <QueueSummary chips={chips} />
 
       {!linkedReference && phoneCard}
+      {user.role === 'admin' && <ShopDetailsCard />}
       {me.inviteOnly && user.role === 'admin' && <InvitationsCard userId={userId} />}
 
       <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />

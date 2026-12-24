@@ -8,6 +8,8 @@ const CHANGE_EVENT = 'jenin:checkout-hold';
 export interface CheckoutHold {
   checkoutSessionId: string;
   expiresAt: string;
+  /** Unknown for a hold opened from an old link; the server then says whether it needs an address. */
+  fulfillmentMethod?: string;
 }
 
 export function registerCheckoutHold(hold: CheckoutHold): void {

@@ -12,6 +12,7 @@ Private, invite-only Arabic RTL clothing marketplace serving Jenin households an
 ## Pilot Operating Rules
 - **Access:** Invite-only (`INVITE_ONLY=true`) with individual hash-stored tokens (7-day expiry while unclaimed) and staff-confirmed phone verification.
 - **Payments:** Cash at the hub/shop (`PILOT_PAYMENTS=cash_only` during pilot); online bank transfer remains gated behind approval.
+- **Orders:** A paid delivery needs an address before it is sent. Buyers can cancel until the item reaches the shop (direct delivery: until the seller confirms). When the order that carries a combined parcel's delivery fee is cancelled, the fee moves to a remaining order.
 - **Privacy & Security:** GPS/EXIF metadata stripped from all uploaded images. Notification lock-screen previews and Web Push payloads hide sensitive item names, amounts, and donation details by default. Strict CSP/security headers, HTTPS HSTS, persistent SQLite rate limits, and no third-party font or analytics requests.
 - **Profile & Ops:** Post-onboarding display name and town editing via `PATCH /api/auth/profile` and `/auth`; full verified `.tar.gz` backups (DB + uploads + SHA-256 manifest); 24h orphan-photo GC; env-driven fee/clock/VAPID/maintenance settings; Q29 buyer reliability enforced on non-pickup checkout.
 - **Locale:** Arabic (`ar`, `dir="rtl"`), `Asia/Hebron` time zone, Western digits (`0-9`) with `<bdi dir="ltr">` bidi isolation for currency (`₪`), phone numbers, IDs, and mixed Latin/Arabic strings.

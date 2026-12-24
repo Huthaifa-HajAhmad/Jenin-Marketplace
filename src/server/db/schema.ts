@@ -6,3 +6,4 @@ export * from './review-schema';
 export * from './donation-schema';
 export * from './report-schema';
 export * from './notification-schema';
+export * from './shop-schema';

@@ -38,9 +38,12 @@ function SplitDeliveryConsent({ parcelFeeAgorot, pending, onChoose }: {
 export function ConsolidationChoices({
   groupId,
   parcelFeeAgorot,
+  canShip,
   onDone,
 }: {
   groupId: string;
+  /** False for a parcel collected from the shop, which has no address to ship to. */
+  canShip: boolean;
   parcelFeeAgorot: number;
   onDone: () => void;
 }) {
@@ -67,11 +70,13 @@ export function ConsolidationChoices({
           استلام الجاهز من المحل
         </Button>
       </div>
-      <SplitDeliveryConsent
-        parcelFeeAgorot={parcelFeeAgorot}
-        pending={choose.isPending}
-        onChoose={() => choose.mutate({ choice: 'split_delivery', consentGiven: true, consentedExtraFeeAgorot: parcelFeeAgorot })}
-      />
+      {canShip && (
+        <SplitDeliveryConsent
+          parcelFeeAgorot={parcelFeeAgorot}
+          pending={choose.isPending}
+          onChoose={() => choose.mutate({ choice: 'split_delivery', consentGiven: true, consentedExtraFeeAgorot: parcelFeeAgorot })}
+        />
+      )}
       <ErrorBanner message={choose.error ? `تعذّر تحديث قرار التجميع. ${choose.error.message}` : undefined} />
     </div>
   );

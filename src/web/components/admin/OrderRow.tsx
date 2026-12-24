@@ -16,6 +16,15 @@ import {
 
 export type AdminOrder = Awaited<ReturnType<typeof fetchAdminOrders>>['items'][number];
 
+function DeliveryLine({ delivery }: { delivery: NonNullable<AdminOrder['delivery']> }) {
+  return (
+    <p className="font-medium text-ink">
+      <span><bdi>{delivery.town}، {delivery.landmark}</bdi></span>{' '}
+      <a href={`tel:${delivery.phone}`} className="underline"><bdi dir="ltr" className="tabular-nums">{delivery.phone}</bdi></a>
+    </p>
+  );
+}
+
 export function OrderRow({ groupControls, ...actionProps }: OrderActionProps & { groupControls?: ReactNode }) {
   const { order } = actionProps;
   // A finished order is described by its payment; an open one by where the item is.
@@ -31,6 +40,8 @@ export function OrderRow({ groupControls, ...actionProps }: OrderActionProps & {
             {order.isDisputed && <Badge tone="danger">متنازع عليه</Badge>}
           </p>
           <p>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)} · {place}</p>
+          <p>المشتري: <bdi>{order.buyerAlias}</bdi></p>
+          {order.delivery && <DeliveryLine delivery={order.delivery} />}
           <p>
             <bdi dir="ltr">{shortReference(order.id)}</bdi> · {formatPalestineDate(order.createdAt)} · {labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
           </p>

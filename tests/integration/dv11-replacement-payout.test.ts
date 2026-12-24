@@ -36,7 +36,7 @@ async function setup(staffReceipts = false) {
       fulfillmentMethod: direct ? 'direct_courier' : 'shop_pickup', items: [{ ...item, quantity: 1 }],
     }, buyer.cookie);
     const { checkoutSessionId } = await checkout.json() as { checkoutSessionId: string };
-    const placed = await post('checkout/' + checkoutSessionId + '/submit', {}, buyer.cookie);
+    const placed = await post('checkout/' + checkoutSessionId + '/submit', direct ? { delivery: { town: 'جنين', landmark: 'شارع المدرسة، بجانب المسجد' } } : {}, buyer.cookie);
     const id = (await placed.json() as { orders: { id: string }[] }).orders[0]!.id;
     expect((await post('seller/orders/' + id + '/confirm', {}, owner.cookie)).status).toBe(200);
     if (direct) return id;

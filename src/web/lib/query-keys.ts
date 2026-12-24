@@ -10,6 +10,7 @@ type UserId = string | null;
 
 export const queryKeys = {
   me: () => ['me'] as const,
+  shop: () => ['shop'] as const,
   navCounts: (userId: UserId) => ['nav-counts', userId] as const,
 
   listings: (filters: Record<string, unknown> = {}) => ['listings', filters] as const,

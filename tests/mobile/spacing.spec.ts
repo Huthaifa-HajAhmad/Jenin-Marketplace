@@ -6,7 +6,7 @@ test.beforeEach(async () => { await startStage(); });
 test.afterEach(async () => { await cleanupStage(); });
 
 const ROUTES = ['/', '/items/lst_seed_dress_merchant', '/sell', '/my-listings', '/cart', '/auth', '/statement', '/donations',
-  '/donations?tab=mine', '/notifications', '/messages', '/disputes', '/reviews', '/reports', '/admin'];
+  '/donations?tab=mine', '/notifications', '/messages', '/disputes', '/reviews', '/reports', '/admin', '/help', '/terms', '/privacy'];
 
 /** Neighbours inside a "space-y-*" parent that sit closer together than that class asks for. */
 function lostGaps() {

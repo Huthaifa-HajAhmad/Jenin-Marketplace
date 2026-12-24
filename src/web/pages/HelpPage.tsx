@@ -1,0 +1,48 @@
+import type { ReactNode } from 'react';
+import { CircleHelp } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ShopContact, ShopInfo } from '@web/components/shop/ShopInfo';
+import { Card, Disclosure, PageTitle, buttonClass } from '@web/components/ui';
+import { useShop } from '@web/lib/shop-api';
+
+const inlineLink = (to: string, label: string) => <Link to={to} className="font-semibold text-ink underline">{label}</Link>;
+
+const ANSWERS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
+  { question: 'كيف أدفع؟', answer: 'عند الاستلام، في المحل أو عند وصول الطرد إليك. في المحل، شاهد القطعة قبل أن تدفع.' },
+  { question: 'كيف ألغي طلباً؟', answer: <>من {inlineLink('/cart', 'السلة')}، تحت «طلباتي»، قبل وصول القطعة إلى المحل. في التوصيل المباشر ينتهي الإلغاء عندما يؤكّد البائع. بعدها اسأل المحل.</> },
+  { question: 'القطعة فيها عيب أو تختلف عن الوصف، ماذا أفعل؟', answer: <>افتح شكوى من {inlineLink('/disputes', 'الإرجاع والشكاوى')}، ويتحمّل البائع تكلفة الإرجاع.</> },
+  { question: 'متى أستلم ثمن ما بعته؟', answer: <>بعد انتهاء مدة الإرجاع، في التسوية الأسبوعية. تابعه في {inlineLink('/statement', 'كشف الحساب')}.</> },
+  { question: 'هل يرى أحد رقم هاتفي؟', answer: 'لا يظهر رقمك للمشترين والبائعين. يراه فريق السوق، ومن يوصل طلبك إذا اخترت التوصيل.' },
+];
+
+function ShopCard() {
+  const { shop, contact } = useShop();
+  if (!shop && !contact.phone && !contact.whatsapp) return null;
+  return (
+    <Card aria-labelledby="help-shop" className="space-y-4">
+      <h2 id="help-shop" className="text-heading font-semibold text-ink">{shop ? <bdi>{shop.name}</bdi> : 'تواصل معنا'}</h2>
+      {shop && <ShopInfo shop={shop} />}
+      <ShopContact contact={contact} />
+    </Card>
+  );
+}
+
+/** How to reach the shop and short answers to common questions. Open to everyone, signed in or not. */
+export function HelpPage() {
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <PageTitle icon={CircleHelp}>المساعدة</PageTitle>
+      <ShopCard />
+      <Card aria-labelledby="help-answers" className="space-y-2">
+        <h2 id="help-answers" className="text-heading font-semibold text-ink">أسئلة شائعة</h2>
+        {ANSWERS.map(({ question, answer }) => (
+          <Disclosure key={question} label={question}><p className="text-body text-ink">{answer}</p></Disclosure>
+        ))}
+      </Card>
+      <div className="grid gap-2 sm:flex">
+        <Link to="/terms" className={buttonClass({ variant: 'secondary', fullWidthOnMobile: true })}>شروط الاستخدام</Link>
+        <Link to="/privacy" className={buttonClass({ variant: 'secondary', fullWidthOnMobile: true })}>سياسة الخصوصية</Link>
+      </div>
+    </div>
+  );
+}

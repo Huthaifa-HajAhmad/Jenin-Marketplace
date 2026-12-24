@@ -1,5 +1,6 @@
 import {
   Bell,
+  CircleHelp,
   ClipboardCheck,
   Heart,
   HeartHandshake,
@@ -64,12 +65,16 @@ export const ACCOUNT_NAV: readonly NavItem[] = [
   { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
   { to: '/disputes', label: 'الإرجاع والشكاوى', icon: Scale },
   { to: '/reviews', label: 'التقييمات', icon: Star },
+  { to: '/help', label: 'المساعدة', icon: CircleHelp },
   { to: '/reports', label: 'تقارير التشغيل', icon: LineChart, staffOnly: true },
   { to: '/admin', label: 'لوحة الإدارة', icon: ClipboardCheck, count: 'admin', staffOnly: true },
 ];
 
 /** Routes that belong to the account area: they show the rail/sidebar and light up "حسابي". */
 export const ACCOUNT_ROUTES: readonly string[] = ['/auth', ...ACCOUNT_NAV.map((item) => item.to)];
+
+/** Pages anyone may read, even before finishing sign-up. */
+export const PUBLIC_INFO_ROUTES: readonly string[] = ['/help', '/terms', '/privacy'];
 
 export function isAccountRoute(pathname: string): boolean {
   return ACCOUNT_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
@@ -95,6 +100,9 @@ const ROUTE_TITLES: Record<string, string> = {
   '/notifications': 'الإشعارات',
   '/disputes': 'الإرجاع والشكاوى',
   '/reviews': 'التقييمات',
+  '/help': 'المساعدة',
+  '/terms': 'شروط الاستخدام',
+  '/privacy': 'سياسة الخصوصية',
   '/reports': 'تقارير التشغيل',
   '/admin': 'لوحة الإدارة',
 };

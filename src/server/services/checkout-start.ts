@@ -226,6 +226,7 @@ export function startCheckout(
       ok: true as const,
       checkoutSessionId,
       expiresAt,
+      fulfillmentMethod: params.fulfillmentMethod,
       items: snapshots,
     };
   });
