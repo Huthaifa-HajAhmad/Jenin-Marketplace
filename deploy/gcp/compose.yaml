@@ -1,0 +1,39 @@
+services:
+  app:
+    image: jenin-marketplace:${TAG:-latest}
+    env_file: app.env
+    volumes:
+      - ./data:/data
+    # "up --wait" succeeds only when the app answers, whatever the image itself declares.
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  caddy:
+    image: caddy:2
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    # "up --wait" uses this to wait until Caddy accepts a reload.
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  caddy_data:

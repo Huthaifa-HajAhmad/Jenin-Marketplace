@@ -1,0 +1,61 @@
+# Hosting on Google Cloud
+
+One small server (`e2-micro`) runs two containers: the app, and Caddy, which provides HTTPS.
+The database and photos live in `/srv/jenin/data` on the server's disk.
+
+## Web address
+
+The server is reachable at its IP address with a short-lived Let's Encrypt certificate. This is a
+test address. Some web filters block free "dynamic DNS" names (DuckDNS, `dpdns.org`, `sslip.io`,
+`nip.io`), so use a normal domain for real users. To switch: point the domain at the server, set
+`SITE_ADDRESS` on GitHub and `TRUSTED_ORIGINS` in `app.env`. In `deploy/gcp/Caddyfile` in the
+repository (not on the server, where a deploy overwrites it), delete the `default_sni` line and the
+whole `tls { ... }` block. Then deploy.
+
+## Free Trial limits
+
+- The trial ends on March 25, 2027. Google then stops every resource, and deletes them after
+  30 more days unless the billing account is upgraded.
+- The backup bucket is in the same account, so it is deleted too. Before the trial ends, download a
+  backup from `/admin` and keep it outside Google.
+- Decide by March 20, 2027: upgrade, or download the data and shut down.
+
+## First setup
+
+1. Choose a domain name. Make a deploy key on your computer:
+   `ssh-keygen -t ed25519 -N "" -f jenin-deploy`
+2. Open [Cloud Shell](https://shell.cloud.google.com), upload `create-vm.sh`, `vm-setup.sh` and
+   `jenin-deploy.pub`, then run `bash create-vm.sh <project-id> jenin-deploy.pub`.
+3. Point the domain's `A` record at the printed address. With Cloudflare, set SSL/TLS to
+   "Full (strict)".
+4. After about three minutes, copy the settings to the server:
+   `scp -i jenin-deploy app.env deploy@<address>:/srv/jenin/app.env`
+   Start from `app.env.example`. Then make it private:
+   `ssh -i jenin-deploy deploy@<address> chmod 600 /srv/jenin/app.env`
+5. In the GitHub repository settings add:
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `GCP_SSH_KEY` | contents of `jenin-deploy` |
+   | Secret | `GCP_KNOWN_HOSTS` | output of `ssh-keyscan <address>` |
+   | Variable | `GCP_HOST` | the server address |
+   | Variable | `SITE_ADDRESS` | the domain name, without `https://` |
+   | Variable | `GCP_DEPLOY` | `true` |
+
+6. Run the "Marketplace checks" workflow on `main`. It deploys after all checks pass.
+
+## Move the data from Railway
+
+1. Ask testers to stop using the site: anything added after the backup is lost.
+2. Sign in to the Railway site as the administrator and download a backup from `/admin`.
+3. Copy it over: `scp -i jenin-deploy <backup>.tar.gz deploy@<address>:/tmp/backup.tar.gz`
+4. Over SSH: `bash /srv/jenin/restore.sh /tmp/backup.tar.gz`. If the archive is bad, the site keeps
+   its current data. After a good restore, run `rm /tmp/backup.tar.gz`.
+5. Check sign-in, listings and photos on the new address. Restart the server and check again.
+6. Only then switch Railway off.
+
+## Backups
+
+A backup runs daily and is kept for 30 days. `/admin` shows the time of the last one, so an old time
+there means backups are failing. Delete `/srv/jenin/data.before-*` folders once a restore is checked. To run one now and check the result:
+`sudo systemctl start jenin-backup && sudo journalctl -u jenin-backup -n 20`

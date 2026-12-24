@@ -83,3 +83,39 @@ jobs:
       - name: Print Playwright error context on failure
         if: failure()
         run: head -n 120 dist/mobile-results/*/error-context.md 2>/dev/null || true
+
+  # Stays off until the repository variable GCP_DEPLOY is "true". See deploy/gcp/README.md.
+  deploy:
+    needs: [checks, mobile]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GCP_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SERVER: deploy@${{ vars.GCP_HOST }}
+      SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Built here because the 1 GB server is too small to build it.
+      - run: docker build -t "jenin-marketplace:$GITHUB_SHA" .
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.GCP_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy the image and settings to the server
+        run: |
+          set -o pipefail
+          ssh "$SERVER" 'rm -rf /srv/jenin/next && mkdir /srv/jenin/next'
+          scp deploy/gcp/{compose.yaml,Caddyfile,backup.sh,restore.sh,release.sh} "$SERVER:/srv/jenin/next/"
+          docker save "jenin-marketplace:$GITHUB_SHA" | gzip | ssh "$SERVER" 'gunzip | docker load'
+      # Values go over standard input, so they are never read as shell commands.
+      - name: Start the new version
+        run: |
+          printf '%s\n%s\n' "$GITHUB_SHA" "$SITE_ADDRESS" | ssh "$SERVER" 'bash /srv/jenin/next/release.sh'
+      - run: curl --fail --retry 12 --retry-delay 5 --retry-all-errors "https://$SITE_ADDRESS/api/health"
