@@ -129,6 +129,8 @@ export function createApp(deps: AppDependencies): Hono {
     app.use('*', async (c, next) => {
       const route = c.req.path;
       if (signIn.has(route)) return next();
+      // The help page is open to everyone, and it says where the shop is and how to reach it.
+      if (route === '/api/shop') return next();
       if (route === '/api/admin/maintenance/run' && c.req.header('authorization')?.startsWith('Bearer ')) {
         return next();
       }

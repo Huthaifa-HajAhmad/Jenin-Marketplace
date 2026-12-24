@@ -25,8 +25,8 @@ export const deliveryDetailsSchema = z.object({
 
 export const submitCheckoutSchema = z.object({ delivery: deliveryDetailsSchema.optional() }, 'بيانات الطلب غير صالحة.');
 
-/** A web address with a full host name, such as maps.google.com. */
-const isWebLink = (url: string) => url.startsWith('https://') && Boolean(URL.parse(url)?.hostname.includes('.'));
+/** A web address with a full host name: at least two parts with a dot between them, such as google.com. */
+const isWebLink = (url: string) => url.startsWith('https://') && /^[^.]+(\.[^.]+)+$/.test(URL.parse(url)?.hostname ?? '');
 
 const mapUrlSchema = z.string().trim().max(500).optional().transform((url) => url || null)
   .refine((url) => url === null || isWebLink(url), 'انسخ رابط الخريطة كاملاً، ويبدأ بـ https://');

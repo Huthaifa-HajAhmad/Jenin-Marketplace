@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/state-machine';
 import type { AppDb } from '../db/connection';
-import { financialOperations, offers, orderItems, orders } from '../db/schema';
+import { financialOperations, orderItems, orders } from '../db/schema';
 
-import { type CheckoutServiceDeps } from './checkout-helpers';
+import { releaseAcceptedOffer, type CheckoutServiceDeps } from './checkout-helpers';
 import { evaluateConsolidationGroupStatus } from './fulfillment-consolidation';
 import { moveParcelFee } from './parcel-fee';
 
@@ -118,11 +118,8 @@ export function cancelOrder(
       .where(eq(orders.id, orderId))
       .run();
 
-    // The buyer may order again at the agreed price until the offer's own deadline, unless the seller withdrew.
-    if (order.sellerId !== actor.id) {
-      deps.db.update(offers).set({ consumedByOrderId: null, consumedAt: null, updatedAt: nowIso })
-        .where(eq(offers.consumedByOrderId, orderId)).run();
-    }
+    // Staff often cancel for a seller who withdrew, so only the buyer's own cancellation gives the price back.
+    if (isBuyer) releaseAcceptedOffer(deps.db, orderId, nowIso);
     moveParcelFee(deps.db, order, nowIso);
     // The late seller may have been the only thing the rest of the parcel was waiting for.
     evaluateConsolidationGroupStatus(deps.db, order.checkoutGroupId, now);

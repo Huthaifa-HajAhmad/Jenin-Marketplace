@@ -86,6 +86,48 @@ describe('one delivery fee for each parcel that ships', () => {
   });
 });
 
+describe('choosing again while an earlier parcel is still at the shop', () => {
+  const setFee = (bundle: IsolatedHandle['bundle'], id: string, value: number) =>
+    bundle.sqlite.prepare('UPDATE orders SET quoted_delivery_fee_agorot=? WHERE id=?').run(value, id);
+
+  it('ships everything at the shop for one fee and the late rest for another', async () => {
+    const { payer, second, third, fee, onlyArrived, choose, bundle } = await parcel();
+    await onlyArrived(payer);
+    await choose('split_delivery', SPLIT);
+    // The fee of the later parcel is on the order that arrives next.
+    setFee(bundle, second.id, PARCEL_FEE);
+    setFee(bundle, third.id, 0);
+    await onlyArrived(second);
+    await choose('split_delivery', SPLIT);
+    expect(Number(fee(payer.id)) + Number(fee(second.id))).toBe(PARCEL_FEE);
+    expect(fee(third.id)).toBe(PARCEL_FEE);
+  });
+
+  it('needs a new arrival, so the time to collect cannot be extended by asking again', async () => {
+    const { payer, onlyArrived, choose, checkoutGroupId, send, buyer, bundle, advanceHours } = await parcel();
+    await onlyArrived(payer);
+    await choose('split_delivery', SPLIT);
+    const deadline = () => bundle.sqlite.prepare('SELECT collection_expires_at FROM consolidation_groups WHERE checkout_group_id=?').pluck().get(checkoutGroupId);
+    const before = deadline();
+    advanceHours(48);
+    for (const body of [{ choice: 'split_delivery', ...SPLIT }, { choice: 'collect_available_now' }]) {
+      expect((await send('POST', `orders/groups/${checkoutGroupId}/delay-choice`, buyer.cookie, body)).status).toBe(409);
+    }
+    expect(deadline()).toBe(before);
+  });
+
+  it('does not turn a parcel that waits for the courier into a free pickup', async () => {
+    const { payer, second, fee, onlyArrived, choose, bundle } = await parcel();
+    await onlyArrived(payer);
+    await choose('split_delivery', SPLIT);
+    await onlyArrived(second);
+    await choose('collect_available_now');
+    const method = (id: string) => bundle.sqlite.prepare('SELECT fulfillment_method FROM orders WHERE id=?').pluck().get(id);
+    expect([method(payer.id), fee(payer.id)]).toEqual(['hub_delivery', PARCEL_FEE]);
+    expect([method(second.id), fee(second.id)]).toEqual(['shop_pickup', 0]);
+  });
+});
+
 describe('after a cancellation', () => {
   it('closes the parcel when nothing is left in it, so there is no decision to make', async () => {
     const { payer, second, third, checkoutGroupId, onlyArrived, cancel, read, buyer, bundle } = await parcel();
@@ -130,9 +172,18 @@ describe('after a cancellation', () => {
     expect((await start()).status).toBe(410);
   });
 
-  it('does not reopen the agreed price when the seller withdrew', async () => {
-    const { id, start, send, seller } = await agreedOrder();
-    expect((await send('POST', `seller/orders/${id}/cancel`, seller.cookie, { reason: 'القطعة تالفة' })).status).toBe(200);
+  it('gives the agreed price back when the buyer cancels a late order', async () => {
+    const { id, start, send, buyer, bundle, advanceHours } = await agreedOrder();
+    bundle.sqlite.prepare("UPDATE offers SET accepted_checkout_expires_at='2099-01-01T00:00:00.000Z'").run();
+    const groupId = bundle.sqlite.prepare('SELECT checkout_group_id FROM orders WHERE id=?').pluck().get(id);
+    advanceHours(25);
+    expect((await send('POST', `orders/groups/${String(groupId)}/delay-choice`, buyer.cookie, { choice: 'cancel_missing' })).status).toBe(200);
+    expect((await start()).status).toBe(201);
+  });
+
+  it.each(['seller', 'admin'] as const)('does not reopen the agreed price when the %s cancels', async (who) => {
+    const { id, start, send, ...people } = await agreedOrder();
+    expect((await send('POST', `seller/orders/${id}/cancel`, people[who].cookie, { reason: 'القطعة تالفة' })).status).toBe(200);
     expect((await start()).status).toBe(409);
   });
 });

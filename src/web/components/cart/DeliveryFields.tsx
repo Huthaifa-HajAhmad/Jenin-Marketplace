@@ -13,7 +13,7 @@ export function DeliveryFields({ value, errors, focusLandmark, onChange }: {
   const patch = (change: Partial<DeliveryDetailsInput>) => onChange({ ...value, ...change });
   return (
     <fieldset className="space-y-3 border-0 p-0">
-      <legend className="mb-2 text-subhead font-semibold text-ink">عنوان التوصيل</legend>
+      <legend className="text-subhead font-semibold text-ink">عنوان التوصيل</legend>
       <TownField area={value.town} error={errors.town} onChange={(town) => patch({ town })} />
       <Field isRequired label="الشارع وأقرب معلم" error={errors.landmark}>
         {(control) => (

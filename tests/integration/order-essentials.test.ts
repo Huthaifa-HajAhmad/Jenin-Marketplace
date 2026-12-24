@@ -1,6 +1,10 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
+import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { runMigrations } from '../../src/server/db/migrations';
+import { createApp } from '../../src/server/http/app';
 import type { IsolatedHandle } from './dv05b-test-helpers';
 import { DELIVERY, setupOrders } from './order-test-setup';
 
@@ -158,12 +162,28 @@ describe('shop details', () => {
     });
   });
 
+  it('can be read before signing in, also while the market is open only by invitation', async () => {
+    const { bundle, send, admin } = await setup();
+    await send('PUT', 'admin/shop', admin.cookie, { ...SHOP, whatsapp: '0592222222' });
+    const inviteOnly = createApp({
+      db: bundle.db, sqlite: bundle.sqlite, config: { inviteOnly: true },
+      otpProvider: new DevPhoneVerificationAdapter({ isProduction: false }),
+      imageStorage: new LocalDiskImageStorage(path.join(handles[0]!.tmpDir, 'uploads')),
+    });
+    const res = await inviteOnly.request('/api/shop');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ shop: SHOP, contact: { whatsapp: '+970592222222' } });
+    expect((await inviteOnly.request('/api/listings')).status).toBe(403);
+  });
+
   it('is closed to buyers and ordinary staff, and refuses links that are not web pages', async () => {
     const { send, admin, buyer, seller, bundle } = await setup();
     bundle.sqlite.prepare("UPDATE users SET role='staff' WHERE id=?").run(seller.userId);
     expect((await send('PUT', 'admin/shop', buyer.cookie, SHOP)).status).toBe(403);
     expect((await send('PUT', 'admin/shop', seller.cookie, SHOP)).status).toBe(403);
     expect((await send('PUT', 'admin/shop', admin.cookie, { ...SHOP, mapUrl: 'javascript:alert(1)' })).status).toBe(400);
-    expect((await send('PUT', 'admin/shop', admin.cookie, { ...SHOP, mapUrl: 'https://maps' })).status).toBe(400);
+    for (const mapUrl of ['https://maps', 'https://.', 'https://maps.', 'https://.maps']) {
+      expect((await send('PUT', 'admin/shop', admin.cookie, { ...SHOP, mapUrl })).status).toBe(400);
+    }
   });
 });

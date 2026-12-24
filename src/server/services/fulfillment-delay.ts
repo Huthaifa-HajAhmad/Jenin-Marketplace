@@ -4,7 +4,8 @@ import { consolidationGroups, orders } from '../db/schema';
 import { enqueueNotificationEvent } from './notification-queue-service';
 
 import { ensureConsolidationGroup, evaluateConsolidationGroupStatus, type FulfillmentServiceDeps } from './fulfillment-consolidation';
-import { moveParcelFee } from './parcel-fee';
+import { releaseAcceptedOffer } from './checkout-helpers';
+import { chargeParcelOnce } from './parcel-fee';
 
 export function applyBuyerDelayChoice(
   deps: Omit<FulfillmentServiceDeps, 'cashProvider'>,
@@ -86,6 +87,11 @@ export function applyBuyerDelayChoice(
     const activeOrders = groupOrders.filter((o) => o.status !== 'cancelled' && o.status !== 'completed');
     const missingOrders = activeOrders.filter((o) => o.custodyStatus === 'with_seller');
     const arrivedOrders = activeOrders.filter((o) => o.custodyStatus === 'at_hub');
+    // Everything at the shop that is not a pickup leaves in one parcel, also when an earlier one has not left yet.
+    const waitingParcel = arrivedOrders.filter((o) => o.fulfillmentMethod === 'hub_delivery');
+    const prevDispatched = JSON.parse(evaluated.dispatchedOrderIdsJson || '[]') as string[];
+    const newlyArrived = arrivedOrders.filter((o) => !prevDispatched.includes(o.id));
+    const nextDispatched = [...prevDispatched, ...newlyArrived.map((o) => o.id)];
 
     if (params.choice === 'cancel_missing') {
       for (const m of missingOrders) {
@@ -101,6 +107,7 @@ export function applyBuyerDelayChoice(
           .set({
             status: 'cancelled',
             custodyStatus: 'cancelled',
+            quotedDeliveryFeeAgorot: 0,
             cancelledAt: nowIso,
             cancellationType: 'buyer_delay_cancel',
             cancelReason: 'إلغاء المشتري للجزء المتأخر دون غرامة',
@@ -108,9 +115,10 @@ export function applyBuyerDelayChoice(
           })
           .where(eq(orders.id, m.id))
           .run();
+        releaseAcceptedOffer(deps.db, m.id, nowIso);
       }
-      // Only now, so that the fee cannot move to an order that is about to be cancelled too.
-      for (const m of missingOrders) moveParcelFee(deps.db, m, nowIso);
+      // One of the cancelled orders may have carried the fee of the parcel that still ships.
+      chargeParcelOnce(deps.db, waitingParcel, Math.max(0, ...missingOrders.map((m) => m.quotedDeliveryFeeAgorot)), nowIso);
 
       const collectionStartedAt = evaluated.collectionStartedAt ?? nowIso;
       const collectionExpiresAt = evaluated.collectionExpiresAt ?? computeCollectionDeadline(now);
@@ -144,7 +152,7 @@ export function applyBuyerDelayChoice(
       return { ok: true as const, group: updated };
     }
 
-    if (arrivedOrders.length === 0) {
+    if (newlyArrived.length === 0) {
       return {
         ok: false as const,
         status: 409 as const,
@@ -156,37 +164,13 @@ export function applyBuyerDelayChoice(
     const collectionExpiresAt = computeCollectionDeadline(now);
 
     if (params.choice === 'split_delivery') {
-      const prevDispatched = JSON.parse(evaluated.dispatchedOrderIdsJson || '[]') as string[];
-      const nextDispatched = [...new Set([...prevDispatched, ...arrivedOrders.map((a) => a.id)])];
-
-      const arrivedFeeSum = arrivedOrders.reduce((s, a) => s + a.quotedDeliveryFeeAgorot, 0);
-      arrivedOrders.forEach((a, idx) => {
-        const nextFee =
-          arrivedFeeSum === 0 && idx === 0 ? requiredExtraFeeAgorot : a.quotedDeliveryFeeAgorot;
+      chargeParcelOnce(deps.db, waitingParcel, requiredExtraFeeAgorot, nowIso);
+      chargeParcelOnce(deps.db, missingOrders, validation.extraFeeAgorot, nowIso);
+      for (const a of waitingParcel) {
         deps.db
           .update(orders)
-          .set({
-            status: 'ready_for_handover',
-            quotedDeliveryFeeAgorot: nextFee,
-            shippingConsentAt: nowIso,
-            updatedAt: nowIso,
-          })
+          .set({ status: 'ready_for_handover', shippingConsentAt: nowIso, updatedAt: nowIso })
           .where(eq(orders.id, a.id))
-          .run();
-      });
-
-      // Ensure the remaining delayed batch carries the single parcel fee regardless of original bucket order
-      const missingFeeSum = missingOrders.reduce((s, m) => s + m.quotedDeliveryFeeAgorot, 0);
-      if (missingOrders.length > 0 && missingFeeSum === 0) {
-        const delayedTarget = missingOrders[0]!;
-        deps.db
-          .update(orders)
-          .set({
-            quotedDeliveryFeeAgorot: validation.extraFeeAgorot,
-            shippingConsentAt: nowIso,
-            updatedAt: nowIso,
-          })
-          .where(eq(orders.id, delayedTarget.id))
           .run();
       }
 
@@ -206,10 +190,7 @@ export function applyBuyerDelayChoice(
         .run();
     } else {
       // collect_available_now -> arrived items move to free shop_pickup (₪0)
-      const prevDispatched = JSON.parse(evaluated.dispatchedOrderIdsJson || '[]') as string[];
-      const nextDispatched = [...new Set([...prevDispatched, ...arrivedOrders.map((a) => a.id)])];
-
-      for (const a of arrivedOrders) {
+      for (const a of newlyArrived) {
         deps.db
           .update(orders)
           .set({
@@ -222,20 +203,7 @@ export function applyBuyerDelayChoice(
           .run();
       }
 
-      if (missingOrders.length > 0 && evaluated.fulfillmentMethod === 'hub_delivery') {
-        const firstMissing = missingOrders[0]!;
-        if (missingOrders.every((m) => m.quotedDeliveryFeeAgorot === 0)) {
-          deps.db
-            .update(orders)
-            .set({
-              quotedDeliveryFeeAgorot: requiredExtraFeeAgorot,
-              shippingConsentAt: nowIso,
-              updatedAt: nowIso,
-            })
-            .where(eq(orders.id, firstMissing.id))
-            .run();
-        }
-      }
+      if (evaluated.fulfillmentMethod === 'hub_delivery') chargeParcelOnce(deps.db, missingOrders, requiredExtraFeeAgorot, nowIso);
 
       deps.db
         .update(consolidationGroups)
