@@ -41,7 +41,10 @@ test('the story fits a very small phone and 200% text size', async ({ browser },
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   for (let i = 0; i < 4; i++) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-    await page.screenshot({ path: info.outputPath(`large-${i + 1}.png`), fullPage: true });
+    // The progress line stays under the picture, also when it grows with the text.
+    const [picture, hem] = await Promise.all([page.locator('header > svg[role=img]').first().boundingBox(), page.getByRole('img', { name: /^الخطوة/ }).boundingBox()]);
+    expect(picture!.y + picture!.height).toBeLessThanOrEqual(hem!.y + 1);
+    await page.screenshot({ path: info.outputPath(`large-${i + 1}.png`), fullPage: true, animations: 'disabled' });
     await page.getByRole('button', { name: i === 3 ? 'ابدأ' : 'التالي' }).click();
   }
   await page.setViewportSize({ width: 1280, height: 900 });

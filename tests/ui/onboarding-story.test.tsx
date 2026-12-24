@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
@@ -29,6 +29,7 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 it('tells a first-time visitor four scenes, then asks for the phone number', async () => {
@@ -71,11 +72,36 @@ it('never stands between a visitor and a sign-in that has already started', asyn
   savePendingPhoneState({ phone: '0591234567', expiresAt: '2099-01-01T00:00:00.000Z', reference: 'ref', staffWhatsapp: '970591111111' });
   openAuth();
   expect(await screen.findByRole('link', { name: /افتح واتساب/ })).toBeInTheDocument();
+  // Changing the number returns to the phone step, not to a story that was never opened.
+  press('تغيير');
+  expect(screen.getByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
 it('steps aside on the first-admin set-up address', async () => {
   openAuth('/auth#setup');
   expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
+});
+
+it('is told to an invited visitor, whose invitation still works afterwards', async () => {
+  // This invitation contains the word "setup", but it is not the set-up address.
+  window.location.hash = '#invite=setup_abc';
+  openAuth('/auth#invite=setup_abc');
+  await screen.findByRole('heading', { name: FIRST });
+  press('تخطٍّ');
+  fireEvent.change(screen.getByLabelText('رقم هاتفك'), { target: { value: '0591234567' } });
+  press('متابعة');
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/auth/request-otp', expect.objectContaining({
+    headers: expect.objectContaining({ 'X-Invitation': 'setup_abc' }),
+  })));
+});
+
+it('does not block sign-in when the browser refuses to store anything', async () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  openAuth();
+  await screen.findByRole('heading', { name: FIRST });
+  press('تخطٍّ');
+  expect(screen.getByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
 it('is not shown after signing out to someone who was already a member', async () => {
@@ -86,16 +112,23 @@ it('is not shown after signing out to someone who was already a member', async (
   expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
-/** A finger that moves sideways across the picture. This test browser's own pointer events carry no position. */
-function swipe(pictureName: RegExp, from: number, to: number) {
+/** A finger that moves across the picture. This test browser's own pointer events carry no position. */
+function swipe(pictureName: RegExp, from: number, to: number, { down = 0, button = 0, isPrimary = true } = {}) {
   const picture = screen.getByRole('img', { name: pictureName });
-  fireEvent(picture, new MouseEvent('pointerdown', { bubbles: true, clientX: from }));
-  fireEvent(picture, new MouseEvent('pointerup', { bubbles: true, clientX: to }));
+  const pointer = (type: string, clientX: number, clientY: number) =>
+    Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY, button }), { isPrimary });
+  fireEvent(picture, pointer('pointerdown', from, 0));
+  fireEvent(picture, pointer('pointerup', to, down));
 }
 
 it('turns with a swipe, the way Arabic pages turn', async () => {
   openAuth();
   await screen.findByRole('heading', { name: FIRST });
+  // Mostly downwards, with the right mouse button, or with a second finger: none of these turns the page.
+  swipe(/أم محمد تصوّر/, 100, 220, { down: 200 });
+  swipe(/أم محمد تصوّر/, 100, 220, { button: 2 });
+  swipe(/أم محمد تصوّر/, 100, 220, { isPrimary: false });
+  expect(screen.getByRole('heading', { name: FIRST })).toBeInTheDocument();
   swipe(/أم محمد تصوّر/, 100, 220);
   expect(screen.getByRole('heading', { name: SECOND })).toBeInTheDocument();
   swipe(/أبو خليل/, 220, 100);

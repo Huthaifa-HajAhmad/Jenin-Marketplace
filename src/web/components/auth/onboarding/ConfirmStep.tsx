@@ -1,5 +1,6 @@
 import { ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { hasSetupHash } from '@web/components/auth/setup-hash';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BootstrapPanel } from '@web/components/auth/onboarding/BootstrapPanel';
 import { CODE_LENGTH, CodeInput } from '@web/components/auth/onboarding/CodeInput';
@@ -35,10 +36,6 @@ function WaitingLine() {
       بانتظار رسالتك
     </p>
   );
-}
-
-function hasSetupHash(hash: string): boolean {
-  return new URLSearchParams(hash.replace(/^#/, '')).has('setup');
 }
 
 function WaitingNote({ autoVerify }: { autoVerify?: boolean }) {
