@@ -12,6 +12,12 @@ import type { SellerOwnListingDto } from '@web/lib/api';
 
 type Variant = NonNullable<SellerOwnListingDto['variants']>[number];
 
+/** Published, but nothing is left: neither on the shelf nor held for an order. */
+function isSoldOut(listing: SellerOwnListingDto): boolean {
+  const variants = listing.variants ?? [];
+  return listing.moderationStatus === 'active' && variants.length > 0 && variants.every((v) => v.physicalStock === 0);
+}
+
 function VariantStock({ variants }: { variants: readonly Variant[] }) {
   return (
     <p className="text-caption text-ink-muted">
@@ -33,7 +39,7 @@ function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; v
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Link to={`/items/${listing.id}`} className="text-subhead font-bold text-ink no-underline hover:underline">{listing.titleAr}</Link>
-          <ListingStatusBadge listing={listing} />
+          <ListingStatusBadge listing={listing} isSoldOut={isSoldOut(listing)} />
           <ChannelBadge channel={listing.sellerChannel} listingType={listing.listingType} serviceMode={listing.serviceMode} />
         </div>
         {listing.listingType === 'sale' ? (
@@ -43,7 +49,7 @@ function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; v
         ) : (
           <p className="text-caption text-ink-muted">تبرع مجاني</p>
         )}
-        {variants.length > 0 && <VariantStock variants={variants} />}
+        {variants.length > 0 && !isSoldOut(listing) && <VariantStock variants={variants} />}
         {listing.moderationNote && <p className="text-caption text-accent">ملاحظة الإدارة: {listing.moderationNote}</p>}
       </div>
     </div>
@@ -62,6 +68,7 @@ function ListingActions({ listing, hasStock, actions: { panel, toggle, renew } }
 }) {
   const isLive = listing.moderationStatus === 'active' || listing.moderationStatus === 'pending_review';
   const canRenew =
+    !isSoldOut(listing) &&
     listing.moderationStatus !== 'rejected' &&
     !(listing.moderationStatus === 'archived' && listing.archiveReason !== 'expired');
   return (

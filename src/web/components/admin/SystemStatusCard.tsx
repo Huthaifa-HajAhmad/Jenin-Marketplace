@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, TriangleAlert } from 'lucide-react';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
-import { Badge, Button, Card, Money } from '@web/components/ui';
+import { Badge, Button, Card, Disclosure, Money } from '@web/components/ui';
 import { Skeleton } from '@web/components/ui/shadcn/skeleton';
 import { formatCount, formatPalestineDateTime } from '@web/lib/formatters';
 import { downloadAdminBackup, fetchAdminSystemStatus } from '@web/lib/pilot-ops-api';
@@ -54,7 +54,6 @@ function isBackupStale(lastBackupAt: string | null): boolean {
 }
 
 function SystemFacts({ data }: { data: SystemStatus }) {
-  const staleBackup = isBackupStale(data.lastBackupAt);
   return (
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-2 lg:grid-cols-3">
       <Fact label="الإصدار"><Ltr>{data.version}</Ltr></Fact>
@@ -62,12 +61,6 @@ function SystemFacts({ data }: { data: SystemStatus }) {
       <Fact label="تهيئة المشرف">{data.bootstrapTokenConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
       <Fact label="إشعارات الجهاز">{data.pushConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
       <Fact label="مدة التشغيل">{formatUptime(data.uptimeSeconds)}</Fact>
-      <Fact label="آخر نسخة احتياطية">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span>{data.lastBackupAt ? formatPalestineDateTime(data.lastBackupAt) : 'لا توجد نسخة بعد'}</span>
-          {staleBackup && <Badge tone="accent" icon={TriangleAlert}>يلزم نسخ احتياطي</Badge>}
-        </span>
-      </Fact>
       <Fact label="قاعدة البيانات">{renderBytesAr(data.dbSizeBytes)}</Fact>
       <Fact label="الصور المرفوعة">{renderBytesAr(data.uploadsBytes)}</Fact>
       {data.operationalConfig && (
@@ -80,6 +73,15 @@ function SystemFacts({ data }: { data: SystemStatus }) {
         <Fact label="المتاح على القرص">{renderBytesAr(data.diskFreeBytes)}</Fact>
       )}
     </dl>
+  );
+}
+
+function LastBackup({ lastBackupAt }: { lastBackupAt: string | null }) {
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-caption text-ink-muted">
+      <span>آخر نسخة احتياطية: {lastBackupAt ? formatPalestineDateTime(lastBackupAt) : 'لا توجد نسخة بعد'}</span>
+      {isBackupStale(lastBackupAt) && <Badge tone="accent" icon={TriangleAlert}>يلزم نسخ احتياطي</Badge>}
+    </p>
   );
 }
 
@@ -124,12 +126,13 @@ export function SystemStatusCard({ userId }: { userId: string | null }) {
         </Button>
       </div>
       {/* Holds the place of the facts, so the buttons further down do not move under a finger. */}
-      {status.isPending && <Skeleton className="h-[34rem] lg:h-72" />}
+      {status.isPending && <Skeleton className="h-28" />}
 
       {data && (
         <>
-          <SystemFacts data={data} />
+          <LastBackup lastBackupAt={data.lastBackupAt} />
           <StorageUsage data={data} />
+          <Disclosure label="تفاصيل النظام"><SystemFacts data={data} /></Disclosure>
         </>
       )}
 

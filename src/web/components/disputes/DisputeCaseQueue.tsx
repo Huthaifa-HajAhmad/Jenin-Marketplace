@@ -4,6 +4,7 @@ import { InlineError } from '@web/components/InlineMessages';
 import type { DisputePageState } from '@web/components/disputes/use-dispute-page';
 import { Badge, Card, EmptyState, Money, Segmented, Select } from '@web/components/ui';
 import type { DisputeCaseDto } from '@web/lib/disputes-api';
+import { shortReference } from '@web/lib/formatters';
 
 type PageProps = { page: DisputePageState };
 
@@ -79,7 +80,7 @@ function CaseListItem({ dispute: d, selected, onSelect }: { dispute: DisputeCase
             <>
               طلب{' '}
               <bdi dir="ltr" className="tabular-nums">
-                #{d.orderId.slice(0, 8)}
+                {shortReference(d.orderId)}
               </bdi>
             </>
           )}

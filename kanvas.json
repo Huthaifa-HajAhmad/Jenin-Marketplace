@@ -29,6 +29,10 @@
     {
       "id": "PF",
       "name": "Premium finish"
+    },
+    {
+      "id": "TF",
+      "name": "Tester feedback"
     }
   ],
   "tasks": [
@@ -2535,7 +2539,7 @@
     {
       "id": "PF-02",
       "title": "Product page that sells",
-      "state": "review",
+      "state": "done",
       "group": "PF",
       "at": "2026-12-23T17:34:28Z",
       "by": "claude-code",
@@ -2560,7 +2564,7 @@
     {
       "id": "PF-03",
       "title": "Cart with photos and a clear total",
-      "state": "review",
+      "state": "done",
       "group": "PF",
       "at": "2026-12-23T17:34:28Z",
       "by": "claude-code",
@@ -2585,7 +2589,7 @@
     {
       "id": "PF-04",
       "title": "Favourites page and calmer notifications",
-      "state": "review",
+      "state": "done",
       "group": "PF",
       "at": "2026-12-23T17:34:28Z",
       "by": "claude-code",
@@ -2610,7 +2614,7 @@
     {
       "id": "PF-05",
       "title": "Tidier seller cards, loading and navigation",
-      "state": "review",
+      "state": "done",
       "group": "PF",
       "at": "2026-12-23T17:34:28Z",
       "by": "claude-code",
@@ -2635,7 +2639,7 @@
     {
       "id": "PF-06",
       "title": "Sign-in requests reach the admin console",
-      "state": "review",
+      "state": "done",
       "group": "PF",
       "at": "2026-12-23T18:08:21Z",
       "by": "claude-code",
@@ -2660,7 +2664,7 @@
     {
       "id": "PF-07",
       "title": "Onboarding finish and small motions",
-      "state": "review",
+      "state": "done",
       "group": "PF",
       "at": "2026-12-23T18:08:21Z",
       "by": "claude-code",
@@ -2681,6 +2685,42 @@
         "at": "2026-12-23T18:13:04Z",
         "by": "human"
       }
+    },
+    {
+      "id": "TF-01",
+      "title": "Messages and notifications: counters, instant push, open by card",
+      "state": "proposed",
+      "group": "TF",
+      "at": "2026-12-23T20:49:44Z",
+      "by": "claude-code",
+      "desc": "Opening a conversation clears its counters. Push is sent right after the event. A notification opens from anywhere on its card. Saved searches moved to favourites."
+    },
+    {
+      "id": "TF-02",
+      "title": "Admin orders: only the next possible step, folded finished orders",
+      "state": "proposed",
+      "group": "TF",
+      "at": "2026-12-23T20:49:44Z",
+      "by": "claude-code",
+      "desc": "Forms open on demand, cash receipt number is optional, finished orders are folded, payout hold explains itself."
+    },
+    {
+      "id": "TF-03",
+      "title": "Sell form split into required and optional, clearer commission",
+      "state": "proposed",
+      "group": "TF",
+      "at": "2026-12-23T20:49:45Z",
+      "by": "claude-code",
+      "desc": "Red star on required questions, commission explained, wording from the testers' notes."
+    },
+    {
+      "id": "TF-04",
+      "title": "Clearer return rules, statement, reports and sold listings",
+      "state": "proposed",
+      "group": "TF",
+      "at": "2026-12-23T20:49:45Z",
+      "by": "claude-code",
+      "desc": "Return rules reworded, pending commission counted, report numbers follow their labels, sold-out listings show as sold."
     }
   ]
 }

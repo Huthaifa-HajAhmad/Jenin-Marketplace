@@ -110,7 +110,7 @@ export function PublicSellerReviewsSection({ sellerReviewsData }: PublicSellerRe
       </div>
       {sellerReviewsData ? (
         <>
-          <ReviewSummary data={sellerReviewsData} />
+          {sellerReviewsData.summary.reviewCount > 0 && <ReviewSummary data={sellerReviewsData} />}
           <ReviewList reviews={sellerReviewsData.reviews} />
         </>
       ) : (

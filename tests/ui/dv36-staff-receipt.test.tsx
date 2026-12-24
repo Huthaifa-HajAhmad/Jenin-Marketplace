@@ -58,18 +58,31 @@ it('defaults custodian to shop when switching an order handover to bank payment'
   await waitFor(() => expect(record).toHaveBeenCalledWith('bank:B99', 'shop'));
 });
 
-it('locks payment selector to cash when cashOnly is enabled', async () => {
+it('does not ask how the buyer paid when cash is the only way', async () => {
   const record = vi.fn(async (ref: string, holder: string) => ({ ref, holder }));
   render(<QueryClientProvider client={new QueryClient()}>
     <StaffReceipt cashOnly label="تحصيل نقدي" amount={500} record={record} />
   </QueryClientProvider>);
-  const select = screen.getByLabelText('طريقة الدفع') as HTMLSelectElement;
-  expect(select.value).toBe('cash');
-  expect(select.disabled).toBe(true);
-  expect(screen.queryByRole('option', { name: /البنك/ })).toBeNull();
+  expect(screen.queryByLabelText('طريقة الدفع')).toBeNull();
   fireEvent.change(screen.getByLabelText(/المبلغ بالشيكل/), { target: { value: '5' } });
   fireEvent.change(screen.getByLabelText(/رقم الإيصال/), { target: { value: 'C77' } });
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(screen.getByRole('button'));
   await waitFor(() => expect(record).toHaveBeenCalledWith('cash:C77', 'shop'));
+});
+
+it('needs a receipt number for a bank payment but not for cash', async () => {
+  const record = vi.fn(async (ref: string) => ({ ref }));
+  render(<QueryClientProvider client={new QueryClient()}>
+    <StaffReceipt label="تسجيل الدفع" amount={500} record={record} />
+  </QueryClientProvider>);
+  const button = screen.getByRole('button') as HTMLButtonElement;
+  fireEvent.change(screen.getByLabelText('المبلغ بالشيكل'), { target: { value: '5' } });
+  fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'bank' } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(button.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'cash' } });
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(button);
+  await waitFor(() => expect(record.mock.calls[0]?.[0]).toMatch(/^cash:[0-9A-F]{8}$/));
 });

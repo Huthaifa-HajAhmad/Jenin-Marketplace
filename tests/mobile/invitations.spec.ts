@@ -86,7 +86,7 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
     await adminPage.goto(origin + '/admin');
     await expect(adminPage.getByText('تأكيد أرقام الهواتف')).toBeVisible();
     // The cards above the button have finished loading, so it no longer moves.
-    await expect(adminPage.getByText('مدة التشغيل')).toBeVisible();
+    await expect(adminPage.getByText(/آخر نسخة احتياطية/)).toBeVisible();
     await expect(adminPage.getByText(/لا أحد ينتظر/)).toBeVisible();
     await adminPage.getByRole('button', { name: 'إصدار رابط دعوة جديد' }).click();
     const inviteUrl = await adminPage.locator('bdi', { hasText: /\/auth#invite=/ }).innerText();

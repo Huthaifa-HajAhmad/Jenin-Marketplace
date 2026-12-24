@@ -1,9 +1,9 @@
-import { Bell, CheckCheck, Moon } from 'lucide-react';
+import { Bell, Check, CheckCheck, ChevronLeft, Moon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_LABELS_AR } from '@domain/notifications/rules';
 import { InlineError } from '@web/components/InlineMessages';
 import { useNotificationInbox, type NotificationInbox } from '@web/components/notifications/use-notification-inbox';
-import { Badge, Button, buttonClass, Card, EmptyState, Segmented, Select } from '@web/components/ui';
+import { Badge, Button, Card, EmptyState, Segmented, Select } from '@web/components/ui';
 import { formatPalestineDateTime } from '@web/lib/formatters';
 import type { NotificationItemDto } from '@web/lib/notification-api';
 
@@ -81,49 +81,49 @@ function InboxFilters({ inbox }: InboxProps) {
   );
 }
 
-function ItemActions({ item, inbox }: InboxProps & { item: NotificationItemDto }) {
-  const isUnread = !item.readAt;
-  const { markRead } = inbox;
+/** The title is the link, stretched over the whole card. Opening an unread notification also marks it as read. */
+function ItemTitle({ item, onOpen }: { item: NotificationItemDto; onOpen: () => void }) {
+  if (!item.actionPath) return item.titleAr;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
-      {item.actionPath && (
-        <Link
-          to={item.actionPath}
-          onClick={() => {
-            // Opening an unread notification also marks it as read.
-            if (isUnread && !markRead.isPending) markRead.mutate(item.id);
-          }}
-          className={buttonClass({ variant: 'secondary', size: 'sm' })}
-        >
-          فتح
-        </Link>
-      )}
-      {isUnread && (
-        <Button variant="ghost" size="sm" disabled={markRead.isPending} onClick={() => markRead.mutate(item.id)}>
-          تحديد كمقروء
-        </Button>
-      )}
-    </div>
+    <Link to={item.actionPath} onClick={onOpen} className="text-inherit no-underline after:absolute after:inset-0 after:rounded-tile">
+      {item.titleAr}
+    </Link>
   );
 }
 
 function NotificationRow({ item, inbox }: InboxProps & { item: NotificationItemDto }) {
+  const { markRead } = inbox;
+  const isUnread = !item.readAt;
   return (
     <li
-      className={`rounded-tile p-3.5 transition-colors duration-150 ${
-        !item.readAt ? 'bg-brand-soft/60 ring-1 ring-inset ring-brand-line' : 'bg-surface ring-1 ring-inset ring-line'
-      }`}
+      className={`relative rounded-tile p-3.5 transition-colors duration-150 ${
+        isUnread ? 'bg-brand-soft/60 ring-1 ring-inset ring-brand-line' : 'bg-surface ring-1 ring-inset ring-line'
+      } ${item.actionPath ? 'hover:bg-sunken' : ''}`}
     >
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={item.category === 'donations' ? 'donation' : 'brand'}>{NOTIFICATION_CATEGORY_LABELS_AR[item.category]}</Badge>
             <span className="text-caption text-ink-muted">{formatPalestineDateTime(item.deliveredAt ?? item.createdAt)}</span>
           </div>
-          <p className="text-subhead font-semibold text-ink">{item.titleAr}</p>
+          <p className="text-subhead font-semibold text-ink">
+            <ItemTitle item={item} onOpen={() => isUnread && markRead.mutate(item.id)} />
+          </p>
           <p className="text-body text-ink-muted">{item.bodyAr}</p>
         </div>
-        <ItemActions item={item} inbox={inbox} />
+        {isUnread && (
+          <button
+            type="button"
+            aria-label={`تحديد كمقروء: ${item.titleAr}`}
+            title="تحديد كمقروء"
+            disabled={markRead.isPending}
+            onClick={() => markRead.mutate(item.id)}
+            className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full text-brand hover:bg-surface"
+          >
+            <Check className="size-5" aria-hidden="true" />
+          </button>
+        )}
+        {item.actionPath && <ChevronLeft className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />}
       </div>
     </li>
   );

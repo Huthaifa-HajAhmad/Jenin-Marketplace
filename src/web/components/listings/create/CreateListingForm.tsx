@@ -1,21 +1,64 @@
+import { useId, type ReactNode } from 'react';
+import { PlusCircle } from 'lucide-react';
 import type { EditorMode } from '@domain/listings/rules';
 import { DeliveryOptionCards } from '@web/components/listings/create/DeliveryOptionCards';
 import { DefectFields, MeasurementFields, VariantRows } from '@web/components/listings/create/GarmentDetailFields';
-import { BrandAndArea, CategoryAndCondition, ColorAndSize, TitleAndDescription } from '@web/components/listings/create/GarmentBasicsFields';
+import { BrandField, CategoryAndCondition, ColorAndSize, TitleAndDescription } from '@web/components/listings/create/GarmentBasicsFields';
 import { ListingTypeFields } from '@web/components/listings/create/ListingTypeFields';
 import { PhotoDropzone } from '@web/components/listings/create/PhotoDropzone';
-import { PricingFields } from '@web/components/listings/create/PricingFields';
+import { EstimatedValueField, NegotiationFields, PricingFields } from '@web/components/listings/create/PricingFields';
+import type { DraftErrors } from '@web/components/listings/create/draft-errors';
+import type { DraftPatch, ListingDraft } from '@web/components/listings/create/listing-draft';
 import { PublishButton } from '@web/components/listings/create/PublishButton';
+import { TownField } from '@web/components/listings/create/TownField';
 import type { CreateListingForm as FormState } from '@web/components/listings/create/use-create-listing';
 import { Notice } from '@web/components/listings/Notice';
-import { Button, Segmented } from '@web/components/ui';
+import { Button, PageTitle, Segmented } from '@web/components/ui';
+
+type FieldsProps = { draft: ListingDraft; patch: DraftPatch; errors: DraftErrors };
 
 const EDITOR_MODES = [
-  { value: 'simple', label: 'نشر سريع' },
+  { value: 'simple', label: 'خيارات أساسية' },
   { value: 'advanced', label: 'خيارات متقدمة' },
 ] as const;
 
-/** The new-listing form, top to bottom: photos, type, garment details, price, delivery, publish. */
+/** One of the two halves of the form, with its own heading. */
+function FormSection({ title, note, action, children }: { title: string; note: ReactNode; action?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-6 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h2 id={id} className="text-heading font-bold text-ink">{title}</h2>
+          <p className="text-caption text-ink-muted">{note}</p>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Questions a listing can be published without. "خيارات متقدمة" adds the less common ones. */
+function OptionalQuestions({ isSale, ...fields }: FieldsProps & { isSale: boolean }) {
+  const { draft, patch, errors } = fields;
+  const isAdvanced = draft.editorMode === 'advanced';
+  return (
+    <FormSection
+      title="اختياري"
+      note="تفاصيل تساعد المشتري، ويمكنك تركها فارغة."
+      action={<Segmented<EditorMode> label="مستوى التفاصيل" options={EDITOR_MODES} value={draft.editorMode} onChange={(editorMode) => patch({ editorMode })} />}
+    >
+      <BrandField draft={draft} patch={patch} />
+      {isSale && draft.serviceMode === 'managed' && <EstimatedValueField draft={draft} patch={patch} error={errors.estimatedValue} />}
+      {isSale && <NegotiationFields draft={draft} patch={patch} />}
+      {isAdvanced && <MeasurementFields {...fields} />}
+      {isAdvanced && <VariantRows draft={draft} patch={patch} />}
+    </FormSection>
+  );
+}
+
+/** The new-listing form: what publishing needs first, then what can stay empty. */
 export function CreateListingForm({ form, isShop }: { form: FormState; isShop: boolean }) {
   const { draft, patch, submit, errors } = form;
   const fields = { draft, patch, errors };
@@ -23,8 +66,7 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
   return (
     <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-6 rounded-card bg-surface p-5 shadow-card sm:p-6 lg:col-span-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title font-bold text-ink">إضافة قطعة جديدة</h1>
-        <Segmented<EditorMode> label="مستوى التفاصيل" options={EDITOR_MODES} value={draft.editorMode} onChange={(editorMode) => patch({ editorMode })} />
+        <PageTitle icon={PlusCircle}>إضافة قطعة جديدة</PageTitle>
       </div>
 
       {form.isRestored && (
@@ -34,23 +76,20 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
         </div>
       )}
 
-      <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} />
+      <FormSection title="مطلوب للنشر" note={<>كل سؤال بجانبه <span className="font-bold text-danger">*</span> يحتاج إجابة.</>}>
+        <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} />
+        <ListingTypeFields draft={draft} patch={patch} isShop={isShop} />
+        <CategoryAndCondition {...fields} />
+        <TitleAndDescription {...fields} />
+        <ColorAndSize {...fields} />
+        <MeasurementFields {...fields} isRequired />
+        <DefectFields {...fields} />
+        {form.isSale && <PricingFields {...fields} onPriceTouched={form.markPriceTouched} />}
+        <TownField key={form.resets} area={draft.area} error={errors.area} onChange={(area) => patch({ area })} />
+        <DeliveryOptionCards value={draft.fulfillmentOptions} error={errors.fulfillment} onChange={(fulfillmentOptions) => patch({ fulfillmentOptions })} />
+      </FormSection>
 
-      <ListingTypeFields draft={draft} patch={patch} isShop={isShop} />
-
-      <CategoryAndCondition {...fields} />
-      <TitleAndDescription {...fields} />
-      <ColorAndSize {...fields} />
-
-      {draft.editorMode === 'advanced' && <VariantRows draft={draft} patch={patch} />}
-      <MeasurementFields {...fields} />
-      <DefectFields {...fields} />
-
-      {form.isSale && <PricingFields draft={draft} patch={patch} errors={errors} onPriceTouched={form.markPriceTouched} />}
-
-      <BrandAndArea key={form.resets} {...fields} />
-
-      <DeliveryOptionCards value={draft.fulfillmentOptions} error={errors.fulfillment} onChange={(fulfillmentOptions) => patch({ fulfillmentOptions })} />
+      <OptionalQuestions {...fields} isSale={form.isSale} />
 
       {form.submitError && <Notice tone="error">{form.submitError}</Notice>}
 

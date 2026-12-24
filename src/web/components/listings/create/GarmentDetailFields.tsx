@@ -4,25 +4,25 @@ import { isIncompleteVariant, type DraftPatch, type ListingDraft } from '@web/co
 import { QuestionGroup } from '@web/components/listings/create/QuestionGroup';
 import { Button, Field, Input, Segmented } from '@web/components/ui';
 
-/** Measurements for the chosen category; optional ones appear only in "خيارات متقدمة". */
 type FieldsProps = { draft: ListingDraft; patch: DraftPatch; errors: DraftErrors };
 
-export function MeasurementFields({ draft, patch, errors }: FieldsProps) {
+/** The chosen category's measurements: the required ones, or the extra ones that help a buyer. */
+export function MeasurementFields({ draft, patch, errors, isRequired = false }: FieldsProps & { isRequired?: boolean }) {
   const spec = CATEGORY_SPECS[draft.category];
-  const keys = [...spec.requiredMeasurements, ...(draft.editorMode === 'advanced' ? spec.optionalMeasurements : [])];
+  const keys = isRequired ? spec.requiredMeasurements : spec.optionalMeasurements;
   if (keys.length === 0) return null;
 
   return (
     <fieldset className="space-y-3 border-0 p-0">
-      <legend className="text-heading font-semibold text-ink">القياسات بالسنتيمتر</legend>
+      <legend className="text-heading font-semibold text-ink">{isRequired ? 'القياسات بالسنتيمتر' : 'قياسات إضافية بالسنتيمتر'}</legend>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {keys.map((key) => {
           const meta = MEASUREMENT_META[key];
-          const isRequired = spec.requiredMeasurements.includes(key);
           return (
             <Field
               key={key}
-              label={<>{meta.labelAr}{!isRequired && <span className="ms-1 text-caption font-normal text-ink-muted">اختياري</span>}</>}
+              isRequired={isRequired}
+              label={meta.labelAr}
               hint={meta.guideAr}
               error={errors[measurementErrorKey(key)]}
             >
@@ -45,8 +45,8 @@ export function MeasurementFields({ draft, patch, errors }: FieldsProps) {
 }
 
 const DEFECT_ANSWERS = [
-  { value: 'none', label: 'لا توجد عيوب معروفة' },
-  { value: 'some', label: 'فيها عيوب' },
+  { value: 'none', label: 'لا توجد عيوب' },
+  { value: 'some', label: 'يوجد عيوب' },
 ] as const;
 
 type DefectAnswer = (typeof DEFECT_ANSWERS)[number]['value'];
@@ -59,7 +59,7 @@ function answerOf(noKnownDefects: ListingDraft['noKnownDefects']): DefectAnswer 
 /** The seller must say whether the item has defects; "yes" opens the defect chips and a detail line. */
 export function DefectFields({ draft, patch, errors }: FieldsProps) {
   return (
-    <QuestionGroup legend="العيوب" error={errors.defects}>
+    <QuestionGroup legend="العيوب" isRequired error={errors.defects}>
       <Segmented<DefectAnswer>
         label="هل في القطعة عيوب؟"
         fullWidth

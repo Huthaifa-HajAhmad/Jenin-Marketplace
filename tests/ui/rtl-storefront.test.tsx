@@ -303,7 +303,8 @@ describe('Arabic RTL Storefront UI', () => {
 
     renderWithRoute('/items/lst_1');
     expect(await screen.findByText(/المتوفر: 2/)).toBeInTheDocument();
-    expect(screen.getByText(terms)).toHaveTextContent(/عيب غير معلن/);
+    expect(screen.getByText(terms)).toBeInTheDocument();
+    expect(screen.getByText(/العيب غير المعلن/)).toBeInTheDocument();
     const chatBox = screen.getByPlaceholderText('اسأل عن القياس أو الحالة...');
     fireEvent.change(chatBox, { target: { value: '0599123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'إرسال' }));
@@ -312,7 +313,8 @@ describe('Arabic RTL Storefront UI', () => {
     cleanup();
     renderWithRoute('/cart');
     expect(await screen.findByText(/طلب البائع: أم سارة/)).toBeInTheDocument();
-    expect(screen.getByText(terms)).toHaveTextContent(/عيب غير معلن/);
+    expect(screen.getByText(terms)).toBeInTheDocument();
+    expect(screen.getByText(/العيب غير المعلن/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /حجز القطع لمدة 10 دقائق/ }));
     expect(await screen.findByText(/حجز الدفع النشط/)).toBeInTheDocument();
   });

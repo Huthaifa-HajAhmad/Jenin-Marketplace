@@ -6,16 +6,13 @@ import { PublicSellerReviewsSection } from '@web/components/reviews/PublicSeller
 import { ReviewOrderPicker } from '@web/components/reviews/ReviewOrderPicker';
 import { ReviewSubmissionPanel } from '@web/components/reviews/ReviewSubmissionPanel';
 import { useReviewsPage, type ReviewsPageState } from '@web/components/reviews/use-reviews-page';
-import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 
 function PhoneRequired() {
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-2.5">
-        <Star className="size-6 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="text-title font-bold text-ink">التقييمات</h1>
-      </header>
+      <PageTitle icon={Star}>التقييمات</PageTitle>
       <Card>
         <EmptyState
           icon={Lock}
@@ -69,12 +66,7 @@ export function ReviewsPage() {
   if (!page.user?.phoneVerified) return <PhoneRequired />;
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2.5">
-          <Star className="size-6 shrink-0 text-brand" aria-hidden="true" />
-          <h1 className="text-title font-bold text-ink">التقييمات</h1>
-        </div>
-      </header>
+      <PageTitle icon={Star}>التقييمات</PageTitle>
       {actions.feedback.notice && <InlineNotice>{actions.feedback.notice}</InlineNotice>}
       {actions.feedback.errorMsg && <InlineError>{actions.feedback.errorMsg}</InlineError>}
       <ReviewOrdersCard page={page} />

@@ -55,6 +55,14 @@ async function balance(page: Page, pending: number, fee: number, disputedHeldAgo
   } });
 }
 
+/** How the pages print an id. */
+const shortReference = (id: string) => `#${id.slice(id.indexOf('_') + 1).slice(0, 8)}`;
+
+async function handOver(admin: Page, suffix: string) {
+  await admin.getByRole('button', { name: 'تسليم وتحصيل المبلغ' }).click();
+  await act(admin, /تأكيد التسليم والتحصيل/, suffix);
+}
+
 async function sales(buyer: Page, shop: Page, admin: Page, owner: Page) {
   const id = await buy(buyer, 'dress_merchant');
   await buyer.goto('/auth');
@@ -70,18 +78,23 @@ async function sales(buyer: Page, shop: Page, admin: Page, owner: Page) {
   await shop.goto('/my-listings');
   await act(shop, /تأكيد التجهيز/, id + '/confirm');
   await admin.goto('/admin');
-  await act(admin, /وصول للمركز/, id + '/arrive-hub');
-  await expect(admin.getByRole('button', { name: /وصول للمركز/ })).toHaveCount(0);
-  await act(admin, /تسليم وتحصيل نقدي/, id + '/handover');
+  await act(admin, /وصلت القطعة إلى المحل/, id + '/arrive-hub');
+  await expect(admin.getByRole('button', { name: /وصلت القطعة إلى المحل/ })).toHaveCount(0);
+  await handOver(admin, id + '/handover');
   await balance(shop, 16150, 850);
-  await act(admin, /تعليق نزاع/, '/dispute-hold');
+  await admin.getByText(/طلبات منتهية/).click();
+  await admin.getByRole('button', { name: 'إيقاف صرف مبلغ البائع' }).click();
+  await act(admin, /تأكيد الإيقاف/, '/dispute-hold');
   await balance(shop, 0, 850, 16150);
-  const refund = await act(admin, /استرداد كامل/, id + '/full-refund');
+  // A disputed order leaves the finished group, so wait for it in its new place.
+  await expect(admin.getByText('متنازع عليه')).toBeVisible();
+  await admin.getByRole('button', { name: 'استرداد كامل للمشتري' }).click();
+  const refund = await act(admin, /تأكيد الاسترداد/, id + '/full-refund');
   expect(refund).toMatchObject({ refundedAgorot: 17000, commissionReversedAgorot: 850, receiptRef: expect.any(String) });
   await balance(shop, 0, 0);
   const managed = await buy(buyer, 'jeans_layla');
   await admin.reload();
-  await act(admin, /تسليم وتحصيل نقدي/, managed + '/handover');
+  await handOver(admin, managed + '/handover');
   await balance(owner, 8000, 2000);
   const orders = await (await buyer.request.get('/api/orders/buyer')).json();
   expect(orders.items).toEqual(expect.arrayContaining([
@@ -93,7 +106,7 @@ async function sales(buyer: Page, shop: Page, admin: Page, owner: Page) {
 async function recordFee(admin: Page, id: string) {
   const amount = admin.getByLabel('المبلغ المستلم بالشيكل');
   const submit = admin.getByRole('button', { name: 'تسجيل رسوم الفحص' });
-  await expect(admin.getByText(id, { exact: true })).toBeVisible();
+  await expect(admin.getByText(shortReference(id), { exact: true })).toBeVisible();
   await amount.fill('٤٫٥٠');
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
   await expect(amount).toHaveAccessibleDescription('يجب أن يطابق المبلغ رسوم الفحص.');
@@ -142,7 +155,7 @@ async function inspection(buyer: Page, shop: Page, admin: Page) {
   await admin.reload();
   const fee = await recordFee(admin, inspection.id);
   await buyer.reload();
-  await expect(buyer.getByText(inspection.id, { exact: true })).toBeVisible();
+  await expect(buyer.getByText(shortReference(inspection.id), { exact: true })).toBeVisible();
   await expect(buyer.getByText(fee.receiptRef, { exact: true })).toBeVisible();
   await tabTo(buyer, buyer.getByRole('region', { name: /إيصال رسوم الفحص/ }));
   await expect(buyer.locator(':focus')).toHaveAccessibleName('إيصال رسوم الفحص ' + fee.receiptRef);

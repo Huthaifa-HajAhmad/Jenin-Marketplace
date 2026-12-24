@@ -242,7 +242,7 @@ export async function completeOrderHandover(
             descriptionAr:
               order.serviceMode === 'managed'
                 ? 'عمولة خدمة «خلّيها علينا» شاملة الفحص (20%)'
-                : 'عمولة البيع القياسية (5%)',
+                : 'عمولة البيع الثابتة (5%)',
             createdAt: nowIso,
           })
           .run();

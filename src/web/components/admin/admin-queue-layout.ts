@@ -1,4 +1,5 @@
 import type { ModerationStatus } from '@web/components/admin/ListingsQueue';
+import { isFinished } from '@web/components/admin/order-steps';
 import type { QueueChip } from '@web/components/admin/QueueSummary';
 import type { AdminQueues } from '@web/components/admin/use-admin-queues';
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
@@ -9,7 +10,7 @@ export function collapsibleQueues(q: AdminQueues) {
     { id: 'queue-merchants', label: 'طلبات المحلات', count: q.merchantItems.length, total: q.merchantItems.length },
     { id: 'queue-reports', label: 'البلاغات', count: q.reportItems.filter((r) => r.status === 'open').length, total: q.reportItems.length },
     { id: 'queue-inspections', label: 'طلبات الفحص', count: q.inspectionItems.length, total: q.inspectionItems.length },
-    { id: 'queue-orders', label: 'الطلبات', count: q.orderItems.length, total: q.orderItems.length },
+    { id: 'queue-orders', label: 'الطلبات', count: q.orderItems.filter((order) => !isFinished(order)).length, total: q.orderItems.length },
   ];
 }
 

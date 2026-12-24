@@ -106,6 +106,7 @@ function InspectionAction({ listingId, variant }: { listingId: string; variant: 
       <Button variant="tonal" disabled={variant.availableStock < 1 || request.isPending} onClick={() => request.mutate()}>
         <span>طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)</span>
       </Button>
+      <p className="text-caption text-ink-muted">يفحص فريقنا القطعة ويقارنها بالوصف قبل أن تشتريها.</p>
       <ActionNotice action={request} success="أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع." />
     </div>
   );

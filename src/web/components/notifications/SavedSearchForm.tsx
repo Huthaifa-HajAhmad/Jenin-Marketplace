@@ -56,7 +56,7 @@ function FilterFields({ draft }: { draft: Draft }) {
             </Select>
           )}
         </Field>
-        <Field label={<>السعر الأقصى (<bdi dir="ltr">₪</bdi>)</>}>
+        <Field label="السعر الأقصى بالشيكل">
           {(control) => (
             <Input
               {...control}

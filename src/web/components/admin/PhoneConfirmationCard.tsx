@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { PendingPhoneRequest } from '@shared/contracts/api';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { QueueList, QueueSection } from '@web/components/admin/QueueSection';
+import { Disclosure } from '@web/components/ui';
 import { Skeleton } from '@web/components/ui/shadcn/skeleton';
 import { PhoneRequestRow } from '@web/components/admin/PhoneRequestRow';
 import { useConfirmPhone, usePhoneRequests } from '@web/components/admin/use-phone-requests';
@@ -13,8 +14,7 @@ type RecentConfirmation = Awaited<ReturnType<typeof fetchAdminPhoneConfirmations
 
 function RecentConfirmations({ items }: { items: readonly RecentConfirmation[] }) {
   return (
-    <details className="border-t border-line pt-1">
-      <summary className="flex min-h-11 cursor-pointer items-center text-subhead font-semibold text-ink">آخر التأكيدات</summary>
+    <Disclosure label="آخر التأكيدات">
       <ul className="list-none divide-y divide-line p-0 text-caption text-ink-muted">
         {items.map((item) => (
           <li key={item.id} className="py-2 [overflow-wrap:anywhere]">
@@ -26,7 +26,7 @@ function RecentConfirmations({ items }: { items: readonly RecentConfirmation[] }
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 

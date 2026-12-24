@@ -31,6 +31,7 @@ export function Inbox({ userId, activeId }: { userId: string; activeId: string |
   const threads = useQuery({
     queryKey: queryKeys.threads(userId),
     queryFn: () => fetchThreads(),
+    refetchInterval: 30_000,
   });
   const items = threads.data?.items ?? [];
 

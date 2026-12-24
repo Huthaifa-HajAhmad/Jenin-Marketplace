@@ -6,6 +6,8 @@ export { FadeInImage } from '@web/components/ui/FadeInImage';
 export { CONTROL_CLASS, Field, Input, Textarea, type FieldControlProps } from '@web/components/ui/Field';
 export { Money } from '@web/components/ui/Money';
 export { OrderStepper, orderStepIndex } from '@web/components/ui/OrderStepper';
+export { Disclosure } from '@web/components/ui/Disclosure';
+export { PageTitle } from '@web/components/ui/PageTitle';
 export { Segmented, type SegmentedOption } from '@web/components/ui/Segmented';
 export { Select } from '@web/components/ui/Select';
 export { Switch, SwitchRow } from '@web/components/ui/Switch';

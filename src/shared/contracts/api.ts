@@ -360,5 +360,7 @@ export interface ThreadSummary {
   lastMessageBody: string | null;
   lastMessageAt: string | null;
   messageCount: number;
+  /** Messages from the other side that this member has not opened yet. */
+  unreadCount: number;
   updatedAt: string;
 }

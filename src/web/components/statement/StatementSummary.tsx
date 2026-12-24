@@ -41,14 +41,24 @@ export function PayableCard({ eligiblePayableAgorot }: { eligiblePayableAgorot: 
 }
 
 /** Held balance, next payout, total sales and total fees. */
-export function StatementTiles({ data: { summary, nextPayout } }: { data: SellerStatementResponse }) {
+export function StatementTiles({ data: { summary, nextPayout, entries } }: { data: SellerStatementResponse }) {
   const heldAgorot = summary.pendingEligibilityAgorot + summary.disputedHeldAgorot;
-  const feesAgorot = summary.commissionNetAgorot + summary.inspectionDeductionsAgorot + summary.inboundDeductionsAgorot;
+  // The summary counts a commission only once its sale is released, but total sales count at once. Add the
+  // waiting commissions, so both totals describe the same sales.
+  const waitingCommissionAgorot = entries
+    .filter((entry) => entry.entryType.includes('commission') && entry.eligibleAt > summary.cutoffIso)
+    .reduce((sum, entry) => sum + entry.amountAgorot, 0);
+  const commissionAgorot = summary.commissionNetAgorot + waitingCommissionAgorot;
+  const feesAgorot = commissionAgorot + summary.inspectionDeductionsAgorot + summary.inboundDeductionsAgorot;
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.25rem,34%)),1fr))] gap-3 lg:grid-cols-4">
       <StatTile
         label="الرصيد المعلّق"
-        caption={summary.disputedHeldAgorot > 0 ? <>منها متنازع عليه <Money agorot={summary.disputedHeldAgorot} showDecimals /></> : undefined}
+        caption={
+          summary.disputedHeldAgorot > 0
+            ? <>منها متنازع عليه <Money agorot={summary.disputedHeldAgorot} showDecimals /></>
+            : 'يصبح مستحقاً بعد انتهاء مهلة الإرجاع'
+        }
       >
         <span className={heldAgorot > 0 ? 'text-accent' : 'text-ink'}>
           <Money agorot={heldAgorot} showDecimals />
@@ -68,7 +78,7 @@ export function StatementTiles({ data: { summary, nextPayout } }: { data: Seller
       </StatTile>
       <StatTile
         label="العمولات والرسوم"
-        caption={<>عمولة <Money agorot={summary.commissionNetAgorot} showDecimals /> · فحص <Money agorot={summary.inspectionDeductionsAgorot} showDecimals /></>}
+        caption={<>عمولة <Money agorot={commissionAgorot} showDecimals /> · فحص <Money agorot={summary.inspectionDeductionsAgorot} showDecimals /></>}
       >
         <Money agorot={feesAgorot} showDecimals />
       </StatTile>

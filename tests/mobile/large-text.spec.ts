@@ -32,7 +32,7 @@ test('the advanced sell form with an extra size fits inside 360px at 200% text s
   await page.goto('/sell');
   await page.getByRole('button', { name: 'خيارات متقدمة' }).click();
   await page.getByRole('button', { name: 'إضافة مقاس آخر' }).click();
-  await page.getByRole('button', { name: 'فيها عيوب' }).click();
+  await page.getByRole('button', { name: 'يوجد عيوب' }).click();
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   await expect(page.getByRole('textbox', { name: 'المقاس 2' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

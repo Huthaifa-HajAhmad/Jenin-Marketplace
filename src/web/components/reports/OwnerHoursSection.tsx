@@ -94,7 +94,7 @@ export function OwnerHoursSection({ report, entries, isSubmitting, isDeletingId,
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Clock className="size-5 shrink-0 text-brand" aria-hidden="true" />
-          <h2 className="text-heading font-bold text-ink">8. {REPORT_TITLES_AR.owner_time_capacity}</h2>
+          <h2 className="text-heading font-bold text-ink">{REPORT_TITLES_AR.owner_time_capacity}</h2>
         </div>
         <span className="text-caption text-ink-muted">يُفصل وقت التطوير التطوعي عن ساعات التشغيل</span>
       </div>

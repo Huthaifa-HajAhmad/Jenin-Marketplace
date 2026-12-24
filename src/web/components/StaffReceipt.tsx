@@ -23,7 +23,7 @@ function ChannelSelect({ receipt, locked }: { receipt: StaffReceiptState; locked
           onChange={(e) => receipt.changeChannel(e.target.value === 'bank' ? 'bank' : 'cash')}
         >
           <option value="cash">نقداً</option>
-          {!receipt.isCashOnly && <option value="bank">دفع إلكتروني موثّق من البنك</option>}
+          <option value="bank">دفع إلكتروني موثّق من البنك</option>
         </Select>
       )}
     </Field>
@@ -70,7 +70,7 @@ function ReceiptAmountField({ receipt, amount }: { receipt: StaffReceiptState; a
 
 function ReceiptReferenceField({ receipt }: { receipt: StaffReceiptState }) {
   return (
-    <Field label="رقم الإيصال">
+    <Field label="رقم الإيصال" hint={receipt.needsReference ? undefined : 'اختياري. إذا تركته فارغاً ننشئ رقماً تلقائياً.'}>
       {(control) => (
         <Input {...control} dir="ltr" maxLength={75} autoComplete="off" value={receipt.reference} onChange={(e) => receipt.changeReference(e.target.value)} />
       )}
@@ -87,7 +87,7 @@ function ReceiptConfirmation({ receipt }: { receipt: StaffReceiptState }) {
         checked={receipt.confirmed}
         onChange={(e) => receipt.setConfirmed(e.target.checked)}
       />
-      {receipt.effectiveChannel === 'bank' ? 'طابقت العملية والمبلغ مع سجل البنك' : 'تحققت من النقد والإيصال'}
+      {receipt.effectiveChannel === 'bank' ? 'طابقت العملية والمبلغ مع سجل البنك' : 'عددت النقد وتأكدت من المبلغ'}
     </label>
   );
 }
@@ -115,7 +115,7 @@ export function StaffReceipt({
       <p className="text-subhead font-semibold text-ink">
         {label} · <Money agorot={amount} showDecimals />
       </p>
-      <ChannelSelect receipt={receipt} locked={!!method || receipt.isCashOnly} />
+      {!receipt.isCashOnly && <ChannelSelect receipt={receipt} locked={!!method} />}
       {chooseCustodian && <CustodianSelect receipt={receipt} />}
       <ReceiptAmountField receipt={receipt} amount={amount} />
       <ReceiptReferenceField receipt={receipt} />

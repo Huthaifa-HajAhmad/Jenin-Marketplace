@@ -1,4 +1,4 @@
-import { PlusCircle, Shirt } from 'lucide-react';
+import { Layers, PlusCircle, Shirt } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { SellerInspectionsSection } from '@web/components/listings/mine/SellerInspectionsSection';
@@ -6,13 +6,13 @@ import { SellerListingRow } from '@web/components/listings/mine/SellerListingRow
 import { SellerOrdersSection } from '@web/components/listings/mine/SellerOrdersSection';
 import type { SellerDashboard } from '@web/components/listings/mine/use-seller-dashboard';
 import { SellerOffer } from '@web/components/SellerOffer';
-import { Button, buttonClass, Card, EmptyState } from '@web/components/ui';
+import { Button, buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 
 export function MyListingsHeader() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-title font-bold text-ink">إعلاناتي</h1>
+      <PageTitle icon={Layers}>إعلاناتي</PageTitle>
       <div className="flex flex-wrap gap-2">
         <Link to="/statement" className={buttonClass({ variant: 'secondary' })}>كشف الحساب</Link>
         <Link to="/sell" className={buttonClass({ className: 'ps-4 pe-3.5' })}>

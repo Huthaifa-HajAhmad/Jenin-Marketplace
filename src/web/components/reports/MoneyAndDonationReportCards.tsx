@@ -1,6 +1,6 @@
 import { CATEGORY_SPECS, type AllowedCategory } from '@domain/listings/rules';
 import type { StaffReportsBundle } from '@domain/reports/types';
-import { BreakdownBadges, Digits, MetricRow, RatioText, ReportTitle } from '@web/components/reports/report-card-parts';
+import { BreakdownBadges, Counts, Digits, MetricRow, RatioText, ReportTitle } from '@web/components/reports/report-card-parts';
 import { Badge, Card, Money } from '@web/components/ui';
 
 type Reports = StaffReportsBundle['reports'];
@@ -55,9 +55,7 @@ function CashTotals({ cash }: { cash: CashReport }) {
       </div>
       <div>
         <MetricRow label="التسويات الأسبوعية (مدفوعة / جاهزة / ملغاة)">
-          <Digits>
-            {cash.settlements.paidCount} / {cash.settlements.readyCount} / {cash.settlements.invalidatedCount}
-          </Digits>
+          <Counts values={[cash.settlements.paidCount, cash.settlements.readyCount, cash.settlements.invalidatedCount]} />
         </MetricRow>
         <MetricRow label="صافي المبالغ المصروفة للبائعين">
           <Money agorot={cash.settlements.totalNetDisbursedAgorot} />
@@ -75,7 +73,7 @@ function CashTotals({ cash }: { cash: CashReport }) {
 export function CashReconciliationCard({ report: cash }: { report: CashReport }) {
   return (
     <Card className="space-y-3 lg:col-span-2">
-      <ReportTitle n={7} report="cash_settlement_reconciliation" />
+      <ReportTitle report="cash_settlement_reconciliation" />
       <CashTotals cash={cash} />
       {cash.byCustodian.length > 0 && (
         <div className="space-y-2 border-t border-line pt-3">
@@ -96,15 +94,13 @@ export function DonationsCard({ report: don }: { report: Reports['anonymous_dona
   return (
     <Card className="space-y-3 bg-donation-soft/50 lg:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ReportTitle n={9} report="anonymous_donations" />
+        <ReportTitle report="anonymous_donations" />
         <Badge tone="donation">إحصاءات مجمّعة — بلا هويات</Badge>
       </div>
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
         <div>
           <MetricRow label="إعلانات التبرع النشطة / الإجمالية">
-            <Digits>
-              {don.activeDonationListingsCount} / {don.totalDonationListingsCount}
-            </Digits>
+            <Counts values={[don.activeDonationListingsCount, don.totalDonationListingsCount]} />
           </MetricRow>
           <MetricRow label="عدد المتبرعين المشاركين">
             <Digits>{don.participatingDonorsCount}</Digits>
@@ -115,9 +111,7 @@ export function DonationsCard({ report: don }: { report: Reports['anonymous_dona
         </div>
         <div>
           <MetricRow label="الطلبات (قيد الانتظار / مختارة / مكتملة)">
-            <Digits>
-              {don.pendingRequestsCount} / {don.selectedRequestsCount} / {don.completedDonationsCount}
-            </Digits>
+            <Counts values={[don.pendingRequestsCount, don.selectedRequestsCount, don.completedDonationsCount]} />
           </MetricRow>
           <MetricRow label="نسبة إتمام التبرعات">
             <RatioText metric={don.completionRate} />
@@ -125,12 +119,12 @@ export function DonationsCard({ report: don }: { report: Reports['anonymous_dona
         </div>
       </div>
       <BreakdownBadges
-        title="التوزيع حسب التصنيف"
+        title="حسب التصنيف (مكتملة / معروضة)"
         tone="donation"
         items={don.byCategory.map((cat) => ({
           key: cat.category,
           label: CATEGORY_SPECS[cat.category as AllowedCategory]?.labelAr ?? cat.category,
-          value: `${cat.completedCount} / ${cat.listingsCount}`,
+          value: <Counts values={[cat.completedCount, cat.listingsCount]} />,
         }))}
       />
     </Card>

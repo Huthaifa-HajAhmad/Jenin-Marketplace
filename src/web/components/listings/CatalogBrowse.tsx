@@ -110,7 +110,7 @@ export function ActiveSearchChips({ browse }: { browse: CatalogBrowse }) {
       )}
       {filters.q && (
         <>
-          <Link className="inline-flex h-9 items-center rounded-full bg-surface px-3.5 font-semibold text-ink no-underline ring-1 ring-inset ring-line" to={`/notifications?q=${encodeURIComponent(filters.q)}`}>
+          <Link className="inline-flex h-9 items-center rounded-full bg-surface px-3.5 font-semibold text-ink no-underline ring-1 ring-inset ring-line" to={`/favorites?q=${encodeURIComponent(filters.q)}`}>
             حفظ البحث
           </Link>
           <button type="button" onClick={browse.clearSearch} className="inline-flex h-9 items-center rounded-full px-3.5 font-semibold text-ink-muted hover:bg-sunken hover:text-ink">

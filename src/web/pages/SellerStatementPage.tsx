@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Lock } from 'lucide-react';
+import { Lock, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { FinancialLog } from '@web/components/statement/FinancialLog';
 import { PayoutMethodCard } from '@web/components/statement/PayoutMethodCard';
 import { PayableCard, RecoverableNotice, StatementTiles } from '@web/components/statement/StatementSummary';
-import { Card, EmptyState, buttonClass } from '@web/components/ui';
+import { Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchSellerStatement } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -37,7 +37,7 @@ export function SellerStatementPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-title font-bold text-ink">كشف الحساب</h1>
+      <PageTitle icon={Wallet}>كشف الحساب</PageTitle>
       <RecoverableNotice summary={data.summary} />
       <PayableCard eligiblePayableAgorot={data.summary.eligiblePayableAgorot} />
       <StatementTiles data={data} />

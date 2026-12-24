@@ -1,5 +1,5 @@
 import type { StaffReportsBundle } from '@domain/reports/types';
-import { Digits, HoursOrNone, MetricRow, RatioText, ReportTitle } from '@web/components/reports/report-card-parts';
+import { Counts, Digits, HoursOrNone, MetricRow, RatioText, ReportTitle } from '@web/components/reports/report-card-parts';
 import { Card, Money } from '@web/components/ui';
 
 type Reports = StaffReportsBundle['reports'];
@@ -8,7 +8,7 @@ type Reports = StaffReportsBundle['reports'];
 export function CommercialRevenueCard({ report: c }: { report: Reports['commercial_revenue'] }) {
   return (
     <Card className="space-y-2">
-      <ReportTitle n={1} report="commercial_revenue" />
+      <ReportTitle report="commercial_revenue" />
       <div>
         <MetricRow label="المبيعات المدفوعة المكتملة">
           <Digits>{c.completedPaidOrdersCount}</Digits> طلب (<Digits>{c.completedItemsCount}</Digits> قطعة)
@@ -49,15 +49,13 @@ export function CommercialRevenueCard({ report: c }: { report: Reports['commerci
 export function InventoryCard({ report: inv }: { report: Reports['marketplace_inventory'] }) {
   return (
     <Card className="space-y-2">
-      <ReportTitle n={2} report="marketplace_inventory" />
+      <ReportTitle report="marketplace_inventory" />
       <div>
         <MetricRow label="الإعلانات المتاحة حالياً">
           <Digits>{inv.availableListingsCount}</Digits>
         </MetricRow>
         <MetricRow label="الوحدات الفعلية / المتاحة">
-          <Digits>
-            {inv.totalPhysicalUnits} / {inv.availableUnits}
-          </Digits>
+          <Counts values={[inv.totalPhysicalUnits, inv.availableUnits]} />
         </MetricRow>
         <MetricRow label="نسبة القطع المباعة">
           <RatioText metric={inv.sellThrough} />
@@ -66,14 +64,10 @@ export function InventoryCard({ report: inv }: { report: Reports['marketplace_in
           <HoursOrNone hours={inv.avgTimeToSaleHours} />
         </MetricRow>
         <MetricRow label="حسب القناة (شخصي / محلات)">
-          <Digits>
-            {inv.byChannel.personalListings} / {inv.byChannel.merchantListings}
-          </Digits>
+          <Counts values={[inv.byChannel.personalListings, inv.byChannel.merchantListings]} />
         </MetricRow>
         <MetricRow label="حسب الخدمة (بيع بنفسك / خلّيها علينا)">
-          <Digits>
-            {inv.byServiceMode.selfListings} / {inv.byServiceMode.managedListings}
-          </Digits>
+          <Counts values={[inv.byServiceMode.selfListings, inv.byServiceMode.managedListings]} />
         </MetricRow>
       </div>
     </Card>
@@ -84,7 +78,7 @@ export function InventoryCard({ report: inv }: { report: Reports['marketplace_in
 export function RetentionCard({ report: ret }: { report: Reports['buyer_seller_retention'] }) {
   return (
     <Card className="space-y-2">
-      <ReportTitle n={3} report="buyer_seller_retention" />
+      <ReportTitle report="buyer_seller_retention" />
       <div>
         <MetricRow label="الحسابات المسجّلة">
           <Digits>{ret.registeredAccountsCount}</Digits>

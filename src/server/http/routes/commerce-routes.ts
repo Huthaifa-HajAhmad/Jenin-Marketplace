@@ -36,6 +36,7 @@ import {
 } from '../../services/messaging-offers-service';
 import { orderItems } from '../../db/schema';
 import { inArray } from 'drizzle-orm';
+import { markThreadRead } from '../../services/thread-read';
 import { requireVerifiedPhone, type AppDependencies } from '../context';
 import { toBuyerOrderDto, toSellerOrderDto } from '../dto';
 
@@ -177,6 +178,13 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json({ thread: res.thread, messages: res.messages });
+  });
+
+  app.post('/api/threads/:threadId/read', (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+    const now = (deps.now ?? (() => new Date()))();
+    return c.json(markThreadRead(deps.sqlite, userOrRes.id, c.req.param('threadId'), now));
   });
 
   app.post('/api/listings/:id/offers', async (c) => {

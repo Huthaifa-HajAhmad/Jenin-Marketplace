@@ -188,7 +188,7 @@ describe('cart', () => {
     const total = async () => within(await screen.findByRole('group', { name: 'ملخص الطلب' })).getByText('الإجمالي').parentElement;
     expect(await total()).toHaveTextContent('₪365');
     expect(container.querySelectorAll('img[src$="-thumb.webp"]')).toHaveLength(3);
-    expect(screen.getAllByText(/عيب غير معلن/)).toHaveLength(2);
+    expect(screen.getAllByText(/العيب غير المعلن/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('radio', { name: /توصيل مباشر/ }));
     expect(await total()).toHaveTextContent('₪425');
   });
@@ -210,13 +210,13 @@ describe('favourites and notifications', () => {
     stubApi();
     renderAt('/notifications');
     await screen.findByRole('heading', { name: 'صندوق الإشعارات' });
-    expect(headings().slice(0, 2)).toEqual(['صندوق الإشعارات', 'عمليات البحث المحفوظة']);
+    expect(headings()[0]).toBe('صندوق الإشعارات');
   });
 
   it('starts with the search form when the visitor came to save a search', async () => {
     stubApi();
-    renderAt('/notifications?q=جاكيت');
-    await screen.findByRole('heading', { name: 'صندوق الإشعارات' });
+    renderAt('/favorites?q=جاكيت');
+    await screen.findByRole('heading', { name: 'لا توجد قطع محفوظة' });
     expect(headings()[0]).toBe('عمليات البحث المحفوظة');
   });
 });

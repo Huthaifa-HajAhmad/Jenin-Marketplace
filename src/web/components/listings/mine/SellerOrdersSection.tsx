@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Notice, errorText } from '@web/components/listings/Notice';
 import { Button, Card, Field, Input, Money } from '@web/components/ui';
 import { cancelSellerOrder, confirmSellerOrder, type OrderDto } from '@web/lib/api';
-import { ORDER_STATUS_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
+import { ORDER_STATUS_LABELS_AR, labelOrFallback, shortReference } from '@web/lib/formatters';
 import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
 
 /** Incoming orders. A cancellation needs a short reason, which the buyer sees. */
@@ -41,7 +41,7 @@ function SellerOrderRow({ order }: { order: OrderDto }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-subhead font-semibold text-ink">
-            طلب <bdi dir="ltr">#{order.id.slice(0, 10)}</bdi> · {labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}
+            طلب <bdi dir="ltr">{shortReference(order.id)}</bdi> · {labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}
           </p>
           <p className="text-caption text-ink-muted">
             الإجمالي <Money agorot={order.subtotalAgorot} />

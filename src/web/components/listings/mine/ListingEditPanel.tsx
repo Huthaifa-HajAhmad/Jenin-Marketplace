@@ -29,12 +29,12 @@ function EditForm({ listing, initialDescription, onClose }: { listing: SellerOwn
       <Field label="الوصف">{(control) => <Textarea {...control} rows={3} value={f.description} onChange={(e) => f.setDescription(e.target.value)} />}</Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {isSale && (
-          <Field label={<>السعر (<bdi dir="ltr">₪</bdi>)</>} error={priceError}>
+          <Field label="السعر بالشيكل" error={priceError}>
             {(control) => <Input {...control} inputMode="decimal" value={f.price} onChange={(e) => f.setPrice(e.target.value)} />}
           </Field>
         )}
         {isSale && isShop && (
-          <Field label={<>السعر الأصلي (<bdi dir="ltr">₪</bdi>)</>}>
+          <Field label="السعر الأصلي بالشيكل">
             {(control) => <Input {...control} inputMode="decimal" value={f.originalPrice} onChange={(e) => f.setOriginalPrice(e.target.value)} />}
           </Field>
         )}

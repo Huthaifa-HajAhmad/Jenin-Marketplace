@@ -2,6 +2,7 @@ import { DISPUTE_REASON_LABELS_AR, DISPUTE_REMEDY_LABELS_AR, type DisputeReason,
 import type { StaffReportsBundle } from '@domain/reports/types';
 import {
   BreakdownBadges,
+  Counts,
   Digits,
   HoursOrNone,
   MetricRow,
@@ -16,15 +17,13 @@ type Reports = StaffReportsBundle['reports'];
 export function DeliveryCard({ report: del }: { report: Reports['delivery_sla_refusals'] }) {
   return (
     <Card className="space-y-2">
-      <ReportTitle n={4} report="delivery_sla_refusals" />
+      <ReportTitle report="delivery_sla_refusals" />
       <div>
         <MetricRow label="نسبة نجاح التسليم">
           <RatioText metric={del.deliverySuccessRate} />
         </MetricRow>
         <MetricRow label="استلام محل / توصيل مجمّع / شركة مباشرة">
-          <Digits>
-            {del.shopPickupCompletedCount} / {del.hubDeliveryCompletedCount} / {del.directCourierCompletedCount}
-          </Digits>
+          <Counts values={[del.shopPickupCompletedCount, del.hubDeliveryCompletedCount, del.directCourierCompletedCount]} />
         </MetricRow>
         <MetricRow label="نسبة الإلغاء">
           <RatioText metric={del.cancellationRate} />
@@ -36,9 +35,7 @@ export function DeliveryCard({ report: del }: { report: Reports['delivery_sla_re
           <HoursOrNone hours={del.avgPreparationHours} />
         </MetricRow>
         <MetricRow label="رفض غير مبرر / رفض مبرر / عدم حضور">
-          <Digits>
-            {del.refusals.unjustifiedRefusals} / {del.refusals.justifiedRefusals} / {del.refusals.noShows}
-          </Digits>
+          <Counts values={[del.refusals.unjustifiedRefusals, del.refusals.justifiedRefusals, del.refusals.noShows]} />
         </MetricRow>
       </div>
     </Card>
@@ -49,17 +46,13 @@ export function DeliveryCard({ report: del }: { report: Reports['delivery_sla_re
 export function InspectionCard({ report: insp }: { report: Reports['inspection_rates'] }) {
   return (
     <Card className="space-y-2">
-      <ReportTitle n={5} report="inspection_rates" />
+      <ReportTitle report="inspection_rates" />
       <div>
         <MetricRow label="إجمالي طلبات الفحص / المكتملة">
-          <Digits>
-            {insp.totalRequestsCount} / {insp.completedReportsCount}
-          </Digits>
+          <Counts values={[insp.totalRequestsCount, insp.completedReportsCount]} />
         </MetricRow>
         <MetricRow label="النتائج (مطابق / عيب معلن / عدم مطابقة)">
-          <Digits>
-            {insp.matchCount} / {insp.disclosedFlawCount} / {insp.materialMismatchCount}
-          </Digits>
+          <Counts values={[insp.matchCount, insp.disclosedFlawCount, insp.materialMismatchCount]} />
         </MetricRow>
         <MetricRow label="نسبة نجاح الفحص">
           <RatioText metric={insp.passRate} />
@@ -68,14 +61,10 @@ export function InspectionCard({ report: insp }: { report: Reports['inspection_r
           <RatioText metric={insp.mismatchRate} />
         </MetricRow>
         <MetricRow label="قرار المشتري (أكمل / تراجع / انتهت المهلة)">
-          <Digits>
-            {insp.buyerProceededCount} / {insp.buyerDeclinedCount} / {insp.expiredCount}
-          </Digits>
+          <Counts values={[insp.buyerProceededCount, insp.buyerDeclinedCount, insp.expiredCount]} />
         </MetricRow>
         <MetricRow label="دافع رسوم الفحص (المشتري / البائع)">
-          <Digits>
-            {insp.feePayerBreakdown.requesterPaidCount} / {insp.feePayerBreakdown.sellerPaidCount}
-          </Digits>
+          <Counts values={[insp.feePayerBreakdown.requesterPaidCount, insp.feePayerBreakdown.sellerPaidCount]} />
         </MetricRow>
         <MetricRow label="رسوم الفحص المحصّلة">
           <Money agorot={insp.collectedInspectionFeesAgorot} />
@@ -89,12 +78,10 @@ export function InspectionCard({ report: insp }: { report: Reports['inspection_r
 export function DisputesCard({ report: dsp }: { report: Reports['disputes_refunds'] }) {
   return (
     <Card className="space-y-3">
-      <ReportTitle n={6} report="disputes_refunds" />
+      <ReportTitle report="disputes_refunds" />
       <div>
         <MetricRow label="إجمالي النزاعات (مفتوحة / محسومة)">
-          <Digits>
-            {dsp.totalDisputesCount} ({dsp.openDisputesCount} / {dsp.resolvedDisputesCount})
-          </Digits>
+          <Digits>{dsp.totalDisputesCount}</Digits> (<Counts values={[dsp.openDisputesCount, dsp.resolvedDisputesCount]} />)
         </MetricRow>
         <MetricRow label="النزاعات المستأنفة">
           <Digits>{dsp.appealedDisputesCount}</Digits>
@@ -118,7 +105,7 @@ export function DisputesCard({ report: dsp }: { report: Reports['disputes_refund
         items={dsp.byReason.map((item) => ({
           key: item.reason,
           label: DISPUTE_REASON_LABELS_AR[item.reason as DisputeReason] ?? item.reason,
-          value: item.count,
+          value: <Digits>{item.count}</Digits>,
         }))}
       />
       <BreakdownBadges
@@ -127,7 +114,7 @@ export function DisputesCard({ report: dsp }: { report: Reports['disputes_refund
         items={dsp.byRemedy.map((item) => ({
           key: item.remedy,
           label: DISPUTE_REMEDY_LABELS_AR[item.remedy as DisputeRemedy] ?? item.remedy,
-          value: item.count,
+          value: <Digits>{item.count}</Digits>,
         }))}
       />
     </Card>

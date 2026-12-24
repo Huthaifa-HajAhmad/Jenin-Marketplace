@@ -18,7 +18,7 @@ export function DeliveryOptionCards({
   onChange: (next: FulfillmentOption[]) => void;
 }) {
   return (
-    <QuestionGroup legend="طرق التسليم" legendClass="text-subhead font-medium" error={error}>
+    <QuestionGroup legend="طرق التسليم" isRequired legendClass="text-subhead font-medium" error={error}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {OPTIONS.map((option) => {
           const checked = value.includes(option.id);

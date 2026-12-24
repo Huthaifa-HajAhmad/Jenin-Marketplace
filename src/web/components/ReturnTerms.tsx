@@ -25,13 +25,19 @@ export function ReturnTerms({
       : null;
 
   const fitRule = isMerchantPolicy
-    ? `المقاس غير المناسب أو تغيير الرأي: الإرجاع للمحل خلال ${snapshotHours ?? 48} ساعة من الاستلام.`
-    : `المقاس غير المناسب أو تغيير الرأي: الإرجاع بموافقة البائع خلال ${snapshotHours ?? 24} ساعة من الاستلام.`;
+    ? `الإرجاع للمحل خلال ${snapshotHours ?? 48} ساعة من الاستلام، ويدفع المشتري أجرة إعادة القطعة.`
+    : `الإرجاع بموافقة البائع خلال ${snapshotHours ?? 24} ساعة من الاستلام، ويدفع المشتري أجرة إعادة القطعة.`;
 
   return (
-    <p className="text-caption text-ink-muted">
-      <strong className="font-semibold text-ink">الإرجاع</strong> · عيب غير معلن أو اختلاف عن الوصف يتحمّل البائع تكلفة إرجاعه.{' '}
-      {fitRule} النقل في الإرجاع الاختياري على المشتري.
-    </p>
+    <dl className="space-y-1 text-caption text-ink-muted">
+      <div>
+        <dt className="inline font-semibold text-ink">العيب غير المعلن أو الاختلاف عن الوصف: </dt>
+        <dd className="inline">يتحمّل البائع تكلفة الإرجاع.</dd>
+      </div>
+      <div>
+        <dt className="inline font-semibold text-ink">المقاس غير المناسب أو تغيير الرأي: </dt>
+        <dd className="inline">{fitRule}</dd>
+      </div>
+    </dl>
   );
 }

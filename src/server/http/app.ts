@@ -25,6 +25,7 @@ import { registerListingRoutes } from './routes/listing-routes';
 import { registerOperations } from './operations';
 import { createSecurityHeadersMiddleware } from './security-headers';
 import { createThrottledMaintenance } from '../services/maintenance';
+import { deliverQueuedNotifications } from '../services/notification-delivery';
 import { invitationRequired } from '../services/invitations';
 
 export type { AppDependencies } from './context';
@@ -100,6 +101,10 @@ export function createApp(deps: AppDependencies): Hono {
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store');
     await next();
+    // A change by one member (a message, a confirmed order) reaches the other member's phone right away.
+    if (deps.pushProvider && c.req.method !== 'GET' && c.res.ok) {
+      deliverQueuedNotifications(deps, (deps.now ?? (() => new Date()))());
+    }
   });
 
   const uploadBodyLimit = bodyLimit({

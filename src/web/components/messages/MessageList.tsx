@@ -21,9 +21,9 @@ export function MessageList({ messages, viewerId }: { messages: ThreadMessage[];
               isMine ? 'self-start bg-brand-soft text-ink' : 'self-end bg-sunken text-ink'
             }`}
           >
-            <p className="text-body whitespace-pre-line">{message.bodyAr}</p>
+            <p dir="auto" className="text-body whitespace-pre-line">{message.bodyAr}</p>
             <p className="mt-1 text-micro text-ink-muted">
-              {isMine ? 'أنت' : message.senderAlias} · {formatPalestineDateTime(message.createdAt)}
+              {isMine ? 'أنت' : <bdi>{message.senderAlias}</bdi>} · {formatPalestineDateTime(message.createdAt)}
             </p>
           </li>
         );
