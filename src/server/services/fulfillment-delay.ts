@@ -5,7 +5,7 @@ import { enqueueNotificationEvent } from './notification-queue-service';
 
 import { ensureConsolidationGroup, evaluateConsolidationGroupStatus, isSellerLate, type FulfillmentServiceDeps } from './fulfillment-consolidation';
 import { releaseAcceptedOffer } from './checkout-helpers';
-import { chargeParcelOnce } from './parcel-fee';
+import { chargeParcelOnce, ordersBeingCollected } from './parcel-fee';
 
 export function applyBuyerDelayChoice(
   deps: Omit<FulfillmentServiceDeps, 'cashProvider'>,
@@ -92,6 +92,10 @@ export function applyBuyerDelayChoice(
     const prevDispatched = JSON.parse(evaluated.dispatchedOrderIdsJson || '[]') as string[];
     const newlyArrived = arrivedOrders.filter((o) => !prevDispatched.includes(o.id));
     const nextDispatched = [...prevDispatched, ...newlyArrived.map((o) => o.id)];
+
+    if (ordersBeingCollected(deps.db, activeOrders.map((o) => o.id)).size > 0) {
+      return { ok: false as const, status: 409 as const, error: 'نراجع الآن دفع أحد طلبات هذه المجموعة. حاول مرة أخرى بعد قليل أو اسأل المحل.' };
+    }
 
     if (params.choice === 'cancel_missing') {
       // Direct deliveries travel one by one, so a seller who is still on time keeps the order.

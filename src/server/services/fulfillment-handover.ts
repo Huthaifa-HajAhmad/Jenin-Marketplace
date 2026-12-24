@@ -6,6 +6,7 @@ import { canCompleteHandover } from '../../domain/orders/state-machine';
 import { computeReturnWindowHours } from '../../domain/settlement/ledger';
 import { formatShekels } from '../../shared/arabic/normalize';
 import { cashCollectionEvents, ledgerEntries, listingVariants, orderItems, orders, users } from '../db/schema';
+import { isParcelIncomplete } from './parcel-fee';
 import { withBuyerContact } from './order-delivery';
 import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
@@ -48,6 +49,9 @@ export async function completeOrderHandover(
     );
     if (!guard.ok) {
       return guard;
+    }
+    if (isParcelIncomplete(deps.db, order)) {
+      return { ok: false as const, status: 409 as const, error: 'بقية قطع هذا الطرد لم تصل بعد. انتظر وصولها، أو حتى يختار المشتري الشحن المنفصل.' };
     }
 
     const expectedTotal = order.subtotalAgorot + order.quotedDeliveryFeeAgorot;

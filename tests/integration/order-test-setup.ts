@@ -39,3 +39,31 @@ export async function setupOrders(handles: IsolatedHandle[]) {
   const status = (id: string) => bundle.sqlite.prepare('SELECT status FROM orders WHERE id=?').pluck().get(id);
   return { app, bundle, advanceHours, admin, seller, seller2, buyer, send, read, start, submit, order, adminOrders, status };
 }
+
+export const PARCEL_FEE = 2000;
+/** One parcel from three sellers. `payer` is the order that carries the parcel's single delivery fee. */
+export async function setupParcel(handles: IsolatedHandle[]) {
+  const base = await setupOrders(handles);
+  const { app, bundle, order, send, admin, buyer, seller, seller2, advanceHours } = base;
+  const sellers = [seller, seller2, await verifyTestUser(app, '+970599111005', 'بائع ثالث')];
+  const { orders, checkoutGroupId } = await order('hub_delivery', sellers);
+  const payer = orders.find((o) => o.quotedDeliveryFeeAgorot > 0)!;
+  const [second, third] = orders.filter((o) => o.id !== payer.id);
+  const fee = (id: string) => bundle.sqlite.prepare('SELECT quoted_delivery_fee_agorot FROM orders WHERE id=?').pluck().get(id);
+
+  /** These orders reach the shop. The other sellers become late, so the buyer has to choose. */
+  async function onlyArrived(...arrived: Array<{ id: string; sellerId: string }>) {
+    for (const { id, sellerId } of arrived) {
+      await send('POST', `seller/orders/${id}/confirm`, sellers.find((s) => s.userId === sellerId)!.cookie);
+      expect((await send('POST', `admin/orders/${id}/arrive-hub`, admin.cookie)).status).toBe(200);
+    }
+    advanceHours(25);
+  }
+  const choose = async (choice: string, extra = {}) => {
+    const res = await send('POST', `orders/groups/${checkoutGroupId}/delay-choice`, buyer.cookie, { choice, ...extra });
+    expect(res.status).toBe(200);
+  };
+  const cancel = async (id: string) => expect((await send('POST', `orders/${id}/cancel`, buyer.cookie)).status).toBe(200);
+  return { ...base, checkoutGroupId, payer, second: second!, third: third!, fee, onlyArrived, choose, cancel };
+}
+export const SPLIT = { consentGiven: true, consentedExtraFeeAgorot: PARCEL_FEE };

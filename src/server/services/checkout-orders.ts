@@ -1,11 +1,11 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { desc, eq, inArray } from 'drizzle-orm';
 import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/state-machine';
 import type { AppDb } from '../db/connection';
-import { financialOperations, orderItems, orders } from '../db/schema';
+import { orderItems, orders } from '../db/schema';
 
 import { releaseAcceptedOffer, type CheckoutServiceDeps } from './checkout-helpers';
 import { evaluateConsolidationGroupStatus } from './fulfillment-consolidation';
-import { moveParcelFee } from './parcel-fee';
+import { moveParcelFee, ordersBeingCollected } from './parcel-fee';
 
 export function confirmSellerOrder(deps: CheckoutServiceDeps, sellerId: string, orderId: string) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
@@ -75,13 +75,7 @@ export function cancelOrder(
       return { ok: false as const, status: 403 as const, error: 'لا تملك صلاحية إلغاء هذا الطلب.' };
     }
 
-    const collection = deps.db.select({ id: financialOperations.id }).from(financialOperations)
-      .where(and(
-        eq(financialOperations.operationType, 'order_collection'),
-        eq(financialOperations.entityId, orderId),
-        inArray(financialOperations.status, ['pending', 'failed']),
-      )).get();
-    if (collection) {
+    if (ordersBeingCollected(deps.db, [orderId]).size > 0) {
       return { ok: false as const, status: 409 as const, error: 'تعذّر الإلغاء حتى تتم مراجعة تحصيل الطلب.' };
     }
 
