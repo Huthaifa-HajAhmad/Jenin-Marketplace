@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { BIG_BUTTON, StepActions, StepHeading, usePreviousStep } from '@web/components/auth/onboarding/OnboardingFrame';
+import { BIG_BUTTON, COLUMN_CLASS, PANEL_CLASS, SCREEN_CLASS, SHEET_CLASS, StepActions, StepHeading, usePreviousStep } from '@web/components/auth/onboarding/OnboardingFrame';
 import { HemProgress, TatreezField } from '@web/components/auth/onboarding/tatreez';
 import { SCENES, type StoryScene } from '@web/components/auth/story/scenes';
 import { Button } from '@web/components/ui';
@@ -67,11 +67,11 @@ export function StoryFlow({ onDone }: { onDone: () => void }) {
   const { panel, title, fact, alt, Art } = SCENES[index]!;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full flex-col bg-canvas sm:min-h-[44rem] sm:max-w-md sm:overflow-hidden sm:rounded-card sm:shadow-raised">
+    <div className={SCREEN_CLASS}>
       <header
         data-on-brand
         {...swipe}
-        className={cn('relative isolate min-h-64 flex-1 touch-pan-y overflow-hidden text-white transition-colors duration-500 select-none', panel)}
+        className={cn(PANEL_CLASS, 'min-h-64 flex-1 touch-pan-y transition-colors duration-500 select-none', panel)}
       >
         <TatreezField className="absolute inset-0 -z-10 text-white/[0.08]" />
         <ScenePicture key={title} alt={alt} Art={Art} />
@@ -84,17 +84,20 @@ export function StoryFlow({ onDone }: { onDone: () => void }) {
           تخطٍّ
         </button>
       </header>
-      <section className="relative -mt-6 flex min-h-64 flex-col rounded-t-[1.75rem] bg-canvas px-6 pt-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <section className={cn(SHEET_CLASS, 'min-h-64 pt-7')}>
         <div
           key={title}
           className={cn(
+            COLUMN_CLASS,
+            // Room for a two-line title and fact, so the button stays in place from scene to scene.
+            'wide:min-h-32',
             'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:ease-out-strong',
             step < previous ? 'motion-safe:slide-in-from-right-6' : 'motion-safe:slide-in-from-left-6',
           )}
         >
           <StepHeading title={title}>{fact}</StepHeading>
         </div>
-        <StepActions>
+        <StepActions className={COLUMN_CLASS}>
           <SceneButtons isFirst={index === 0} isLast={isLast} onForward={forward} onBack={back} />
         </StepActions>
       </section>

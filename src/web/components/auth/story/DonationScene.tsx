@@ -29,7 +29,7 @@ export function DonationScene() {
     <>
       <NightTown />
       <path d="M-200 372H590V480H-200Z" fill="#4b3451" />
-      <Thread d="M392 330C352 384 290 388 200 386S60 386 40 372" />
+      <Thread d="M592 330C530 350 432 276 392 330C352 384 290 388 200 386S60 386 40 372" />
       <Move as="from-right" delay={0.2}><Place x={314} y={206} scale={0.92}><Dana /></Place></Move>
       <Move as="from-left" delay={0.2}><Place x={78} y={206} scale={0.92}><Recipient /></Place></Move>
       <Move as="give-coat" delay={1}><Place x={206} y={282} scale={0.8}><Coat /></Place></Move>

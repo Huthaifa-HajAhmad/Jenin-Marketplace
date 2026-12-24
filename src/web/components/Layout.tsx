@@ -25,12 +25,12 @@ function ServerStatusStrip({ error }: { error: unknown }) {
   );
 }
 
-/** Onboarding gets the whole screen on phones and a centred card on larger screens, without the app's header and dock. */
+/** Onboarding gets the whole window on every screen size, without the app's header and dock. */
 function OnboardingLayout({ statusError }: { statusError?: unknown }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink sm:items-center sm:justify-center sm:bg-sunken sm:p-6">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       {statusError !== undefined && <ServerStatusStrip error={statusError} />}
-      <main id="page-content" tabIndex={-1} className="flex w-full flex-1 flex-col outline-none sm:flex-none">
+      <main id="page-content" tabIndex={-1} className="flex w-full flex-1 flex-col outline-none">
         <Outlet />
       </main>
     </div>

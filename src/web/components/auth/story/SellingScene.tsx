@@ -42,7 +42,7 @@ export function SellingScene() {
       <Place x={122} y={146} scale={1.34}>
         <Move as="swing" delay={0.2}><Hanger stroke="#f3dcb8" /><Dress /></Move>
       </Place>
-      <Thread d="M392 330C350 352 318 330 262 350S150 372 96 354S30 326-4 330" />
+      <Thread d="M592 330C530 350 434 308 392 330C350 352 318 330 262 350S150 372 96 354S30 326-4 330S-140 350-202 330" />
       <CameraShot />
       <Move as="from-right" delay={0.25}><Place x={306} y={206} scale={0.92}><UmmMohammad /></Place></Move>
       <ListingCard />

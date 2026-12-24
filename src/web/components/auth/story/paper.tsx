@@ -116,7 +116,7 @@ export function Thread({ d }: { d: string }) {
   const id = useId();
   return (
     <>
-      <mask id={id} maskUnits="userSpaceOnUse" x="-10" y="0" width="410" height="420">
+      <mask id={id} maskUnits="userSpaceOnUse" x="-210" y="0" width="820" height="480">
         <path d={d} pathLength={1} className="story-thread" stroke={WHITE} strokeWidth="12" fill="none" />
       </mask>
       <path d={d} mask={`url(#${id})`} stroke={CREAM} strokeWidth="3" strokeDasharray="9 7" strokeLinecap="round" fill="none" />
