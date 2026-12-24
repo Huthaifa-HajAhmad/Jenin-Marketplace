@@ -4,7 +4,7 @@ import { openDatabase } from '../../src/server/db/connection';
 import { issueInvite, revokeInvite } from '../../src/server/services/invitations';
 import { cleanupStage, origin, startStage } from './staging';
 import { confirmSender } from '../../src/server/services/staff-confirmation';
-import { completeProfile } from './onboarding';
+import { completeProfile, skipStory } from './onboarding';
 
 /** The staff link at the end of the ready-made WhatsApp message. */
 async function staffLink(whatsappLink: Locator) {
@@ -20,6 +20,7 @@ test('staff check the WhatsApp reference before the inviting browser signs in', 
   try {
     const { token } = issueInvite(sqlite);
     await page.goto(origin + '/auth#invite=' + token);
+    await skipStory(page);
     await page.getByLabel('رقم هاتفك').fill('٠٥٩٩٨٨٧٧٦٦');
     await page.getByRole('button', { name: 'متابعة' }).click();
     const link = page.getByRole('link', { name: 'افتح واتساب' });
@@ -46,6 +47,7 @@ test('an invitation opens private photos until the operator removes access', asy
     const photo = origin + '/uploads/' + key;
     expect((await request.get(photo)).status()).toBe(403);
     await page.goto(origin + '/auth#invite=' + token);
+    await skipStory(page);
     await page.getByLabel('رقم هاتفك').fill('0599887766');
     await page.getByRole('button', { name: 'متابعة' }).click();
     const code = await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText();
@@ -94,6 +96,7 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
 
     const userPage = await userCtx.newPage();
     await userPage.goto(inviteUrl);
+    await skipStory(userPage);
     await userPage.getByLabel('رقم هاتفك').fill('٠٥٩٩٥٥٤٤٣٣');
     await userPage.getByRole('button', { name: 'متابعة' }).click();
     const waLink = userPage.getByRole('link', { name: 'افتح واتساب' });

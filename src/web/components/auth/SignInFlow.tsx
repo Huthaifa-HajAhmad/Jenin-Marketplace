@@ -1,18 +1,40 @@
+import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { CodeConfirm, WhatsappConfirm } from '@web/components/auth/onboarding/ConfirmStep';
 import { BrandHero, MessageHero } from '@web/components/auth/onboarding/hero-glyphs';
 import { OnboardingFrame } from '@web/components/auth/onboarding/OnboardingFrame';
 import { PhoneStep } from '@web/components/auth/onboarding/PhoneStep';
+import { StoryFlow } from '@web/components/auth/story/StoryFlow';
+import { hasSeenStory, markStorySeen } from '@web/components/auth/story/story-seen';
 import { useSignIn } from '@web/components/auth/use-sign-in';
 import { APP_SHORT_NAME_AR } from '@web/lib/navigation';
+
+/** Opens the story by itself on a first visit, but never on the first-admin set-up address. */
+function useStory() {
+  const { hash } = useLocation();
+  const [isOpen, setIsOpen] = useState(() => !hasSeenStory() && !hash.includes('setup'));
+  return {
+    isOpen,
+    open: () => setIsOpen(true),
+    finish: () => {
+      markStorySeen();
+      setIsOpen(false);
+      // The button that was pressed is gone, so keyboard and screen reader users start at the new step.
+      document.getElementById('page-content')?.focus({ preventScroll: true });
+    },
+  };
+}
 
 /** Sign-in, one question per screen: the phone number, then WhatsApp or a one-time code. */
 export function SignInFlow() {
   const s = useSignIn();
+  const story = useStory();
   const { otp } = s;
+  if (!otp && story.isOpen) return <StoryFlow onDone={story.finish} />;
   if (!otp) {
     return (
       <OnboardingFrame hero={<BrandHero />} step={1} stepKey="phone">
-        <PhoneStep s={s} />
+        <PhoneStep s={s} onOpenStory={story.open} />
       </OnboardingFrame>
     );
   }

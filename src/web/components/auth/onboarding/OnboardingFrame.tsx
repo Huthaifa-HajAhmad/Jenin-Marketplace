@@ -8,7 +8,7 @@ import { readReturnPath } from '@web/lib/return-path';
 const STEP_COUNT = 3;
 
 /** Remembers the step before this one, so the motion can run forward or back. */
-function usePreviousStep(step: number) {
+export function usePreviousStep(step: number) {
   const [move, setMove] = useState({ step, previous: step - 1 });
   if (step !== move.step) setMove({ step, previous: move.step });
   return move.previous;

@@ -3,11 +3,15 @@ import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { markStorySeen } from '../../src/web/components/auth/story/story-seen';
 import { clearPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
 import { readReturnPath, rememberReturnPath } from '../../src/web/lib/return-path';
 import { AppRoutes } from '../../src/web/App';
 import { AuthPage } from '../../src/web/pages/AuthPage';
+
+// These tests are about signing in; the opening story has its own file.
+beforeEach(markStorySeen);
 
 afterEach(() => {
   cleanup();

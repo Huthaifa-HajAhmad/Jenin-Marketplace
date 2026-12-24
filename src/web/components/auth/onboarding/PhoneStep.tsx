@@ -31,7 +31,7 @@ function LegalLink({ to, children }: { to: string; children: string }) {
 }
 
 /** Step 1: the phone number. The heading is the field's label, so there is one line to read. */
-export function PhoneStep({ s }: { s: SignInState }) {
+export function PhoneStep({ s, onOpenStory }: { s: SignInState; onOpenStory: () => void }) {
   const inputId = useId();
   const hintId = useId();
   const digits = phoneDigits(s.phone);
@@ -74,6 +74,7 @@ export function PhoneStep({ s }: { s: SignInState }) {
         </p>
       )}
       <ErrorBanner className="mt-4" message={s.request.error?.message} />
+      <Button variant="ghost" onClick={onOpenStory} className="mt-4 self-start">كيف يعمل السوق؟</Button>
       <StepActions>
         <Button type="submit" disabled={!complete || s.request.isPending} className={BIG_BUTTON}>
           {s.request.isPending ? 'جارٍ الإرسال…' : 'متابعة'}

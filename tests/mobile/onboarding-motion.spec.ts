@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { completeProfile } from './onboarding';
+import { completeProfile, skipStory } from './onboarding';
 import { cleanupStage, origin, startStage } from './staging';
 
 test.beforeEach(async () => { await startStage(); });
@@ -11,6 +11,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     const page = await context.newPage();
     const running = () => page.evaluate(() => document.getAnimations().filter((motion) => motion instanceof CSSAnimation).length);
     await page.goto(origin + '/auth');
+    await skipStory(page);
     await page.getByLabel('رقم هاتفك').fill('0598123477');
     await page.getByRole('button', { name: 'متابعة' }).click();
     const code = await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText();
