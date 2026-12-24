@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import './zod3-behaviour';
 import { parsePalestinePhone } from '../arabic/normalize';
+import { OTHER_TOWN } from '../towns';
 
+const TOWN_ERROR = 'اكتب اسم البلدة.';
 const PHONE_ERROR = 'اكتب رقماً فلسطينياً صالحاً، مثل 0591234567.';
 
 /** An optional phone number. Empty means "none"; anything else is stored in the international form. */
@@ -15,16 +17,19 @@ const optionalPhoneSchema = z.string().max(40, PHONE_ERROR).optional().transform
 
 /** Where a paid delivery goes. Only staff ever see it. */
 export const deliveryDetailsSchema = z.object({
-  town: z.string().trim().min(2, 'اكتب اسم البلدة.').max(40),
+  town: z.string().trim().min(2, TOWN_ERROR).max(40).refine((town) => town !== OTHER_TOWN, TOWN_ERROR),
   landmark: z.string().trim().min(5, 'اكتب الشارع وأقرب معلم.').max(200),
   /** Someone else to call; without it staff call the buyer's verified number. */
   phone: optionalPhoneSchema,
 });
 
-export const submitCheckoutSchema = z.object({ delivery: deliveryDetailsSchema.optional() });
+export const submitCheckoutSchema = z.object({ delivery: deliveryDetailsSchema.optional() }, 'بيانات الطلب غير صالحة.');
+
+/** A web address with a full host name, such as maps.google.com. */
+const isWebLink = (url: string) => url.startsWith('https://') && Boolean(URL.parse(url)?.hostname.includes('.'));
 
 const mapUrlSchema = z.string().trim().max(500).optional().transform((url) => url || null)
-  .refine((url) => url === null || (url.startsWith('https://') && URL.canParse(url)), 'رابط الخريطة يجب أن يبدأ بـ https://');
+  .refine((url) => url === null || isWebLink(url), 'انسخ رابط الخريطة كاملاً، ويبدأ بـ https://');
 
 export const shopDetailsSchema = z.object({
   name: z.string().trim().min(2, 'اكتب اسم المحل.').max(60),

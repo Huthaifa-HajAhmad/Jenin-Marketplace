@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ShopResponse } from '../../src/shared/contracts/shop';
@@ -9,13 +9,15 @@ import { AppRoutes } from '../../src/web/App';
 import { ShopDetailsCard } from '../../src/web/components/admin/ShopDetailsCard';
 import { CheckoutHoldCard } from '../../src/web/components/cart/CheckoutHoldCard';
 import { OrdersCard } from '../../src/web/components/cart/OrdersCard';
+import { useCheckoutSession } from '../../src/web/components/cart/use-checkout-session';
 import type { OrderDto } from '../../src/web/lib/api';
+import { clearCheckoutHold, registerCheckoutHold } from '../../src/web/lib/checkout-hold';
 
 const SHOP: ShopResponse = {
   shop: { name: 'محل السوق', address: 'شارع حيفا، قرب البلدية', hours: 'السبت إلى الخميس 9–18', phone: '+970591111111', whatsapp: '+970592222222', mapUrl: null },
   contact: { phone: '+970591111111', whatsapp: '+970592222222' },
 };
-const NO_SHOP: ShopResponse = { shop: null, contact: { phone: null, whatsapp: '970599999999' } };
+const NO_SHOP: ShopResponse = { shop: null, contact: { phone: null, whatsapp: '+970599999999' } };
 
 const order = (changes: Partial<OrderDto> = {}): OrderDto => ({
   id: 'ord_2a07long', checkoutGroupId: 'grp_1', sellerId: 'usr_s', sellerChannel: 'personal', serviceMode: 'self',
@@ -46,9 +48,9 @@ function show(ui: React.ReactNode, route = '/cart') {
   );
 }
 
-const hold = (method: string | undefined, onSubmitted = vi.fn()) => (
+const hold = (method: string | undefined, onSubmitted = vi.fn(), focusSubmit = true) => (
   <CheckoutHoldCard
-    sessionId="chk_1" expiresAt="2099-01-01T00:00:00.000Z" nowMs={Date.now()} paymentNote={null} focusSubmit
+    sessionId="chk_1" expiresAt="2099-01-01T00:00:00.000Z" nowMs={Date.now()} paymentNote={null} focusSubmit={focusSubmit}
     fulfillmentMethod={method} defaultTown="يعبد" onSubmitted={onSubmitted}
   />
 );
@@ -57,6 +59,7 @@ const ADDRESS = 'الشارع وأقرب معلم';
 
 afterEach(() => {
   cleanup();
+  clearCheckoutHold();
   vi.unstubAllGlobals();
 });
 
@@ -95,9 +98,18 @@ it('opens the address form when an older hold turns out to be a delivery', async
   serve({
     'POST /api/checkout/chk_1/submit': Response.json({ error: 'اكتب عنوان التوصيل.', code: 'DELIVERY_DETAILS_REQUIRED' }, { status: 400 }),
   });
-  show(hold(undefined));
+  show(hold(undefined, vi.fn(), false));
   fireEvent.click(screen.getByRole('button', SUBMIT));
-  expect(await screen.findByLabelText(ADDRESS)).toBeInTheDocument();
+  expect(await screen.findByLabelText(ADDRESS)).toHaveFocus();
+});
+
+it('remembers how the order is delivered when the header countdown leads back to the cart', () => {
+  const saved = { checkoutSessionId: 'chk_1', expiresAt: '2099-01-01T00:00:00.000Z', fulfillmentMethod: 'hub_delivery' };
+  registerCheckoutHold(saved);
+  const open = (session: string) => renderHook(() => useCheckoutSession(new URLSearchParams({ session, expiresAt: saved.expiresAt }), vi.fn())).result.current.activeSession;
+  expect(open('chk_1')).toEqual(saved);
+  // Another hold's link must not borrow this one's delivery method.
+  expect(open('chk_2')).toEqual({ checkoutSessionId: 'chk_2', expiresAt: saved.expiresAt });
 });
 
 const ordersCard = (orders: OrderDto[], onCancelled = vi.fn()) => (
@@ -112,6 +124,7 @@ it('lets the buyer cancel before the item reaches the shop, after a second confi
   expect(sent.filter((r) => r.key.startsWith('POST'))).toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: 'نعم، ألغِ الطلب' }));
   await waitFor(() => expect(onCancelled).toHaveBeenCalled());
+  expect(sent.filter((r) => r.key.startsWith('POST')).map((r) => r.key)).toEqual(['POST /api/orders/ord_2a07long/cancel']);
 });
 
 it('offers no cancel button once the item is at the shop, but still a way to ask', async () => {
@@ -138,6 +151,17 @@ it('does not offer separate shipping for a parcel collected from the shop', asyn
   show(ordersCard([order()]));
   expect(await screen.findByRole('button', { name: 'الانتظار حتى وصول القطعة' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'شحن منفصل' })).not.toBeInTheDocument();
+});
+
+it('asks for no decision about a parcel whose orders were all cancelled', async () => {
+  const sent = serve({
+    'GET /api/shop': SHOP,
+    'GET /api/orders/groups/grp_1': { group: { checkoutGroupId: 'grp_1', fulfillmentMethod: 'hub_delivery', status: 'delayed_buyer_choice' }, orders: [] },
+  });
+  show(ordersCard([order({ status: 'cancelled', custodyStatus: 'cancelled' })]));
+  await waitFor(() => expect(sent.map((r) => r.key)).toContain('GET /api/orders/groups/grp_1'));
+  await new Promise((done) => setTimeout(done, 50));
+  expect(screen.queryByText(/تجميع الطلبات/)).not.toBeInTheDocument();
 });
 
 it('reminds the admin to add the shop details and saves them', async () => {
@@ -169,6 +193,15 @@ it('opens help to visitors who are not signed in, with the shop and both legal p
 it.each([['/terms', 'شروط الاستخدام'], ['/privacy', 'سياسة الخصوصية']])('shows %s without signing in', async (route, title) => {
   serve({ 'GET /api/shop': NO_SHOP });
   show(<AppRoutes />, route);
+  expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+});
+
+it.each([['/help', 'المساعدة'], ['/terms', 'شروط الاستخدام'], ['/privacy', 'سياسة الخصوصية']])('lets a new member who has not finished signing up read %s', async (route, title) => {
+  const sent = serve({ 'GET /api/shop': SHOP, 'GET /api/auth/me': { user: { id: 'usr_new', role: 'user', aliasName: '', area: '', isAdultConfirmed: false, phoneVerified: true }, profileComplete: false } });
+  show(<AppRoutes />, route);
+  await waitFor(() => expect(sent.map((r) => r.key)).toContain('GET /api/auth/me'));
+  // Time for the account to arrive, after which an unfinished profile is normally sent to /auth.
+  await new Promise((done) => setTimeout(done, 100));
   expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
 });
 

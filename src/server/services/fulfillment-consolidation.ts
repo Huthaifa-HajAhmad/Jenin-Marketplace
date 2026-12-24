@@ -80,10 +80,7 @@ export function evaluateConsolidationGroupStatus(
     .all();
 
   const nonCancelled = groupOrders.filter((o) => o.status !== 'cancelled');
-  if (nonCancelled.length === 0) {
-    return group;
-  }
-
+  // Also empty when every order was cancelled: then there is nothing left to wait for or decide.
   const pendingOrders = nonCancelled.filter((o) => o.status !== 'completed');
   if (pendingOrders.length === 0) {
     if (group.status !== 'completed') {

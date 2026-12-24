@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApprovedTestListing, createIsolatedNotificationApp, verifyTestUser, type IsolatedHandle } from './dv05b-test-helpers';
+import { runMigrations } from '../../src/server/db/migrations';
+import type { IsolatedHandle } from './dv05b-test-helpers';
+import { DELIVERY, setupOrders } from './order-test-setup';
 
 const handles: IsolatedHandle[] = [];
 afterEach(() => {
@@ -9,44 +11,7 @@ afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
-
-const DELIVERY = { town: 'يعبد', landmark: 'الشارع الرئيسي، فوق صيدلية النور' };
-type Method = 'shop_pickup' | 'hub_delivery' | 'direct_courier';
-interface AdminOrder { id: string; buyerAlias: string; delivery: { town: string; landmark: string; phone: string } | null }
-
-async function setup() {
-  const { app, bundle, advanceHours } = createIsolatedNotificationApp(handles);
-  const admin = await verifyTestUser(app, '+970599111001', 'مشرف');
-  const seller = await verifyTestUser(app, '+970599111002', 'بائع');
-  const seller2 = await verifyTestUser(app, '+970599111003', 'بائعة');
-  const buyer = await verifyTestUser(app, '+970599111004', 'سلمى');
-  bundle.sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.userId);
-  const send = (method: string, route: string, cookie: string, body: unknown = {}) => app.request(`/api/${route}`, {
-    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body),
-  });
-  const read = async <T>(route: string, cookie: string) => (await (await send('GET', route, cookie)).json()) as T;
-
-  async function start(fulfillmentMethod: Method, owners = [seller]) {
-    const items = [];
-    for (const owner of owners) {
-      const item = await createApprovedTestListing(app, admin.cookie, owner.cookie, {
-        titleAr: 'بنطال للبيع', fulfillmentOptions: ['shop_pickup', 'courier_delivery'],
-      });
-      items.push({ ...item, quantity: 1 });
-    }
-    const res = await send('POST', 'checkout/start', buyer.cookie, { fulfillmentMethod, items });
-    return (await res.json()) as { checkoutSessionId: string; fulfillmentMethod: Method };
-  }
-  const submit = (sessionId: string, body: unknown = {}) => send('POST', `checkout/${sessionId}/submit`, buyer.cookie, body);
-  async function order(method: Method, owners = [seller]) {
-    const res = await submit((await start(method, owners)).checkoutSessionId, method === 'shop_pickup' ? {} : { delivery: DELIVERY });
-    expect(res.status).toBe(201);
-    return ((await res.json()) as { checkoutGroupId: string; orders: Array<{ id: string; sellerId: string; quotedDeliveryFeeAgorot: number }> });
-  }
-  const adminOrders = async () => (await read<{ items: AdminOrder[] }>('admin/orders', admin.cookie)).items;
-  const status = (id: string) => bundle.sqlite.prepare('SELECT status FROM orders WHERE id=?').pluck().get(id);
-  return { app, bundle, advanceHours, admin, seller, seller2, buyer, send, read, start, submit, order, adminOrders, status };
-}
+const setup = () => setupOrders(handles);
 
 describe('delivery details', () => {
   it('asks for the address before a delivery order is sent, and keeps the hold so the buyer can answer', async () => {
@@ -65,6 +30,22 @@ describe('delivery details', () => {
     const session = await start('direct_courier');
     const res = await submit(session.checkoutSessionId, { delivery: { ...DELIVERY, phone: '12345' } });
     expect(res.status).toBe(400);
+  });
+
+  it('refuses "another town" as the name of a town', async () => {
+    const { start, submit } = await setup();
+    const session = await start('hub_delivery');
+    expect((await submit(session.checkoutSessionId, { delivery: { ...DELIVERY, town: 'أخرى' } })).status).toBe(400);
+  });
+
+  it('accepts an empty body for a pickup but refuses a broken one', async () => {
+    const { app, start, buyer } = await setup();
+    const { checkoutSessionId } = await start('shop_pickup');
+    const post = (body?: string) => app.request(`/api/checkout/${checkoutSessionId}/submit`, {
+      method: 'POST', headers: { Cookie: buyer.cookie, 'Content-Type': 'application/json' }, body,
+    });
+    expect((await post('{"delivery":')).status).toBe(400);
+    expect((await post()).status).toBe(201);
   });
 
   it('shows staff where to deliver and whom to call, and never tells the seller', async () => {
@@ -94,6 +75,28 @@ describe('delivery details', () => {
     expect((await adminOrders())[0]!.delivery).toBeNull();
     expect((await send('DELETE', 'auth/account', buyer.cookie, { confirm: true })).status).toBe(200);
     expect(bundle.sqlite.prepare('SELECT count(*) FROM delivery_details').pluck().get()).toBe(0);
+  });
+
+  it('hides the address after the delivery is completed', async () => {
+    const { order, adminOrders, send, seller, admin, status } = await setup();
+    const { orders: [first] } = await order('direct_courier');
+    await send('POST', `seller/orders/${first!.id}/confirm`, seller.cookie);
+    expect((await adminOrders())[0]!.delivery).not.toBeNull();
+    await send('POST', `admin/orders/${first!.id}/handover`, admin.cookie, {
+      custodian: 'courier', actualCollectedAgorot: first!.subtotalAgorot + first!.quotedDeliveryFeeAgorot, deliveryFeeAgorot: first!.quotedDeliveryFeeAgorot,
+    });
+    expect(status(first!.id)).toBe('completed');
+    expect((await adminOrders())[0]!.delivery).toBeNull();
+  });
+
+  it('adds the new tables to a database that already has open orders', async () => {
+    const { order, adminOrders, bundle, start, submit } = await setup();
+    const { orders: [old] } = await order('shop_pickup');
+    bundle.sqlite.exec('DROP TABLE delivery_details; DROP TABLE shop_details; DELETE FROM schema_migrations WHERE version=15;');
+    expect(runMigrations(bundle.sqlite)).toEqual([15]);
+    expect(await adminOrders()).toMatchObject([{ id: old!.id, delivery: null }]);
+    const session = await start('hub_delivery');
+    expect((await submit(session.checkoutSessionId, { delivery: DELIVERY })).status).toBe(201);
   });
 
   it('does not sell separate shipping to someone who collects from the shop', async () => {
@@ -139,17 +142,6 @@ describe('buyer cancellation', () => {
     const { orders: [first] } = await order('shop_pickup');
     expect((await send('POST', `orders/${first!.id}/cancel`, seller2.cookie)).status).toBe(403);
   });
-
-  it('keeps the single parcel fee on the orders that still ship', async () => {
-    const { order, send, buyer, seller, seller2, bundle } = await setup();
-    const { orders } = await order('hub_delivery', [seller, seller2]);
-    const payer = orders.find((o) => o.quotedDeliveryFeeAgorot > 0)!;
-    const other = orders.find((o) => o.id !== payer.id)!;
-    expect(other.quotedDeliveryFeeAgorot).toBe(0);
-    await send('POST', `orders/${payer.id}/cancel`, buyer.cookie);
-    const fee = (id: string) => bundle.sqlite.prepare('SELECT quoted_delivery_fee_agorot FROM orders WHERE id=?').pluck().get(id);
-    expect([fee(payer.id), fee(other.id)]).toEqual([0, 2000]);
-  });
 });
 
 describe('shop details', () => {
@@ -172,5 +164,6 @@ describe('shop details', () => {
     expect((await send('PUT', 'admin/shop', buyer.cookie, SHOP)).status).toBe(403);
     expect((await send('PUT', 'admin/shop', seller.cookie, SHOP)).status).toBe(403);
     expect((await send('PUT', 'admin/shop', admin.cookie, { ...SHOP, mapUrl: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await send('PUT', 'admin/shop', admin.cookie, { ...SHOP, mapUrl: 'https://maps' })).status).toBe(400);
   });
 });

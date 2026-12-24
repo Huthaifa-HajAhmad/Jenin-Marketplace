@@ -81,7 +81,8 @@ export function CheckoutHoldCard({
       {paymentNote && <p className="text-caption text-ink-muted">{PAYMENT_NOTES[paymentNote]}</p>}
       {isDelivery && (
         <div ref={formRef}>
-          <DeliveryFields value={delivery} errors={errors} focusLandmark={focusSubmit} onChange={setDelivery} />
+          {/* Without a known method, the form opens after the button is pressed, so the buyer is taken to it. */}
+          <DeliveryFields value={delivery} errors={errors} focusLandmark={focusSubmit || !fulfillmentMethod} onChange={setDelivery} />
         </div>
       )}
       <ErrorBanner message={submit.error?.message} />

@@ -9,7 +9,10 @@ type SetNotice = (notice: CheckoutNotice) => void;
 function initialHold(searchParams: URLSearchParams): CheckoutHold | null {
   const checkoutSessionId = searchParams.get('session');
   const expiresAt = searchParams.get('expiresAt');
-  return checkoutSessionId && expiresAt ? { checkoutSessionId, expiresAt } : readCheckoutHold();
+  const saved = readCheckoutHold();
+  // The saved hold also knows how the order is delivered, which the link does not say.
+  if (!checkoutSessionId || !expiresAt || saved?.checkoutSessionId === checkoutSessionId) return saved;
+  return { checkoutSessionId, expiresAt };
 }
 
 /**

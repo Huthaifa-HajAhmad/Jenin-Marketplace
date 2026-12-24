@@ -87,9 +87,11 @@ export function OrdersCard({
       {orders.some(awaitsPickup) && <PickupPlace />}
       {groupIds.map((groupId, index) => {
         const payload = groupQueries[index]?.data;
+        const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
+        const isAllCancelled = groupOrders.every((order) => order.status === 'cancelled');
         return (
           <div key={groupId} className="space-y-3">
-            {payload?.group && (
+            {payload?.group && !isAllCancelled && (
               <GroupStatus
                 group={payload.group}
                 parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}
@@ -97,9 +99,7 @@ export function OrdersCard({
               />
             )}
             <ul className="list-none divide-y divide-line p-0">
-              {orders
-                .filter((order) => order.checkoutGroupId === groupId)
-                .map((order) => <BuyerOrderItem key={order.id} order={order} onCancelled={onCancelled} />)}
+              {groupOrders.map((order) => <BuyerOrderItem key={order.id} order={order} onCancelled={onCancelled} />)}
             </ul>
           </div>
         );

@@ -4,6 +4,7 @@ import { consolidationGroups, orders } from '../db/schema';
 import { enqueueNotificationEvent } from './notification-queue-service';
 
 import { ensureConsolidationGroup, evaluateConsolidationGroupStatus, type FulfillmentServiceDeps } from './fulfillment-consolidation';
+import { moveParcelFee } from './parcel-fee';
 
 export function applyBuyerDelayChoice(
   deps: Omit<FulfillmentServiceDeps, 'cashProvider'>,
@@ -108,6 +109,8 @@ export function applyBuyerDelayChoice(
           .where(eq(orders.id, m.id))
           .run();
       }
+      // Only now, so that the fee cannot move to an order that is about to be cancelled too.
+      for (const m of missingOrders) moveParcelFee(deps.db, m, nowIso);
 
       const collectionStartedAt = evaluated.collectionStartedAt ?? nowIso;
       const collectionExpiresAt = evaluated.collectionExpiresAt ?? computeCollectionDeadline(now);
@@ -221,7 +224,7 @@ export function applyBuyerDelayChoice(
 
       if (missingOrders.length > 0 && evaluated.fulfillmentMethod === 'hub_delivery') {
         const firstMissing = missingOrders[0]!;
-        if (firstMissing.quotedDeliveryFeeAgorot === 0) {
+        if (missingOrders.every((m) => m.quotedDeliveryFeeAgorot === 0)) {
           deps.db
             .update(orders)
             .set({
