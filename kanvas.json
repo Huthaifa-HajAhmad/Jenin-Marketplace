@@ -33,6 +33,10 @@
     {
       "id": "TF",
       "name": "Tester feedback"
+    },
+    {
+      "id": "GC",
+      "name": "Google Cloud hosting"
     }
   ],
   "tasks": [
@@ -2689,25 +2693,47 @@
     {
       "id": "TF-01",
       "title": "Messages and notifications: counters, instant push, open by card",
-      "state": "proposed",
+      "state": "done",
       "group": "TF",
       "at": "2026-12-23T20:49:44Z",
       "by": "claude-code",
-      "desc": "Opening a conversation clears its counters. Push is sent right after the event. A notification opens from anywhere on its card. Saved searches moved to favourites."
+      "desc": "Opening a conversation clears its counters. Push is sent right after the event. A notification opens from anywhere on its card. Saved searches moved to favourites.",
+      "notes": [
+        {
+          "at": "2026-12-24T10:49:49Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T10:49:49Z",
+        "by": "human"
+      }
     },
     {
       "id": "TF-02",
       "title": "Admin orders: only the next possible step, folded finished orders",
-      "state": "proposed",
+      "state": "doing",
       "group": "TF",
       "at": "2026-12-23T20:49:44Z",
       "by": "claude-code",
-      "desc": "Forms open on demand, cash receipt number is optional, finished orders are folded, payout hold explains itself."
+      "desc": "Forms open on demand, cash receipt number is optional, finished orders are folded, payout hold explains itself.",
+      "notes": [
+        {
+          "at": "2026-12-24T10:50:10Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T10:50:10Z",
+        "by": "human"
+      }
     },
     {
       "id": "TF-03",
       "title": "Sell form split into required and optional, clearer commission",
-      "state": "proposed",
+      "state": "todo",
       "group": "TF",
       "at": "2026-12-23T20:49:45Z",
       "by": "claude-code",
@@ -2716,11 +2742,117 @@
     {
       "id": "TF-04",
       "title": "Clearer return rules, statement, reports and sold listings",
-      "state": "proposed",
+      "state": "todo",
       "group": "TF",
       "at": "2026-12-23T20:49:45Z",
       "by": "claude-code",
       "desc": "Return rules reworded, pending commission counted, report numbers follow their labels, sold-out listings show as sold."
+    },
+    {
+      "id": "GC-01",
+      "title": "Configure trial-only guardrails, credit check, and free domain",
+      "state": "doing",
+      "group": "GC",
+      "at": "2026-12-24T10:50:46Z",
+      "by": "gemini",
+      "desc": "Keeps the entire 90-day pilot and narrow commercial launch strictly at ₪0 inside Google Cloud's Free Trial (£228.80 / ~$300 welcome credit, ending March 25, 2027) with **no active paid billing** until revenue justifies upgrading.\n\nWhat this achieves:\n- Keeps `My Billing Account` (010A8D-06CEE2-7E48D1) on **Free Trial only** — does NOT upgrade to pay-as-you-go, so Google will never auto-charge the card (resources simply pause if the trial ends).\n- Links the Google AI Pro $10/month credit to `My Billing Account` only if Google accepts it without upgrading to paid billing; otherwise defers applying it until post-revenue upgrade.\n- Adds budget email alerts on trial credit usage and sets a **March 20, 2027** pre-expiry checkpoint (5 days before March 25, 2027) to decide based on revenue: upgrade to paid billing (covered by the $10/month credit) OR export a final verified backup and shut down at ₪0.\n- Picks a ₪0 domain for the trial launch: **DigitalPlat (`*.dpdns.org`) + Cloudflare Free** (best speed in Jenin via edge caching), **DuckDNS (`*.duckdns.org`)**, or **GitHub Student Pack** (`.me`/`.tech` free for 1 year) — no paid domain purchase before revenue.\n\nFinished when: Free Trial-only billing guardrail is confirmed (not upgraded), budget alerts + March 20, 2027 go/no-go checkpoint are set, $10 credit link status is verified without activating paid billing, and the ₪0 domain is registered and ready to point at the VM.",
+      "notes": [
+        {
+          "at": "2026-12-24T10:57:59Z",
+          "by": "human",
+          "text": "Changes requested: We're going to use the trial period for pilot testing and small, narrow commercial launch. No active billing until we get revenue"
+        },
+        {
+          "at": "2026-12-24T10:59:33Z",
+          "by": "gemini",
+          "text": "Revised GC-01 to stay strictly on the 90-day Free Trial (£228.80 credit, ending March 25, 2027) with no upgrade to active paid billing until revenue. Only links the /mo AI Pro credit if it does not require upgrading, replaces the upgrade reminder with a March 20, 2027 revenue go/no-go checkpoint (upgrade vs. backup & pause at ₪0), and scopes the domain to ₪0 options only."
+        },
+        {
+          "at": "2026-12-24T10:59:55Z",
+          "by": "human",
+          "text": "Started in the board."
+        },
+        {
+          "at": "2026-12-24T11:07:05Z",
+          "by": "claude-code",
+          "text": "Plan: verify the earlier claims, then prepare the Google deployment files. Domain registration and billing screens still need you."
+        },
+        {
+          "at": "2026-12-24T11:09:29Z",
+          "by": "claude-code",
+          "text": "Checked against official pages: the trial stops resources on 25 March 2027 and deletes them 30 days later, backup bucket included, so download a copy outside Google before then. Not stated by Google: whether the $10 credit can be applied to a trial account. Correction on DigitalPlat: it asks for a name, phone number and postal address; its pages do not confirm it is free, the renewal period, or that commercial use is allowed. DuckDNS is the simpler start. Waiting for you: domain choice and budget alerts."
+        },
+        {
+          "at": "2026-12-24T12:33:18Z",
+          "by": "claude-code",
+          "text": "Budget alerts are set on the billing account (50% and 100% of 10 per month, counting cost before credits). No free clean domain is quick to get: the web filter here blocks DuckDNS, dpdns.org and sslip.io. Temporary test address: https://34.139.53.39. Waiting for you: a permanent name (a paid .com at about $10 a year, or a free jenin.eu.org-style name after manual approval)."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T11:07:05Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "GC-02",
+      "title": "Provision free-tier Google Cloud VM with HTTPS and persistent disk",
+      "state": "todo",
+      "group": "GC",
+      "deps": ["GC-01"],
+      "at": "2026-12-24T10:50:46Z",
+      "by": "gemini",
+      "desc": "Sets up a single always-on Linux server on Google Cloud that keeps SQLite and uploaded photos on disk, with automatic HTTPS.\n\nWhat this achieves:\n- Creates one free-tier e2-micro VM in us-east1 (closest free-tier US region to Jenin) with a 30 GB standard persistent disk, 1–2 GB swap for photo processing safety, and a reserved static IPv4.\n- Locks down firewall rules to web traffic (ports 80/443) and restricted SSH.\n- Installs Docker and Caddy (automatic HTTPS + reverse proxy to port 3001) and points the chosen domain's DNS to the VM (with Cloudflare Free caching if using dpdns.org or a custom domain).\n\nFinished when: the VM is reachable over HTTPS at the chosen domain with a valid certificate and ready to run the marketplace container.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:33:18Z",
+          "by": "claude-code",
+          "text": "Server created in project jenin-market-20261224 (e2-micro, us-east1, 34.139.53.39). Checked: HTTPS, app health, backup upload, restore, restart. It runs a test copy with throwaway settings and no real data."
+        }
+      ]
+    },
+    {
+      "id": "GC-03",
+      "title": "Add Google Cloud deploy config, gated CD, and off-server backups",
+      "state": "todo",
+      "group": "GC",
+      "deps": ["GC-02"],
+      "at": "2026-12-24T10:50:46Z",
+      "by": "gemini",
+      "desc": "Automates safe updates after the checks pass and keeps daily copies of the database and photos off the server. Files are written in deploy/gcp/ and a deploy job in checks.yml, switched off until the repository variable GCP_DEPLOY is true. GitHub builds the app image and copies it to the server over SSH (no image registry, so no extra password on the server). Finished when: a push to main deploys after all checks pass, /api/health returns 200, and one backup in Cloud Storage restores successfully.",
+      "notes": [
+        {
+          "at": "2026-12-24T11:09:30Z",
+          "by": "claude-code",
+          "text": "Files prepared; image is copied over SSH instead of through GHCR. Not yet run on a real server."
+        },
+        {
+          "at": "2026-12-24T12:33:18Z",
+          "by": "claude-code",
+          "text": "Server address and SSH key are saved in GitHub. Deployment stays off until the branch is merged and the variable GCP_DEPLOY is set to true."
+        },
+        {
+          "at": "2026-12-24T12:47:50Z",
+          "by": "claude-code",
+          "text": "A second-opinion review found 12 problems in the deploy, backup and restore scripts; all are fixed. Tested on the real server: good release, broken image and bad settings roll back or are refused, bad backups are refused with the site still up, good restore, restart."
+        }
+      ]
+    },
+    {
+      "id": "GC-04",
+      "title": "Migrate data from Railway, verify on phone, and switch Railway off",
+      "state": "todo",
+      "group": "GC",
+      "deps": ["GC-03"],
+      "at": "2026-12-24T10:50:46Z",
+      "by": "gemini",
+      "desc": "Moves live database and photos safely from Railway to Google Cloud with zero data loss and confirms everything works before retiring Railway.\n\nWhat this achieves:\n- Downloads a verified full .tar.gz backup from Railway, restores it onto the Google Cloud VM's /data directory, and validates database integrity and photo thumbnails.\n- Runs end-to-end checks on the new HTTPS URL: /api/health, Arabic storefront, photo uploads, WhatsApp/admin sign-in, Web Push, and persistence across a full VM reboot.\n- Updates RELEASE-READINESS.md with the new hosting runbook and disables Railway before the ~Jan 19, 2027 Railway trial ends.\n\nFinished when: the live site runs cleanly on Google Cloud with all migrated data verified after a reboot and Railway is turned off.",
+      "notes": [
+        {
+          "at": "2026-12-24T12:47:50Z",
+          "by": "claude-code",
+          "text": "Approved by you in chat. Data copied to the new server (2 users, 3 listings, 1 order, 6 photo files; counts match) with a fresh notification key. Railway is still on: copy once more at the final switch, check on your phone, then turn Railway off. Testers must turn device notifications on again."
+        }
+      ]
     }
   ]
 }
