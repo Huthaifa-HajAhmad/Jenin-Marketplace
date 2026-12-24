@@ -87,7 +87,7 @@ export function PhotoDropzone({
     <div onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} className="space-y-3">
       <div className={`flex flex-col items-center gap-3 rounded-[22px] border-2 border-dashed p-6 text-center ${missingPhoto ? 'border-danger' : 'border-line-strong'}`}>
         <Camera className="size-8 text-brand" aria-hidden="true" />
-        <p id={PHOTO_HINT_ID} className="text-subhead font-medium text-ink">
+        <p id={PHOTO_HINT_ID} className="required-mark text-subhead font-medium text-ink">
           <span className="pointer-coarse:hidden">اسحب الصور هنا أو اخترها</span>
           <span className="pointer-fine:hidden">أضف صور القطعة</span> · <bdi dir="ltr" className="tabular-nums">{photos.length}/{MAX_PHOTOS}</bdi>
         </p>

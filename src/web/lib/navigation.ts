@@ -104,9 +104,12 @@ export function routeTitle(pathname: string): string {
   return ROUTE_TITLES[pathname] ?? 'الصفحة غير موجودة';
 }
 
-/** Value of a counter for an item; "account" sums what waits in the account area. */
+/**
+ * Value of a counter for an item; "account" sums what waits in the account area.
+ * Every new message is also a notification, so messages are not added a second time.
+ */
 export function navCount(key: NavCountKey | undefined, counts: NavCountsDto | undefined, isStaff: boolean): number {
   if (!key || !counts) return 0;
-  if (key === 'account') return counts.notifications + counts.messages + (isStaff ? counts.admin : 0);
+  if (key === 'account') return counts.notifications + (isStaff ? counts.admin : 0);
   return counts[key];
 }

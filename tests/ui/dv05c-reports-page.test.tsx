@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { StaffReportsBundle } from '../../src/domain/reports/types';
+import { REPORT_TITLES_AR, type StaffReportsBundle } from '../../src/domain/reports/types';
 import { ReportsPage } from '../../src/web/pages/ReportsPage';
 
 function renderReportsPage() {
@@ -244,8 +244,8 @@ describe('DV-05C Arabic RTL ReportsPage UI', () => {
     renderReportsPage();
 
     expect(await screen.findByText('تقارير التشغيل')).toBeInTheDocument();
-    expect(await screen.findByText('1. الإيرادات التجارية ومعدل العمولة', { selector: 'h2' })).toBeInTheDocument();
-    expect(screen.getByText('9. ملخص التبرعات (إحصاءات مجمّعة)', { selector: 'h2' })).toBeInTheDocument();
+    expect(await screen.findByText('الإيرادات التجارية ومعدل العمولة', { selector: 'h2' })).toBeInTheDocument();
+    expect(screen.getByText('ملخص التبرعات (إحصاءات مجمّعة)', { selector: 'h2' })).toBeInTheDocument();
     expect(screen.getByText('إحصاءات مجمّعة — بلا هويات')).toBeInTheDocument();
     expect(screen.getByText('فحص قطع صباحي')).toBeInTheDocument();
 
@@ -355,19 +355,19 @@ describe('DV-05C Arabic RTL ReportsPage UI', () => {
     expect(screen.getByText('القطع المتاحة')).toBeInTheDocument();
 
     // Owner hours stays visible even with zero entries.
-    expect(screen.getByRole('heading', { name: /8\./ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: REPORT_TITLES_AR.owner_time_capacity })).toBeInTheDocument();
     // Other 8 empty reports are hidden behind the toggle line.
-    expect(screen.queryByRole('heading', { name: /1\. الإيرادات التجارية/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /الإيرادات التجارية/ })).not.toBeInTheDocument();
     expect(screen.getByText(/8 تقارير بدون نشاط/)).toBeInTheDocument();
 
     // Picking one report chip always shows it even if empty.
     fireEvent.click(screen.getByRole('button', { name: 'الإيرادات التجارية ومعدل العمولة' }));
-    expect(screen.getByRole('heading', { name: /1\. الإيرادات التجارية/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /الإيرادات التجارية/ })).toBeInTheDocument();
 
     // Back to all view and reveal empty reports with the button.
     fireEvent.click(screen.getByRole('button', { name: /عرض الكل/ }));
-    expect(screen.queryByRole('heading', { name: /1\. الإيرادات التجارية/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /الإيرادات التجارية/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'عرض التقارير الفارغة' }));
-    expect(screen.getByRole('heading', { name: /1\. الإيرادات التجارية/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /الإيرادات التجارية/ })).toBeInTheDocument();
   });
 });

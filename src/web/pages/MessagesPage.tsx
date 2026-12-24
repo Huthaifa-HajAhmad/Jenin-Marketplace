@@ -1,7 +1,7 @@
 import { MessageCircle } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Inbox } from '@web/components/messages/Inbox';
-import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { useMe } from '@web/lib/use-shell';
 
@@ -30,7 +30,7 @@ export function MessagesPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-title font-bold text-ink">الرسائل</h1>
+      <PageTitle icon={MessageCircle}>الرسائل</PageTitle>
       <Inbox userId={user.id} activeId={searchParams.get('threadId')} />
     </section>
   );

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
-import { NotificationsPage } from '../../src/web/pages/NotificationsPage';
+import { FavoritesPage } from '../../src/web/pages/FavoritesPage';
 import { OTHER_TOWN, TOWNS } from '../../src/web/components/auth/towns';
 
 const VERIFIED_USER = {
@@ -366,7 +366,7 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderAt('/notifications', <NotificationsPage />);
+    renderAt('/favorites', <FavoritesPage />);
     expect(await screen.findByText('المنطقة: سيلة الحارثية')).toBeInTheDocument();
 
     const townSelect = screen.getByLabelText('المنطقة') as HTMLSelectElement;

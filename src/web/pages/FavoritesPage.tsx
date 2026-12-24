@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Heart, ImageOff, TrendingDown } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { CardFavoriteButton } from '@web/components/listings/CardFavoriteButton';
 import { ListingCardSkeleton } from '@web/components/listings/ListingCard';
-import { Button, buttonClass, Card, EmptyState, FadeInImage, Money } from '@web/components/ui';
+import { SavedSearchesSection } from '@web/components/notifications/SavedSearchesSection';
+import { Button, buttonClass, Card, EmptyState, FadeInImage, Money, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchFavorites, type FavoriteItemDto } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -74,15 +75,22 @@ function FavoritesGrid({ userId }: { userId: string }) {
   );
 }
 
-/** Items the buyer saved with the heart. */
+/** Items the buyer saved with the heart, and the searches they want to hear about. */
 export function FavoritesPage() {
   const { me, user, verified } = useAccount();
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q')?.trim() ?? '';
   if (me.isLoading) return <PageLoading />;
   return (
-    <div className="space-y-6">
-      <h1 className="text-title font-bold text-ink">المفضلة</h1>
+    <div className="space-y-8">
+      <PageTitle icon={Heart}>المفضلة</PageTitle>
+      {/* "حفظ البحث" on the browse page leads here with the search text, so that form comes first then. */}
       {user && verified ? (
-        <FavoritesGrid userId={user.id} />
+        <>
+          {initialQuery && <SavedSearchesSection userId={user.id} initialQuery={initialQuery} />}
+          <FavoritesGrid userId={user.id} />
+          {!initialQuery && <SavedSearchesSection userId={user.id} initialQuery="" />}
+        </>
       ) : (
         <EmptyState icon={Heart} title="سجّل الدخول لحفظ القطع" action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>} />
       )}

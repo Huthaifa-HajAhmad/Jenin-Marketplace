@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FavoriteButton } from '../../src/web/components/FavoriteButton';
+import { FavoritesPage } from '../../src/web/pages/FavoritesPage';
 import { NotificationsPage } from '../../src/web/pages/NotificationsPage';
 
 function renderWithRouter(ui: React.ReactElement, initialEntry = '/notifications') {
@@ -69,7 +70,7 @@ describe('DV-05B Arabic RTL NotificationsPage & FavoriteButton UI', () => {
     expect(screen.getByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
   });
 
-  it('prefills saved search query from /notifications?q=... and creates a saved search', async () => {
+  it('prefills saved search query from /favorites?q=... and creates a saved search', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('/api/auth/me')) {
@@ -135,7 +136,7 @@ describe('DV-05B Arabic RTL NotificationsPage & FavoriteButton UI', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderWithRouter(<NotificationsPage />, '/notifications?q=%D8%AC%D8%A7%D9%83%D9%8A%D8%AA%20%D8%B4%D8%AA%D9%88%D9%8A');
+    renderWithRouter(<FavoritesPage />, '/favorites?q=%D8%AC%D8%A7%D9%83%D9%8A%D8%AA%20%D8%B4%D8%AA%D9%88%D9%8A');
 
     const queryInput = (await screen.findByLabelText('كلمات البحث')) as HTMLInputElement;
     expect(queryInput.value).toBe('جاكيت شتوي');

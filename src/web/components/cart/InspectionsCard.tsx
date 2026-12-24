@@ -10,6 +10,7 @@ import {
   formatDeadlineCountdown,
   formatPalestineDateTime,
   labelOrFallback,
+  shortReference,
 } from '@web/lib/formatters';
 import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
@@ -69,7 +70,7 @@ function InspectionItem({
         <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
       </div>
       <p className="text-caption text-ink-muted [overflow-wrap:anywhere]">
-        رقم الفحص: <bdi dir="ltr">{inspection.id}</bdi>
+        رقم الفحص: <bdi dir="ltr">{shortReference(inspection.id)}</bdi>
       </p>
       <BuyerInspectionFee inspection={inspection} />
       <ErrorBanner message={error} />

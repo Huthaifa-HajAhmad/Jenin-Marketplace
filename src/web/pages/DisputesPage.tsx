@@ -5,17 +5,14 @@ import { ComplaintIntakeCard } from '@web/components/disputes/ComplaintIntakeCar
 import { DisputeCaseDetail } from '@web/components/disputes/DisputeCaseDetail';
 import { CaseQueueHeader, DisputeCaseList } from '@web/components/disputes/DisputeCaseQueue';
 import { useDisputePage } from '@web/components/disputes/use-dispute-page';
-import { Badge, buttonClass, Card, EmptyState } from '@web/components/ui';
+import { Badge, buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 
 /** Shown instead of the page until the user has a confirmed phone number. */
 function PhoneRequired() {
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-2.5">
-        <Scale className="size-6 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="text-title font-bold text-ink">الإرجاع والشكاوى</h1>
-      </header>
+      <PageTitle icon={Scale}>الإرجاع والشكاوى</PageTitle>
       <Card>
         <EmptyState
           icon={Lock}

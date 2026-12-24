@@ -26,7 +26,7 @@ function ProfileSummary({ user }: { user: AuthUser }) {
     ['حالة الحساب', accountTypeLabel],
   ];
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-2 lg:grid-cols-2">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.25rem,34%)),1fr))] gap-2 lg:grid-cols-2">
       {tiles.map(([label, value]) => (
         <div key={label} className="min-w-0 rounded-tile bg-sunken p-3">
           <dt className="text-caption text-ink-muted">{label}</dt>

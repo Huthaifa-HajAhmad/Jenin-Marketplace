@@ -218,3 +218,8 @@ export function formatBidiShekels(
 ): string {
   return `\u2066${formatShekels(agorot, options)}\u2069`;
 }
+
+/** A short form of an id that staff, sellers and buyers all see the same way, e.g. "#2a0765bc". */
+export function shortReference(id: string): string {
+  return `#${id.slice(id.indexOf('_') + 1).slice(0, 8)}`;
+}

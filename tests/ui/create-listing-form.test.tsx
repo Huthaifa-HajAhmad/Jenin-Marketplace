@@ -73,8 +73,27 @@ describe('new listing form', () => {
   it('leaves the condition and the defects question for the seller to answer', async () => {
     open('/sell');
     expect(await screen.findByLabelText('الحالة')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'لا توجد عيوب معروفة' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'فيها عيوب' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'لا توجد عيوب' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'يوجد عيوب' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('separates what publishing needs from what can stay empty', async () => {
+    open('/sell');
+    const required = within(await screen.findByRole('region', { name: 'مطلوب للنشر' }));
+    const optional = within(screen.getByRole('region', { name: 'اختياري' }));
+    for (const label of ['عنوان القطعة', 'الحالة', 'المقاس', 'المنطقة', 'سعر البيع بالشيكل']) {
+      expect(required.getByLabelText(label)).toBeInTheDocument();
+      expect(required.getByText(label)).toHaveClass('required-mark');
+    }
+    expect(optional.getByLabelText('العلامة التجارية')).toBeInTheDocument();
+    expect(optional.getByRole('switch', { name: 'تقبل عروض الأسعار من المشتري' })).toBeInTheDocument();
+  });
+
+  it('says what the 5% and the 20% are and when they are taken', async () => {
+    open('/sell');
+    expect(await screen.findByRole('button', { name: 'بيع بنفسك · عمولة 5%' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'خلّيها علينا · عمولة 20%' }));
+    expect(screen.getByText(/نستلم القطعة ونصوّرها.*عند البيع فقط/)).toBeInTheDocument();
   });
 
   it('starts with the seller’s own town', async () => {
@@ -105,7 +124,7 @@ describe('new listing form', () => {
     expect(condition).toHaveAccessibleDescription('اختر حالة القطعة.');
     expect(screen.getByLabelText('عنوان القطعة')).toHaveAccessibleDescription('اكتب عنواناً من 3 أحرف على الأقل.');
     expect(screen.getByLabelText('عرض الصدر (مفرود)')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('group', { name: 'العيوب' })).toHaveAccessibleDescription('اختر إن كانت القطعة فيها عيوب.');
+    expect(screen.getByRole('group', { name: 'العيوب' })).toHaveAccessibleDescription('اختر إن كان في القطعة عيوب.');
     expect(posted).toHaveLength(0);
 
     type('عنوان القطعة', 'جاكيت صوف');
@@ -117,7 +136,7 @@ describe('new listing form', () => {
     await screen.findByLabelText('عنوان القطعة');
     await addPhoto(container);
     fillGarment();
-    fireEvent.click(screen.getByRole('button', { name: 'فيها عيوب' }));
+    fireEvent.click(screen.getByRole('button', { name: 'يوجد عيوب' }));
     publish();
     const types = screen.getByRole('group', { name: 'نوع العيب' });
     await waitFor(() => expect(types).toContainElement(document.activeElement as HTMLElement));
@@ -142,7 +161,7 @@ describe('new listing form', () => {
     await screen.findByLabelText('عنوان القطعة');
     await addPhoto(container);
     fillGarment();
-    fireEvent.click(screen.getByRole('button', { name: 'لا توجد عيوب معروفة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'لا توجد عيوب' }));
     type(/سعر البيع/, '80');
     publish();
     await waitFor(() => expect(posted).toHaveLength(1));

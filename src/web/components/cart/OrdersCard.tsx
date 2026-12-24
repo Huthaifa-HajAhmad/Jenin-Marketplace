@@ -8,6 +8,7 @@ import {
   ORDER_STATUS_LABELS_AR,
   formatPalestineDateTime,
   labelOrFallback,
+  shortReference,
 } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
 
@@ -24,7 +25,7 @@ function OrderItem({ order }: { order: OrderDto }) {
         المجموع <Money agorot={order.subtotalAgorot} />
         {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /></>}
         {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
-        {' · '}طلب <bdi dir="ltr">#{order.id.slice(0, 10)}</bdi>
+        {' · '}طلب <bdi dir="ltr">{shortReference(order.id)}</bdi>
       </p>
       <ul className="list-disc space-y-0.5 ps-5 text-caption text-ink">
         {order.items.map((item) => (
@@ -42,7 +43,7 @@ function GroupStatus({ group, parcelFeeAgorot, onChosen }: { group: Consolidatio
     <div className="space-y-2 rounded-tile bg-sunken p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-caption font-semibold text-ink">
-          تجميع الطلبات <bdi dir="ltr" className="tabular-nums">#{group.checkoutGroupId.slice(0, 8)}</bdi>
+          تجميع الطلبات <bdi dir="ltr" className="tabular-nums">{shortReference(group.checkoutGroupId)}</bdi>
         </span>
         <Badge tone={group.status === 'delayed_buyer_choice' ? 'accent' : 'info'}>
           {labelOrFallback(CONSOLIDATION_STATUS_LABELS_AR, group.status)}

@@ -20,7 +20,7 @@ export function ReportsSummaryCard({ reports }: { reports: Reports }) {
   const inventory = reports.marketplace_inventory;
   return (
     <Card aria-label="ملخص المؤشرات" className="space-y-3">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.25rem,34%)),1fr))] gap-2 lg:grid-cols-4">
         <Tile label="الطلبات المكتملة">
           <Digits>{commercial.completedPaidOrdersCount}</Digits>
         </Tile>

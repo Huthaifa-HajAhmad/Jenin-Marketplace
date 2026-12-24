@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ClipboardCheck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { collapsibleQueues, queueChips } from '@web/components/admin/admin-queue-layout';
 import { InspectionsQueue } from '@web/components/admin/InspectionsQueue';
@@ -14,6 +15,7 @@ import { SystemStatusCard } from '@web/components/admin/SystemStatusCard';
 import { useAdminQueues } from '@web/components/admin/use-admin-queues';
 import { usePhoneRequests } from '@web/components/admin/use-phone-requests';
 import { PaymentReview } from '@web/components/PaymentReview';
+import { PageTitle } from '@web/components/ui';
 import type { AuthUser, fetchMe } from '@web/lib/api';
 import { useNavCounts } from '@web/lib/use-shell';
 
@@ -41,7 +43,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-title font-bold text-ink">لوحة الإدارة</h1>
+      <PageTitle icon={ClipboardCheck}>لوحة الإدارة</PageTitle>
       {linkedReference && phoneCard}
       <SystemStatusCard userId={userId} />
       <QueueSummary chips={chips} />

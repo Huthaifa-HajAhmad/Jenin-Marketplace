@@ -8,7 +8,7 @@ export function TownField({ area, error, onChange }: { area: string; error?: str
   const [isOther, setIsOther] = useState(!isListed);
   return (
     <div className="space-y-3">
-      <Field label="المنطقة">
+      <Field isRequired label="المنطقة">
         {(control) => (
           <Select
             {...control}
@@ -23,7 +23,7 @@ export function TownField({ area, error, onChange }: { area: string; error?: str
         )}
       </Field>
       {isOther && (
-        <Field label="اسم القرية أو البلدة" error={error}>
+        <Field isRequired label="اسم القرية أو البلدة" error={error}>
           {(control) => <Input {...control} maxLength={40} value={area} onChange={(e) => onChange(e.target.value)} />}
         </Field>
       )}

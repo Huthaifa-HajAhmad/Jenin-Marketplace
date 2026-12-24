@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Notice, errorText } from '@web/components/listings/Notice';
 import { MessageComposer } from '@web/components/messages/MessageComposer';
 import { MessageList } from '@web/components/messages/MessageList';
+import { useMarkThreadRead } from '@web/components/messages/use-mark-thread-read';
 import { useSendMessage } from '@web/components/messages/use-send-message';
 import { fetchThreadMessages, type ThreadSummary } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -13,7 +14,9 @@ export function ThreadView({ thread, userId }: { thread: ThreadSummary; userId: 
   const messages = useQuery({
     queryKey: queryKeys.threadMessages(userId, thread.id),
     queryFn: () => fetchThreadMessages(thread.id),
+    refetchInterval: 10_000,
   });
+  useMarkThreadRead(thread.id, messages.data?.messages.at(-1)?.id);
   const send = useSendMessage(userId, thread.listingId, thread.id);
   const sendError = errorText(send.error);
   const isBuyer = thread.viewerRole === 'buyer';
@@ -25,7 +28,7 @@ export function ThreadView({ thread, userId }: { thread: ThreadSummary; userId: 
           <ArrowRight className="size-5 ltr:rotate-180" aria-hidden="true" />
         </Link>
         <div className="min-w-0">
-          <h2 id="thread-title" className="truncate text-heading font-bold text-ink">{thread.counterpartyAlias}</h2>
+          <h2 id="thread-title" className="truncate text-heading font-bold text-ink"><bdi>{thread.counterpartyAlias}</bdi></h2>
           <Link to={`/items/${thread.listingId}`} className="block truncate text-caption font-medium text-ink underline underline-offset-4">
             {thread.listingTitleAr}
           </Link>

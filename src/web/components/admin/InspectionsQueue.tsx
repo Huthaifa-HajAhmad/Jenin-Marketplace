@@ -6,7 +6,7 @@ import { InspectionFeeForm } from '@web/components/InspectionFeeForm';
 import { StaffReceipt } from '@web/components/StaffReceipt';
 import { Badge, Button } from '@web/components/ui';
 import { collectInspectionFee, submitInspectionReport, type InspectionRecordDto } from '@web/lib/api';
-import { INSPECTION_STATUS_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
+import { INSPECTION_STATUS_LABELS_AR, labelOrFallback, shortReference } from '@web/lib/formatters';
 
 type Finding = 'match' | 'disclosed_flaw' | 'material_mismatch';
 
@@ -62,7 +62,7 @@ function InspectionRow({
             <span>{inspection.listingTitle} (<bdi dir="ltr">{inspection.sizeLabel}</bdi>)</span>
             <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
           </p>
-          <p className="[overflow-wrap:anywhere]">رقم الفحص: <bdi dir="ltr">{inspection.id}</bdi></p>
+          <p className="[overflow-wrap:anywhere]">رقم الفحص: <bdi dir="ltr">{shortReference(inspection.id)}</bdi></p>
         </>
       }
       actions={

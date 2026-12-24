@@ -401,10 +401,10 @@ export function validateListingCreation(
   }
 
   if (input.noKnownDefects && input.defects.length > 0) {
-    errors.push('لا يمكن اختيار "لا توجد عيوب معروفة" مع تحديد عيوب في الوقت نفسه.');
+    errors.push('لا يمكن اختيار "لا توجد عيوب" مع تحديد عيوب في الوقت نفسه.');
   }
   if (!input.noKnownDefects && input.defects.length === 0) {
-    errors.push('يرجى تحديد العيوب الظاهرة أو اختيار "لا توجد عيوب معروفة".');
+    errors.push('يرجى تحديد العيوب الظاهرة أو اختيار "لا توجد عيوب".');
   }
 
   if (isAllowedCategory(input.category)) {

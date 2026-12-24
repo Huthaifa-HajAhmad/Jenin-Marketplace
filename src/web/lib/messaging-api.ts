@@ -33,6 +33,10 @@ export function fetchThreadMessages(threadId: string) {
   }>(`/api/threads/${encodeURIComponent(threadId)}/messages`);
 }
 
+export function markThreadRead(threadId: string) {
+  return apiFetch<{ updatedCount: number }>(`/api/threads/${encodeURIComponent(threadId)}/read`, { method: 'POST' });
+}
+
 export function createOffer(listingId: string, payload: { variantId: string; offeredPriceAgorot: number }) {
   return apiFetch<{ offer: { id: string; status: string }; noteAr: string }>(
     `/api/listings/${encodeURIComponent(listingId)}/offers`,

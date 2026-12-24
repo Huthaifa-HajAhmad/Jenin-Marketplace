@@ -1,7 +1,6 @@
 import type { Hono } from 'hono';
 import type { NavCountsResponse } from '../../../shared/contracts/api';
-import { processNotificationQueue } from '../../services/notification-queue-service';
-import { dispatchPushForNotifications } from '../../services/push-subscription-service';
+import { deliverQueuedNotifications } from '../../services/notification-delivery';
 import { listPendingPhoneRequests } from '../../services/staff-confirmation';
 import { getAuthenticatedUser, type AppDependencies } from '../context';
 import { scalarCount } from './admin-helpers';
@@ -24,12 +23,7 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
       );
     }
     const now = (deps.now ?? (() => new Date()))();
-    const queued = processNotificationQueue(deps.sqlite, now, user.id);
-    if (deps.pushProvider && queued.deliveredItems.length > 0) {
-      void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, queued.deliveredItems, now).catch(
-        () => undefined,
-      );
-    }
+    deliverQueuedNotifications(deps, now, user.id);
     const unreadNotifications = scalarCount(
       deps.sqlite,
       `SELECT COUNT(*) FROM notification_events

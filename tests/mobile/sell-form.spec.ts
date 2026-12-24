@@ -53,8 +53,8 @@ test('a seller on a small phone sees every error and publishes an item', async (
   await page.getByLabel(/سعر البيع/).fill('80');
   await expect(payout).toBeVisible();
   await publish.click();
-  await expect(page.getByRole('button', { name: 'لا توجد عيوب معروفة' })).toBeFocused();
-  await page.getByRole('button', { name: 'لا توجد عيوب معروفة' }).click();
+  await expect(page.getByRole('button', { name: 'لا توجد عيوب' })).toBeFocused();
+  await page.getByRole('button', { name: 'لا توجد عيوب' }).click();
 
   await page.locator('nav').getByRole('link', { name: 'تصفح' }).click();
   await page.locator('nav').getByRole('link', { name: 'أضف', exact: true }).click();

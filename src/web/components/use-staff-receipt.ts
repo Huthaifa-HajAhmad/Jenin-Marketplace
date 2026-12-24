@@ -27,6 +27,8 @@ export function useStaffReceipt({ amount, method, cashOnly, chooseCustodian, def
   const [channel, setChannel] = useState<ReceiptChannel>(isCashOnly ? 'cash' : (method ?? 'cash'));
   const effectiveChannel: ReceiptChannel = isCashOnly ? 'cash' : (method ?? channel);
   const [reference, setReference] = useState('');
+  // Fixed for the life of the form, so pressing the button twice sends the same payment, not a second one.
+  const [ownNumber] = useState(() => crypto.randomUUID().slice(0, 8).toUpperCase());
   const [value, setValue] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [holder, setHolder] = useState<Custodian>(defaultCustodian);
@@ -35,7 +37,9 @@ export function useStaffReceipt({ amount, method, cashOnly, chooseCustodian, def
     onSettled: () => Promise.all([invalidateAfterAdminMutation(client), invalidateAfterOrderMutation(client)]),
   });
   const amountMismatch = value.trim() !== '' && parseShekelsToAgorot(value) !== amount;
-  const ready = confirmed && reference.trim() !== '' && parseShekelsToAgorot(value) === amount;
+  // Cash often has no paper receipt, so the number may stay empty. A bank payment always has one.
+  const needsReference = effectiveChannel === 'bank';
+  const ready = confirmed && (!needsReference || reference.trim() !== '') && parseShekelsToAgorot(value) === amount;
 
   const changeChannel = (next: ReceiptChannel) => {
     setChannel(next);
@@ -47,11 +51,11 @@ export function useStaffReceipt({ amount, method, cashOnly, chooseCustodian, def
     setConfirmed(false);
   };
   const submit = () => {
-    if (ready) save.mutate(`${effectiveChannel}:${reference.trim()}`);
+    if (ready) save.mutate(`${effectiveChannel}:${reference.trim() || ownNumber}`);
   };
 
   return {
-    isCashOnly, effectiveChannel, holder, reference, value, confirmed, amountMismatch, ready, save, submit,
+    isCashOnly, effectiveChannel, holder, reference, value, confirmed, amountMismatch, needsReference, ready, save, submit,
     setConfirmed, changeChannel,
     changeHolder: unconfirmAfter(setHolder),
     changeValue: unconfirmAfter(setValue),

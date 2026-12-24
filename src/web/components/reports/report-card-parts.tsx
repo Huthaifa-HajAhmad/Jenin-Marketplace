@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { RatioMetric, ReportKey } from '@domain/reports/types';
 import { REPORT_TITLES_AR } from '@domain/reports/types';
 import { Badge, type BadgeTone } from '@web/components/ui';
@@ -14,10 +14,20 @@ export function Digits({ children }: { children: ReactNode }) {
 
 export function RatioText({ metric }: { metric: RatioMetric }) {
   return (
-    <bdi dir="ltr" className="font-semibold tabular-nums text-ink">
-      {metric.ratePct}% ({metric.numerator} / {metric.denominator})
-    </bdi>
+    <span className="font-semibold text-ink">
+      <Digits>{metric.ratePct}%</Digits> (<Digits>{metric.numerator}</Digits> من <Digits>{metric.denominator}</Digits>)
+    </span>
   );
+}
+
+/** Counts under a label such as "open / closed". Each number is isolated, so the row reads right to left like its label. */
+export function Counts({ values }: { values: readonly number[] }) {
+  return values.map((value, index) => (
+    <Fragment key={index}>
+      {index > 0 && ' / '}
+      <Digits>{value}</Digits>
+    </Fragment>
+  ));
 }
 
 export function MetricRow({ label, children }: { label: string; children: ReactNode }) {
@@ -29,13 +39,8 @@ export function MetricRow({ label, children }: { label: string; children: ReactN
   );
 }
 
-/** The numbered report heading, such as "1. Commercial revenue". */
-export function ReportTitle({ n, report }: { n: number; report: ReportKey }) {
-  return (
-    <h2 className="text-heading font-bold text-ink">
-      {n}. {REPORT_TITLES_AR[report]}
-    </h2>
-  );
+export function ReportTitle({ report }: { report: ReportKey }) {
+  return <h2 className="text-heading font-bold text-ink">{REPORT_TITLES_AR[report]}</h2>;
 }
 
 /** Hours with the Arabic unit, or a "not available yet" note when there is no data. */
@@ -65,7 +70,7 @@ export function BreakdownBadges({
       <div className="flex flex-wrap gap-1.5">
         {items.map((item) => (
           <Badge key={item.key} tone={tone}>
-            {item.label}: <Digits>{item.value}</Digits>
+            {item.label}: {item.value}
           </Badge>
         ))}
       </div>

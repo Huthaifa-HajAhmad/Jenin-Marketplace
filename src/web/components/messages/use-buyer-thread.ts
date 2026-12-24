@@ -14,6 +14,7 @@ export function useBuyerThread(listingId: string, userId: string) {
     queryKey: queryKeys.threadMessages(userId, threadId),
     queryFn: () => fetchThreadMessages(threadId),
     enabled: Boolean(thread),
+    refetchInterval: 10_000,
   });
   return { threads, thread, messages };
 }

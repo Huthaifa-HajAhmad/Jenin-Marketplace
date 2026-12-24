@@ -2,11 +2,9 @@ import type { DraftErrors } from '@web/components/listings/create/draft-errors';
 import type { DraftPatch, ListingDraft } from '@web/components/listings/create/listing-draft';
 import { Field, Input, SwitchRow } from '@web/components/ui';
 
-const Shekel = () => <bdi dir="ltr">₪</bdi>;
-
-function EstimatedValueField({ draft, patch, error }: { draft: ListingDraft; patch: DraftPatch; error?: string }) {
+export function EstimatedValueField({ draft, patch, error }: { draft: ListingDraft; patch: DraftPatch; error?: string }) {
   return (
-    <Field label={<>القيمة التقديرية (<Shekel />)</>} hint={<>الحد الأدنى <bdi dir="ltr">₪30</bdi>. فارغ = سعر البيع.</>} error={error}>
+    <Field label="القيمة التقديرية بالشيكل" hint={<>الحد الأدنى <bdi dir="ltr">₪30</bdi>. فارغ = سعر البيع.</>} error={error}>
       {(control) => (
         <Input {...control} inputMode="decimal" value={draft.estimatedValueInput} onChange={(e) => patch({ estimatedValueInput: e.target.value })} />
       )}
@@ -15,12 +13,12 @@ function EstimatedValueField({ draft, patch, error }: { draft: ListingDraft; pat
 }
 
 /** The offers switch; advanced listings may also set a hidden lowest acceptable price. */
-function NegotiationFields({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
+export function NegotiationFields({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
   return (
-    <div className="sm:col-span-2">
-      <SwitchRow label="يقبل عروض الأسعار" checked={draft.isNegotiable} onChange={(isNegotiable) => patch({ isNegotiable })} />
+    <div>
+      <SwitchRow label="تقبل عروض الأسعار من المشتري" checked={draft.isNegotiable} onChange={(isNegotiable) => patch({ isNegotiable })} />
       {draft.isNegotiable && draft.editorMode === 'advanced' && (
-        <Field label="أدنى سعر تقبله" hint="لا يظهر للمشترين." className="sm:max-w-xs">
+        <Field label="أدنى سعر تقبله بالشيكل" hint="لا يظهر للمشترين." className="sm:max-w-xs">
           {(control) => (
             <Input {...control} inputMode="decimal" value={draft.privateMinInput} onChange={(e) => patch({ privateMinInput: e.target.value })} placeholder="مثال: 150" />
           )}
@@ -49,7 +47,7 @@ export function PricingFields({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {isMerchant && (
-        <Field label={<>السعر الأصلي في المحل (<Shekel />)</>} error={errors.regularPrice}>
+        <Field isRequired label="السعر الأصلي في المحل بالشيكل" error={errors.regularPrice}>
           {(control) => (
             <Input {...control} inputMode="decimal" required value={draft.regularPriceInput} onChange={(e) => patch({ regularPriceInput: e.target.value })} placeholder="مثال: 200" />
           )}
@@ -57,7 +55,8 @@ export function PricingFields({
       )}
 
       <Field
-        label={<>{isMerchant ? 'سعر العرض بعد الخصم' : 'سعر البيع'} (<Shekel />)</>}
+        isRequired
+        label={isMerchant ? 'سعر العرض بعد الخصم بالشيكل' : 'سعر البيع بالشيكل'}
         error={errors.price}
       >
         {(control) => (
@@ -75,10 +74,6 @@ export function PricingFields({
           />
         )}
       </Field>
-
-      {draft.serviceMode === 'managed' && <EstimatedValueField draft={draft} patch={patch} error={errors.estimatedValue} />}
-
-      <NegotiationFields draft={draft} patch={patch} />
     </div>
   );
 }

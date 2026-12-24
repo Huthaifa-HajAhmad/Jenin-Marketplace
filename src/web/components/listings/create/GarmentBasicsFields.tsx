@@ -11,7 +11,6 @@ import {
 } from '@domain/listings/rules';
 import type { DraftErrors } from '@web/components/listings/create/draft-errors';
 import type { DraftPatch, ListingDraft } from '@web/components/listings/create/listing-draft';
-import { TownField } from '@web/components/listings/create/TownField';
 import { Field, Input, Select, Textarea } from '@web/components/ui';
 
 type FieldsProps = { draft: ListingDraft; patch: DraftPatch; errors: DraftErrors };
@@ -28,7 +27,7 @@ export function CategoryAndCondition({ draft, patch, errors }: FieldsProps) {
             </Select>
           )}
         </Field>
-        <Field label="الحالة" hint={draft.condition && CONDITION_META[draft.condition].descriptionAr} error={errors.condition}>
+        <Field isRequired label="الحالة" hint={draft.condition && CONDITION_META[draft.condition].descriptionAr} error={errors.condition}>
           {(control) => (
             <Select {...control} value={draft.condition} onChange={(e) => patch({ condition: e.target.value as ConditionGrade })}>
               <option value="" disabled>اختر الحالة</option>
@@ -54,10 +53,10 @@ export function CategoryAndCondition({ draft, patch, errors }: FieldsProps) {
 export function TitleAndDescription({ draft, patch, errors }: FieldsProps) {
   return (
     <>
-      <Field label="عنوان القطعة" error={errors.titleAr}>
+      <Field isRequired label="عنوان القطعة" error={errors.titleAr}>
         {(control) => <Input {...control} required value={draft.titleAr} onChange={(e) => patch({ titleAr: e.target.value })} placeholder="مثال: جاكيت صوف شتوي" />}
       </Field>
-      <Field label="الوصف" error={errors.descriptionAr}>
+      <Field isRequired label="الوصف" error={errors.descriptionAr}>
         {(control) => (
           <Textarea {...control} rows={3} required value={draft.descriptionAr} onChange={(e) => patch({ descriptionAr: e.target.value })} placeholder="القماش، كم مرة لُبست، وأي تفصيل يهم المشتري" />
         )}
@@ -69,10 +68,10 @@ export function TitleAndDescription({ draft, patch, errors }: FieldsProps) {
 export function ColorAndSize({ draft, patch, errors }: FieldsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <Field label="اللون" error={errors.colorAr}>
+      <Field isRequired label="اللون" error={errors.colorAr}>
         {(control) => <Input {...control} required value={draft.colorAr} onChange={(e) => patch({ colorAr: e.target.value })} placeholder="مثال: أسود" />}
       </Field>
-      <Field label="المقاس" error={errors.sizeLabel}>
+      <Field isRequired label="المقاس" error={errors.sizeLabel}>
         {(control) => <Input {...control} required value={draft.sizeLabel} onChange={(e) => patch({ sizeLabel: e.target.value })} placeholder="مثال: M أو 40" />}
       </Field>
       <Field label="نظام المقاس">
@@ -86,13 +85,10 @@ export function ColorAndSize({ draft, patch, errors }: FieldsProps) {
   );
 }
 
-export function BrandAndArea({ draft, patch, errors }: FieldsProps) {
+export function BrandField({ draft, patch }: Omit<FieldsProps, 'errors'>) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <Field label={<>العلامة التجارية <span className="text-caption font-normal text-ink-muted">اختياري</span></>}>
-        {(control) => <Input {...control} value={draft.brand} onChange={(e) => patch({ brand: e.target.value })} placeholder="مثال: محلي أو Zara" />}
-      </Field>
-      <TownField area={draft.area} error={errors.area} onChange={(area) => patch({ area })} />
-    </div>
+    <Field label="العلامة التجارية">
+      {(control) => <Input {...control} value={draft.brand} onChange={(e) => patch({ brand: e.target.value })} placeholder="مثال: محلي أو Zara" />}
+    </Field>
   );
 }

@@ -8,7 +8,7 @@ import {
 import { ReturnTerms } from '@web/components/ReturnTerms';
 import { Badge, Money } from '@web/components/ui';
 import type { DisputeCaseDto, DisputeDetailResponse } from '@web/lib/disputes-api';
-import { formatPalestineDateTime } from '@web/lib/formatters';
+import { formatPalestineDateTime, shortReference } from '@web/lib/formatters';
 
 type DisputeProps = { dispute: DisputeCaseDto };
 
@@ -22,7 +22,7 @@ export function CaseHeader({ dispute }: DisputeProps) {
             <>
               قضية{' '}
               <bdi dir="ltr" className="tabular-nums">
-                #{dispute.id.slice(0, 8)}
+                {shortReference(dispute.id)}
               </bdi>
             </>
           )}

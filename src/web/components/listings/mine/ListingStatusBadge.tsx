@@ -4,9 +4,10 @@ import type { SellerOwnListingDto } from '@web/lib/api';
 import { ARCHIVE_REASON_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
 
 /** Moderation status in words. An archived listing says who stopped it and why. */
-export function ListingStatusBadge({ listing }: { listing: SellerOwnListingDto }) {
+export function ListingStatusBadge({ listing, isSoldOut }: { listing: SellerOwnListingDto; isSoldOut: boolean }) {
   switch (listing.moderationStatus) {
     case 'active':
+      if (isSoldOut) return <Badge tone="neutral" icon={CheckCircle2}>{listing.listingType === 'donation' ? 'تم التبرع بها' : 'بيعت'}</Badge>;
       return <Badge tone="brand" icon={CheckCircle2}>منشور</Badge>;
     case 'pending_review':
       return <Badge tone="accent" icon={Clock}>بانتظار المراجعة</Badge>;

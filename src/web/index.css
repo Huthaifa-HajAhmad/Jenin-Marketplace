@@ -163,6 +163,16 @@
   }
 }
 
+/*
+ * A red star after the name of a question that must be answered. The part after the slash is
+ * what screen readers say: nothing, because the section heading already says "required".
+ */
+.required-mark::after {
+  content: " *";
+  content: " *" / "";
+  color: var(--color-danger);
+}
+
 /* A short answer, or the content of an opened section, settles into place. */
 @keyframes reveal {
   from { opacity: 0; transform: translateY(-6px); }

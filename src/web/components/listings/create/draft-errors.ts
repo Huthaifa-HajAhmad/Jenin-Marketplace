@@ -28,7 +28,7 @@ function detailErrors(draft: ListingDraft): DraftErrors {
   for (const key of CATEGORY_SPECS[draft.category].requiredMeasurements) {
     if (!measured[key]) errors[measurementErrorKey(key)] = `اكتب ${MEASUREMENT_META[key].labelAr}.`;
   }
-  if (draft.noKnownDefects === null) errors.defects = 'اختر إن كانت القطعة فيها عيوب.';
+  if (draft.noKnownDefects === null) errors.defects = 'اختر إن كان في القطعة عيوب.';
   if (draft.noKnownDefects === false && draft.defects.length === 0) errors.defects = 'اختر نوع العيب.';
   if (draft.editorMode === 'advanced' && draft.extraVariants.some(isIncompleteVariant)) {
     errors.variants = 'أكمل المقاس واللون أو احذف السطر الناقص.';

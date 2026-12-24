@@ -10,9 +10,15 @@ const PURPOSE_OPTIONS = [
 ] as const;
 
 const SERVICE_OPTIONS = [
-  { value: 'self', label: <>بيع بنفسك ({pct('5%')})</> },
-  { value: 'managed', label: <>خلّيها علينا ({pct('20%')})</> },
+  { value: 'self', label: <>بيع بنفسك · عمولة&nbsp;{pct('5%')}</> },
+  { value: 'managed', label: <>خلّيها علينا · عمولة&nbsp;{pct('20%')}</> },
 ] as const;
+
+/** What the seller gets for the commission. */
+const SERVICE_NOTES: Record<ServiceMode, string> = {
+  self: 'تصوّر القطعة وتتابع البيع بنفسك. تُخصم العمولة من السعر عند البيع فقط.',
+  managed: 'نستلم القطعة ونصوّرها ونفحصها ونسلّمها عنك. تُخصم العمولة من السعر عند البيع فقط، والفحص مشمول.',
+};
 
 function ChannelField({ draft, patch }: { draft: ListingDraft; patch: DraftPatch }) {
   return (
@@ -25,7 +31,7 @@ function ChannelField({ draft, patch }: { draft: ListingDraft; patch: DraftPatch
         onChange={(sellerChannel) => patch({ sellerChannel })}
         options={[
           { value: 'personal', label: 'قطعة شخصية' },
-          { value: 'merchant', label: <>مخزون المحل · خصم {pct('15%+')}</> },
+          { value: 'merchant', label: <>مخزون المحل · خصم&nbsp;{pct('15%')} فأكثر</> },
         ]}
       />
     </div>
@@ -47,7 +53,7 @@ export function ListingTypeFields({
     <div className="space-y-4">
       {isShop && <ChannelField draft={draft} patch={patch} />}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="space-y-4">
         <div className="space-y-2">
           <p className="text-subhead font-medium text-ink">الغرض</p>
           <Segmented<ListingType>
@@ -68,6 +74,7 @@ export function ListingTypeFields({
               value={draft.serviceMode}
               onChange={(serviceMode) => patch({ serviceMode })}
             />
+            <p className="text-caption text-ink-muted">{SERVICE_NOTES[draft.serviceMode]}</p>
           </div>
         )}
       </div>

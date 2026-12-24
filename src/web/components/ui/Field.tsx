@@ -16,12 +16,15 @@ export function Field({
   label,
   hint,
   error,
+  isRequired = false,
   className = '',
   children,
 }: {
   label: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
+  /** Adds a red star after the label. */
+  isRequired?: boolean;
   className?: string;
   children: (control: FieldControlProps) => ReactNode;
 }) {
@@ -32,7 +35,7 @@ export function Field({
 
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-subhead font-medium text-ink">
+      <label htmlFor={id} className={cn('text-subhead font-medium text-ink', isRequired && 'required-mark')}>
         {label}
       </label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}

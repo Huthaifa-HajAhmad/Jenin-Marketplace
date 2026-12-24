@@ -9,6 +9,7 @@ export function ThreadList({ threads, activeId }: { threads: ThreadSummary[]; ac
     <ul className="list-none divide-y divide-line p-0">
       {threads.map((thread) => {
         const isActive = thread.id === activeId;
+        const hasUnread = thread.unreadCount > 0;
         return (
           <li key={thread.id}>
             <Link
@@ -27,18 +28,22 @@ export function ThreadList({ threads, activeId }: { threads: ThreadSummary[]; ac
               )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-subhead font-semibold text-ink">{thread.counterpartyAlias}</span>
+                  <span className="truncate text-subhead font-semibold text-ink"><bdi>{thread.counterpartyAlias}</bdi></span>
                   <span className="shrink-0 text-micro text-ink-muted">
                     {formatPalestineDateTime(thread.lastMessageAt ?? thread.updatedAt)}
                   </span>
                 </span>
                 <span className="truncate text-caption text-ink-muted">{thread.listingTitleAr}</span>
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-caption text-ink">{thread.lastMessageBody ?? 'لا توجد رسائل بعد'}</span>
-                  <span className="shrink-0 rounded-full bg-sunken px-2 text-micro text-ink-muted">
-                    <bdi dir="ltr" className="tabular-nums">{thread.messageCount}</bdi>
-                    <span className="sr-only"> رسالة</span>
+                  <span className={`truncate text-caption text-ink ${hasUnread ? 'font-semibold' : ''}`}>
+                    <bdi>{thread.lastMessageBody ?? 'لا توجد رسائل بعد'}</bdi>
                   </span>
+                  {hasUnread && (
+                    <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-micro font-semibold text-white">
+                      <bdi dir="ltr" className="tabular-nums">{thread.unreadCount}</bdi>
+                      <span className="sr-only"> غير مقروءة</span>
+                    </span>
+                  )}
                 </span>
               </span>
             </Link>

@@ -4,6 +4,7 @@ import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { Button, Field, Input } from '@web/components/ui';
 import { apiFetch } from '@web/lib/http';
+import { shortReference } from '@web/lib/formatters';
 
 const MIN_EXTRA_DAYS = 1;
 const MAX_EXTRA_DAYS = 14;
@@ -70,7 +71,7 @@ export function GroupControls({ groupId }: { groupId: string }) {
   return (
     <div className="space-y-3 rounded-tile bg-sunken p-3">
       <p className="text-caption font-semibold text-ink">
-        مجموعة التجميع <bdi dir="ltr" className="tabular-nums">#{groupId.slice(0, 8)}</bdi>
+        مجموعة التجميع <bdi dir="ltr" className="tabular-nums">{shortReference(groupId)}</bdi>
       </p>
       <div className="grid gap-2 sm:flex sm:flex-wrap">
         <Button variant="secondary" size="sm" disabled={reminders.isPending} onClick={() => reminders.mutate()} fullWidthOnMobile>

@@ -127,7 +127,7 @@ export function listUserThreads(
   userId: string,
   listingId?: string,
 ): ThreadSummary[] {
-  const args: unknown[] = [userId, userId];
+  const args: unknown[] = [userId, userId, userId];
   let listingFilter = '';
   if (listingId && listingId.trim()) {
     listingFilter = 'AND t.listing_id = ?';
@@ -169,7 +169,12 @@ export function listUserThreads(
         (
           SELECT COUNT(*) FROM messages m
           WHERE m.thread_id = t.id
-        ) AS messageCount
+        ) AS messageCount,
+        (
+          SELECT COUNT(*) FROM notification_events n
+          WHERE n.recipient_user_id = ? AND n.category = 'messages' AND n.entity_id = t.id
+            AND n.delivery_status != 'suppressed' AND n.read_at IS NULL
+        ) AS unreadCount
        FROM threads t
        INNER JOIN listings l ON l.id = t.listing_id
        INNER JOIN users b ON b.id = t.buyer_id
@@ -193,6 +198,7 @@ export function listUserThreads(
     lastMessageBody: string | null;
     lastMessageAt: string | null;
     messageCount: number;
+    unreadCount: number;
   }>;
 
   return rows.map((r) => {
@@ -218,6 +224,7 @@ export function listUserThreads(
       lastMessageBody: r.lastMessageBody,
       lastMessageAt: r.lastMessageAt,
       messageCount: r.messageCount,
+      unreadCount: r.unreadCount,
       updatedAt: r.updatedAt,
     };
   });

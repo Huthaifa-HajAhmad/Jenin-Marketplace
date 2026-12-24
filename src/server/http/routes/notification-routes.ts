@@ -12,17 +12,16 @@ import {
   removeFavorite,
   updateSavedSearch,
 } from '../../services/discovery-alerts-service';
+import { deliverQueuedNotifications } from '../../services/notification-delivery';
 import {
   getNotificationPreferences,
   listUserNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-  processNotificationQueue,
   updateNotificationPreferences,
 } from '../../services/notification-queue-service';
 import {
   countUserPushSubscriptions,
-  dispatchPushForNotifications,
   hasUserPushSubscription,
   removePushSubscription,
   upsertPushSubscription,
@@ -100,12 +99,7 @@ export function registerNotificationRoutes(app: Hono, deps: AppDependencies): vo
 
     const now = nowFn();
     evaluateSavedSearchMatches(deps.sqlite, now, { userId: userOrRes.id });
-    const queued = processNotificationQueue(deps.sqlite, now, userOrRes.id);
-    if (deps.pushProvider && queued.deliveredItems.length > 0) {
-      void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, queued.deliveredItems, now).catch(
-        () => undefined,
-      );
-    }
+    deliverQueuedNotifications(deps, now, userOrRes.id);
 
     const category = c.req.query('category') ?? undefined;
     const unreadOnly = c.req.query('unreadOnly') === 'true';
@@ -223,12 +217,7 @@ export function registerNotificationRoutes(app: Hono, deps: AppDependencies): vo
       userId: userOrRes.id,
       savedSearchId: searchId,
     });
-    const queued = processNotificationQueue(deps.sqlite, now, userOrRes.id);
-    if (deps.pushProvider && queued.deliveredItems.length > 0) {
-      void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, queued.deliveredItems, now).catch(
-        () => undefined,
-      );
-    }
+    deliverQueuedNotifications(deps, now, userOrRes.id);
     return c.json(matchRes);
   });
 

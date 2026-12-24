@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { expect } from 'vitest';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
+import type { PushDeliveryProvider } from '../../src/server/adapters/web-push';
 import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { openDatabase, type DatabaseBundle } from '../../src/server/db/connection';
 import { createApp } from '../../src/server/http/app';
@@ -31,6 +32,7 @@ export function createIsolatedNotificationApp(
   handles: IsolatedHandle[],
   initialIso = '2026-12-10T10:00:00.000Z',
   staffReceipts = false,
+  pushProvider?: PushDeliveryProvider,
 ) {
   let clockMs = new Date(initialIso).getTime();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-dv05b-'));
@@ -41,6 +43,7 @@ export function createIsolatedNotificationApp(
     sqlite: bundle.sqlite,
     otpProvider: new DevPhoneVerificationAdapter({ isProduction: false }),
     imageStorage: new LocalDiskImageStorage(path.join(tmpDir, 'uploads')),
+    pushProvider,
     now: () => new Date(clockMs),
     config: {
       staffReceipts,

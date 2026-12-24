@@ -1,7 +1,7 @@
-import { RefreshCw, Search, Trash2 } from 'lucide-react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { SavedSearches } from '@web/components/notifications/use-saved-searches';
-import { Button, buttonClass, EmptyState, Money } from '@web/components/ui';
+import { Button, Money } from '@web/components/ui';
 import type { SavedSearchDto } from '@web/lib/notification-api';
 
 function SearchSummary({ s }: { s: SavedSearchDto }) {
@@ -81,18 +81,7 @@ export function SavedSearchList({ searches }: { searches: SavedSearches }) {
     );
   }
   if (searches.searches.length === 0) {
-    return (
-      <EmptyState
-        icon={Search}
-        title="لا توجد عمليات بحث محفوظة بعد"
-        headingLevel={3}
-        action={
-          <Link to="/" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
-            احفظ بحثاً من صفحة التصفح
-          </Link>
-        }
-      />
-    );
+    return <p className="text-caption text-ink-muted">لا توجد عمليات بحث محفوظة بعد.</p>;
   }
   return (
     <ul className="list-none space-y-3 p-0">
