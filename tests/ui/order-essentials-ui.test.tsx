@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ShopResponse } from '../../src/shared/contracts/shop';
 import { AppRoutes } from '../../src/web/App';
+import { markStorySeen } from '../../src/web/components/auth/story/story-seen';
 import { ShopDetailsCard } from '../../src/web/components/admin/ShopDetailsCard';
 import { CheckoutHoldCard } from '../../src/web/components/cart/CheckoutHoldCard';
 import { OrdersCard } from '../../src/web/components/cart/OrdersCard';
@@ -207,6 +208,7 @@ it.each([['/help', 'المساعدة'], ['/terms', 'شروط الاستخدام'
 
 it('links the terms before a phone number is sent, in a new tab so the typed number is kept', async () => {
   serve({});
+  markStorySeen();
   show(<AppRoutes />, '/auth');
   expect(await screen.findByRole('link', { name: 'شروط الاستخدام' })).toHaveAttribute('target', '_blank');
   expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toHaveAttribute('target', '_blank');

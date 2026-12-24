@@ -3,14 +3,18 @@ import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WhatsappConfirm } from '../../src/web/components/auth/onboarding/ConfirmStep';
 import { SignInFlow } from '../../src/web/components/auth/SignInFlow';
 import { useSignIn, type SignInState } from '../../src/web/components/auth/use-sign-in';
+import { markStorySeen } from '../../src/web/components/auth/story/story-seen';
 import { clearPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
 
 const makeClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+
+// These tests are about signing in; the opening story has its own file.
+beforeEach(markStorySeen);
 
 afterEach(() => {
   cleanup();

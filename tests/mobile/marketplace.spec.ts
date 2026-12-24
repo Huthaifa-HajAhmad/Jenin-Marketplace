@@ -1,6 +1,6 @@
 import { checkAccessibility, checkReportForm, checkSellerForm } from './accessibility';
 import { keyboardSignIn, tabTo } from './keyboard';
-import { completeProfile } from './onboarding';
+import { completeProfile, skipStory } from './onboarding';
 import { account, rehearse, signIn } from './rehearsal';
 import { test, expect, type Page } from '@playwright/test';
 import { startStage, cleanupStage, stopServer, origin, restartAndCheck } from './staging';
@@ -54,6 +54,7 @@ for (const width of [360, 390]) {
 test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page }) => {
   await page.goto(origin + '/donations');
   await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
+  await skipStory(page);
   await page.getByLabel('رقم هاتفك').fill('٠59٩88٧٧66');
   await page.getByRole('button', { name: 'متابعة' }).click();
   const code = await page.locator('bdi').filter({ hasText: /^\d{6}$/ }).innerText({ timeout: 5000 });

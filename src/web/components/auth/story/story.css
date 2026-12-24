@@ -1,0 +1,47 @@
+/*
+ * Motion for the opening story. Every keyframe starts hidden or moved and ends in the normal
+ * look, so a scene is complete when motion is off (the global reduced-motion rule stops it).
+ */
+.story-move {
+  transform-box: fill-box;
+  animation: 0.8s var(--ease-out-strong) backwards;
+}
+.story-pop { animation-name: story-pop; animation-duration: 0.5s; transform-origin: 50% 60%; }
+.story-rise { animation-name: story-rise; }
+.story-from-right { animation-name: story-from-right; }
+.story-from-left { animation-name: story-from-left; }
+.story-fade { animation-name: story-fade; }
+.story-lift { animation-name: story-lift; transform-origin: 100% 50%; }
+.story-swing { animation-name: story-swing; animation-duration: 1.6s; animation-timing-function: ease-out; transform-origin: 50% 0; }
+.story-pay { animation-name: story-pay; }
+.story-give-bag { animation-name: story-give-bag; animation-duration: 1.15s; }
+.story-give-coat { animation-name: story-give-coat; animation-duration: 1.15s; }
+.story-line { animation: story-line 0.5s var(--ease-out-strong) backwards; }
+.story-thread { animation: story-line 1.9s ease-in-out 0.1s backwards; }
+/* The camera flash is only there while it plays. */
+.story-flash { opacity: 0; animation: story-flash 0.45s ease-out; }
+
+@keyframes story-pop { from { opacity: 0; transform: scale(0.7); } }
+@keyframes story-rise { from { opacity: 0; transform: translateY(26px); } }
+@keyframes story-from-right { from { opacity: 0; transform: translateX(60px); } }
+@keyframes story-from-left { from { opacity: 0; transform: translateX(-60px); } }
+@keyframes story-fade { from { opacity: 0; } }
+@keyframes story-lift { from { transform: translateY(16px) rotate(-14deg); } }
+@keyframes story-swing {
+  0% { transform: rotate(16deg); }
+  30% { transform: rotate(-10deg); }
+  55% { transform: rotate(6deg); }
+  80% { transform: rotate(-2deg); }
+}
+@keyframes story-pay { from { opacity: 0; transform: translate(62px, -8px); } }
+@keyframes story-give-bag { from { transform: translateX(-34px); } }
+@keyframes story-give-coat { from { transform: translate(36px, -8px); } }
+@keyframes story-line {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes story-flash {
+  0% { opacity: 0; }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
