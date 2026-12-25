@@ -17,6 +17,7 @@ import { SimulatedCashCollectionAdapter, StaffReceipts } from '../adapters/cash-
 import { getPublicListingById, type PublicListingDto } from '../services/listing-search';
 import { getAuthenticatedUser, createCsrfOriginMiddleware, type AppDependencies } from './context';
 import { registerAdminRoutes } from './routes/admin-routes';
+import { registerAdminsRoutes } from './routes/admins-routes';
 import { registerAuthRoutes } from './routes/auth-routes';
 import { registerWhatsappWebhookRoutes } from './routes/whatsapp-webhook-routes';
 import { registerCommerceRoutes } from './routes/commerce-routes';
@@ -155,6 +156,7 @@ export function createApp(deps: AppDependencies): Hono {
   registerDisputeRoutes(app, deps);
   registerReviewRoutes(app, deps);
   registerAdminRoutes(app, deps);
+  registerAdminsRoutes(app, deps);
   registerPaymentReview(app, deps);
   registerDonationRoutes(app, deps);
   registerNotificationRoutes(app, deps);
