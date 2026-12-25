@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3';
 import { parsePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
 import type { AdminInvitationRow } from '../../shared/contracts/api';
 import { maskPhoneE164 } from '../adapters/phone-verification';
+import { ensureInvited } from './admins';
 
 export const INVITATION_TTL_DAYS = 7;
 
@@ -195,11 +196,7 @@ export function ensureBootstrapAdmin(sqlite: Database.Database, rawAdminPhone: s
         VALUES (?, ?, 1, 1, 'admin', ?, ?, ?)`)
         .run(userId, parsed.e164, 'إدارة سوق جنين', 'جنين', nowIso);
     }
-    if (!sqlite.prepare('SELECT 1 FROM pilot_invitations WHERE user_id = ?').get(userId)) {
-      sqlite.prepare(
-        'INSERT INTO pilot_invitations (id, token_hash, user_id, note, created_at, used_at) VALUES (?, NULL, ?, ?, ?, ?)',
-      ).run(randomUUID(), userId, 'مشرف النظام الأول', nowIso, nowIso);
-    }
+    ensureInvited(sqlite, userId, 'مشرف النظام الأول', nowIso);
     return { userId, phoneE164: parsed.e164 };
   }).immediate();
 }

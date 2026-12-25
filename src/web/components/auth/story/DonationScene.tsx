@@ -3,7 +3,7 @@ import { CREAM, Move, Paper, Place, Thread, WHITE } from '@web/components/auth/s
 import { Dana, DanaArm, Recipient, RecipientHand } from '@web/components/auth/story/people';
 
 const ROOFS = '#583e5e';
-const STARS = [[56, 112], [108, 82], [290, 90], [336, 142], [34, 172], [262, 128]] as const;
+const STARS = [[56, 112], [108, 82], [290, 90], [362, 116], [34, 172], [262, 128]] as const;
 
 function NightTown() {
   return (

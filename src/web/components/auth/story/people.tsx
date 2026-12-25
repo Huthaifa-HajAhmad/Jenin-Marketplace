@@ -134,13 +134,10 @@ export function SalmaArm() {
 export function Dana() {
   return (
     <>
-      <Paper d="M-4-68C36-70 44-30 40 4C38 30 48 50 40 76C22 88-4 80-8 50Z" fill="#3f2317" />
       <Paper d={BODY} fill="#3e8582" />
       <Stitches xs={[-54, -36, -18, 0, 18, 36, 54]} y={150} scale={0.85} fill="#f3dcb8" />
       <Stitches xs={[-45, -27, -9, 9, 27, 45]} y={166} scale={0.5} fill={GOLD} />
-      <Paper d={NECK} fill="#c78960" />
-      <Paper d={FACE} fill="#eab58e" />
-      <Paper d="M-30-24C-40-62-4-76 14-66C40-58 40-22 32 2C28 20 34 34 28 52C18 48 14 30 20 8C24-8 22-26 14-40C4-28-16-24-30-24Z" fill="#54301f" />
+      <Headscarf fill="#d5e6e0" fold="#a8c9c0" skin="#eab58e" />
     </>
   );
 }
