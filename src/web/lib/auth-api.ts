@@ -1,3 +1,4 @@
+import type { ChoosePasswordInput } from '@shared/contracts/password';
 import { apiFetch, clearInviteToken } from '@web/lib/http';
 
 export interface AuthUser {
@@ -12,6 +13,8 @@ export interface AuthUser {
   merchantApplicationStatus: 'none' | 'pending' | 'approved' | 'rejected';
   shopName: string | null;
   isFlagged: boolean;
+  /** An admin who has not chosen a password yet. */
+  needsPassword?: boolean;
 }
 
 export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
@@ -29,10 +32,11 @@ export function fetchMe() {
 export function requestOtp(phone: string) {
   return apiFetch<{
     phoneE164: string;
+    /** An admin's number. The next step is the password, so nothing else is sent. */
+    passwordRequired?: boolean;
     maskedDestination?: string;
     reference?: string;
     staffWhatsapp?: string;
-    bootstrapAvailable?: boolean;
     whatsappAutoVerify?: boolean;
     provider?: string;
     expiresAt: string;
@@ -43,11 +47,14 @@ export function requestOtp(phone: string) {
   });
 }
 
-export function bootstrapConfirmOtp(payload: { reference: string; token: string }) {
-  return apiFetch<{ ok: boolean }>('/api/auth/bootstrap-confirm', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+/** An admin's sign-in. The server sets the session cookie; the account is read afterwards. */
+export function passwordSignIn(payload: { phone: string; password: string }) {
+  return apiFetch<{ ok: boolean }>('/api/auth/password-sign-in', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** Sets an admin's password. Changing an existing one also needs the current one. */
+export function choosePassword(payload: ChoosePasswordInput) {
+  return apiFetch<{ ok: boolean }>('/api/auth/password', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 /** Signs in with the one-time code. The invitation is used up afterwards, so it is forgotten. */

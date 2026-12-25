@@ -1,13 +1,13 @@
 import type Database from 'better-sqlite3';
 import type { Context, MiddlewareHandler } from 'hono';
-import { getCookie } from 'hono/cookie';
+import { getCookie, setCookie } from 'hono/cookie';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { ImageStorageProvider } from '../adapters/image-storage';
 import { maskPhoneE164, type PhoneVerificationProvider } from '../adapters/phone-verification';
 import type { PushDeliveryProvider } from '../adapters/web-push';
 import type { AppDb } from '../db/connection';
 import { users } from '../db/schema';
-import { getUserBySessionToken } from '../services/auth-service';
+import { SESSION_TTL_MS, getUserBySessionToken } from '../services/auth-service';
 import type { PilotPaymentsMode } from '../settings';
 
 export const SESSION_COOKIE_NAME = 'jenin_session';
@@ -27,7 +27,6 @@ export interface AppDependencies {
     staffReceipts?: boolean;
     pilotPayments?: PilotPaymentsMode;
     adminPhone?: string;
-    adminBootstrapToken?: string;
     whatsappWebhookVerifyToken?: string;
     whatsappAppSecret?: string;
     whatsappAccessToken?: string;
@@ -50,7 +49,7 @@ export interface AppDependencies {
 
 export type DbUser = typeof users.$inferSelect;
 
-export function toAuthUserDto(user: DbUser) {
+export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
   return {
     id: user.id,
     aliasName: user.aliasName,
@@ -63,6 +62,8 @@ export function toAuthUserDto(user: DbUser) {
     merchantApplicationStatus: user.merchantApplicationStatus,
     shopName: user.shopName,
     isFlagged: user.isFlagged,
+    /** Local development signs admins in with a code on the screen, so nobody has to choose a password there. */
+    needsPassword: Boolean(deps.config?.staffWhatsapp) && user.role === 'admin' && !user.adminPasswordHash,
   };
 }
 
@@ -78,6 +79,12 @@ export function resolveCookieSecure(c: Context, deps: AppDependencies): boolean 
     }
   }
   return c.req.url.startsWith('https://');
+}
+
+export function setSessionCookie(c: Context, deps: AppDependencies, rawToken: string): void {
+  setCookie(c, SESSION_COOKIE_NAME, rawToken, {
+    httpOnly: true, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL_MS / 1000, secure: resolveCookieSecure(c, deps),
+  });
 }
 
 export function resolveClientKey(

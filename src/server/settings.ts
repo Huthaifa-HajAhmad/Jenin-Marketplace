@@ -26,7 +26,6 @@ const environment = storageSettings.extend({
   STAFF_WHATSAPP: z.string().regex(/^97[02]5[69][0-9]{7}$/).optional(),
   PILOT_PAYMENTS: z.enum(['cash_only', 'cash_and_bank', 'rehearsal']).optional(),
   ADMIN_PHONE: z.string().trim().min(1).optional(),
-  ADMIN_BOOTSTRAP_TOKEN: z.string().trim().min(16, 'Use at least 16 characters for ADMIN_BOOTSTRAP_TOKEN').optional(),
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().trim().min(8).optional(),
   WHATSAPP_APP_SECRET: z.string().trim().min(16).optional(),
   WHATSAPP_ACCESS_TOKEN: z.string().trim().min(16).optional(),
@@ -93,7 +92,6 @@ export function serverSettings(env: NodeJS.ProcessEnv) {
     staffWhatsapp: settings.STAFF_WHATSAPP,
     pilotPayments: settings.PILOT_PAYMENTS ?? (settings.STAFF_WHATSAPP ? 'cash_and_bank' as const : undefined),
     adminPhone,
-    adminBootstrapToken: settings.ADMIN_BOOTSTRAP_TOKEN,
     whatsappWebhookVerifyToken: settings.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
     whatsappAppSecret: settings.WHATSAPP_APP_SECRET,
     whatsappAccessToken: settings.WHATSAPP_ACCESS_TOKEN,
@@ -126,9 +124,6 @@ function checkProduction(settings: z.infer<typeof environment>, adminPhone?: str
     }
     if (!adminPhone) {
       blockers.push('Set ADMIN_PHONE to the operator phone number (+970 or +972).');
-    }
-    if (!settings.ADMIN_BOOTSTRAP_TOKEN) {
-      blockers.push('Set ADMIN_BOOTSTRAP_TOKEN (at least 16 characters) for initial operator sign-in.');
     }
     if (!['127.0.0.1', '::1'].includes(settings.HOST) && settings.TRUST_PROXY !== 'true') {
       blockers.push('Set TRUST_PROXY=true when running behind a reverse proxy.');

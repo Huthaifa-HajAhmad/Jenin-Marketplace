@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3';
 import { isSamePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
 import type { AdminMember } from '../../shared/contracts/admins';
 
-type AdminRow = Pick<AdminMember, 'id' | 'name' | 'phoneE164'>;
+type AdminRow = Pick<AdminMember, 'id' | 'name' | 'phoneE164'> & { hasPassword: 0 | 1 };
 
 function findByPhone(sqlite: Database.Database, phoneE164: string) {
   const variants = palestinePhoneVariants(phoneE164);
@@ -23,9 +23,11 @@ export function ensureInvited(sqlite: Database.Database, userId: string, note: s
 
 export function listAdmins(sqlite: Database.Database, viewerId: string, primaryPhone: string | undefined): AdminMember[] {
   return sqlite.prepare<[], AdminRow>(
-    "SELECT id, alias_name AS name, phone_e164 AS phoneE164 FROM users WHERE role = 'admin' ORDER BY created_at, rowid",
+    `SELECT id, alias_name AS name, phone_e164 AS phoneE164, admin_password_hash IS NOT NULL AS hasPassword
+     FROM users WHERE role = 'admin' ORDER BY created_at, rowid`,
   ).all().map((admin) => ({
     ...admin,
+    hasPassword: admin.hasPassword === 1,
     isYou: admin.id === viewerId,
     isPrimary: primaryPhone !== undefined && isSamePalestinePhone(admin.phoneE164, primaryPhone),
   }));
@@ -52,7 +54,7 @@ export function addAdmin(sqlite: Database.Database, { phone, name }: { phone: st
   }).immediate();
 }
 
-/** Turns an admin back into a normal member. The role is read on every request, so it works at once. */
+/** Turns an admin back into a normal member, who has no password. The role is read on every request, so it works at once. */
 export function removeAdmin(sqlite: Database.Database, id: string) {
-  sqlite.prepare("UPDATE users SET role = 'user' WHERE id = ?").run(id);
+  sqlite.prepare("UPDATE users SET role = 'user', admin_password_hash = NULL WHERE id = ?").run(id);
 }

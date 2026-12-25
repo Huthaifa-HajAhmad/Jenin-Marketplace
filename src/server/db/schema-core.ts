@@ -6,6 +6,8 @@ export const users = sqliteTable('users', {
   phoneVerified: integer('phone_verified', { mode: 'boolean' }).notNull().default(false),
   isAdultConfirmed: integer('is_adult_confirmed', { mode: 'boolean' }).notNull().default(false),
   role: text('role', { enum: ['user', 'staff', 'admin'] }).notNull().default('user'),
+  /** One-way form of an admin's password. Never send it to a browser. */
+  adminPasswordHash: text('admin_password_hash'),
   aliasName: text('alias_name').notNull(),
   realName: text('real_name'),
   area: text('area').notNull().default('جنين'),

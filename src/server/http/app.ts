@@ -1,3 +1,4 @@
+import { registerPasswordRoutes } from './routes/password-routes';
 import { registerPaymentReview } from './routes/payment-review';
 import { getPrivateDonationListingDetail } from '../services/donation-queries';
 import { registerDonationRoutes } from './routes/donation-routes';
@@ -126,7 +127,7 @@ export function createApp(deps: AppDependencies): Hono {
   app.use('/api/*', createCsrfOriginMiddleware(deps));
 
   if (deps.config?.inviteOnly) {
-    const signIn = new Set(['/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/bootstrap-confirm', '/api/auth/logout', '/api/webhooks/whatsapp']);
+    const signIn = new Set(['/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/password-sign-in', '/api/auth/logout', '/api/webhooks/whatsapp']);
     app.use('*', async (c, next) => {
       const route = c.req.path;
       if (signIn.has(route)) return next();
@@ -149,6 +150,7 @@ export function createApp(deps: AppDependencies): Hono {
   }
 
   registerAuthRoutes(app, deps);
+  registerPasswordRoutes(app, deps);
   registerListingRoutes(app, deps);
   registerCommerceRoutes(app, deps);
   registerFulfillmentRoutes(app, deps, cashProvider);

@@ -10,7 +10,7 @@ set both `INVITE_ONLY=true` and `DEV_OTP_VISIBLE=true` and use disposable number
 
 Run `pnpm check:production` to validate pilot configuration without opening the database.
 Unconfigured production runs stay blocked; invite-only pilots using `STAFF_WHATSAPP`,
-`PILOT_PAYMENTS`, `ADMIN_PHONE`, and `ADMIN_BOOTSTRAP_TOKEN` can start cleanly behind HTTPS
+`PILOT_PAYMENTS` and `ADMIN_PHONE` can start cleanly behind HTTPS
 (see [release readiness](RELEASE-READINESS.md#production-configuration) and [Dockerfile](Dockerfile)).
 Run `pnpm web-push:keys` to generate zero-cost VAPID keys for optional privacy-safe Web Push notifications.
 Server modules under `src/server/` are split into focused modules (`<=450` lines/file with barrel re-exports) alongside `src/web/` (`<=300` lines/file).

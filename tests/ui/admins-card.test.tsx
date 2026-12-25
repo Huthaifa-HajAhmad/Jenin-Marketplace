@@ -6,8 +6,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { AdminMember } from '../../src/shared/contracts/admins';
 import { AdminsCard } from '../../src/web/components/admin/AdminsCard';
 
-const OWNER: AdminMember = { id: 'usr_1', name: 'هدى', phoneE164: '+970599000001', isYou: true, isPrimary: true };
-const LAYLA: AdminMember = { id: 'usr_2', name: 'ليلى', phoneE164: '+970599777666', isYou: false, isPrimary: false };
+const OWNER: AdminMember = { id: 'usr_1', name: 'هدى', phoneE164: '+970599000001', isYou: true, isPrimary: true, hasPassword: true };
+const LAYLA: AdminMember = { id: 'usr_2', name: 'ليلى', phoneE164: '+970599777666', isYou: false, isPrimary: false, hasPassword: true };
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -18,7 +18,8 @@ function show(items: AdminMember[]) {
     const method = init?.method ?? 'GET';
     if (method !== 'GET') sent.push(`${method} ${String(input)} ${init?.body ?? ''}`.trim());
     if (method === 'POST') items = [...items, LAYLA];
-    if (method === 'DELETE') items = items.filter((item) => !String(input).endsWith(item.id));
+    if (String(input).endsWith('/password')) items = items.map((item) => (String(input).includes(item.id) ? { ...item, hasPassword: false } : item));
+    else if (method === 'DELETE') items = items.filter((item) => !String(input).endsWith(item.id));
     return Response.json({ items });
   }));
   render(<QueryClientProvider client={new QueryClient()}><AdminsCard userId="usr_1" /></QueryClientProvider>);
@@ -46,4 +47,17 @@ it('removes another admin only after a second tap, and offers no removal for you
   fireEvent.click(screen.getByRole('button', { name: 'تأكيد الإزالة' }));
   await waitFor(() => expect(screen.queryByText('ليلى')).not.toBeInTheDocument());
   expect(sent).toEqual(['DELETE /api/admin/admins/usr_2']);
+});
+
+it('resets a forgotten password after a second tap, and says what happens next', async () => {
+  const sent = show([OWNER, LAYLA]);
+  await screen.findByText('ليلى');
+  expect(screen.queryByRole('button', { name: 'إعادة ضبط كلمة سر هدى' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'إعادة ضبط كلمة سر ليلى' }));
+  expect(sent).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'تأكيد إعادة الضبط' }));
+  expect(await screen.findByText('بلا كلمة سر بعد')).toBeInTheDocument();
+  expect(sent).toEqual(['DELETE /api/admin/admins/usr_2/password']);
+  // There is nothing left to reset.
+  expect(screen.queryByRole('button', { name: 'إعادة ضبط كلمة سر ليلى' })).not.toBeInTheDocument();
 });

@@ -43,6 +43,13 @@ export function confirmSender(
   return tx.immediate();
 }
 
+/** Whoever confirms a number can let its owner in, so only an admin may do that for an admin. */
+export function isAdminPhone(sqlite: Database.Database, rawPhone: string): boolean {
+  const variants = palestinePhoneVariants(parsePalestinePhone(rawPhone)?.e164 ?? '');
+  return sqlite.prepare(`SELECT 1 FROM users WHERE role = 'admin' AND phone_e164 IN (${variants.map(() => '?').join(', ')})`)
+    .get(...variants) !== undefined;
+}
+
 /**
  * Every request that `confirmSender` would accept now, oldest first. For an invitation that is
  * only the newest request of each phone. The last nine digits identify the phone, because

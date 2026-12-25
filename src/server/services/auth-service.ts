@@ -10,12 +10,21 @@ import { sessions, users } from '../db/schema';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
 import { removePushSubscription } from './push-subscription-service';
 
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
 function hashesEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+}
+
+export function createSession(db: AppDb, userId: string, now: Date) {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const sessionExpires = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  db.insert(sessions).values({
+    id: `ses_${crypto.randomUUID()}`, tokenHash: sha256Hex(rawToken), userId, expiresAt: sessionExpires, createdAt: now.toISOString(),
+  }).run();
+  return { rawToken, sessionExpires };
 }
 
 export async function verifyPhoneOtp(
@@ -201,25 +210,7 @@ export async function verifyPhoneOtp(
         'UPDATE pilot_invitations SET user_id = ?, token_hash = NULL, used_at = ?, expires_at = NULL WHERE id = ?',
       ).run(user.id, nowIso, access.id);
     }
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    const sessionExpires = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
-    deps.db
-      .insert(sessions)
-      .values({
-        id: `ses_${crypto.randomUUID()}`,
-        tokenHash: sha256Hex(rawToken),
-        userId: user.id,
-        expiresAt: sessionExpires,
-        createdAt: nowIso,
-      })
-      .run();
-
-    return {
-      ok: true as const,
-      rawToken,
-      sessionExpires,
-      user,
-    };
+    return { ok: true as const, ...createSession(deps.db, user.id, now), user };
   });
 
   return verifyTx.immediate();

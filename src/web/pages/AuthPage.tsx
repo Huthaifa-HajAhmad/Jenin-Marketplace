@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AccountHub } from '@web/components/auth/AccountHub';
 import { isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
+import { ChoosePasswordStep } from '@web/components/auth/onboarding/PasswordStep';
 import { ProfileStep } from '@web/components/auth/onboarding/ProfileStep';
 import { WelcomeStep } from '@web/components/auth/onboarding/WelcomeStep';
 import { SignInFlow } from '@web/components/auth/SignInFlow';
@@ -22,6 +23,7 @@ export function AuthPage() {
   }, [isMember]);
   if (!user) return <SignInFlow />;
   if (!user.isAdultConfirmed) return <ProfileStep user={user} />;
+  if (user.needsPassword) return <ChoosePasswordStep />;
   if (isOnboardingView(user, state)) return <WelcomeStep user={user} />;
   if (pathname + search === SIGN_IN_AND_RETURN) return <Navigate to={readReturnPath()} replace />;
   return <AccountHub user={user} />;

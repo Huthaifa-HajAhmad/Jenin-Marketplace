@@ -104,7 +104,6 @@ export interface PendingPhoneState {
   reference?: string;
   staffWhatsapp?: string;
   maskedDestination?: string;
-  bootstrapAvailable?: boolean;
   whatsappAutoVerify?: boolean;
 }
 

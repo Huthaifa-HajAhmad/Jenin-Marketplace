@@ -44,6 +44,20 @@ whole `tls { ... }` block. Then deploy.
 
 6. Run the "Marketplace checks" workflow on `main`. It deploys after all checks pass.
 
+## Main admin
+
+`ADMIN_PHONE` in `app.env` is the main admin's number. Set the password once, and again if nobody can
+sign in. Over SSH, type the password at the prompt; it is not shown:
+
+```bash
+cd /srv/jenin
+read -rs PASSWORD && printf '%s' "$PASSWORD" | docker compose exec -T app node --import tsx src/server/admin-password-cli.ts; unset PASSWORD
+```
+
+It needs at least 10 characters and must not contain the phone number. To use another number, change
+`ADMIN_PHONE`, run `docker compose up -d --wait app`, and set the password again. The old number stays
+an admin until you remove it in `/admin`.
+
 ## Move the data from Railway
 
 1. Ask testers to stop using the site: anything added after the backup is lost.

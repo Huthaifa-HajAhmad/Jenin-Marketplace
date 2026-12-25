@@ -112,10 +112,10 @@ it('lets a visitor type a town that is not in the list', async () => {
   expect(screen.getByRole('button', { name: 'ابدأ التسوق' })).toBeEnabled();
 });
 
-it('waits for WhatsApp confirmation silently: no flicker, no internal code, no admin panel', async () => {
+it('waits for WhatsApp confirmation silently: no flicker, no internal code', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   savePendingPhoneState({
-    phone: '0598051380', reference: 'otp_wait_1', staffWhatsapp: '970599000111', bootstrapAvailable: true,
+    phone: '0598051380', reference: 'otp_wait_1', staffWhatsapp: '970599000111',
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
   });
   const calls = stubApi({
@@ -132,7 +132,6 @@ it('waits for WhatsApp confirmation silently: no flicker, no internal code, no a
   // Staff must read the number from WhatsApp itself, so the message never claims one.
   expect(message.searchParams.get('text')).not.toContain('599');
   expect(screen.queryByText('otp_wait_1')).not.toBeInTheDocument();
-  expect(screen.queryByText(/رمز التهيئة/)).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /اتصل بالمحل/ })).toHaveAttribute('href', 'tel:+970599000111');
 
   await act(async () => { await vi.advanceTimersByTimeAsync(7_000); });
@@ -140,16 +139,6 @@ it('waits for WhatsApp confirmation silently: no flicker, no internal code, no a
   expect(screen.queryByText(/جاري التحقق/)).not.toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('بانتظار رسالتك');
-});
-
-it('shows the first-admin panel only on the set-up address', async () => {
-  savePendingPhoneState({
-    phone: '0598051380', reference: 'otp_wait_2', staffWhatsapp: '970599000111', bootstrapAvailable: true,
-    expiresAt: new Date(Date.now() + 600_000).toISOString(),
-  });
-  stubApi({ '/api/auth/me': () => [200, { user: null }], '/api/auth/verify-otp': () => [409, { error: 'بانتظار تأكيد الموظف' }] });
-  renderAuth('/auth#setup');
-  expect(await screen.findByText('تأكيد دخول المشرف الأول (رمز التهيئة)')).toBeInTheDocument();
 });
 
 it('takes a returning member straight to their account, without the profile step', async () => {

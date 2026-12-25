@@ -230,7 +230,6 @@ describe('DV-54 Independent Review Remediations (H1, M1–M6, L3–L11)', () => 
         staffWhatsapp: '970599000001',
         pilotPayments: 'cash_only',
         adminPhone,
-        adminBootstrapToken: 'test-bootstrap-token-1234',
       },
     });
 

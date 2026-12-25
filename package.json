@@ -15,6 +15,7 @@
     "start": "node dist/server/index.mjs",
     "invite": "tsx src/server/invite-cli.ts",
     "confirm-phone": "tsx src/server/confirm-cli.ts",
+    "admin-password": "tsx src/server/admin-password-cli.ts",
     "check:production": "tsx src/server/index.ts --check-production",
     "backup": "tsx src/server/backup-cli.ts backup",
     "recovery": "tsx src/server/recovery-cli.ts",
