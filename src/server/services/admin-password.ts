@@ -2,6 +2,7 @@ import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:c
 import type Database from 'better-sqlite3';
 import { normalizeDigits, palestinePhoneVariants, parsePalestinePhone } from '../../shared/arabic/normalize';
 import { MIN_PASSWORD_LENGTH } from '../../shared/contracts/password';
+import { endSignIns } from './admins';
 import { sha256Hex } from './phone-requests';
 import { recordRateLimitHit } from './rate-limit';
 
@@ -60,12 +61,21 @@ export function findPasswordAdmin(sqlite: Database.Database, phone: string, isIn
   `).get(...variants);
 }
 
-/** Saves the password and signs out every other device. `keepSession` is the token of the device in use. */
-export async function setAdminPassword(sqlite: Database.Database, userId: string, password: string, keepSession = ''): Promise<void> {
+/** Which stored password the new one replaces (null: none), and the session token of the device in use. */
+type Change = { replaces: string | null; keepSession?: string };
+
+/**
+ * Saves the password and signs out every other device. Preparing it takes a moment. With `change`,
+ * nothing is saved and the answer is false if the admin was removed or reset in that moment.
+ */
+export async function setAdminPassword(sqlite: Database.Database, userId: string, password: string, change?: Change): Promise<boolean> {
   const hash = await hashPassword(password);
-  sqlite.transaction(() => {
+  return sqlite.transaction(() => {
+    const current = sqlite.prepare<[string], string | null>("SELECT admin_password_hash FROM users WHERE id = ? AND role = 'admin'").pluck().get(userId);
+    if (current === undefined || (change && change.replaces !== current)) return false;
     sqlite.prepare('UPDATE users SET admin_password_hash = ? WHERE id = ?').run(hash, userId);
-    sqlite.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, sha256Hex(keepSession));
+    endSignIns(sqlite, userId, change?.keepSession && sha256Hex(change.keepSession));
+    return true;
   }).immediate();
 }
 
@@ -73,6 +83,6 @@ export async function setAdminPassword(sqlite: Database.Database, userId: string
 export function resetAdminPassword(sqlite: Database.Database, userId: string): void {
   sqlite.transaction(() => {
     sqlite.prepare('UPDATE users SET admin_password_hash = NULL WHERE id = ?').run(userId);
-    sqlite.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    endSignIns(sqlite, userId);
   }).immediate();
 }

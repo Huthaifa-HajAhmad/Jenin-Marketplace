@@ -22,10 +22,12 @@ const ADMIN = {
 const PASSWORD = 'زيتون-جنين-2026';
 
 /** A small stand-in for the server: it knows one admin, who may be signed in and may have a password. */
-function open({ me = null as typeof ADMIN | null } = {}) {
+function open({ me = null as typeof ADMIN | null, loadsAccountOnce = false } = {}) {
+  let loads = 0;
   const sent: Array<[string, unknown]> = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url === '/api/auth/me' && loadsAccountOnce && (loads += 1) > 1) return Response.json({ error: 'تعذّر الاتصال.' }, { status: 500 });
     if (url === '/api/auth/me') return Response.json({ user: me });
     if (init?.method !== 'POST') return Response.json({ cart: 0, notifications: 0, messages: 0, admin: 0 });
     const body = JSON.parse(String(init.body)) as { password?: string; currentPassword?: string };
@@ -34,7 +36,9 @@ function open({ me = null as typeof ADMIN | null } = {}) {
     if (url === '/api/auth/password-sign-in') {
       if (body.password !== PASSWORD) return Response.json({ error: 'كلمة السر غير صحيحة.' }, { status: 403 });
       me = ADMIN;
+      return Response.json({ user: me });
     }
+    if (url === '/api/auth/logout') me = null;
     if (url === '/api/auth/password') {
       if (me && !me.needsPassword && body.currentPassword !== PASSWORD) return Response.json({ error: 'كلمة السر الحالية غير صحيحة.' }, { status: 403 });
       me = ADMIN;
@@ -94,6 +98,28 @@ it('asks an admin without a password to choose one before anything else', async 
   fireEvent.click(save);
   expect(await screen.findByRole('heading', { name: /حسابك موثّق/ })).toBeInTheDocument();
   expect(sent).toEqual([['/api/auth/password', { password: PASSWORD }]]);
+});
+
+it('moves on when the password is saved but the account cannot be loaded again', async () => {
+  open({ me: { ...ADMIN, needsPassword: true }, loadsAccountOnce: true });
+  fireEvent.change(await screen.findByLabelText('كلمة السر الجديدة'), { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+  expect(await screen.findByRole('heading', { name: /حسابك موثّق/ })).toBeInTheDocument();
+});
+
+it('enters with the sign-in answer alone, so a lost second request costs no try', async () => {
+  const sent = open({ loadsAccountOnce: true });
+  fireEvent.change(await typePhone(), { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+  expect(await screen.findByRole('heading', { name: /حسابك موثّق/ })).toBeInTheDocument();
+  expect(sent.filter(([url]) => url === '/api/auth/password-sign-in')).toHaveLength(1);
+});
+
+it('lets somebody leave the choose-a-password screen by signing out', async () => {
+  open({ me: { ...ADMIN, needsPassword: true } });
+  await screen.findByLabelText('كلمة السر الجديدة');
+  fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
+  expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
 it('changes the password from the account page, with the current one', async () => {

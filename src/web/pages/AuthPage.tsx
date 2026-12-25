@@ -23,7 +23,7 @@ export function AuthPage() {
   }, [isMember]);
   if (!user) return <SignInFlow />;
   if (!user.isAdultConfirmed) return <ProfileStep user={user} />;
-  if (user.needsPassword) return <ChoosePasswordStep />;
+  if (user.needsPassword) return <ChoosePasswordStep user={user} />;
   if (isOnboardingView(user, state)) return <WelcomeStep user={user} />;
   if (pathname + search === SIGN_IN_AND_RETURN) return <Navigate to={readReturnPath()} replace />;
   return <AccountHub user={user} />;

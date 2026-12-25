@@ -8,8 +8,8 @@ import {
   passwordProblem,
   setAdminPassword,
 } from '../../services/admin-password';
-import { createSession } from '../../services/auth-service';
-import { SESSION_COOKIE_NAME, requireStaff, resolveClientKey, setSessionCookie, type AppDependencies } from '../context';
+import { createSession, getUserBySessionToken } from '../../services/auth-service';
+import { SESSION_COOKIE_NAME, requireStaff, authConfigMeta, resolveClientKey, setSessionCookie, toAuthUserDto, type AppDependencies } from '../context';
 
 const TOO_MANY_TRIES = 'محاولات كثيرة. انتظر 10 دقائق ثم حاول من جديد.';
 
@@ -23,10 +23,14 @@ export function registerPasswordRoutes(app: Hono, deps: AppDependencies): void {
     const { phone, password } = parsed.data;
     const now = currentTime();
     if (!allowPasswordAttempt(deps.sqlite, resolveClientKey(c, deps), phone, now.getTime())) return c.json({ error: TOO_MANY_TRIES }, 429);
-    const admin = findPasswordAdmin(deps.sqlite, phone, Boolean(deps.config?.inviteOnly));
-    if (!admin || !(await passwordMatches(password, admin.passwordHash))) return c.json({ error: 'كلمة السر غير صحيحة.' }, 403);
-    setSessionCookie(c, deps, createSession(deps.db, admin.id, now).rawToken);
-    return c.json({ ok: true });
+    const findAdmin = () => findPasswordAdmin(deps.sqlite, phone, Boolean(deps.config?.inviteOnly));
+    const admin = findAdmin();
+    const isCorrect = admin !== undefined && await passwordMatches(password, admin.passwordHash);
+    // Another admin may have removed or reset this one while the check was running, so look again.
+    if (!isCorrect || findAdmin()?.passwordHash !== admin.passwordHash) return c.json({ error: 'كلمة السر غير صحيحة.' }, 403);
+    const { rawToken } = createSession(deps.db, admin.id, now);
+    setSessionCookie(c, deps, rawToken);
+    return c.json({ user: toAuthUserDto(getUserBySessionToken(deps.db, rawToken, now)!, deps), ...authConfigMeta(deps) });
   });
 
   app.post('/api/auth/password', async (c) => {
@@ -42,7 +46,10 @@ export function registerPasswordRoutes(app: Hono, deps: AppDependencies): void {
       if (!allowPasswordAttempt(deps.sqlite, resolveClientKey(c, deps), admin.phoneE164, currentTime().getTime())) return c.json({ error: TOO_MANY_TRIES }, 429);
       if (!(await passwordMatches(currentPassword, admin.adminPasswordHash))) return c.json({ error: 'كلمة السر الحالية غير صحيحة.' }, 403);
     }
-    await setAdminPassword(deps.sqlite, admin.id, password, getCookie(c, SESSION_COOKIE_NAME));
+    const isSaved = await setAdminPassword(deps.sqlite, admin.id, password, {
+      replaces: admin.adminPasswordHash, keepSession: getCookie(c, SESSION_COOKIE_NAME),
+    });
+    if (!isSaved) return c.json({ error: 'تغيّر حسابك الآن. سجّل الدخول من جديد.' }, 409);
     return c.json({ ok: true });
   });
 }

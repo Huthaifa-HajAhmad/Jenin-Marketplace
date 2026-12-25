@@ -177,6 +177,21 @@ describe('DV-46 Admin Recognition & Automatic WhatsApp Webhook', () => {
     expect(verifyRes.status).toBe(200);
   });
 
+  it('leaves the request of an admin without a password to another admin', async () => {
+    const appSecret = 'meta-app-secret-2026';
+    const { app } = createPilotApp({ appSecret });
+    const asked = await app.request('/api/auth/request-otp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: '0598051380' }),
+    });
+    const { reference } = (await asked.json()) as { reference: string };
+    const message = { from: '970598051380', type: 'text', text: { body: reference } };
+    const body = JSON.stringify({ entry: [{ changes: [{ field: 'messages', value: { messages: [message] } }] }] });
+    const received = await app.request('/api/webhooks/whatsapp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': signPayload(appSecret, body) }, body,
+    });
+    expect(await received.json()).toMatchObject({ confirmedCount: 0 });
+  });
+
   it('unblocks seller weekly settlement after a non-refund adjudicated dispute and returns cancelledCheckoutSessionIds', async () => {
     const isoHandles: IsolatedHandle[] = [];
     try {

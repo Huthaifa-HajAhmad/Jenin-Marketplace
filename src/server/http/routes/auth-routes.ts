@@ -18,6 +18,7 @@ import { STAFF_REQUEST_TTL_MS } from '../../services/phone-requests';
 import { submitMerchantApplication } from '../../services/listing-service';
 import {
   SESSION_COOKIE_NAME,
+  authConfigMeta,
   getAuthenticatedUser,
   requireVerifiedPhone,
   resolveClientKey,
@@ -29,16 +30,6 @@ import {
 
 /** The device's push address. An unreadable body must not stop anyone signing out. */
 const logoutSchema = z.object({ pushEndpoint: z.string().max(2000).optional() });
-
-function authConfigMeta(deps: AppDependencies) {
-  return {
-    ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
-    ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
-    ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
-    ...(deps.config?.staffWhatsapp ? { staffWhatsapp: deps.config.staffWhatsapp } : {}),
-    ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
-  };
-}
 
 export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
   app.post('/api/auth/request-otp', async (c) => {

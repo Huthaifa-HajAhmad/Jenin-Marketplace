@@ -47,9 +47,9 @@ export function requestOtp(phone: string) {
   });
 }
 
-/** An admin's sign-in. The server sets the session cookie; the account is read afterwards. */
+/** An admin's sign-in. The answer is the account, as with a one-time code. */
 export function passwordSignIn(payload: { phone: string; password: string }) {
-  return apiFetch<{ ok: boolean }>('/api/auth/password-sign-in', { method: 'POST', body: JSON.stringify(payload) });
+  return apiFetch<Awaited<ReturnType<typeof fetchMe>>>('/api/auth/password-sign-in', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 /** Sets an admin's password. Changing an existing one also needs the current one. */

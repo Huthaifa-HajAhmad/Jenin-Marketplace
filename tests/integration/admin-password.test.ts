@@ -192,6 +192,66 @@ it('lets only an admin confirm the number of an admin', async () => {
   expect((await signInConfirmedBy(staff, '+970599555444', issueInvite(sqlite).token)).status).toBe(200);
 });
 
+it('signs a member out when they become an admin, and drops requests that staff already confirmed', async () => {
+  const { sqlite, call, ask, role, signInOwner, signInConfirmedBy, addLayla } = fixture();
+  const owner = await signInOwner();
+  const { cookie: oldSession } = await signInConfirmedBy(owner, LAYLA, issueInvite(sqlite).token);
+  const asked = await ask(LAYLA);
+  const { reference } = await asked.json() as { reference: string };
+  await call('POST', '/api/admin/phone-confirmations', { cookie: owner, body: { reference, senderPhone: LAYLA } });
+
+  expect((await addLayla(owner)).status).toBe(201);
+  expect(await role(oldSession)).toBeNull();
+  const late = await call('POST', '/api/auth/verify-otp', { cookie: asked.headers.get('set-cookie')!.split(';')[0], body: { phone: LAYLA } });
+  expect(late.status).not.toBe(200);
+});
+
+it('does the same when the server settings name a member as the main admin', async () => {
+  const { sqlite, now, role, signInOwner, signInConfirmedBy } = fixture();
+  const owner = await signInOwner();
+  const { cookie } = await signInConfirmedBy(owner, LAYLA, issueInvite(sqlite).token);
+  ensureBootstrapAdmin(sqlite, LAYLA, now.toISOString());
+  expect(await role(cookie)).toBeNull();
+  // A restart with the same number signs nobody out.
+  ensureBootstrapAdmin(sqlite, OWNER, now.toISOString());
+  expect(await role(owner)).toMatchObject({ role: 'admin' });
+});
+
+it('refuses an older confirmed request once the password is set', async () => {
+  const { app, sqlite, call, ask, signInOwner, addLayla } = fixture();
+  const owner = await signInOwner();
+  await addLayla(owner);
+  const asked = await ask(LAYLA);
+  const { reference } = await asked.json() as { reference: string };
+  await call('POST', '/api/admin/phone-confirmations', { cookie: owner, body: { reference, senderPhone: LAYLA } });
+  await signInAdmin(app, sqlite, LAYLA);
+  const late = await call('POST', '/api/auth/verify-otp', { cookie: asked.headers.get('set-cookie')!.split(';')[0], body: { phone: LAYLA } });
+  expect(late.status).not.toBe(200);
+});
+
+it('lets a removal or a reset win over a password check that is still running', async () => {
+  const { app, sqlite, call, enter, signInOwner, addLayla } = fixture();
+  const owner = await signInOwner();
+  await addLayla(owner);
+  const id = sqlite.prepare('SELECT id FROM users WHERE phone_e164 = ?').pluck().get(LAYLA) as string;
+  sqlite.prepare('UPDATE users SET phone_verified = 1, is_adult_confirmed = 1 WHERE id = ?').run(id);
+  const passwordHash = () => sqlite.prepare('SELECT admin_password_hash FROM users WHERE id = ?').pluck().get(id);
+  const change = (cookie: string) => call('POST', '/api/auth/password', { cookie, body: { password: 'كلمة-جديدة-77', currentPassword: ADMIN_PASSWORD } });
+
+  for (const route of [`/api/admin/admins/${id}/password`, `/api/admin/admins/${id}`]) {
+    await addLayla(owner);
+    const layla = await signInAdmin(app, sqlite, LAYLA);
+    const entering = enter(LAYLA, ADMIN_PASSWORD);
+    const changing = change(layla);
+    // Both requests have read the old password and are busy checking it.
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    expect((await call('DELETE', route, { cookie: owner })).status).toBe(200);
+    expect((await entering).status).toBe(403);
+    expect((await changing).status).toBe(409);
+    expect(passwordHash()).toBeNull();
+  }
+});
+
 it('sets the main admin password from the server, and refuses a weak one', async () => {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'jenin-password-'));
   onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));

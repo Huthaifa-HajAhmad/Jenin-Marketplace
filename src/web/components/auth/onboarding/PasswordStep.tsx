@@ -7,9 +7,10 @@ import { SentTo } from '@web/components/auth/onboarding/ConfirmStep';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
 import { PasswordInput } from '@web/components/auth/PasswordInput';
 import { useEnterAccount } from '@web/components/auth/use-enter-account';
+import { useEndSession } from '@web/components/auth/use-end-session';
 import type { SignInState } from '@web/components/auth/use-sign-in';
 import { Button, Field } from '@web/components/ui';
-import { choosePassword, fetchMe, passwordSignIn } from '@web/lib/api';
+import { choosePassword, passwordSignIn, type AuthUser } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
 
 export function KeyHero() {
@@ -26,10 +27,7 @@ export function PasswordStep({ s }: { s: SignInState }) {
   const [password, setPassword] = useState('');
   const enterAccount = useEnterAccount();
   const signIn = useMutation({
-    mutationFn: async () => {
-      await passwordSignIn({ phone: s.phone, password });
-      return fetchMe();
-    },
+    mutationFn: () => passwordSignIn({ phone: s.phone, password }),
     onSuccess: enterAccount,
     onError: () => input.current?.select(),
   });
@@ -69,14 +67,15 @@ export function PasswordStep({ s }: { s: SignInState }) {
 }
 
 /** After the first sign-in of an admin, or after a reset: next time, the number and this password are enough. */
-export function ChoosePasswordStep() {
+export function ChoosePasswordStep({ user }: { user: AuthUser }) {
   const qc = useQueryClient();
   const [password, setPassword] = useState('');
   const canSave = password.length >= MIN_PASSWORD_LENGTH;
   const save = useMutation({
     mutationFn: () => choosePassword({ password }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.me() }),
+    onSuccess: () => qc.setQueryData(queryKeys.me(), (old: object | undefined) => ({ ...old, user: { ...user, needsPassword: false } })),
   });
+  const end = useEndSession();
   return (
     <OnboardingFrame hero={<KeyHero />} stepKey="choose-password" closable={false}>
       <form
@@ -90,11 +89,12 @@ export function ChoosePasswordStep() {
         <Field label="كلمة السر الجديدة" hint={`${MIN_PASSWORD_LENGTH} أحرف على الأقل، من دون رقم هاتفك.`} className="mt-5">
           {(control) => <PasswordInput {...control} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
-        <ErrorBanner className="mt-4" message={save.error?.message} />
+        <ErrorBanner className="mt-4" message={save.error?.message ?? end.error?.message} />
         <StepActions>
           <Button type="submit" disabled={!canSave || save.isPending} className={BIG_BUTTON}>
             {save.isPending ? 'جارٍ الحفظ…' : 'حفظ'}
           </Button>
+          <Button variant="ghost" disabled={end.isPending} onClick={() => end.mutate(false)} className="w-full">تسجيل الخروج</Button>
         </StepActions>
       </form>
     </OnboardingFrame>

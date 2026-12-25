@@ -67,6 +67,17 @@ export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
   };
 }
 
+/** The server settings that the web app needs, sent together with the account. */
+export function authConfigMeta(deps: AppDependencies) {
+  return {
+    ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
+    ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
+    ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
+    ...(deps.config?.staffWhatsapp ? { staffWhatsapp: deps.config.staffWhatsapp } : {}),
+    ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
+  };
+}
+
 export function resolveCookieSecure(c: Context, deps: AppDependencies): boolean {
   if (deps.config?.trustProxy) {
     const proto = c.req.header('x-forwarded-proto');
