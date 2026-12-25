@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AdminOrder } from '../../src/web/components/admin/OrderRow';
 import { OrdersQueue } from '../../src/web/components/admin/OrdersQueue';
+import type { OrderPages } from '../../src/web/components/admin/use-admin-orders';
 import { queryKeys } from '../../src/web/lib/query-keys';
 
 const order = (changes: Partial<AdminOrder>): AdminOrder => ({
@@ -14,13 +15,14 @@ const order = (changes: Partial<AdminOrder>): AdminOrder => ({
   subtotalAgorot: 5000, quotedDeliveryFeeAgorot: 0, deliveryFeeAgorot: 0, isDisputed: false, disputeReason: null,
   confirmByAt: '', readyByAt: '', createdAt: '2026-12-20T10:00:00.000Z',
   items: [{ id: 'i1', titleArSnapshot: 'جاكيت صوف', sizeLabel: 'M', colorAr: 'أسود', quantity: 1, unitPriceAgorot: 5000, lineTotalAgorot: 5000 }],
-  buyerAlias: 'سلمى', delivery: null,
+  buyerAlias: 'سلمى', delivery: null, collectionExpiresAt: null,
   ...changes,
 });
+const pages = (orders: AdminOrder[], more: Partial<OrderPages> = {}): OrderPages => ({ orders, total: orders.length, ...more });
 const READY = { status: 'ready_for_handover', custodyStatus: 'at_hub' };
 const DONE = { status: 'completed', custodyStatus: 'handed_over', paymentStatus: 'collected' };
 
-function renderQueue(orders: AdminOrder[]) {
+function renderQueue(orders: AdminOrder[], finished: OrderPages = pages([])) {
   const requests: Array<{ url: string; body: Record<string, unknown> }> = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     requests.push({ url: String(input), body: JSON.parse(String(init?.body ?? '{}')) });
@@ -30,7 +32,7 @@ function renderQueue(orders: AdminOrder[]) {
   client.setQueryData(queryKeys.me(), { pilotPayments: 'cash_only' });
   const page = (items: AdminOrder[]) => (
     <QueryClientProvider client={client}>
-      <MemoryRouter><OrdersQueue orders={items} staffReceipts /></MemoryRouter>
+      <MemoryRouter><OrdersQueue open={pages(items)} finished={finished} staffReceipts /></MemoryRouter>
     </QueryClientProvider>
   );
   const view = render(page(orders));
@@ -66,13 +68,13 @@ it('opens the cash form on demand and records it without a paper receipt number'
   fireEvent.click(screen.getByRole('button', { name: 'تأكيد التسليم والتحصيل' }));
   await waitFor(() => expect(requests[0]?.body).toMatchObject({ custodian: 'shop', receiptRef: expect.stringMatching(/^cash:\S+/) }));
   const number = String(requests[0]!.body.receiptRef).slice('cash:'.length);
-  update([order(DONE)]);
+  update([]);
   // The order moves to the finished group, so the confirmation must stay outside its row.
   expect(await screen.findByRole('status')).toHaveTextContent(number);
 });
 
 it('folds finished orders away, but keeps a disputed one in view', () => {
-  renderQueue([order({ id: 'ord_done', ...DONE }), order({ id: 'ord_fight', ...DONE, isDisputed: true, hasBlockingDisputeCase: true })]);
+  renderQueue([order({ id: 'ord_fight', ...DONE, isDisputed: true, hasBlockingDisputeCase: true })], pages([order({ id: 'ord_done', ...DONE })]));
   const finished = screen.getByText(/طلبات منتهية/).closest('details')!;
   expect(finished).not.toHaveAttribute('open');
   expect(within(finished).getAllByRole('listitem')).toHaveLength(1);
@@ -81,7 +83,7 @@ it('folds finished orders away, but keeps a disputed one in view', () => {
 });
 
 it('explains a payout hold and asks once more before placing it', async () => {
-  const { requests } = renderQueue([order(DONE)]);
+  const { requests } = renderQueue([], pages([order(DONE)]));
   fireEvent.click(screen.getByRole('button', { name: 'إيقاف صرف مبلغ البائع' }));
   expect(screen.getByText(/لا يُصرف مبلغ البائع/)).toBeInTheDocument();
   expect(requests).toHaveLength(0);
@@ -94,4 +96,28 @@ it('shows staff who ordered and, for an open delivery, where to take it and whom
   expect(screen.getByText('سلمى', { exact: false })).toBeInTheDocument();
   expect(screen.getByText('يعبد، شارع المدرسة')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /0591234567|970591234567/ })).toHaveAttribute('href', 'tel:+970591234567');
+});
+
+it('closes an uncollected order, and blames the buyer only after the collection time', async () => {
+  const { requests, update } = renderQueue([order({ ...READY, collectionExpiresAt: '2999-01-01T00:00:00.000Z' })]);
+  expect(screen.getByText(/الاستلام حتى/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'إغلاق الطلب' }));
+  expect(screen.queryByRole('option', { name: 'المشتري لم يستلم الطلب' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'إغلاق الطلب' }));
+
+  update([order({ ...READY, collectionExpiresAt: '2026-01-01T00:00:00.000Z' })]);
+  expect(screen.getByText(/انتهت مهلة الاستلام/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'إغلاق الطلب' }));
+  expect(requests).toHaveLength(0);
+  fireEvent.change(screen.getByLabelText('سبب الإغلاق'), { target: { value: 'no_show' } });
+  fireEvent.click(screen.getByRole('button', { name: 'تأكيد الإغلاق' }));
+  await waitFor(() => expect(requests[0]).toMatchObject({ url: '/api/admin/orders/ord_2a07_long_id/close', body: { cause: 'no_show' } }));
+});
+
+it('counts every order, also those that are not loaded yet, and loads older ones on request', () => {
+  const loadMore = vi.fn();
+  renderQueue([order({})], pages([order({ id: 'ord_done', ...DONE })], { total: 73, loadMore }));
+  expect(screen.getByText(/طلبات منتهية/)).toHaveTextContent('73');
+  fireEvent.click(screen.getByText('عرض طلبات أقدم'));
+  expect(loadMore).toHaveBeenCalledOnce();
 });

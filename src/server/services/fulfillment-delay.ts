@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
-import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT, computeCollectionDeadline, computeDueCollectionReminders, validateDelayChoice, type BuyerDelayChoice } from '../../domain/orders/consolidation';
+import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT, computeCollectionDeadline, validateDelayChoice, type BuyerDelayChoice } from '../../domain/orders/consolidation';
 import { consolidationGroups, orders } from '../db/schema';
-import { enqueueNotificationEvent } from './notification-queue-service';
 
 import { ensureConsolidationGroup, evaluateConsolidationGroupStatus, isSellerLate, type FulfillmentServiceDeps } from './fulfillment-consolidation';
 import { releaseAcceptedOffer } from './checkout-helpers';
+import { releaseAndCancelOrder } from './order-closing';
 import { chargeParcelOnce, ordersBeingCollected } from './parcel-fee';
 
 export function applyBuyerDelayChoice(
@@ -102,26 +102,9 @@ export function applyBuyerDelayChoice(
       const cancelledOrders = missingOrders.filter((o) => o.fulfillmentMethod !== 'direct_courier' || isSellerLate(o, nowIso));
       const isStillWaiting = cancelledOrders.length < missingOrders.length;
       for (const m of cancelledOrders) {
-        deps.sqlite
-          .prepare(
-            `UPDATE inventory_reservations
-             SET status = 'released', updated_at = ?
-             WHERE order_id = ? AND status = 'active'`,
-          )
-          .run(nowIso, m.id);
-        deps.db
-          .update(orders)
-          .set({
-            status: 'cancelled',
-            custodyStatus: 'cancelled',
-            quotedDeliveryFeeAgorot: 0,
-            cancelledAt: nowIso,
-            cancellationType: 'buyer_delay_cancel',
-            cancelReason: 'إلغاء المشتري للجزء المتأخر دون غرامة',
-            updatedAt: nowIso,
-          })
-          .where(eq(orders.id, m.id))
-          .run();
+        releaseAndCancelOrder(deps, m.id, {
+          type: 'buyer_delay_cancel', reason: 'إلغاء المشتري للجزء المتأخر دون غرامة', nowIso,
+        });
         releaseAcceptedOffer(deps.db, m.id, nowIso);
       }
       // One of the cancelled orders may have carried the fee of the parcel that still ships.
@@ -190,6 +173,7 @@ export function applyBuyerDelayChoice(
           extraShippingConsentAgorot: validation.extraFeeAgorot,
           approvedExtraShippingAt: nowIso,
           dispatchedOrderIdsJson: JSON.stringify(nextDispatched),
+          remindersSentJson: '[]',
           collectionStartedAt,
           collectionExpiresAt,
           updatedAt: nowIso,
@@ -220,6 +204,7 @@ export function applyBuyerDelayChoice(
           buyerDelayChoice: params.choice,
           extraShippingConsentAgorot: 0,
           dispatchedOrderIdsJson: JSON.stringify(nextDispatched),
+          remindersSentJson: '[]',
           collectionStartedAt,
           collectionExpiresAt,
           updatedAt: nowIso,
@@ -234,80 +219,6 @@ export function applyBuyerDelayChoice(
       .where(eq(consolidationGroups.checkoutGroupId, checkoutGroupId))
       .get()!;
     return { ok: true as const, group: updated };
-  });
-
-  return tx.immediate();
-}
-
-export function checkCollectionReminders(
-  deps: Omit<FulfillmentServiceDeps, 'cashProvider'>,
-  checkoutGroupId: string,
-) {
-  const now = (deps.now ?? (() => new Date()))();
-  const nowIso = now.toISOString();
-
-  const tx = deps.sqlite.transaction(() => {
-    const group = evaluateConsolidationGroupStatus(deps.db, checkoutGroupId, now);
-    if (!group) {
-      return { ok: false as const, status: 404 as const, error: 'المجموعة غير موجودة.' };
-    }
-    if (!group.collectionStartedAt || group.status !== 'ready_for_collection') {
-      return {
-        ok: true as const,
-        sentNow: [] as number[],
-        allSent: JSON.parse(group.remindersSentJson || '[]') as number[],
-        records: JSON.parse(group.reminderRecordsJson || '[]') as Array<{
-          day: number;
-          queuedAt: string;
-          deliveryStatus: string;
-        }>,
-      };
-    }
-
-    const alreadySent = JSON.parse(group.remindersSentJson) as number[];
-    const existingRecords = JSON.parse(group.reminderRecordsJson || '[]') as Array<{
-      day: number;
-      queuedAt: string;
-      deliveryStatus: string;
-    }>;
-    const due = computeDueCollectionReminders(new Date(group.collectionStartedAt), now, alreadySent);
-    const allSent = [...new Set([...alreadySent, ...due])].sort((a, b) => a - b);
-    const nextRecords = [
-      ...existingRecords,
-      ...due.map((day) => ({ day, queuedAt: nowIso, deliveryStatus: 'queued_in_app' })),
-    ];
-
-    if (due.length > 0) {
-      for (const day of due) {
-        enqueueNotificationEvent(
-          deps.sqlite,
-          {
-            recipientUserId: group.buyerId,
-            category: 'orders',
-            eventType: 'order_status_changed',
-            entityType: 'consolidation_group',
-            entityId: checkoutGroupId,
-            dedupeKey: `collection_reminder:${checkoutGroupId}:day${day}`,
-            titleAr: `تذكير باستلام طلبك (اليوم ${day})`,
-            bodyAr: 'طلبك جاهز في المحل وبانتظار استلامك قبل انتهاء مهلة 7 أيام.',
-            actionPath: '/cart',
-            payload: { checkoutGroupId, day },
-          },
-          now,
-        );
-      }
-      deps.db
-        .update(consolidationGroups)
-        .set({
-          remindersSentJson: JSON.stringify(allSent),
-          reminderRecordsJson: JSON.stringify(nextRecords),
-          updatedAt: nowIso,
-        })
-        .where(eq(consolidationGroups.checkoutGroupId, checkoutGroupId))
-        .run();
-    }
-
-    return { ok: true as const, sentNow: due, allSent, records: nextRecords };
   });
 
   return tx.immediate();

@@ -63,6 +63,16 @@ Each existing staff or administrator account also needs its own link. Sign in wi
 - **Phone verification (`DV-35`):** In `STAFF_WHATSAPP` mode, uninvited or revoked callers receive a uniform HTTP 200 response shape with no database write (preventing member enumeration), per-client and per-`(client, phone)` rate limits block quota exhaustion, and returning-member challenges match by `browserProof` hash (preventing in-flight challenge hijacking). Staff confirmations are recorded in an append-only `phone_confirmation_audit` table that survives auth purge (and redacts `phone_e164` when an account is deleted). `confirm-cli` prompts for optional operator name and short note. Hash comparison uses `timingSafeEqual`, and cookie clearing sets `Secure` on HTTPS requests.
 - **Staff receipts (`DV-36`):** Receipt references are normalized before validation and deduplication (stripping invisible bidi/zero-width marks, converting Arabic/Persian digits, collapsing whitespace, and checking case-folded whitespace-stripped `receipt_key` values across `financial_operations` and `cash_collection_events`). `cash_collection_events.payment_channel` records `cash` or `bank`. Idempotency hashes sort object keys recursively. Order handover exposes a custodian selector defaulting to `shop` for bank payments, and `payment-review` enforces `cash:`/`bank:` formatting when `staffReceipts` is active.
 
+## Orders, sign-in and records (Migrations 16 to 18)
+
+- **Sign-in confirmation:** The visitor's WhatsApp message carries a 5-digit code. Staff need the last 4 digits of the real sender and that code; from the opened WhatsApp link the 4 digits are enough. The staff page never shows the code. Only an administrator can confirm an administrator's number. Members and strangers meet the same request limits, so a limit never reveals who is a member.
+- **Closing unpaid orders:** `POST /api/admin/orders/:id/close` returns the item to sale and records no money. A paid order can only end through a refund.
+- **Database rules (Migration 18):** SQLite itself refuses an unknown order status, the reopening of a finished order, and any change to or deletion of ledger and cash records. Correct a mistake with a new, opposite record.
+- **Collection reminders:** Hourly maintenance sends the reminders of days 3, 5 and 6 for shop pickups. Nobody has to press a button.
+- **Interrupted payments:** A payment that was still running when the server stopped appears in **دفعات تحتاج إلى مراجعة** after the next start.
+- **Logs:** A failure is logged with its error name, code and place in the source, never its message, because a message can contain personal data.
+- **Courier cash after the update:** Money that couriers collected before this version appears as not yet received. Confirm each amount once in `/admin`.
+
 ## Hosting, domain, and live-pilot readiness (DV-37)
 
 **Invite-only pilot code blockers are dissolved.** The server now starts cleanly with `NODE_ENV=production` and `HOST=0.0.0.0` when configured with `STAFF_WHATSAPP`, `INVITE_ONLY=true`, `PILOT_PAYMENTS` (`cash_only` recommended at ₪0), `ADMIN_PHONE`, `ADMIN_BOOTSTRAP_TOKEN`, absolute `DATA_DIR`, and HTTPS `TRUSTED_ORIGINS` (including free provider subdomains such as `*.up.railway.app`). Operators can confirm WhatsApp references, incoming voice calls, or in-shop checks and manage invitations (issue, lookup, revoke, delete revoked users) directly from `/admin` on a phone — no SSH or local SQLite access needed after first-device bootstrap.
@@ -138,7 +148,7 @@ Timings include application handling, request logging, response parsing and resu
 
 Run `pnpm benchmark:concurrent` to start two local servers with separate connections to one temporary database. Each of 30 rounds sends two buyers to reserve the same last unit while a seller checks inventory and a buyer searches in Arabic. The benchmark checks for one successful checkout, one HTTP 409 conflict, exactly one reservation for the winning buyer and session, and successful reads with the expected counts. It measures the four requests together, including response parsing. Overlapping requests do not guarantee simultaneous database writes.
 
-Catalog queries still scan matching IDs and seller information to count results and preserve seller order across pages. They load photos, variants and seller counts only for the requested page. Migration 8 indexes photo and variant lookups by listing.
+Catalog queries still scan matching IDs and seller information to count results and preserve seller order across pages. They load photos, variants and seller counts only for the requested page. Migration 8 indexes photo and variant lookups by listing. Migration 17 adds the indexes for orders, messages, notifications, complaints and settlements.
 
 On the same local machine, 30-run medians in milliseconds were as follows. These measurements describe the test data and machine only.
 

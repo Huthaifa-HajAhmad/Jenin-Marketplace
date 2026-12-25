@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
 import type { z } from 'zod';
-import { CATEGORY_SPECS, CONDITION_META, isAllowedCategory } from '../../domain/listings/rules';
+import { CATEGORY_SPECS, CONDITION_META, determineInitialModerationStatus, isAllowedCategory } from '../../domain/listings/rules';
 import { inspectChatMessage } from '../../domain/messaging/contact-filter';
 import { calculateProceeds, validateMerchantDiscount } from '../../domain/pricing/fees';
 import { normalizeArabicSearch } from '../../shared/arabic/normalize';
@@ -10,6 +10,7 @@ import { syncListingFts } from '../db/connection';
 import { listingVariants, listings, users } from '../db/schema';
 import { getPublicListingById } from './listing-search';
 import { archiveExpiredListings, expireStaleHolds } from './inventory-service';
+import { countApprovedListings } from './listing-trust';
 
 import type { ListingServiceDeps } from './listing-create';
 
@@ -36,6 +37,20 @@ function hasActiveListingReservation(
     )
     .get(listingId);
   return Boolean(donRes);
+}
+
+/**
+ * Staff approved one description of one item. When the seller changes it, the same rule as for a new
+ * listing decides whether staff must look again: only trusted sellers stay on sale without a review.
+ */
+function statusAfterNewDescription(deps: ListingServiceDeps, listing: typeof listings.$inferSelect) {
+  const seller = deps.db.select({ isFlagged: users.isFlagged }).from(users).where(eq(users.id, listing.sellerId)).get()!;
+  return listing.moderationStatus === 'pending_review' ? 'pending_review' : determineInitialModerationStatus({
+    sellerChannel: listing.sellerChannel,
+    serviceMode: listing.serviceMode,
+    isFlagged: seller.isFlagged,
+    ...countApprovedListings(deps.sqlite, listing.sellerId),
+  });
 }
 
 export function updateSellerListing(
@@ -86,6 +101,11 @@ export function updateSellerListing(
     const nextFulfillmentJson = input.fulfillmentOptions
       ? JSON.stringify(input.fulfillmentOptions)
       : listing.fulfillmentOptionsJson;
+
+    const hasNewDescription =
+      nextTitleAr !== listing.titleAr || nextDescriptionAr !== listing.descriptionAr || nextBrand !== listing.brand ||
+      nextColorAr !== listing.colorAr || nextSizeLabel !== listing.sizeLabel || nextCondition !== listing.condition ||
+      nextDefectDetails !== listing.defectDetails;
 
     const textChecks: Array<{ labelAr: string; value: string | null }> = [
       { labelAr: 'العنوان', value: nextTitleAr },
@@ -224,7 +244,12 @@ export function updateSellerListing(
       }
     }
 
-    // Keep active moderation_status so trg_notif_favorite_price_drop fires immediately on price drops.
+    // Staff inspected the item as it was described before.
+    if (hasNewDescription) {
+      deps.db.update(listingVariants).set({ isInspected: false }).where(eq(listingVariants.listingId, listing.id)).run();
+    }
+
+    // A new price or stock keeps the listing active, so trg_notif_favorite_price_drop fires at once on a lower price.
     deps.db
       .update(listings)
       .set({
@@ -243,6 +268,8 @@ export function updateSellerListing(
         expectedFeeAgorot: nextExpectedFeeAgorot,
         expectedProceedsAgorot: nextExpectedProceedsAgorot,
         normalizedText: nextNormalizedText,
+        moderationStatus: hasNewDescription ? statusAfterNewDescription(deps, listing) : listing.moderationStatus,
+        isInspected: listing.isInspected && !hasNewDescription,
         updatedAt: nowIso,
       })
       .where(eq(listings.id, listing.id))

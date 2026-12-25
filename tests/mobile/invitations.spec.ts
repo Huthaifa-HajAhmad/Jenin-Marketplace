@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { phoneRequestCode } from '../../src/shared/phone-request-code';
 import { expect, test, type Locator } from '@playwright/test';
 import { openDatabase } from '../../src/server/db/connection';
 import { issueInvite, revokeInvite } from '../../src/server/services/invitations';
@@ -104,7 +105,10 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
 
     // The request appears by itself, without reloading the staff page.
     const waiting = adminPage.getByRole('listitem').filter({ hasText: '+970 599 55• •••' });
-    await expect(waiting).toContainText(requestLink.slice(-5), { timeout: 10_000 });
+    await expect(waiting).toBeVisible({ timeout: 10_000 });
+    // Only the visitor knows the code, so the staff page must never show it.
+    const code = phoneRequestCode(new URL(requestLink).searchParams.get('request')!);
+    await expect(waiting).not.toContainText(code);
 
     // Staff tap the link inside the WhatsApp message: this request is on screen, and nothing is confirmed yet.
     await adminPage.goto(requestLink);
@@ -114,13 +118,13 @@ test('operator bootstraps admin login, issues invite, and confirms a participant
     // A sender with another number is refused; the number that asked is accepted.
     const sender = waiting.getByLabel(/آخر 4 أرقام/);
     await sender.fill('9999');
-    await expect(waiting.getByRole('button', { name: /اتصل من رقمه/ })).toBeDisabled();
+    await expect(waiting.getByRole('button', { name: 'وصلت رسالته' })).toBeDisabled();
     await sender.fill('4433');
-    await waiting.getByRole('button', { name: /اتصل من رقمه/ }).click();
+    await waiting.getByRole('button', { name: 'وصلت رسالته' }).click();
     await expect(adminPage.getByText(/^تم تأكيد/)).toBeVisible();
     await expect(waiting).toHaveCount(0);
     await adminPage.getByText('آخر التأكيدات').click();
-    const auditItem = adminPage.getByRole('listitem').filter({ hasText: 'مكالمة واردة' });
+    const auditItem = adminPage.getByRole('listitem').filter({ hasText: 'رسالة واتساب' });
     await expect(auditItem).toBeVisible();
     await expect(auditItem).toContainText('+9705***433');
     await expect(auditItem).not.toContainText('970599554433');

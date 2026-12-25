@@ -282,7 +282,7 @@ describe('DV-46 Admin Recognition & Automatic WhatsApp Webhook', () => {
       expect(handover.status).toBe(200);
 
       // Open dispute -> blocks settlement
-      const nowRef = { value: new Date('2026-12-03T12:00:00.000Z') };
+      const nowRef = { value: new Date('2026-12-02T09:00:00.000Z') };
       setIso(nowRef.value.toISOString());
       const serviceDeps = { db: bundle.db, sqlite: bundle.sqlite, now: () => nowRef.value };
       const opened = openDisputeCase(serviceDeps, { id: buyer.userId, role: 'user' }, {
@@ -293,6 +293,7 @@ describe('DV-46 Admin Recognition & Automatic WhatsApp Webhook', () => {
       });
       expect(opened.ok).toBe(true);
       if (!opened.ok) return;
+      nowRef.value = new Date('2026-12-03T12:00:00.000Z');
 
       const blocked = runWeeklySettlement(serviceDeps, seller.userId);
       expect(blocked.ok).toBe(false);

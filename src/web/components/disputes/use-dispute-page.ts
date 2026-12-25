@@ -19,10 +19,10 @@ import { useAccount } from '@web/lib/use-account';
 import { useActionFeedback } from '@web/lib/use-action-feedback';
 
 /** The signed-in user's orders that can take a complaint, plus their cases and (for staff) every case. */
-function useDisputeLists(userId: string | null, statusFilter: string, verified: boolean, isStaff: boolean) {
+function useDisputeLists(userId: string | null, statusFilter: string, verified: boolean, isStaff: boolean, linkedOrderId: string | null) {
   const orders = useQuery({
-    queryKey: queryKeys.disputeAccessibleOrders(userId),
-    queryFn: fetchAccessibleDisputeOrders,
+    queryKey: queryKeys.disputeAccessibleOrders(userId, linkedOrderId),
+    queryFn: () => fetchAccessibleDisputeOrders(linkedOrderId),
     enabled: verified,
   });
   const mine = useQuery({
@@ -87,7 +87,7 @@ export function useDisputePage() {
     setHasManualSelection(false);
   }
   const feedback = useActionFeedback();
-  const lists = useDisputeLists(userId, statusFilter, verified, isStaff);
+  const lists = useDisputeLists(userId, statusFilter, verified, isStaff, orderIdParam);
 
   const refresh = (nextSelectedId?: string) => {
     void invalidateAfterDisputeMutation(qc);

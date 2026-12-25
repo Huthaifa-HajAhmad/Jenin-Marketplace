@@ -25,12 +25,20 @@ function DeliveryLine({ delivery }: { delivery: NonNullable<AdminOrder['delivery
   );
 }
 
+/** How long the item waits at the shop for the buyer. A delivery has no such limit. */
+function CollectionLine({ expiresAt }: { expiresAt: string }) {
+  return expiresAt <= new Date().toISOString()
+    ? <p className="font-medium text-danger">انتهت مهلة الاستلام في {formatPalestineDate(expiresAt)}</p>
+    : <p>الاستلام حتى {formatPalestineDate(expiresAt)}</p>;
+}
+
 export function OrderRow({ groupControls, ...actionProps }: OrderActionProps & { groupControls?: ReactNode }) {
   const { order } = actionProps;
   // A finished order is described by its payment; an open one by where the item is.
   const place = isFinished(order)
     ? labelOrFallback(PAYMENT_STATUS_LABELS_AR, order.paymentStatus)
     : labelOrFallback(CUSTODY_STATUS_LABELS_AR, order.custodyStatus);
+  const isWaitingForBuyer = order.fulfillmentMethod === 'shop_pickup' && order.custodyStatus === 'at_hub' && order.collectionExpiresAt !== null;
   return (
     <QueueRow
       details={
@@ -41,6 +49,7 @@ export function OrderRow({ groupControls, ...actionProps }: OrderActionProps & {
           </p>
           <p>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)} · {place}</p>
           <p>المشتري: <bdi>{order.buyerAlias}</bdi></p>
+          {isWaitingForBuyer && <CollectionLine expiresAt={order.collectionExpiresAt!} />}
           {order.delivery && <DeliveryLine delivery={order.delivery} />}
           <p>
             <bdi dir="ltr">{shortReference(order.id)}</bdi> · {formatPalestineDate(order.createdAt)} · {labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}

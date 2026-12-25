@@ -91,8 +91,10 @@ export function runWeeklySettlement(
     });
 
     const batchSummary = computeSellerStatement(settleableEntries, nowIso);
+    // For example a sale and its full refund. Nobody is paid, but the entries are closed so they do not wait forever.
+    const cancelsOut = settleableEntries.length > 0 && settleableEntries.reduce((sum, e) => sum + e.amountAgorot, 0) === 0;
     if (
-      batchSummary.eligiblePayableAgorot <= 0 ||
+      (batchSummary.eligiblePayableAgorot <= 0 && !cancelsOut) ||
       fullSummary.eligiblePayableAgorot < batchSummary.eligiblePayableAgorot
     ) {
       return {
@@ -127,7 +129,8 @@ export function runWeeklySettlement(
         transferFeeAgorot,
         netDisbursedAgorot,
         reconciliationDiffAgorot: fullSummary.reconciliationDiffAgorot,
-        status: 'ready',
+        status: cancelsOut ? 'paid' : 'ready',
+        paidAt: cancelsOut ? nowIso : null,
         createdAt: nowIso,
       })
       .run();
@@ -356,7 +359,8 @@ export function listAdminSettlements(deps: Omit<SettlementServiceDeps, 'cashProv
 
   const eligibleSellers = deps.sqlite
     .prepare(
-      `SELECT DISTINCT u.id AS sellerId, u.alias_name AS aliasName
+      // A seller who still owes the shop has nothing to settle until the next sales cover it.
+      `SELECT u.id AS sellerId, u.alias_name AS aliasName
        FROM ledger_entries e
        INNER JOIN users u ON u.id = e.seller_id
        WHERE e.entry_type != 'payout_disbursed'
@@ -364,7 +368,9 @@ export function listAdminSettlements(deps: Omit<SettlementServiceDeps, 'cashProv
          AND NOT EXISTS (
            SELECT 1 FROM settlement_allocations sa
            WHERE sa.ledger_entry_id = e.id AND sa.status = 'active'
-         )`,
+         )
+       GROUP BY u.id
+       HAVING SUM(e.amount_agorot) >= 0`,
     )
     .all(nowIso) as Array<{ sellerId: string; aliasName: string }>;
 

@@ -62,7 +62,7 @@ Record each arrival, identify its seller order, notify the buyer and keep items 
 
 For a ₪25 shirt, ₪45 jeans and ₪60 jacket, the merchandise total is ₪130. At an illustrative ₪15 per delivery, separate shipment totals ₪175, one combined delivery ₪145 and shop collection ₪130. These assume the sellers cover transport to the hub. Confirm real quotes before displaying any price.
 
-At consolidation expiry, contact the buyer for a decision. Escalate silence to the owner pending a final rule. Once ready, start the separate collection clock, send reminders on days 3, 5 and 6, and allow justified extensions. After the deadline arrange cancellation and return under agreed terms. Confirm who covers each cost.
+At consolidation expiry, contact the buyer for a decision. Escalate silence to the owner pending a final rule. Once ready, start the separate collection clock, send reminders on days 3, 5 and 6, and allow justified extensions. After the deadline staff can close the unpaid order as not collected: the item goes back on sale and the buyer's record shows it. Arrange its return under agreed terms. Confirm who covers each cost.
 
 ## 5. Inspect, refuse or return
 
@@ -74,13 +74,13 @@ At consolidation expiry, contact the buyer for a decision. Escalate silence to t
 
 ## 6. Resolve a dispute
 
-Record the complaint, reason, requested remedy and evidence privately. Keep the disputed amount pending. Give the other party 48 hours to respond. Permit a documented agreement. Otherwise an administrator reviews handovers, messages, relevant photographs and listing details, and gives a reasoned decision.
+Buyers and sellers can complain until the return window of the order ends; after that they contact the shop, and only staff can open a complaint. Record the complaint, reason, requested remedy and evidence privately. Keep the disputed amount pending. Give the other party 48 hours to respond. Permit a documented agreement. Otherwise an administrator reviews handovers, messages, relevant photographs and listing details, and gives a reasoned decision.
 
 Possible outcomes include full or partial refund, return, exchange, compensation or dismissal. Allow one additional review. Confirm who reviews complaints about the owner’s own handling and who pays refunds after settlement. Preserve the result for payment adjustment and appeal.
 
 ## 7. Complete and reconcile
 
-Match shop and courier receipts with each seller order. Record receipt, charges, custody, returns and delivery outcome. Mark eligible after the applicable window and any dispute. Give users the blind review opportunity. Never publish donation activity.
+Match shop and courier receipts with each seller order. Mark each courier amount as received when it reaches the shop. Record receipt, charges, custody, returns and delivery outcome. Mark eligible after the applicable window and any dispute. Give users the blind review opportunity. Never publish donation activity.
 
 Once a week, reconcile each seller’s opening pending balance, new receipts, reversals, deductions, newly eligible proceeds, paid amounts and closing pending balance. Notify the seller of the statement and method. Confirm actual cash handover or transfer before marking paid. Investigate differences before completing the affected payout.
 

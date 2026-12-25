@@ -14,8 +14,6 @@ export interface FulfillmentServiceDeps {
   sqlite: Database.Database;
   cashProvider: CashCollectionProvider;
   now?: () => Date;
-  returnWindowHours?: number;
-  merchantReturnWindowHours?: number;
   defaultParcelDeliveryFeeAgorot?: number;
 }
 

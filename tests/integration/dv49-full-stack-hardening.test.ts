@@ -346,7 +346,7 @@ describe('DV-49..DV-53 Full-stack hardening integration', () => {
       bodyAr: 'عباية خاصة لعائلة محددة',
       actionPath: '/donations?tab=mine',
     });
-    await runMaintenance({ sqlite: bundle.sqlite, imageStorage, pushProvider: mockPush });
+    await runMaintenance({ db: bundle.db, sqlite: bundle.sqlite, imageStorage, pushProvider: mockPush });
     expect(sent.length).toBe(2);
     expect(sent[0]!.body).not.toContain('عباية خاصة');
     expect(bundle.sqlite.prepare('SELECT COUNT(*) FROM push_subscriptions').pluck().get()).toBe(1);

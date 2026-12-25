@@ -135,6 +135,38 @@ export const BUYER_RELIABILITY_TIER_LABELS_AR: Record<BuyerReliabilityTier, stri
   manual_review: 'مراجعة يدوية من الإدارة',
 };
 
+export interface ComplaintGuardInput {
+  status: string;
+  paymentStatus: string;
+  custodyStatus: string;
+  handedOverAt: string | null;
+  returnWindowHours: number;
+}
+
+/**
+ * Whether a new complaint may be opened. A buyer or seller can complain while the order is on its way
+ * and, after the handover, until the return window saved on the order ends. That is also when the
+ * seller's money may be paid out, so a late complaint never reaches a prepared payout. Each of the two
+ * stages allows one complaint: an answered one continues as an appeal. Staff may always open one.
+ */
+export function canOpenComplaint(
+  order: ComplaintGuardInput,
+  context: { isStaff: boolean; earlierComplaintsAt: readonly string[]; nowIso: string },
+): { ok: true } | { ok: false; error: string } {
+  if (order.status === 'cancelled' || order.paymentStatus === 'refunded' || order.custodyStatus === 'refunded') {
+    return { ok: false, error: 'لا يمكن فتح نزاع على طلب ملغى أو مُسترد بالكامل مسبقاً.' };
+  }
+  if (context.isStaff) return { ok: true };
+  const { handedOverAt } = order;
+  if (handedOverAt !== null && Date.parse(handedOverAt) + order.returnWindowHours * 3_600_000 <= Date.parse(context.nowIso)) {
+    return { ok: false, error: 'انتهت مهلة الإرجاع لهذا الطلب. تواصل مع المحل إن كانت هناك مشكلة.' };
+  }
+  if (context.earlierComplaintsAt.some((openedAt) => handedOverAt === null || openedAt >= handedOverAt)) {
+    return { ok: false, error: 'فُتحت شكوى على هذا الطلب من قبل. يمكنك الاعتراض على قرارها من صفحتها.' };
+  }
+  return { ok: true };
+}
+
 export function computeDisputeResponseDueAt(openedAtIso: string): string {
   const openedMs = new Date(openedAtIso).getTime();
   return new Date(openedMs + DISPUTE_RESPONSE_WINDOW_HOURS * 60 * 60 * 1000).toISOString();

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
+import { CloseOrderStep } from '@web/components/admin/CloseOrderStep';
 import type { AdminOrder } from '@web/components/admin/OrderRow';
 import { custodianOf, openOrderStep } from '@web/components/admin/order-steps';
 import { useStaffAction } from '@web/components/admin/staff-actions';
@@ -81,22 +82,21 @@ function RefundStep({ order, staffReceipts, onRecorded }: OrderActionProps) {
 
 function OpenOrderActions(props: OrderActionProps) {
   const { order } = props;
-  const [isHandingOver, setIsHandingOver] = useState(false);
+  const [panel, setPanel] = useState<'handover' | 'close' | null>(null);
   const arrive = useStaffAction(() => markOrderArrivedAtHub(order.id));
   const step = openOrderStep(order);
-  if (step === 'wait') return <p className="text-caption text-ink-muted">الخطوة التالية: ننتظر تأكيد البائع.</p>;
-  if (step === 'arrive') {
-    return (
-      <div className="space-y-2">
-        <Button variant="secondary" size="sm" disabled={arrive.isPending} onClick={() => arrive.mutate()}>وصلت القطعة إلى المحل</Button>
-        <ErrorBanner message={arrive.error?.message} />
-      </div>
-    );
-  }
+  const toggle = (next: 'handover' | 'close') => setPanel(panel === next ? null : next);
   return (
     <div className="grid w-full gap-3 sm:w-auto sm:justify-items-end">
-      <Button size="sm" aria-expanded={isHandingOver} onClick={() => setIsHandingOver((open) => !open)}>تسليم وتحصيل المبلغ</Button>
-      {isHandingOver && <HandoverStep {...props} />}
+      {step === 'wait' && <p className="text-caption text-ink-muted">الخطوة التالية: ننتظر تأكيد البائع.</p>}
+      <div className="flex flex-wrap gap-2">
+        {step === 'arrive' && <Button variant="secondary" size="sm" disabled={arrive.isPending} onClick={() => arrive.mutate()}>وصلت القطعة إلى المحل</Button>}
+        {step === 'handover' && <Button size="sm" aria-expanded={panel === 'handover'} onClick={() => toggle('handover')}>تسليم وتحصيل المبلغ</Button>}
+        <Button variant="secondary" size="sm" aria-expanded={panel === 'close'} onClick={() => toggle('close')}>إغلاق الطلب</Button>
+      </div>
+      <ErrorBanner message={arrive.error?.message} />
+      {step === 'handover' && panel === 'handover' && <HandoverStep {...props} />}
+      {panel === 'close' && <CloseOrderStep order={order} />}
     </div>
   );
 }

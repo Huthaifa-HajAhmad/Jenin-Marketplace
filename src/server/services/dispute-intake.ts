@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import {
   ACTIVE_DISPUTE_STATUSES,
   DISPUTE_REASON_LABELS_AR,
+  canOpenComplaint,
   computeDisputeResponseDueAt,
   type DisputeReason,
   type DisputeRemedy,
@@ -20,16 +21,19 @@ import {
   toDisputeSummaryDto,
 } from './dispute-context';
 
-export function listAccessibleOrdersForDisputes(deps: DisputeServiceDeps, actor: DisputeActor) {
+const MAX_LISTED_ORDERS = 100;
+
+/** The newest orders of this person, or of everybody for staff. `linkedOrderId` comes from a link and is listed even when it is older. */
+export function listAccessibleOrdersForDisputes(deps: DisputeServiceDeps, actor: DisputeActor, linkedOrderId = '') {
   const isStaff = isStaffActor(actor);
-  const orderRows = isStaff
-    ? deps.db.select().from(orders).orderBy(desc(orders.createdAt)).all()
-    : deps.db
-        .select()
-        .from(orders)
-        .where(or(eq(orders.buyerId, actor.id), eq(orders.sellerId, actor.id)))
-        .orderBy(desc(orders.createdAt))
-        .all();
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  const orderRows = deps.db
+    .select()
+    .from(orders)
+    .where(isStaff ? undefined : or(eq(orders.buyerId, actor.id), eq(orders.sellerId, actor.id)))
+    .orderBy(desc(eq(orders.id, linkedOrderId)), desc(orders.createdAt))
+    .limit(MAX_LISTED_ORDERS)
+    .all();
 
   if (orderRows.length === 0) {
     return { items: [] };
@@ -47,6 +51,7 @@ export function listAccessibleOrdersForDisputes(deps: DisputeServiceDeps, actor:
       id: disputeCases.id,
       orderId: disputeCases.orderId,
       status: disputeCases.status,
+      createdAt: disputeCases.createdAt,
       refundProcessingStatus: disputeCases.refundProcessingStatus,
     })
     .from(disputeCases)
@@ -99,9 +104,11 @@ export function listAccessibleOrdersForDisputes(deps: DisputeServiceDeps, actor:
         activeDisputeId: activeDispute?.id ?? null,
         canOpenDispute:
           !activeDispute &&
-          o.status !== 'cancelled' &&
-          o.paymentStatus !== 'refunded' &&
-          o.custodyStatus !== 'refunded',
+          canOpenComplaint(o, {
+            isStaff,
+            earlierComplaintsAt: existingDisputes.filter((d) => d.orderId === o.id).map((d) => d.createdAt),
+            nowIso,
+          }).ok,
       };
     }),
   };
@@ -135,18 +142,6 @@ export function openDisputeCase(
     };
   }
 
-  if (
-    order.status === 'cancelled' ||
-    order.paymentStatus === 'refunded' ||
-    order.custodyStatus === 'refunded'
-  ) {
-    return {
-      ok: false as const,
-      status: 409 as const,
-      error: 'لا يمكن فتح نزاع على طلب ملغى أو مُسترد بالكامل مسبقاً.',
-    };
-  }
-
   if (getHeldCase(deps.db, order.id)) {
     return {
       ok: false as const,
@@ -154,6 +149,15 @@ export function openDisputeCase(
       error: 'توجد قضية نزاع مفتوحة بالفعل على هذا الطلب.',
     };
   }
+
+  const earlierComplaints = deps.db.select({ createdAt: disputeCases.createdAt }).from(disputeCases)
+    .where(eq(disputeCases.orderId, order.id)).all();
+  const guard = canOpenComplaint(order, {
+    isStaff: isStaffActor(actor),
+    earlierComplaintsAt: earlierComplaints.map((earlier) => earlier.createdAt),
+    nowIso,
+  });
+  if (!guard.ok) return { ok: false as const, status: 409 as const, error: guard.error };
 
   const maxDisputable = order.subtotalAgorot + order.deliveryFeeAgorot;
   const disputedAmountAgorot = input.disputedAmountAgorot ?? order.subtotalAgorot;

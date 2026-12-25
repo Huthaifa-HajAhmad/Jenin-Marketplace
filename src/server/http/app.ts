@@ -20,6 +20,7 @@ import { registerAdminRoutes } from './routes/admin-routes';
 import { registerAuthRoutes } from './routes/auth-routes';
 import { registerWhatsappWebhookRoutes } from './routes/whatsapp-webhook-routes';
 import { registerCommerceRoutes } from './routes/commerce-routes';
+import { registerAdminOrdersRoutes } from './routes/admin-orders-routes';
 import { registerFulfillmentRoutes } from './routes/fulfillment-routes';
 import { registerListingRoutes } from './routes/listing-routes';
 import { registerShopRoutes } from './routes/shop-routes';
@@ -85,6 +86,7 @@ export function createApp(deps: AppDependencies): Hono {
   if (deps.config?.enableLazyMaintenance) {
     const uploadsDir = deps.config.dataDir ? path.join(deps.config.dataDir, 'uploads') : undefined;
     const throttled = createThrottledMaintenance({
+      db: deps.db,
       sqlite: deps.sqlite,
       imageStorage: deps.imageStorage,
       pushProvider: deps.pushProvider,
@@ -150,6 +152,7 @@ export function createApp(deps: AppDependencies): Hono {
   registerAuthRoutes(app, deps);
   registerListingRoutes(app, deps);
   registerCommerceRoutes(app, deps);
+  registerAdminOrdersRoutes(app, deps);
   registerFulfillmentRoutes(app, deps, cashProvider);
   registerRefundRoutes(app, deps, cashProvider);
   registerDisputeRoutes(app, deps);

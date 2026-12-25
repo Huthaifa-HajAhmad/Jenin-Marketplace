@@ -1,5 +1,6 @@
 import { ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { phoneRequestCode } from '@shared/phone-request-code';
 import { hasSetupHash } from '@web/components/auth/setup-hash';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BootstrapPanel } from '@web/components/auth/onboarding/BootstrapPanel';
@@ -65,13 +66,14 @@ function AdminSetupLink({ available, hash }: { available?: boolean; hash: string
  * number is left out on purpose: staff must read the real sender from WhatsApp, not from the text.
  */
 function staffMessage(reference: string): string {
-  return `مرحباً، أريد الدخول إلى سوق جنين.\nرابط الطلب للإدارة:\n${window.location.origin}/admin?request=${reference}`;
+  return `مرحباً، أريد الدخول إلى سوق جنين.\nالرمز: ${phoneRequestCode(reference)}\nرابط الطلب للإدارة:\n${window.location.origin}/admin?request=${reference}`;
 }
 
 /** Step 2 with WhatsApp: open the ready-made message; staff confirm it and we sign in by ourselves. */
 export function WhatsappConfirm({ s, otp }: StepProps) {
   const { hash } = useLocation();
   const staff = otp.staffWhatsapp;
+  const reference = otp.reference ?? '';
   return (
     <div className="flex flex-1 flex-col">
       <StepHeading title="أكّد رقمك عبر واتساب">
@@ -99,7 +101,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
           className={buttonClass({ className: cn(BIG_BUTTON, 'bg-brand hover:bg-brand-hover') })}
           target="_blank"
           rel="noreferrer"
-          href={`https://wa.me/${staff}?text=${encodeURIComponent(staffMessage(otp.reference ?? ''))}`}
+          href={`https://wa.me/${staff}?text=${encodeURIComponent(staffMessage(reference))}`}
         >
           <WhatsappGlyph className="size-5" />
           افتح واتساب
@@ -107,6 +109,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
         <p className="text-center text-subhead text-ink-muted">
           لا يوجد واتساب؟{' '}
           <a href={`tel:+${staff}`} className="font-semibold text-ink underline underline-offset-4">اتصل بالمحل</a>
+          {' '}واقرأ لهم الرمز <bdi dir="ltr" className="font-semibold text-ink tabular-nums">{phoneRequestCode(reference)}</bdi>
           <AdminSetupLink available={otp.bootstrapAvailable} hash={hash} />
         </p>
       </StepActions>

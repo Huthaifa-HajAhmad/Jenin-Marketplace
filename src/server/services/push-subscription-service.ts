@@ -1,3 +1,4 @@
+import { describeError, logFailure } from '../error-log';
 import crypto from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { isAllowedPushEndpoint, type PushDeliveryProvider } from '../adapters/web-push';
@@ -132,6 +133,7 @@ export async function dispatchPushForNotifications(
   let attempted = 0;
   let sent = 0;
   let pruned = 0;
+  const failures: object[] = [];
   const nowIso = now.toISOString();
 
   for (const item of items) {
@@ -163,7 +165,10 @@ export async function dispatchPushForNotifications(
     );
     for (const outcome of results) {
       attempted += 1;
-      if (outcome.status !== 'fulfilled') continue;
+      if (outcome.status !== 'fulfilled') {
+        failures.push(describeError(outcome.reason));
+        continue;
+      }
       const { sub, result } = outcome.value;
       if (result.ok) {
         sent += 1;
@@ -173,9 +178,13 @@ export async function dispatchPushForNotifications(
       } else if (result.gone) {
         const res = sqlite.prepare('DELETE FROM push_subscriptions WHERE id = ?').run(sub.id);
         pruned += res.changes;
+      } else {
+        failures.push({ status: result.status ?? 'no_answer' });
       }
     }
   }
 
+  // People still see the notification inside the app, so a failed push is logged and not tried again.
+  if (failures.length > 0) logFailure('push_failed', { attempted, failed: failures.length, first: failures[0] });
   return { attempted, sent, pruned };
 }

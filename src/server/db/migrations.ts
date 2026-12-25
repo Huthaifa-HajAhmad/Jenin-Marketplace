@@ -9,6 +9,9 @@ import { NOTIFICATION_TRIGGERS_SQL } from './notification-triggers-sql';
 import { notificationUpgradeSql } from './notification-upgrade';
 import { reportSql } from './report-migration';
 import { reviewSql } from './review-migration';
+import { integrityGuardsSql } from './integrity-guards-sql';
+import { orderNotificationSql, payoutNotificationSql } from './order-notification-sql';
+import { performanceIndexesSql } from './performance-indexes-sql';
 import { shopSql } from './shop-migration';
 
 export type { SqliteMigration };
@@ -205,6 +208,28 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
     name: '015_shop_and_delivery_details',
     apply(sqlite) {
       sqlite.exec(shopSql);
+    },
+  },
+  {
+    version: 16,
+    name: '016_order_and_payout_notifications',
+    apply(sqlite) {
+      sqlite.exec(orderNotificationSql);
+      sqlite.exec(payoutNotificationSql);
+    },
+  },
+  {
+    version: 17,
+    name: '017_performance_indexes',
+    apply(sqlite) {
+      sqlite.exec(performanceIndexesSql);
+    },
+  },
+  {
+    version: 18,
+    name: '018_order_and_money_guards',
+    apply(sqlite) {
+      sqlite.exec(integrityGuardsSql);
     },
   },
 ];

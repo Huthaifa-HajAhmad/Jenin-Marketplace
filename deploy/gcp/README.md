@@ -54,6 +54,17 @@ whole `tls { ... }` block. Then deploy.
 5. Check sign-in, listings and photos on the new address. Restart the server and check again.
 6. Only then switch Railway off.
 
+## Releases
+
+`release.sh` copies the database to `data/before-release.db` before it starts a new version. If the new
+version does not start, the old one comes back by itself. If the new version had already changed the
+structure of the database, the copy comes back too, and the changed file is kept as
+`data/failed-release.db`: check it for orders from that minute, then delete it.
+
+To go back to the copy by hand after a release that did start, everything since the release is lost:
+stop the app (`docker compose stop app`), replace `data/jenin.db` with `data/before-release.db`, delete
+`data/jenin.db-wal` and `data/jenin.db-shm`, and deploy the older commit.
+
 ## Backups
 
 A backup runs daily and is kept for 30 days. `/admin` shows the time of the last one, so an old time

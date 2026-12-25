@@ -119,6 +119,7 @@ export const ARCHIVE_REASON_LABELS_AR: Record<string, string> = {
   expired: 'انتهت مدة الإعلان',
   admin_report: 'أوقفته الإدارة بعد بلاغ',
   admin_moderation: 'أوقفته الإدارة',
+  member_removed: 'أُلغيت عضوية صاحبه',
 };
 
 export const PAYMENT_METHOD_LABELS_AR: Record<string, string> = {

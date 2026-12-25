@@ -8,6 +8,7 @@ import {
   SIZE_TYPES,
   type MeasurementKey,
 } from '../../domain/listings/rules';
+import { ORDER_CLOSE_CAUSES } from '../../domain/orders/closing';
 import { normalizeDigits } from '../arabic/normalize';
 
 export const CATALOG_SORTS = ['newest', 'price_asc', 'price_desc'] as const;
@@ -214,6 +215,16 @@ export const startCheckoutSchema = z.object({
 export const cancelOrderSchema = z.object({
   reason: z.string().trim().min(3).max(400),
 });
+
+/** One page of the staff order list. Without `state` it covers every order. */
+export const adminOrdersQuerySchema = z.object({
+  state: z.enum(['open', 'finished']).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type AdminOrdersQuery = z.output<typeof adminOrdersQuerySchema>;
+
+export const closeOrderSchema = z.object({ cause: z.enum(ORDER_CLOSE_CAUSES) });
 
 export const managedIntakeSchema = z.object({
   estimatedValueAgorot: wholeNumber().positive().max(10_000_000).optional(),

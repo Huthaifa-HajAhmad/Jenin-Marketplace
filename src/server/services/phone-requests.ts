@@ -12,7 +12,9 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 export const STAFF_REQUEST_TTL_MS = 30 * 60 * 1000;
 const OTP_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_OTPS_PER_WINDOW = 5;
-const MAX_CLIENT_OTPS_PER_WINDOW = 10;
+/** Higher, because many mobile customers share one internet address. */
+const MAX_CLIENT_OTPS_PER_WINDOW = 30;
+const MAX_PHONE_OTPS_PER_WINDOW = 20;
 
 export function allowBootstrapAttempt(sqlite: Database.Database, clientKey: string, nowMs: number): boolean {
   return recordRateLimitHit(sqlite, `boot:${clientKey.trim() || 'local'}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, 5);
@@ -42,6 +44,37 @@ export function purgeExpiredAuth(sqlite: Database.Database, now: Date) {
   sqlite.prepare('DELETE FROM otp_challenges WHERE expires_at <= ?').run(cutoff);
 }
 
+const tooManyRequests = {
+  ok: false as const,
+  status: 429 as const,
+  error: 'تم طلب عدد كبير من رموز التحقق مؤخراً. انتظر بضع دقائق قبل إعادة المحاولة.',
+};
+
+/**
+ * The limits for a visitor who shows no valid invitation while staff confirm numbers by hand. They
+ * are counted before looking for an account, and they are the same for every number. Otherwise the
+ * moment a number is refused would tell a stranger whether it belongs to a member.
+ */
+function withinVisitorLimits(deps: AuthServiceDeps, nationalNumber: string, nowMs: number): boolean {
+  const client = deps.clientKey?.trim() || 'local';
+  const isAllowed = (bucket: string, limit: number) => recordRateLimitHit(deps.sqlite, bucket, nowMs, OTP_RATE_LIMIT_WINDOW_MS, limit);
+  return isAllowed(`p:${client}:${nationalNumber}`, MAX_OTPS_PER_WINDOW)
+    && isAllowed(`visitor:${client}`, MAX_CLIENT_OTPS_PER_WINDOW)
+    && isAllowed(`phone:${nationalNumber}`, MAX_PHONE_OTPS_PER_WINDOW);
+}
+
+/** The limit for one invitation or, on a server that sends codes itself, for one phone number. */
+function withinCodeLimit(deps: AuthServiceDeps, phones: string[], invitationId: string | null, nowMs: number): boolean {
+  const since = new Date(nowMs - OTP_RATE_LIMIT_WINDOW_MS).toISOString();
+  const sent = invitationId
+    ? deps.sqlite.prepare<unknown[], number>('SELECT COUNT(*) FROM otp_challenges WHERE invitation_id = ? AND created_at > ?')
+        .pluck().get(invitationId, since)
+    : deps.sqlite.prepare<unknown[], number>(`SELECT COUNT(*) FROM otp_challenges
+        WHERE phone_e164 IN (${phones.map(() => '?').join(', ')}) AND invitation_id IS NULL AND created_at > ?`)
+        .pluck().get(...phones, since);
+  return (sent ?? 0) < MAX_OTPS_PER_WINDOW;
+}
+
 export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   const parsed = parsePalestinePhone(rawPhone);
   if (!parsed) {
@@ -52,105 +85,42 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
     };
   }
 
-  const variants = palestinePhoneVariants(parsed.e164);
-  const phoneTargets = variants.length > 0 ? variants : [parsed.e164];
-  const variantPlaceholders = phoneTargets.map(() => '?').join(', ');
   const now = (deps.now ?? (() => new Date()))();
   const nowMs = now.getTime();
   const access = deps.invitation === undefined ? undefined :
     invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now);
+  const invitationId = access?.id ?? null;
   const expiresAt = new Date(nowMs + (deps.staffWhatsapp ? STAFF_REQUEST_TTL_MS : CODE_TTL_MS)).toISOString();
 
-  if (access && !access.allowed) {
-    if (access.expired) {
-      return invitationExpired;
-    }
-    // In staffWhatsapp mode, return a uniform response shape with no DB write to avoid member enumeration.
-    if (deps.staffWhatsapp) {
-      const clientBucket = deps.clientKey?.trim() || 'local';
-      const withinPhoneLimit = recordRateLimitHit(deps.sqlite, `p:${clientBucket}:${parsed.nationalNumber}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, MAX_OTPS_PER_WINDOW);
-      const withinDecoyLimit = recordRateLimitHit(deps.sqlite, `decoy:${clientBucket}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, MAX_CLIENT_OTPS_PER_WINDOW);
-      if (!withinPhoneLimit || !withinDecoyLimit) {
-        return {
-          ok: false as const,
-          status: 429 as const,
-          error: 'تم طلب عدد كبير من رموز التحقق مؤخراً. انتظر بضع دقائق قبل إعادة المحاولة.',
-        };
-      }
-      return {
-        ok: true as const,
-        phoneE164: parsed.e164,
-        expiresAt,
-        reference: `otp_${crypto.randomUUID()}`,
-        browserProof: crypto.randomBytes(32).toString('hex'),
-        staffWhatsapp: deps.staffWhatsapp,
-      };
-    }
-    return invitationRequired;
-  }
+  if (access && !access.allowed && access.expired) return invitationExpired;
+  if (access && !access.allowed && !deps.staffWhatsapp) return invitationRequired;
 
   purgeExpiredAuth(deps.sqlite, now);
-  const windowStartIso = new Date(nowMs - OTP_RATE_LIMIT_WINDOW_MS).toISOString();
+  const isWithinLimits = deps.staffWhatsapp && access && !invitationId
+    ? withinVisitorLimits(deps, parsed.nationalNumber, nowMs)
+    : withinCodeLimit(deps, palestinePhoneVariants(parsed.e164), invitationId, nowMs);
+  if (!isWithinLimits) return tooManyRequests;
 
-  if (deps.staffWhatsapp && !access?.id && deps.invitation !== undefined) {
-    // Returning members without an invite header are rate-limited per client+phone
-    // (isolated from uninvited decoys) plus a higher DB-backed ceiling per phone.
-    const clientBucket = deps.clientKey?.trim() || 'local';
-    const phoneTotalRow = deps.sqlite
-      .prepare(`SELECT COUNT(*) AS cnt FROM otp_challenges WHERE phone_e164 IN (${variantPlaceholders}) AND created_at > ?`)
-      .get(...phoneTargets, windowStartIso) as { cnt: number };
-    if (
-      (phoneTotalRow?.cnt ?? 0) >= 20 ||
-      !recordRateLimitHit(deps.sqlite, `p:${clientBucket}:${parsed.nationalNumber}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, MAX_OTPS_PER_WINDOW)
-    ) {
-      return {
-        ok: false as const,
-        status: 429 as const,
-        error: 'تم طلب عدد كبير من رموز التحقق مؤخراً. انتظر بضع دقائق قبل إعادة المحاولة.',
-      };
-    }
-  } else {
-    const recentRow = access?.id
-      ? (deps.sqlite
-          .prepare(
-            `SELECT COUNT(*) AS cnt FROM otp_challenges
-             WHERE invitation_id = ? AND created_at > ?`,
-          )
-          .get(access.id, windowStartIso) as { cnt: number })
-      : (deps.sqlite
-          .prepare(
-            `SELECT COUNT(*) AS cnt FROM otp_challenges
-             WHERE phone_e164 IN (${variantPlaceholders}) AND invitation_id IS NULL AND created_at > ?`,
-          )
-          .get(...phoneTargets, windowStartIso) as { cnt: number });
-
-    if ((recentRow?.cnt ?? 0) >= MAX_OTPS_PER_WINDOW) {
-      return {
-        ok: false as const,
-        status: 429 as const,
-        error: 'تم طلب عدد كبير من رموز التحقق مؤخراً. انتظر بضع دقائق قبل إعادة المحاولة.',
-      };
-    }
-  }
-
-  const code = deps.staffWhatsapp ? crypto.randomBytes(32).toString('hex') : generateNumericCode();
   const challengeId = `otp_${crypto.randomUUID()}`;
-
-  // Count the request before waiting for the phone provider.
-  deps.db
-    .insert(otpChallenges)
-    .values({
-      id: challengeId,
-      phoneE164: parsed.e164,
-      codeHash: sha256Hex(`${challengeId}:${code}`),
-      invitationId: access?.id ?? null,
-      staffConfirmed: deps.staffWhatsapp ? 0 : null,
-      attempts: 0,
-      expiresAt,
-      consumedAt: null,
-      createdAt: now.toISOString(),
-    })
-    .run();
+  const code = deps.staffWhatsapp ? crypto.randomBytes(32).toString('hex') : generateNumericCode();
+  // A stranger gets the same answer as a member, but nothing is saved, so staff never see the request.
+  if (!access || access.allowed) {
+    // Saved before waiting for the phone provider, so the request already counts.
+    deps.db
+      .insert(otpChallenges)
+      .values({
+        id: challengeId,
+        phoneE164: parsed.e164,
+        codeHash: sha256Hex(`${challengeId}:${code}`),
+        invitationId,
+        staffConfirmed: deps.staffWhatsapp ? 0 : null,
+        attempts: 0,
+        expiresAt,
+        consumedAt: null,
+        createdAt: now.toISOString(),
+      })
+      .run();
+  }
 
   if (deps.staffWhatsapp) {
     return { ok: true as const, phoneE164: parsed.e164, expiresAt, reference: challengeId,

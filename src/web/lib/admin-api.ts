@@ -1,3 +1,4 @@
+import type { OrderCloseCause } from '@domain/orders/closing';
 import type { PendingPhoneRequestsResponse } from '@shared/contracts/api';
 import { apiFetch } from '@web/lib/http';
 import type { ConsolidationGroupDto, OrderDto } from '@web/lib/order-api';
@@ -172,8 +173,12 @@ export function resolveReport(
   });
 }
 
-export function fetchAdminOrders() {
+export const ADMIN_ORDERS_PAGE_SIZE = 50;
+
+export function fetchAdminOrders(state: 'open' | 'finished', offset: number) {
   return apiFetch<{
+    /** All matching orders, also those on later pages. */
+    total: number;
     items: Array<
       OrderDto & {
         custodyStatus: string;
@@ -181,11 +186,21 @@ export function fetchAdminOrders() {
         disputeReason: string | null;
         hasBlockingDisputeCase?: boolean;
         buyerAlias: string;
+        /** The buyer may collect the item until this moment. Null while it is not at the shop. */
+        collectionExpiresAt: string | null;
         /** Only for a delivery that has not arrived yet. */
         delivery: { town: string; landmark: string; phone: string } | null;
       }
     >;
-  }>('/api/admin/orders');
+  }>(`/api/admin/orders?state=${state}&offset=${offset}&limit=${ADMIN_ORDERS_PAGE_SIZE}`);
+}
+
+/** Ends an unpaid order and puts its item back on sale. */
+export function closeAdminOrder(orderId: string, cause: OrderCloseCause) {
+  return apiFetch<{ status: 'cancelled' }>(`/api/admin/orders/${encodeURIComponent(orderId)}/close`, {
+    method: 'POST',
+    body: JSON.stringify({ cause }),
+  });
 }
 
 export function markOrderArrivedAtHub(orderId: string) {
@@ -208,6 +223,17 @@ export function completeOrderHandover(
     `/api/admin/orders/${encodeURIComponent(orderId)}/handover`,
     { method: 'POST', body: JSON.stringify(payload) },
   );
+}
+
+export function fetchCourierCash() {
+  return apiFetch<{
+    items: Array<{ orderId: string; titleAr: string; buyerAlias: string; amountAgorot: number; collectedAt: string }>;
+  }>('/api/admin/courier-cash');
+}
+
+/** Records that the courier's money for this order is now at the shop. */
+export function recordCourierRemittance(orderId: string) {
+  return apiFetch<{ amountAgorot: number }>(`/api/admin/orders/${encodeURIComponent(orderId)}/courier-remittance`, { method: 'POST' });
 }
 
 export function placeDisputeHold(orderId: string, reason: string) {

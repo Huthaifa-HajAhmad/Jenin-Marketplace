@@ -20,12 +20,9 @@ import {
   completeOrderHandover,
   extendCollectionWindow,
   getConsolidationGroupView,
-  listAdminOrders,
   markOrderArrivedAtHub,
   recordManagedIntake,
 } from '../../services/fulfillment-service';
-import { getHeldCase } from '../../services/held-case';
-import { getOrderRefundSummary } from '../../services/refund-service';
 import { collectRequesterInspectionFee } from '../../services/inspection-service';
 import {
   getSellerStatementView,
@@ -88,29 +85,6 @@ export function registerFulfillmentRoutes(
     return c.json(res);
   });
 
-  app.get('/api/admin/orders', (c) => {
-    const staffOrRes = requireStaff(c, deps);
-    if (staffOrRes instanceof Response) return staffOrRes;
-    const rows = listAdminOrders({ db: deps.db, sqlite: deps.sqlite, now: deps.now });
-    return c.json({
-      items: rows.map((o) => {
-        const held = getHeldCase(deps.db, o.id);
-        const refundSummary = held ? getOrderRefundSummary({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, o.id) : null;
-        const totalRefundable =
-          refundSummary && refundSummary.ok
-            ? refundSummary.remainingRefundableCashAgorot
-            : o.subtotalAgorot + (o.deliveryFeeAgorot ?? 0);
-        const hasBlockingDisputeCase =
-          (o.serviceMode === 'managed' && (!held || held.refundProcessingStatus !== 'pending_cash_refund')) ||
-          (held !== undefined &&
-            (held.status === 'appealed' ||
-              held.refundProcessingStatus !== 'pending_cash_refund' ||
-              held.decidedRefundAgorot !== totalRefundable));
-        return { ...toAdminOrderDto(o, o.items), buyerAlias: o.buyerAlias, delivery: o.delivery, hasBlockingDisputeCase };
-      }),
-    });
-  });
-
   app.post('/api/admin/orders/:id/arrive-hub', (c) => {
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
@@ -139,8 +113,6 @@ export function registerFulfillmentRoutes(
         sqlite: deps.sqlite,
         cashProvider,
         now: deps.now,
-        returnWindowHours: deps.config?.returnWindowHours,
-        merchantReturnWindowHours: deps.config?.merchantReturnWindowHours,
       },
       staffOrRes.id,
       c.req.param('id'),

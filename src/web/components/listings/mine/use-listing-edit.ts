@@ -79,5 +79,6 @@ export function useListingEdit(listing: SellerOwnListingDto, initialDescription:
   };
 
   const fields = { title, setTitle, description, setDescription, price, setPrice, originalPrice, setOriginalPrice, stock, setStock };
-  return { fields, onlyVariant, priceError, save, submit };
+  const hasNewText = title.trim() !== listing.titleAr || description.trim() !== initialDescription;
+  return { fields, onlyVariant, priceError, hasNewText, save, submit };
 }

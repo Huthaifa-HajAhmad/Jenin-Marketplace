@@ -209,8 +209,8 @@ describe('DV-04 / DV-04B Integration: Complaint Intake, 48h Disputes, Appeals, H
       priceAgorot: 10000,
     });
 
-    // Advance past 24h return window so order would otherwise be eligible for weekly settlement
-    advanceHours(30);
+    // The buyer may complain until the 24h return window ends.
+    advanceHours(20);
 
     // Accessible order selection returns order for buyer & staff, NOT for outsider
     const buyerOrdersRes = await app.request('/api/disputes/orders', {
@@ -267,7 +267,8 @@ describe('DV-04 / DV-04B Integration: Complaint Intake, 48h Disputes, Appeals, H
     expect(opened.dispute.status).toBe('open_awaiting_response');
     expect(opened.dispute.holdActive).toBe(true);
 
-    // Weekly settlement cannot disburse the disputed order (MVP check #7)
+    // Past the return window the order would be paid out. Weekly settlement cannot disburse it while disputed (MVP check #7)
+    advanceHours(10);
     const postCashAction = (action: string) => app.request(`/api/admin/orders/${orderId}/${action}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: admin.cookie },
       body: JSON.stringify({ reason: 'تعديل التسوية', principalAgorot: 500 }),
