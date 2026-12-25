@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
+import { isAccountUnfinished, isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { AccountRail } from '@web/components/ui/shell/AccountRail';
 import { AppHeader } from '@web/components/ui/shell/AppHeader';
@@ -48,9 +48,9 @@ export function Layout() {
   useScrollPosition();
   useEffect(() => rememberReturnPath(pathname + search), [pathname, search]);
 
-  // A signed-in account without a finished profile can't use the app yet, so it goes back to finish.
-  const needsProfile = user !== null && !user.isAdultConfirmed;
-  if (needsProfile && pathname !== '/auth' && !PUBLIC_INFO_ROUTES.includes(pathname)) return <Navigate to="/auth" replace />;
+  // A signed-in account that is not finished can't use the app yet, so it goes back to finish.
+  const isUnfinished = user !== null && isAccountUnfinished(user);
+  if (isUnfinished && pathname !== '/auth' && !PUBLIC_INFO_ROUTES.includes(pathname)) return <Navigate to="/auth" replace />;
   // While the account is still loading or the server is waking up, /auth already uses the
   // onboarding layout: switching later would rebuild the page and wipe a typed phone number.
   if (pathname === '/auth' && (isLoadingAuth || isUnavailable || isOnboardingView(user, state))) {

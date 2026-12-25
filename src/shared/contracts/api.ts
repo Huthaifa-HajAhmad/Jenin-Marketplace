@@ -341,7 +341,6 @@ export interface AdminSystemStatus {
   diskTotalBytes: number | null;
   dbSizeBytes: number;
   uploadsBytes: number;
-  bootstrapTokenConfigured: boolean;
   whatsappAutoVerifyConfigured?: boolean;
   pushConfigured?: boolean;
   maintenanceTokenConfigured?: boolean;

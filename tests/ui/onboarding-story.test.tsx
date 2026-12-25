@@ -77,21 +77,15 @@ it('never stands between a visitor and a sign-in that has already started', asyn
   expect(screen.getByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
-it('steps aside on the first-admin set-up address', async () => {
-  openAuth('/auth#setup');
-  expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
-});
-
 it('is told to an invited visitor, whose invitation still works afterwards', async () => {
-  // This invitation contains the word "setup", but it is not the set-up address.
-  window.location.hash = '#invite=setup_abc';
-  openAuth('/auth#invite=setup_abc');
+  window.location.hash = '#invite=invite_abc';
+  openAuth('/auth#invite=invite_abc');
   await screen.findByRole('heading', { name: FIRST });
   press('تخطٍّ');
   fireEvent.change(screen.getByLabelText('رقم هاتفك'), { target: { value: '0591234567' } });
   press('متابعة');
   await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/auth/request-otp', expect.objectContaining({
-    headers: expect.objectContaining({ 'X-Invitation': 'setup_abc' }),
+    headers: expect.objectContaining({ 'X-Invitation': 'invite_abc' }),
   })));
 });
 

@@ -2,7 +2,9 @@ import path from 'node:path';
 import { phoneRequestCode } from '../../src/shared/phone-request-code';
 import { expect, test, type Locator } from '@playwright/test';
 import { openDatabase } from '../../src/server/db/connection';
-import { issueInvite, revokeInvite } from '../../src/server/services/invitations';
+import { setAdminPassword } from '../../src/server/services/admin-password';
+import { ensureBootstrapAdmin, issueInvite, revokeInvite } from '../../src/server/services/invitations';
+import { checkAccessibility } from './accessibility';
 import { cleanupStage, origin, startStage } from './staging';
 import { confirmSender } from '../../src/server/services/staff-confirmation';
 import { completeProfile, skipStory } from './onboarding';
@@ -65,25 +67,31 @@ test('an invitation opens private photos until the operator removes access', asy
   }
 });
 
-test('operator bootstraps admin login, issues invite, and confirms a participant from /admin', async ({ browser }) => {
-  const bootstrapToken = 'mobile-bootstrap-secret-2026';
-  await startStage(true, '970599111222', {
+test('the main admin signs in with a password, issues invite, and confirms a participant from /admin', async ({ browser }) => {
+  const password = 'زيتون-جنين-2026';
+  const directory = await startStage(true, '970599111222', {
     PILOT_PAYMENTS: 'cash_only',
     ADMIN_PHONE: '+970599000001',
-    ADMIN_BOOTSTRAP_TOKEN: bootstrapToken,
   });
+  const { sqlite } = openDatabase(path.join(directory, 'jenin.db'));
+  const { userId } = ensureBootstrapAdmin(sqlite, '+970599000001', new Date().toISOString());
+  await setAdminPassword(sqlite, userId, password);
+  sqlite.close();
   const adminCtx = await browser.newContext({ viewport: { width: 320, height: 780 } });
   const userCtx = await browser.newContext({ viewport: { width: 360, height: 780 } });
   try {
     const adminPage = await adminCtx.newPage();
-    await adminPage.goto(origin + '/auth#setup');
+    await adminPage.goto(origin + '/auth');
+    await skipStory(adminPage);
     await adminPage.getByLabel('رقم هاتفك').fill('+970599000001');
     await adminPage.getByRole('button', { name: 'متابعة' }).click();
-    await expect(adminPage.getByRole('link', { name: 'اتصل بالمحل' })).toHaveAttribute('href', 'tel:+970599111222');
-    await adminPage.getByText('تأكيد دخول المشرف الأول (رمز التهيئة)').click();
-    await adminPage.getByLabel('رمز التهيئة الإداري').fill(bootstrapToken);
-    await adminPage.getByRole('button', { name: 'تأكيد رمز التهيئة' }).click();
-    await expect(adminPage.getByText('تم تأكيد طلب المشرف')).toBeVisible();
+    await adminPage.getByLabel('كلمة السر', { exact: true }).fill('wrong-password');
+    await adminPage.getByRole('button', { name: 'دخول', exact: true }).click();
+    await expect(adminPage.getByRole('alert')).toContainText('كلمة السر غير صحيحة');
+    await checkAccessibility(adminPage);
+    expect(await adminPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await adminPage.getByLabel('كلمة السر', { exact: true }).fill(password);
+    await adminPage.getByRole('button', { name: 'دخول', exact: true }).click();
     await expect(adminPage.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible({ timeout: 10_000 });
 
     await adminPage.goto(origin + '/admin');

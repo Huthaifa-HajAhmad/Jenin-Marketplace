@@ -235,7 +235,6 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
       diskTotalBytes,
       dbSizeBytes,
       uploadsBytes,
-      bootstrapTokenConfigured: Boolean(deps.config?.adminBootstrapToken),
       whatsappAutoVerifyConfigured: Boolean(deps.config?.whatsappAppSecret),
       pushConfigured: Boolean(deps.config?.vapidPublicKey && deps.pushProvider),
       maintenanceTokenConfigured: Boolean(deps.config?.maintenanceToken),

@@ -51,33 +51,6 @@ describe('Onboarding phone recognition and Step 2 wait UX', () => {
     expect(screen.getByText(/\+970591234567/)).toBeInTheDocument();
   });
 
-  it('shows quiet admin setup link on /auth and reveals BootstrapPanel when clicked', () => {
-    const signInStub = {
-      phone: '+970599000001',
-      changeNumber: vi.fn(),
-      autoPollStopped: false,
-      visibleVerifyError: undefined,
-      retryCheck: vi.fn(),
-      verify: { isPending: false },
-    } as unknown as SignInState;
-
-    render(
-      <QueryClientProvider client={makeClient()}>
-        <MemoryRouter initialEntries={['/auth']}>
-          <WhatsappConfirm
-            s={signInStub}
-            otp={{ reference: 'otp_wait_setup', staffWhatsapp: '970599111222', bootstrapAvailable: true }}
-          />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    expect(screen.queryByText(/رمز التهيئة/)).not.toBeInTheDocument();
-    expect(screen.getByText('أرسل الرسالة في واتساب ثم ارجع هنا؛ يتم الدخول تلقائياً فور تأكيد الإدارة.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'دخول المشرف' }));
-    expect(screen.getByText('تأكيد دخول المشرف الأول (رمز التهيئة)')).toBeInTheDocument();
-  });
-
   it('shows auto-verify guidance when whatsappAutoVerify is enabled', () => {
     const signInStub = {
       phone: '+970599000001',

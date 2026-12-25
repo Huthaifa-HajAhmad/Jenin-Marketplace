@@ -5,6 +5,7 @@ import { createApp } from '../../src/server/http/app';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
 import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { issueInvite } from '../../src/server/services/invitations';
+import { signInAdmin } from './admin-sign-in';
 
 function fixture(phone: string) {
   const db = openDatabase(':memory:');
@@ -85,7 +86,6 @@ it('allows NODE_ENV=production and HOST=0.0.0.0 with STAFF_WHATSAPP pilot config
     STAFF_WHATSAPP: '970599111222',
     PILOT_PAYMENTS: 'cash_only',
     ADMIN_PHONE: '+970599000001',
-    ADMIN_BOOTSTRAP_TOKEN: 'pilot-bootstrap-secret-1234',
     TRUSTED_ORIGINS: 'https://jenin.up.railway.app',
     TRUST_PROXY: 'true',
     ALLOW_DEV_SEED: undefined,
@@ -102,14 +102,13 @@ it('allows NODE_ENV=production and HOST=0.0.0.0 with STAFF_WHATSAPP pilot config
   expect(existsSync(data)).toBe(false);
 }, 25000);
 
-it('bootstraps the first admin device and serves /admin phone-confirmation and invitation routes', async () => {
+it('signs the main admin in and serves /admin phone-confirmation and invitation routes', async () => {
   const { ensureBootstrapAdmin } = await import('../../src/server/services/invitations');
   const { StaffChallengePhoneAdapter } = await import('../../src/server/adapters/phone-verification');
   const db = openDatabase(':memory:');
   onTestFinished(() => { db.sqlite.close(); });
   const now = new Date('2026-12-21T10:00:00Z');
   const adminPhone = '+970599000001';
-  const bootstrapToken = 'super-secret-bootstrap-token-99';
   ensureBootstrapAdmin(db.sqlite, adminPhone, now.toISOString());
 
   const app = createApp({
@@ -123,63 +122,11 @@ it('bootstraps the first admin device and serves /admin phone-confirmation and i
       staffReceipts: true,
       pilotPayments: 'cash_only',
       adminPhone,
-      adminBootstrapToken: bootstrapToken,
       trustProxy: true,
     },
   });
 
-  // Request OTP for admin phone (bootstrapAvailable flag is server-wide).
-  const reqRes = await app.request('/api/auth/request-otp', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.9.0.1' },
-    body: JSON.stringify({ phone: adminPhone }),
-  });
-  expect(reqRes.status).toBe(200);
-  const reqData = await reqRes.json() as { reference: string; bootstrapAvailable?: boolean };
-  expect(reqData.bootstrapAvailable).toBe(true);
-  const proofCookie = reqRes.headers.get('set-cookie')!.split(';')[0]!;
-
-  // Non-admin phone cannot be confirmed by bootstrap token.
-  const otherReq = await app.request('/api/auth/request-otp', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.9.0.2' },
-    body: JSON.stringify({ phone: '+970599444333' }),
-  });
-  const otherRef = ((await otherReq.json()) as { reference: string }).reference;
-  expect((await app.request('/api/auth/bootstrap-confirm', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.9.0.2' },
-    body: JSON.stringify({ reference: otherRef, token: bootstrapToken }),
-  })).status).toBe(403);
-
-  // Wrong bootstrap token fails with 403 and rate-limits after 5 attempts from same client.
-  for (let i = 0; i < 5; i += 1) {
-    const bad = await app.request('/api/auth/bootstrap-confirm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.9.1.1' },
-      body: JSON.stringify({ reference: reqData.reference, token: 'wrong-token-value' }),
-    });
-    expect(bad.status).toBe(403);
-  }
-  expect((await app.request('/api/auth/bootstrap-confirm', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.9.1.1' },
-    body: JSON.stringify({ reference: reqData.reference, token: bootstrapToken }),
-  })).status).toBe(429);
-
-  // Valid token from another client confirms admin challenge and signs in.
-  expect((await app.request('/api/auth/bootstrap-confirm', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.9.0.1' },
-    body: JSON.stringify({ reference: reqData.reference, token: bootstrapToken }),
-  })).status).toBe(200);
-  const verifyRes = await app.request('/api/auth/verify-otp', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', cookie: proofCookie },
-    body: JSON.stringify({ phone: adminPhone, isAdultConfirmed: true }),
-  });
-  expect(verifyRes.status).toBe(200);
-  const adminCookie = verifyRes.headers.getSetCookie().find(c => c.startsWith('jenin_session='))!.split(';')[0]!;
+  const adminCookie = await signInAdmin(app, db.sqlite, adminPhone);
   const adminHeaders = { 'Content-Type': 'application/json', cookie: adminCookie };
 
   // Issue an invite, sign in a participant through /admin phone-confirmations, look up, revoke, and delete.
@@ -400,8 +347,7 @@ it('prevents unauthenticated enumeration, quota burn, and hijacking in staffWhat
   expect(deletedProofCookie).toContain('Secure');
 });
 
-it('isolates decoy rate limits when trustProxy is false, uses rightmost X-Forwarded-For hop, and enforces body size limits', async () => {
-  const { ensureBootstrapAdmin } = await import('../../src/server/services/invitations');
+it('isolates decoy rate limits when trustProxy is false, and enforces body size limits', async () => {
   const { confirmSender } = await import('../../src/server/services/staff-confirmation');
   const { StaffChallengePhoneAdapter } = await import('../../src/server/adapters/phone-verification');
   const { MAX_UPLOAD_BYTES } = await import('../../src/server/services/image-processor');
@@ -459,7 +405,7 @@ it('isolates decoy rate limits when trustProxy is false, uses rightmost X-Forwar
   });
   expect(memberRetry.status).toBe(429);
 
-  // (c) >256 KB JSON body returns 413.
+  // (b) >256 KB JSON body returns 413.
   const hugeJson = JSON.stringify({ phone: memberPhone, pad: 'x'.repeat(260 * 1024) });
   expect((await appLocal.request('/api/auth/request-otp', {
     method: 'POST',
@@ -475,49 +421,4 @@ it('isolates decoy rate limits when trustProxy is false, uses rightmost X-Forwar
     headers: { cookie: memberCookie },
     body: form,
   })).status).toBe(413);
-
-  // (b) trustProxy: true uses rightmost X-Forwarded-For hop so rotating leftmost IPs still hits 429 on 6th bootstrap try.
-  const dbProxy = openDatabase(':memory:');
-  onTestFinished(() => { dbProxy.sqlite.close(); });
-  const adminPhone = '+970599000099';
-  ensureBootstrapAdmin(dbProxy.sqlite, adminPhone, now.toISOString());
-  const appProxy = createApp({
-    ...dbProxy,
-    now: () => now,
-    otpProvider: new StaffChallengePhoneAdapter(),
-    imageStorage: new LocalDiskImageStorage('data/uploads'),
-    config: {
-      inviteOnly: true,
-      staffWhatsapp: '970599111222',
-      adminPhone,
-      adminBootstrapToken: 'bootstrap-secret-rightmost-99',
-      trustProxy: true,
-    },
-  });
-  const bootStart = await appProxy.request('/api/auth/request-otp', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.7' },
-    body: JSON.stringify({ phone: adminPhone }),
-  });
-  const { reference } = await bootStart.json() as { reference: string };
-  for (let i = 0; i < 5; i += 1) {
-    const attempt = await appProxy.request('/api/auth/bootstrap-confirm', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Forwarded-For': `198.51.100.${i}, 203.0.113.7`,
-      },
-      body: JSON.stringify({ reference, token: 'wrong-token' }),
-    });
-    expect(attempt.status).toBe(403);
-  }
-  const sixth = await appProxy.request('/api/auth/bootstrap-confirm', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Forwarded-For': '198.51.100.99, 203.0.113.7',
-    },
-    body: JSON.stringify({ reference, token: 'wrong-token' }),
-  });
-  expect(sixth.status).toBe(429);
 });

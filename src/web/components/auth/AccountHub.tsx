@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
+import { ChangePassword } from '@web/components/auth/ChangePassword';
 import { EditProfileForm } from '@web/components/auth/EditProfileForm';
 import { useEndSession } from '@web/components/auth/use-end-session';
 import { Badge, Button, Card } from '@web/components/ui';
@@ -160,6 +161,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
           </Button>
         )}
         <AccountRows user={user} />
+        {user.role === 'admin' && <ChangePassword />}
         <Button
           variant="ghost"
           className="text-danger! hover:bg-danger-soft!"

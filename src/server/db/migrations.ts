@@ -232,6 +232,13 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       sqlite.exec(integrityGuardsSql);
     },
   },
+  {
+    version: 19,
+    name: '019_admin_passwords',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'users', 'admin_password_hash', 'TEXT');
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

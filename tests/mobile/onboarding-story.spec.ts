@@ -5,7 +5,7 @@ import { cleanupStage, origin, startStage } from './staging';
 test.beforeEach(async () => { await startStage(); });
 test.afterEach(async () => { await cleanupStage(); });
 
-const TITLES = ['أم محمد تبيع', 'أبو خليل يخفّض', 'سلمى تستلم', 'ومعطف دانا'];
+const TITLES = ['أم محمد تبيع', 'أبو خليل يخفّض', 'سلمى تستلم', 'دانا تتبرع'];
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   test(`every scene of the story comes to rest, complete and readable (motion: ${reducedMotion})`, async ({ browser }, info) => {

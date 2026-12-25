@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Hono } from 'hono';
 import { sha256Hex } from '../../services/phone-requests';
-import { confirmSender } from '../../services/staff-confirmation';
+import { confirmSender, isAdminPhone } from '../../services/staff-confirmation';
 import type { AppDependencies } from '../context';
 
 const REFERENCE_RE = /otp_[A-Za-z0-9_-]+/;
@@ -110,6 +110,8 @@ export function registerWhatsappWebhookRoutes(app: Hono, deps: AppDependencies):
           const text = msg.text?.body ?? msg.button?.text ?? '';
           const match = REFERENCE_RE.exec(text);
           if (!from || !match) continue;
+          // Another admin confirms this one in the dashboard.
+          if (isAdminPhone(deps.sqlite, `+${from}`)) continue;
 
           const confirmed = confirmSender(
             deps.sqlite,

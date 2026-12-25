@@ -4,7 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
-import { DevPhoneVerificationAdapter, StaffChallengePhoneAdapter } from '../../src/server/adapters/phone-verification';
+import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { generateVapidKeys, type PushDeliveryProvider, type PushPayload } from '../../src/server/adapters/web-push';
 import { restoreBackup } from '../../src/server/backup';
 import { openDatabase } from '../../src/server/db/connection';
@@ -13,7 +13,6 @@ import { createApp } from '../../src/server/http/app';
 import { deleteAccount } from '../../src/server/services/account-deletion';
 import { getCartGroupedBySeller, startCheckout } from '../../src/server/services/checkout-service';
 import { recordBuyerReliabilityEvent } from '../../src/server/services/dispute-reliability';
-import { ensureBootstrapAdmin } from '../../src/server/services/invitations';
 import { runMaintenance } from '../../src/server/services/maintenance';
 import { enqueueNotificationEvent } from '../../src/server/services/notification-queue-service';
 import { serverSettings } from '../../src/server/settings';
@@ -129,47 +128,6 @@ describe('DV-49..DV-53 Full-stack hardening integration', () => {
       body: JSON.stringify({ aliasName: 'تعديل', area: 'جنين', isAdultConfirmed: true }),
     });
     expect(postAgain.status).toBe(409);
-  });
-
-  it('persists bootstrap rate limits in SQLite across fresh app instances', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-rl-'));
-    const bundle = openDatabase(path.join(tmpDir, 'jenin.db'));
-    cleanups.push(() => {
-      bundle.sqlite.close();
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    });
-    ensureBootstrapAdmin(bundle.sqlite, '+970599000001', '2026-12-23T10:00:00.000Z');
-    const makeApp = () =>
-      createApp({
-        ...bundle,
-        now: () => new Date('2026-12-23T10:00:00.000Z'),
-        otpProvider: new StaffChallengePhoneAdapter(),
-        imageStorage: new LocalDiskImageStorage(path.join(tmpDir, 'uploads')),
-        config: {
-          inviteOnly: true,
-          staffWhatsapp: '970599222333',
-          adminPhone: '+970599000001',
-          adminBootstrapToken: 'bootstrap-secret-123456',
-          trustProxy: true,
-        },
-      });
-    const app1 = makeApp();
-    for (let i = 0; i < 5; i += 1) {
-      const r = await app1.request('/api/auth/bootstrap-confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10' },
-        body: JSON.stringify({ reference: 'otp_wrong_ref', token: 'wrong-token-value' }),
-      });
-      expect(r.status).toBe(403);
-    }
-    // Brand-new app instance reading the same SQLite DB must still enforce the 429 limit.
-    const app2 = makeApp();
-    const blocked = await app2.request('/api/auth/bootstrap-confirm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10' },
-      body: JSON.stringify({ reference: 'otp_wrong_ref', token: 'wrong-token-value' }),
-    });
-    expect(blocked.status).toBe(429);
   });
 
   it('downloads a verified .tar.gz backup with uploads, restores it, and purges old orphan photos', async () => {

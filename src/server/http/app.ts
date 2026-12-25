@@ -1,3 +1,4 @@
+import { registerPasswordRoutes } from './routes/password-routes';
 import { registerPaymentReview } from './routes/payment-review';
 import { getPrivateDonationListingDetail } from '../services/donation-queries';
 import { registerDonationRoutes } from './routes/donation-routes';
@@ -17,6 +18,7 @@ import { SimulatedCashCollectionAdapter, StaffReceipts } from '../adapters/cash-
 import { getPublicListingById, type PublicListingDto } from '../services/listing-search';
 import { getAuthenticatedUser, createCsrfOriginMiddleware, type AppDependencies } from './context';
 import { registerAdminRoutes } from './routes/admin-routes';
+import { registerAdminsRoutes } from './routes/admins-routes';
 import { registerAuthRoutes } from './routes/auth-routes';
 import { registerWhatsappWebhookRoutes } from './routes/whatsapp-webhook-routes';
 import { registerCommerceRoutes } from './routes/commerce-routes';
@@ -127,7 +129,7 @@ export function createApp(deps: AppDependencies): Hono {
   app.use('/api/*', createCsrfOriginMiddleware(deps));
 
   if (deps.config?.inviteOnly) {
-    const signIn = new Set(['/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/bootstrap-confirm', '/api/auth/logout', '/api/webhooks/whatsapp']);
+    const signIn = new Set(['/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/password-sign-in', '/api/auth/logout', '/api/webhooks/whatsapp']);
     app.use('*', async (c, next) => {
       const route = c.req.path;
       if (signIn.has(route)) return next();
@@ -150,6 +152,7 @@ export function createApp(deps: AppDependencies): Hono {
   }
 
   registerAuthRoutes(app, deps);
+  registerPasswordRoutes(app, deps);
   registerListingRoutes(app, deps);
   registerCommerceRoutes(app, deps);
   registerAdminOrdersRoutes(app, deps);
@@ -158,6 +161,7 @@ export function createApp(deps: AppDependencies): Hono {
   registerDisputeRoutes(app, deps);
   registerReviewRoutes(app, deps);
   registerAdminRoutes(app, deps);
+  registerAdminsRoutes(app, deps);
   registerPaymentReview(app, deps);
   registerDonationRoutes(app, deps);
   registerNotificationRoutes(app, deps);

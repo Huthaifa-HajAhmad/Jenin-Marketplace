@@ -5,9 +5,9 @@ import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
 import { openDatabase } from '../../src/server/db/connection';
 import { createApp } from '../../src/server/http/app';
 import { ensureBootstrapAdmin, issueInvite } from '../../src/server/services/invitations';
+import { signInAdmin } from './admin-sign-in';
 
 const ADMIN_PHONE = '+970599000001';
-const BOOTSTRAP_TOKEN = 'phone-requests-bootstrap-secret';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function fixture() {
@@ -20,7 +20,7 @@ async function fixture() {
     otpProvider: new DevPhoneVerificationAdapter(),
     imageStorage: new LocalDiskImageStorage('data/uploads'),
     config: {
-      inviteOnly: true, staffWhatsapp: '970599111222', adminPhone: ADMIN_PHONE, adminBootstrapToken: BOOTSTRAP_TOKEN,
+      inviteOnly: true, staffWhatsapp: '970599111222', adminPhone: ADMIN_PHONE,
     },
   });
   ensureBootstrapAdmin(db.sqlite, ADMIN_PHONE, now.toISOString());
@@ -44,9 +44,7 @@ async function fixture() {
     return response.headers.getSetCookie().find((c) => c.startsWith('jenin_session='))!.split(';')[0]!;
   }
 
-  const admin = await ask(ADMIN_PHONE);
-  expect((await post('/api/auth/bootstrap-confirm', { reference: admin.reference, token: BOOTSTRAP_TOKEN })).status).toBe(200);
-  const staff = { cookie: await verify(ADMIN_PHONE, admin.proof) };
+  const staff = { cookie: await signInAdmin(app, db.sqlite, ADMIN_PHONE) };
 
   const get = async <T>(path: string) => await (await app.request(path, { headers: staff })).json() as T;
   return {
@@ -92,13 +90,18 @@ it('lists only requests that can still be confirmed, and the counter agrees', as
 });
 
 it('names returning members and keeps their requests apart', async () => {
-  const { ask, pending } = await fixture();
-  const first = await ask(ADMIN_PHONE);
-  const second = await ask(ADMIN_PHONE);
+  const { sqlite, ask, verify, confirm, pending } = await fixture();
+  const { token } = issueInvite(sqlite);
+  const joined = await ask('0599777666', token);
+  await confirm(joined.reference, '0599777666');
+  await verify('0599777666', joined.proof, token);
+  sqlite.prepare("UPDATE users SET alias_name = 'سارة' WHERE phone_e164 = '+970599777666'").run();
+  const first = await ask('0599777666');
+  const second = await ask('0599777666');
 
   const items = await pending();
   expect(items.map((item) => item.reference).sort()).toEqual([first.reference, second.reference].sort());
-  expect(items[0]).toMatchObject({ name: 'إدارة سوق جنين', isMember: true });
+  expect(items[0]).toMatchObject({ name: 'سارة', isMember: true });
 });
 
 it('never lists a visitor who has no invitation, and hides the list from everyone but staff', async () => {
@@ -131,7 +134,11 @@ it('lets staff answer up to 30 minutes later, and the waiting browser can still 
 });
 
 it('refuses members and strangers at the same moment, so a limit never tells who is a member', async () => {
-  const { app } = await fixture();
+  const { app, sqlite, ask, verify, confirm } = await fixture();
+  const { token } = issueInvite(sqlite);
+  const joined = await ask('0599777666', token);
+  await confirm(joined.reference, '0599777666');
+  await verify('0599777666', joined.proof, token);
   const statuses = async (phone: string) => {
     const seen = [];
     for (let i = 0; i < 6; i++) {
@@ -141,8 +148,7 @@ it('refuses members and strangers at the same moment, so a limit never tells who
   };
   const stranger = await statuses('0599123123');
   expect(stranger).toEqual([200, 200, 200, 200, 200, 429]);
-  // The fixture already asked once with the admin's number.
-  expect((await statuses(ADMIN_PHONE)).slice(0, 5)).toEqual(stranger.slice(1));
+  expect(await statuses('0599777666')).toEqual(stranger);
 });
 
 it('lets only an admin confirm a request for the number of an admin', async () => {
@@ -153,10 +159,17 @@ it('lets only an admin confirm a request for the number of an admin', async () =
   const cookie = await verify('0599777666', helper.proof, token);
   sqlite.prepare("UPDATE users SET role = 'staff' WHERE phone_e164 = '+970599777666'").run();
 
-  const { reference } = await ask(ADMIN_PHONE);
+  // A new admin has no password yet, so they still sign in through WhatsApp.
+  const secondInvite = issueInvite(sqlite).token;
+  const newAdmin = await ask('0599777555', secondInvite);
+  await confirm(newAdmin.reference, '0599777555');
+  await verify('0599777555', newAdmin.proof, secondInvite);
+  sqlite.prepare("UPDATE users SET role = 'admin' WHERE phone_e164 = '+970599777555'").run();
+
+  const { reference } = await ask('0599777555');
   const asStaff = await app.request('/api/admin/phone-confirmations', {
-    method: 'POST', headers: { ...JSON_HEADERS, cookie }, body: JSON.stringify({ reference, senderPhone: '+972599000001' }),
+    method: 'POST', headers: { ...JSON_HEADERS, cookie }, body: JSON.stringify({ reference, senderPhone: '+972599777555' }),
   });
   expect(asStaff.status).toBe(403);
-  expect((await confirm(reference, ADMIN_PHONE)).status).toBe(200);
+  expect((await confirm(reference, '0599777555')).status).toBe(200);
 });

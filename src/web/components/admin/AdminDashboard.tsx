@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { collapsibleQueues, queueChips } from '@web/components/admin/admin-queue-layout';
+import { AdminsCard } from '@web/components/admin/AdminsCard';
 import { CourierCashQueue } from '@web/components/admin/CourierCashQueue';
 import { InspectionsQueue } from '@web/components/admin/InspectionsQueue';
 import { InvitationsCard } from '@web/components/admin/InvitationsCard';
@@ -52,6 +53,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
 
       {!linkedReference && phoneCard}
       {user.role === 'admin' && <ShopDetailsCard />}
+      {user.role === 'admin' && <AdminsCard userId={userId} />}
       {me.inviteOnly && user.role === 'admin' && <InvitationsCard userId={userId} />}
 
       <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />

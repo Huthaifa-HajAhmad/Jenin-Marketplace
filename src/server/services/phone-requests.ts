@@ -4,6 +4,7 @@ import { palestinePhoneVariants, parsePalestinePhone } from '../../shared/arabic
 import type { PhoneVerificationProvider } from '../adapters/phone-verification';
 import type { AppDb } from '../db/connection';
 import { otpChallenges } from '../db/schema';
+import { findPasswordAdmin } from './admin-password';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
 import { recordRateLimitHit } from './rate-limit';
 
@@ -15,10 +16,6 @@ const MAX_OTPS_PER_WINDOW = 5;
 /** Higher, because many mobile customers share one internet address. */
 const MAX_CLIENT_OTPS_PER_WINDOW = 30;
 const MAX_PHONE_OTPS_PER_WINDOW = 20;
-
-export function allowBootstrapAttempt(sqlite: Database.Database, clientKey: string, nowMs: number): boolean {
-  return recordRateLimitHit(sqlite, `boot:${clientKey.trim() || 'local'}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, 5);
-}
 
 export function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -94,6 +91,11 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
 
   if (access && !access.allowed && access.expired) return invitationExpired;
   if (access && !access.allowed && !deps.staffWhatsapp) return invitationRequired;
+
+  // No request is saved, so nobody can be asked to confirm one: only the password opens this account.
+  if (findPasswordAdmin(deps.sqlite, parsed.e164, access !== undefined)) {
+    return { ok: true as const, phoneE164: parsed.e164, passwordRequired: true as const };
+  }
 
   purgeExpiredAuth(deps.sqlite, now);
   const isWithinLimits = deps.staffWhatsapp && access && !invitationId

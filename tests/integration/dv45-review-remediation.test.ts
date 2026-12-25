@@ -15,7 +15,7 @@ import { StaffChallengePhoneAdapter } from '../../src/server/adapters/phone-veri
 import { openDatabase } from '../../src/server/db/connection';
 import { createApp } from '../../src/server/http/app';
 import { resolveCookieSecure } from '../../src/server/http/context';
-import { ensureBootstrapAdmin, isBootstrapCompleted, issueInvite } from '../../src/server/services/invitations';
+import { ensureBootstrapAdmin, issueInvite } from '../../src/server/services/invitations';
 import { confirmSender } from '../../src/server/services/staff-confirmation';
 import { removeCartItem, startCheckout, submitCheckout } from '../../src/server/services/checkout-service';
 import { serverSettings } from '../../src/server/settings';
@@ -214,7 +214,6 @@ describe('DV-45 Full Code Review Remediations', () => {
         STAFF_WHATSAPP: '970599111222',
         PILOT_PAYMENTS: 'cash_only',
         ADMIN_PHONE: '+970599000001',
-        ADMIN_BOOTSTRAP_TOKEN: 'pilot-bootstrap-secret-1234',
         TRUSTED_ORIGINS: 'https://jenin.up.railway.app',
         TRUST_PROXY: 'false',
       }),
@@ -259,7 +258,7 @@ describe('DV-45 Full Code Review Remediations', () => {
     expect(reviewsBad.status).toBe(400);
   });
 
-  it('uniformly rate-limits staffWhatsapp decoy vs member requests and suppresses bootstrap after CLI confirmation', async () => {
+  it('uniformly rate-limits staffWhatsapp decoy vs member requests', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-dv45-auth-'));
     const db = openDatabase(':memory:');
     handles.push({ bundle: db, tmpDir });
@@ -278,7 +277,6 @@ describe('DV-45 Full Code Review Remediations', () => {
         staffWhatsapp: '970599111222',
         pilotPayments: 'cash_only',
         adminPhone,
-        adminBootstrapToken: 'bootstrap-token-secret-9999',
       },
     });
 
@@ -303,10 +301,8 @@ describe('DV-45 Full Code Review Remediations', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone: adminPhone }),
     });
-    const adminBody = (await adminReq.json()) as { reference: string; bootstrapAvailable?: boolean };
-    expect(adminBody.bootstrapAvailable).toBe(true);
+    const adminBody = (await adminReq.json()) as { reference: string };
     expect(confirmSender(db.sqlite, adminBody.reference, adminPhone, now, { actor: 'staff-cli' })).toBe(true);
-    expect(isBootstrapCompleted(db.sqlite, adminPhone)).toBe(true);
 
     // Ensure expired token check doesn't reveal membership
     const expired = issueInvite(db.sqlite, 'exp', now);
@@ -319,24 +315,5 @@ describe('DV-45 Full Code Review Remediations', () => {
       body: JSON.stringify({ phone: adminPhone }),
     });
     expect(memberWithExpired.status).toBe(410);
-
-    // Admin can still use bootstrap-confirm across devices (e.g., +970 vs +972 equivalent input)
-    const adminReq2 = await app.request('/api/auth/request-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '+972599000099' }),
-    });
-    expect(adminReq2.status).toBe(200);
-    const adminBody2 = (await adminReq2.json()) as { reference: string; bootstrapAvailable?: boolean };
-    expect(adminBody2.bootstrapAvailable).toBe(true);
-    expect(
-      (
-        await app.request('/api/auth/bootstrap-confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reference: adminBody2.reference, token: 'bootstrap-token-secret-9999' }),
-        })
-      ).status,
-    ).toBe(200);
   });
 });

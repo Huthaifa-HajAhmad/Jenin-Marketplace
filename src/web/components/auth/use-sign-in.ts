@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEnterAccount } from '@web/components/auth/use-enter-account';
 import { useStaffConfirmationPoll } from '@web/components/auth/use-staff-confirmation-poll';
 import { requestOtp, verifyOtp } from '@web/lib/api';
 import {
@@ -14,11 +15,11 @@ import { queryKeys } from '@web/lib/query-keys';
 const WAITING_FOR_STAFF = 'بانتظار تأكيد الموظف';
 const OTP_EXPIRED_MESSAGE = 'انتهت مهلة تأكيد الرقم (30 دقيقة). ابدأ من جديد أو تواصل مع الإدارة.';
 
-/** What the server sent after "continue": a WhatsApp reference, or (in local development) the code itself. */
+/** What the server sent after "continue": a request for an admin's password, a WhatsApp reference, or (in local development) the code itself. */
 export type OtpStep = {
   reference?: string;
   staffWhatsapp?: string;
-  bootstrapAvailable?: boolean;
+  passwordRequired?: boolean;
   whatsappAutoVerify?: boolean;
   expiresAt?: string;
   devCode?: string;
@@ -29,7 +30,6 @@ function restoredOtpStep(restored: PendingPhoneState | null): OtpStep | null {
   return {
     reference: restored.reference,
     staffWhatsapp: restored.staffWhatsapp,
-    bootstrapAvailable: restored.bootstrapAvailable,
     whatsappAutoVerify: restored.whatsappAutoVerify,
     expiresAt: restored.expiresAt,
   };
@@ -68,6 +68,7 @@ interface VerifyInput {
  */
 function useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef }: VerifyInput) {
   const qc = useQueryClient();
+  const enterAccount = useEnterAccount();
   return useMutation({
     mutationFn: (vars: { code?: string; auto?: boolean; attemptId?: number }) => verifyOtp({ phone, code: vars.code ?? '' }),
     onError: (err, vars) => {
@@ -83,10 +84,7 @@ function useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput
         void qc.invalidateQueries({ queryKey: queryKeys.me() });
         return;
       }
-      clearPendingPhoneState();
-      qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
-      qc.getMutationCache().clear();
-      qc.setQueryData(queryKeys.me(), res);
+      enterAccount(res);
     },
   });
 }
@@ -97,10 +95,11 @@ function useRequestMutation(phone: string, phoneInput: RefObject<HTMLInputElemen
     mutationFn: () => requestOtp(phone),
     onError: () => phoneInput.current?.focus(),
     onSuccess: (res) => {
+      // Nothing to wait for, so a reload simply starts again from the number.
+      if (res.passwordRequired) return startStep({ passwordRequired: true });
       startStep({
         reference: res.reference,
         staffWhatsapp: res.staffWhatsapp,
-        bootstrapAvailable: res.bootstrapAvailable,
         whatsappAutoVerify: res.whatsappAutoVerify,
         expiresAt: res.expiresAt,
         devCode: res.devCode,
@@ -111,7 +110,6 @@ function useRequestMutation(phone: string, phoneInput: RefObject<HTMLInputElemen
         reference: res.reference,
         staffWhatsapp: res.staffWhatsapp,
         maskedDestination: res.maskedDestination,
-        bootstrapAvailable: res.bootstrapAvailable,
         whatsappAutoVerify: res.whatsappAutoVerify,
       });
     },

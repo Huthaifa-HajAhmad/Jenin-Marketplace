@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3';
 import { parsePalestinePhone, palestinePhoneVariants } from '../../shared/arabic/normalize';
 import type { AdminInvitationRow } from '../../shared/contracts/api';
 import { maskPhoneE164 } from '../adapters/phone-verification';
+import { endSignIns, ensureInvited } from './admins';
 
 export const INVITATION_TTL_DAYS = 7;
 
@@ -152,31 +153,6 @@ export const invitationExpired = {
   ok: false, status: 410, error: 'انتهت صلاحية رابط الدعوة (7 أيام). اطلب رابط دعوة جديداً من الإدارة.',
 } as const;
 
-export function isBootstrapCompleted(sqlite: Database.Database, adminPhone?: string): boolean {
-  if (
-    sqlite
-      .prepare("SELECT 1 FROM phone_confirmation_audit WHERE staff_actor = 'admin-bootstrap' LIMIT 1")
-      .get()
-  ) {
-    return true;
-  }
-  if (adminPhone) {
-    const parsed = parsePalestinePhone(adminPhone);
-    if (parsed) {
-      const variants = palestinePhoneVariants(parsed.e164);
-      const placeholders = variants.map(() => '?').join(', ');
-      if (
-        sqlite
-          .prepare(`SELECT 1 FROM phone_confirmation_audit WHERE phone_e164 IN (${placeholders}) LIMIT 1`)
-          .get(...variants)
-      ) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 export function ensureBootstrapAdmin(sqlite: Database.Database, rawAdminPhone: string, nowIso: string) {
   const parsed = parsePalestinePhone(rawAdminPhone);
   if (!parsed) throw new Error('ADMIN_PHONE — Expected a valid +970 or +972 Palestinian phone number');
@@ -184,14 +160,14 @@ export function ensureBootstrapAdmin(sqlite: Database.Database, rawAdminPhone: s
   const placeholders = variants.map(() => '?').join(', ');
   return sqlite.transaction(() => {
     const existing = sqlite
-      .prepare(`SELECT id FROM users WHERE phone_e164 IN (${placeholders}) ORDER BY CASE WHEN phone_e164 = ? THEN 0 ELSE 1 END LIMIT 1`)
-      .pluck()
-      .get(...variants, parsed.e164) as string | undefined;
+      .prepare(`SELECT id, role FROM users WHERE phone_e164 IN (${placeholders}) ORDER BY CASE WHEN phone_e164 = ? THEN 0 ELSE 1 END LIMIT 1`)
+      .get(...variants, parsed.e164) as { id: string; role: string } | undefined;
     let userId: string;
     if (existing) {
-      userId = existing;
+      userId = existing.id;
       sqlite.prepare('UPDATE users SET role = ?, phone_verified = 1, is_adult_confirmed = 1 WHERE id = ?')
         .run('admin', userId);
+      if (existing.role !== 'admin') endSignIns(sqlite, userId);
     } else {
       userId = `usr_${randomUUID()}`;
       sqlite.prepare(`INSERT INTO users
@@ -199,11 +175,7 @@ export function ensureBootstrapAdmin(sqlite: Database.Database, rawAdminPhone: s
         VALUES (?, ?, 1, 1, 'admin', ?, ?, ?)`)
         .run(userId, parsed.e164, 'إدارة سوق جنين', 'جنين', nowIso);
     }
-    if (!sqlite.prepare('SELECT 1 FROM pilot_invitations WHERE user_id = ?').get(userId)) {
-      sqlite.prepare(
-        'INSERT INTO pilot_invitations (id, token_hash, user_id, note, created_at, used_at) VALUES (?, NULL, ?, ?, ?, ?)',
-      ).run(randomUUID(), userId, 'مشرف النظام الأول', nowIso, nowIso);
-    }
+    ensureInvited(sqlite, userId, 'مشرف النظام الأول', nowIso);
     return { userId, phoneE164: parsed.e164 };
   }).immediate();
 }

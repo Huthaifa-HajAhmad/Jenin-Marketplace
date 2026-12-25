@@ -63,6 +63,7 @@ export const queryKeys = {
   adminPhoneRequests: () => ['admin-phone-requests'] as const,
   adminPhoneConfirmations: () => ['admin-phone-confirmations'] as const,
   adminInvitations: () => ['admin-invitations'] as const,
+  adminAdmins: () => ['admin-admins'] as const,
   adminSystemStatus: () => ['admin-system-status'] as const,
   adminReviewChallenges: () => ['admin-review-challenges'] as const,
   adminBuyerSearch: (query: string) => ['admin-buyer-search', query] as const,
@@ -93,7 +94,7 @@ export function invalidateAfterDisputeMutation(client: QueryClient): Promise<voi
 export function invalidateAfterAdminMutation(client: QueryClient): Promise<void> {
   return invalidateRoots(client, [
     'me', 'admin-listings', 'admin-merchants', 'admin-reports', 'admin-orders', 'admin-inspections',
-    'admin-settlements', 'admin-phone-requests', 'admin-phone-confirmations', 'admin-invitations', 'admin-system-status',
+    'admin-settlements', 'admin-phone-requests', 'admin-phone-confirmations', 'admin-invitations', 'admin-admins', 'admin-system-status',
     'admin-review-challenges', 'payment-review', 'payment-history', 'staff-reports', 'nav-counts',
   ]);
 }

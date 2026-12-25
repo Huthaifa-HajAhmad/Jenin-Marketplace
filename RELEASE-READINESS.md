@@ -75,7 +75,7 @@ Each existing staff or administrator account also needs its own link. Sign in wi
 
 ## Hosting, domain, and live-pilot readiness (DV-37)
 
-**Invite-only pilot code blockers are dissolved.** The server now starts cleanly with `NODE_ENV=production` and `HOST=0.0.0.0` when configured with `STAFF_WHATSAPP`, `INVITE_ONLY=true`, `PILOT_PAYMENTS` (`cash_only` recommended at ₪0), `ADMIN_PHONE`, `ADMIN_BOOTSTRAP_TOKEN`, absolute `DATA_DIR`, and HTTPS `TRUSTED_ORIGINS` (including free provider subdomains such as `*.up.railway.app`). Operators can confirm WhatsApp references, incoming voice calls, or in-shop checks and manage invitations (issue, lookup, revoke, delete revoked users) directly from `/admin` on a phone — no SSH or local SQLite access needed after first-device bootstrap.
+**Invite-only pilot code blockers are dissolved.** The server now starts cleanly with `NODE_ENV=production` and `HOST=0.0.0.0` when configured with `STAFF_WHATSAPP`, `INVITE_ONLY=true`, `PILOT_PAYMENTS` (`cash_only` recommended at ₪0), `ADMIN_PHONE`, absolute `DATA_DIR`, and HTTPS `TRUSTED_ORIGINS` (including free provider subdomains such as `*.up.railway.app`). Operators can confirm WhatsApp references, incoming voice calls, or in-shop checks and manage invitations (issue, lookup, revoke, delete revoked users) directly from `/admin` on a phone — no SSH or local SQLite access needed once the main admin's password is set.
 
 | Item | Status | Gap / Next Check |
 | --- | --- | --- |
@@ -186,8 +186,7 @@ Run `pnpm build` followed by `pnpm check:production` from the project root. The 
 | `INVITE_ONLY` | Must be `true` for the pilot and for `STAFF_WHATSAPP` mode. |
 | `STAFF_WHATSAPP` | Operator WhatsApp/phone digits (`9705...` or `9725...`) used for `wa.me` verification and non-WhatsApp `tel:` calls. Enables `StaffChallengePhoneAdapter` and `StaffReceipts`. |
 | `PILOT_PAYMENTS` | Required in production with `STAFF_WHATSAPP`: `cash_only` (shop/courier cash receipts only; blocks `bank:` and `bank_transfer`), `cash_and_bank`, or `rehearsal`. |
-| `ADMIN_PHONE` | Required in production with `STAFF_WHATSAPP`: valid `+970` or `+972` operator phone. Bootstrapped automatically as `admin` with an invite record on startup. |
-| `ADMIN_BOOTSTRAP_TOKEN` | Required in production with `STAFF_WHATSAPP` (minimum 16 chars): secret used once from `/auth` on the operator's first device to confirm `ADMIN_PHONE` via `/api/auth/bootstrap-confirm` (rate-limited to 5 attempts / 10 min). |
+| `ADMIN_PHONE` | Required in production with `STAFF_WHATSAPP`: the main admin's phone (`+970` or `+972`), different from the shop's WhatsApp number if possible. The server makes it an admin at every start. Set its password once with `admin-password` (see [Hosting on Google Cloud](deploy/gcp/README.md#main-admin)). |
 | `DEV_OTP_VISIBLE` | Must be unset or `false` with `STAFF_WHATSAPP` and in production. |
 | `ALLOW_DEV_SEED` | Leave unset or `false` for production. |
 | `DEFAULT_PARCEL_DELIVERY_FEE_AGOROT` | Optional integer (`0..100000`, default `2000`). Parcel delivery quote in agorot. |
@@ -202,11 +201,11 @@ Run `pnpm build` followed by `pnpm check:production` from the project root. The 
 
 Keep the shop phone's browser signed in as staff: each visitor's WhatsApp message ends with a link that opens their request in `/admin`. Type the last 4 digits of WhatsApp's real sender there before confirming: the page hides them and refuses a different number. A matching link alone proves nothing. Requests expire after 30 minutes, and visitors without a valid invitation never appear.
 
-Once signed in on the first admin device, use `/admin` to confirm incoming WhatsApp/call verification references and to issue, look up, revoke, or clean up invitations without SSH.
+Admins sign in with their phone number and their own password (5 tries per device address and 30 per number in 10 minutes). Another admin can reset a forgotten one in `/admin`. An admin without a password signs in through WhatsApp once, and only an admin can confirm that request. Once signed in, use `/admin` to confirm incoming WhatsApp/call verification references and to issue, look up, revoke, or clean up invitations without SSH.
 
 ## Full-stack hardening updates (DV-49..DV-54)
 
-- **Security headers & persistent rate limits:** Every response carries `Content-Security-Policy` (`script-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and HTTPS-only `Strict-Transport-Security`. OTP decoy/bootstrap/phone attempts and photo uploads (`40/hr` per user) persist in SQLite `rate_limit_hits` (Migration 14) so container sleep or restarts do not reset limits.
+- **Security headers & persistent rate limits:** Every response carries `Content-Security-Policy` (`script-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and HTTPS-only `Strict-Transport-Security`. OTP decoy/password/phone attempts and photo uploads (`40/hr` per user) persist in SQLite `rate_limit_hits` (Migration 14) so container sleep or restarts do not reset limits.
 - **Instant nav counts & adult/staff guards:** `GET /api/nav-counts` processes queued notifications for the signed-in user immediately (and dispatches Web Push when configured). Both `requireStaff` and `/api/nav-counts` consistently require `phoneVerified` and `isAdultConfirmed`; the client shell skips `/api/nav-counts` until onboarding finishes.
 - **Post-onboarding profile editing:** Verified members can edit `aliasName` and `area` via `PATCH /api/auth/profile` and the inline **تعديل البيانات** form on `/auth` (contact-filter enforced). `POST /api/auth/profile` remains onboarding-only (`409` after completion).
 - **Full `.tar.gz` admin backup & restore:** `GET /api/admin/backup` streams a verified POSIX ustar `.tar.gz` archive containing `jenin.db`, `uploads/`, and SHA-256 `manifest.json` (`?format=sqlite` remains available and does not update the full-backup freshness indicator). `pnpm restore <archive.tar.gz> <new-folder>` caps decompression at 256 MiB and rejects path traversal, duplicate entries, absolute paths, and symlinks before restoring.

@@ -86,7 +86,7 @@ describe('input contracts', () => {
 
   it('server start-up settings', () => {
     const failure = () => serverSettings({
-      NODE_ENV: 'staging', PORT: 'x', STAFF_WHATSAPP: '1', ADMIN_BOOTSTRAP_TOKEN: 'short',
+      NODE_ENV: 'staging', PORT: 'x', STAFF_WHATSAPP: '1',
       VAPID_SUBJECT: 'x', TRUSTED_ORIGINS: 'ftp://a', DATA_DIR: '',
     });
     expect(failure).toThrowErrorMatchingSnapshot();
