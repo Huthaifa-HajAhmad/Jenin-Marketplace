@@ -6,6 +6,8 @@ import { VapidWebPushAdapter } from './adapters/web-push';
 import { openDatabase } from './db/connection';
 import { createApp } from './http/app';
 import { ensureBootstrapAdmin } from './services/invitations';
+import { describeError, logFailure } from './error-log';
+import { markInterruptedPayments } from './services/payment-review';
 import { runMaintenance } from './services/maintenance';
 import { serverSettings } from './settings';
 
@@ -49,6 +51,7 @@ const { sqlite, db } = openDatabase(dbPath);
 if (adminPhone) {
   ensureBootstrapAdmin(sqlite, adminPhone, new Date().toISOString());
 }
+markInterruptedPayments(sqlite);
 const otpProvider = staffWhatsapp
   ? new StaffChallengePhoneAdapter()
   : new DevPhoneVerificationAdapter({
@@ -61,8 +64,8 @@ const pushProvider =
     : undefined;
 
 const runPeriodicMaintenance = () => {
-  void runMaintenance({ sqlite, imageStorage, pushProvider, uploadsDir }, new Date()).catch((err) => {
-    console.error('[maintenance] periodic run failed:', err instanceof Error ? err.name : 'error');
+  void runMaintenance({ db, sqlite, imageStorage, pushProvider, uploadsDir }, new Date()).catch((err) => {
+    logFailure('maintenance_failed', describeError(err));
   });
 };
 runPeriodicMaintenance();

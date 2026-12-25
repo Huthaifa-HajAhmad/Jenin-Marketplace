@@ -352,7 +352,7 @@ it('isolates decoy rate limits when trustProxy is false, and enforces body size 
   const { StaffChallengePhoneAdapter } = await import('../../src/server/adapters/phone-verification');
   const { MAX_UPLOAD_BYTES } = await import('../../src/server/services/image-processor');
 
-  // (a) trustProxy: false -> 12 uninvited decoys hit 429 without blocking a returning member.
+  // (a) One client may ask about 30 numbers. After that a member and a stranger get the same answer.
   const dbLocal = openDatabase(':memory:');
   onTestFinished(() => { dbLocal.sqlite.close(); });
   const now = new Date('2026-12-21T12:00:00Z');
@@ -382,7 +382,7 @@ it('isolates decoy rate limits when trustProxy is false, and enforces body size 
   expect(signInRes.status).toBe(200);
   const memberCookie = signInRes.headers.getSetCookie().find(c => c.startsWith('jenin_session='))!.split(';')[0]!;
 
-  for (let i = 0; i < 10; i += 1) {
+  for (let i = 0; i < 30; i += 1) {
     const decoy = await appLocal.request('/api/auth/request-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -390,7 +390,7 @@ it('isolates decoy rate limits when trustProxy is false, and enforces body size 
     });
     expect(decoy.status).toBe(200);
   }
-  for (let i = 10; i < 12; i += 1) {
+  for (let i = 30; i < 32; i += 1) {
     const blocked = await appLocal.request('/api/auth/request-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -403,7 +403,7 @@ it('isolates decoy rate limits when trustProxy is false, and enforces body size 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ phone: memberPhone }),
   });
-  expect(memberRetry.status).toBe(200);
+  expect(memberRetry.status).toBe(429);
 
   // (b) >256 KB JSON body returns 413.
   const hugeJson = JSON.stringify({ phone: memberPhone, pad: 'x'.repeat(260 * 1024) });

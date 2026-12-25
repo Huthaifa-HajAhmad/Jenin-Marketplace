@@ -3,6 +3,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { collapsibleQueues, queueChips } from '@web/components/admin/admin-queue-layout';
 import { AdminsCard } from '@web/components/admin/AdminsCard';
+import { CourierCashQueue } from '@web/components/admin/CourierCashQueue';
 import { InspectionsQueue } from '@web/components/admin/InspectionsQueue';
 import { InvitationsCard } from '@web/components/admin/InvitationsCard';
 import { ListingsQueue, type ModerationStatus } from '@web/components/admin/ListingsQueue';
@@ -61,7 +62,8 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
       {isShown('queue-inspections') && (
         <InspectionsQueue items={queues.inspectionItems} staffReceipts={staffReceipts} userId={userId} />
       )}
-      {isShown('queue-orders') && <OrdersQueue orders={queues.orderItems} staffReceipts={staffReceipts} />}
+      {isShown('queue-orders') && <OrdersQueue open={queues.openOrders} finished={queues.finishedOrders} staffReceipts={staffReceipts} />}
+      {isShown('queue-courier-cash') && <CourierCashQueue items={queues.courierCashItems} />}
       <EmptyQueuesRow names={collapsible.filter((q) => q.total === 0).map((q) => q.label)} />
 
       <SettlementsQueue data={queues.settlements} staffReceipts={staffReceipts} />

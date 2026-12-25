@@ -143,8 +143,10 @@ export interface DisputeDetailResponse {
   buyerReliability?: BuyerReliabilityViewDto;
 }
 
-export function fetchAccessibleDisputeOrders() {
-  return apiFetch<{ items: AccessibleDisputeOrderDto[] }>('/api/disputes/orders');
+/** The newest orders, and always the one a link points to. */
+export function fetchAccessibleDisputeOrders(linkedOrderId: string | null) {
+  const query = linkedOrderId ? `?orderId=${encodeURIComponent(linkedOrderId)}` : '';
+  return apiFetch<{ items: AccessibleDisputeOrderDto[] }>(`/api/disputes/orders${query}`);
 }
 
 export function fetchMyDisputes(status?: string) {

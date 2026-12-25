@@ -23,7 +23,7 @@ export function buildDeliverySlaRefusalsReport(
         COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled_cnt,
         COALESCE(SUM(CASE
           WHEN status = 'cancelled'
-            AND COALESCE(cancellation_type, '') NOT IN ('pre_custody_cancel', 'buyer_delay_cancel')
+            AND COALESCE(cancellation_type, '') NOT IN ('pre_custody_cancel', 'buyer_delay_cancel', 'shop_cancel')
             AND (
               arrived_at_hub_at IS NOT NULL
               OR handed_over_at IS NOT NULL

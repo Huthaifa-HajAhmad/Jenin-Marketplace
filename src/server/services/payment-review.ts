@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { wholeNumber } from '../../shared/contracts/zod3-behaviour';
@@ -74,7 +75,7 @@ function savedRequest(row: Attempt) {
 }
 
 function replay(deps: AppDependencies, row: Attempt, actor: string, verified: VerifiedPayment, request: object) {
-  const local = { ...deps, cashProvider: verified, returnWindowHours: deps.config?.returnWindowHours };
+  const local = { ...deps, cashProvider: verified };
   const id = row.entityId;
   switch (row.operationType) {
     case 'seller_payout':
@@ -90,6 +91,15 @@ function replay(deps: AppDependencies, row: Attempt, actor: string, verified: Ve
         : processRemainingFullOrderRefund(local, actor, id, refund);
     }
   }
+}
+
+/**
+ * Call this once when the server starts. No payment can still be running then, so an open record
+ * without an error was left by a crash. The note lets an admin review it like any other unclear payment.
+ */
+export function markInterruptedPayments(sqlite: Database.Database): number {
+  return sqlite.prepare(`UPDATE financial_operations SET error_text = 'server stopped before the result was saved'
+    WHERE status = 'pending' AND error_text IS NULL`).run().changes;
 }
 
 export async function reviewPayment(deps: AppDependencies, id: string, actor: string, input: Decision) {

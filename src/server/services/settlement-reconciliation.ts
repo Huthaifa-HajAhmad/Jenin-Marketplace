@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { computeSellerStatement, reconcileSellerAccounting, type LedgerEntryRecord, type ReconciliationIssue } from '../../domain/settlement/ledger';
 import { type CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
@@ -46,13 +46,13 @@ export function runIndependentSellerReconciliation(
   cutoffIso: string,
 ) {
   const sellerOrders = db.select().from(orders).where(eq(orders.sellerId, sellerId)).all();
-  const sellerOrderIds = new Set(sellerOrders.map((o) => o.id));
+  const ordersOfSeller = db.select({ id: orders.id }).from(orders).where(eq(orders.sellerId, sellerId));
   const sellerSettlements = db
     .select()
     .from(weeklySettlements)
     .where(eq(weeklySettlements.sellerId, sellerId))
     .all();
-  const sellerSettlementIds = new Set(sellerSettlements.map((s) => s.id));
+  const settlementsOfSeller = db.select({ id: weeklySettlements.id }).from(weeklySettlements).where(eq(weeklySettlements.sellerId, sellerId));
 
   const sellerEntries = db
     .select()
@@ -61,51 +61,33 @@ export function runIndependentSellerReconciliation(
     .orderBy(desc(ledgerEntries.createdAt))
     .all() as LedgerEntryRecord[];
 
-  const allOrderItems =
-    sellerOrderIds.size > 0
-      ? db
-          .select({
-            id: orderItems.id,
-            orderId: orderItems.orderId,
-            lineTotalAgorot: orderItems.lineTotalAgorot,
-            commissionAgorot: orderItems.commissionAgorot,
-          })
-          .from(orderItems)
-          .all()
-          .filter((i) => sellerOrderIds.has(i.orderId))
-      : [];
+  const allOrderItems = db
+    .select({
+      id: orderItems.id,
+      orderId: orderItems.orderId,
+      lineTotalAgorot: orderItems.lineTotalAgorot,
+      commissionAgorot: orderItems.commissionAgorot,
+    })
+    .from(orderItems)
+    .where(inArray(orderItems.orderId, ordersOfSeller))
+    .all();
 
   const relevantCash = db
     .select()
     .from(cashCollectionEvents)
-    .all()
-    .filter(
-      (c) =>
-        (c.orderId && sellerOrderIds.has(c.orderId)) ||
-        (c.settlementId && sellerSettlementIds.has(c.settlementId)),
-    );
+    .where(or(inArray(cashCollectionEvents.orderId, ordersOfSeller), inArray(cashCollectionEvents.settlementId, settlementsOfSeller)))
+    .all();
 
-  const relevantRefundAllocs =
-    sellerOrderIds.size > 0
-      ? db
-          .select()
-          .from(refundAllocations)
-          .all()
-          .filter((r) => sellerOrderIds.has(r.orderId))
-      : [];
+  const relevantRefundAllocs = db.select().from(refundAllocations).where(inArray(refundAllocations.orderId, ordersOfSeller)).all();
 
-  const activeAllocs =
-    sellerSettlementIds.size > 0
-      ? db
-          .select({
-            settlementId: settlementAllocations.settlementId,
-            ledgerEntryId: settlementAllocations.ledgerEntryId,
-          })
-          .from(settlementAllocations)
-          .where(eq(settlementAllocations.status, 'active'))
-          .all()
-          .filter((a) => sellerSettlementIds.has(a.settlementId))
-      : [];
+  const activeAllocs = db
+    .select({
+      settlementId: settlementAllocations.settlementId,
+      ledgerEntryId: settlementAllocations.ledgerEntryId,
+    })
+    .from(settlementAllocations)
+    .where(and(eq(settlementAllocations.status, 'active'), inArray(settlementAllocations.settlementId, settlementsOfSeller)))
+    .all();
 
   const reconciliation = reconcileSellerAccounting({
     cutoffIso,

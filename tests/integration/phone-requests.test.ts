@@ -132,3 +132,44 @@ it('lets staff answer up to 30 minutes later, and the waiting browser can still 
   });
   expect(response.headers.get('set-cookie')).toContain('Max-Age=1800');
 });
+
+it('refuses members and strangers at the same moment, so a limit never tells who is a member', async () => {
+  const { app, sqlite, ask, verify, confirm } = await fixture();
+  const { token } = issueInvite(sqlite);
+  const joined = await ask('0599777666', token);
+  await confirm(joined.reference, '0599777666');
+  await verify('0599777666', joined.proof, token);
+  const statuses = async (phone: string) => {
+    const seen = [];
+    for (let i = 0; i < 6; i++) {
+      seen.push((await app.request('/api/auth/request-otp', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ phone }) })).status);
+    }
+    return seen;
+  };
+  const stranger = await statuses('0599123123');
+  expect(stranger).toEqual([200, 200, 200, 200, 200, 429]);
+  expect(await statuses('0599777666')).toEqual(stranger);
+});
+
+it('lets only an admin confirm a request for the number of an admin', async () => {
+  const { app, sqlite, ask, verify, confirm } = await fixture();
+  const { token } = issueInvite(sqlite);
+  const helper = await ask('0599777666', token);
+  await confirm(helper.reference, '0599777666');
+  const cookie = await verify('0599777666', helper.proof, token);
+  sqlite.prepare("UPDATE users SET role = 'staff' WHERE phone_e164 = '+970599777666'").run();
+
+  // A new admin has no password yet, so they still sign in through WhatsApp.
+  const secondInvite = issueInvite(sqlite).token;
+  const newAdmin = await ask('0599777555', secondInvite);
+  await confirm(newAdmin.reference, '0599777555');
+  await verify('0599777555', newAdmin.proof, secondInvite);
+  sqlite.prepare("UPDATE users SET role = 'admin' WHERE phone_e164 = '+970599777555'").run();
+
+  const { reference } = await ask('0599777555');
+  const asStaff = await app.request('/api/admin/phone-confirmations', {
+    method: 'POST', headers: { ...JSON_HEADERS, cookie }, body: JSON.stringify({ reference, senderPhone: '+972599777555' }),
+  });
+  expect(asStaff.status).toBe(403);
+  expect((await confirm(reference, '0599777555')).status).toBe(200);
+});

@@ -14,34 +14,23 @@ export function buildCashSettlementReport(
 
   const byCustodian = sqlite
     .prepare(
-      `SELECT
-        custodian,
-        COUNT(*) AS eventsCount,
-        COALESCE(SUM(
-          CASE
-            WHEN event_type IN ('buyer_refund', 'seller_payout') THEN -ABS(expected_agorot)
-            ELSE expected_agorot
-          END
-        ), 0) AS expectedAgorot,
-        COALESCE(SUM(
-          CASE
-            WHEN event_type IN ('buyer_refund', 'seller_payout') THEN -ABS(actual_agorot)
-            ELSE actual_agorot
-          END
-        ), 0) AS actualAgorot,
-        COALESCE(SUM(
-          CASE
-            WHEN event_type IN ('buyer_refund', 'seller_payout')
-              THEN (-ABS(actual_agorot)) - (-ABS(expected_agorot))
-            ELSE actual_agorot - expected_agorot
-          END
-        ), 0) AS varianceAgorot
-      FROM cash_collection_events
-      WHERE 1=1 ${cWhere}
+      // Money that goes out counts as negative. Money a courier hands over moves from the courier to the shop.
+      `WITH moves AS (
+        SELECT custodian, 1 AS events,
+          CASE WHEN event_type IN ('buyer_refund', 'seller_payout') THEN -ABS(expected_agorot) ELSE expected_agorot END AS expected,
+          CASE WHEN event_type IN ('buyer_refund', 'seller_payout') THEN -ABS(actual_agorot) ELSE actual_agorot END AS actual
+        FROM cash_collection_events WHERE 1=1 ${cWhere}
+        UNION ALL
+        SELECT 'courier', 0, -expected_agorot, -actual_agorot
+        FROM cash_collection_events WHERE event_type = 'courier_remittance' ${cWhere}
+      )
+      SELECT custodian, SUM(events) AS eventsCount, SUM(expected) AS expectedAgorot, SUM(actual) AS actualAgorot,
+        SUM(actual - expected) AS varianceAgorot
+      FROM moves
       GROUP BY custodian
       ORDER BY custodian ASC`,
     )
-    .all(...cParams) as CashSettlementReconciliationReport['byCustodian'];
+    .all(...cParams, ...cParams) as CashSettlementReconciliationReport['byCustodian'];
 
   let cashEventsCount = 0;
   let expectedCashAgorot = 0;

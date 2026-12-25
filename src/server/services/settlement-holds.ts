@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { disputeHolds, ledgerEntries, orders } from '../db/schema';
+import { disputeHolds, ledgerEntries, orders, settlementAllocations } from '../db/schema';
 import { invalidateUnpaidSettlementsForSeller, processRemainingFullOrderRefund } from './refund-service';
 
 export { invalidateUnpaidSettlementsForSeller };
@@ -92,12 +92,20 @@ export function placeOrderDisputeHold(
       }
     }
 
-    const invalidatedBatches = invalidateUnpaidSettlementsForSeller(
-      deps.db,
-      order.sellerId,
-      nowIso,
-      `إلغاء تسوية غير مدفوعة لفتح نزاع على الطلب #${order.id.slice(0, 8)}`,
-    );
+    // A prepared payout is not affected while this order was never part of a payout. If the order was
+    // already paid out, the hold lowers the seller's balance, so the prepared amount is too high now.
+    // It is cancelled, and the next settlement subtracts the held amount.
+    const isInBatch = deps.db.select({ id: settlementAllocations.id }).from(settlementAllocations)
+      .innerJoin(ledgerEntries, eq(ledgerEntries.id, settlementAllocations.ledgerEntryId))
+      .where(and(eq(ledgerEntries.orderId, order.id), eq(settlementAllocations.status, 'active'))).get();
+    const invalidatedBatches = isInBatch
+      ? invalidateUnpaidSettlementsForSeller(
+          deps.db,
+          order.sellerId,
+          nowIso,
+          `إلغاء تسوية غير مدفوعة لفتح نزاع على الطلب #${order.id.slice(0, 8)}`,
+        )
+      : 0;
 
     return {
       ok: true as const,

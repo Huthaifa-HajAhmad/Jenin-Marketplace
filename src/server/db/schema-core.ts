@@ -88,7 +88,7 @@ export const listings = sqliteTable('listings', {
     enum: ['pending_review', 'active', 'rejected', 'archived'],
   }).notNull(),
   archiveReason: text('archive_reason', {
-    enum: ['expired', 'admin_report', 'admin_moderation', 'seller_manual', 'seller_withdrawn'],
+    enum: ['expired', 'admin_report', 'admin_moderation', 'seller_manual', 'seller_withdrawn', 'member_removed'],
   }),
   managedIntakeAt: text('managed_intake_at'),
   moderationNote: text('moderation_note'),

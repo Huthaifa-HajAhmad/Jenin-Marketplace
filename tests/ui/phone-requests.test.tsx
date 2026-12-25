@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { phoneRequestCode } from '../../src/shared/phone-request-code';
 import { PhoneConfirmationCard } from '../../src/web/components/admin/PhoneConfirmationCard';
 
 afterEach(() => {
@@ -48,6 +49,10 @@ function renderCard({ requests = [waitingRequest()], confirmStatus = 200, linked
   return sent;
 }
 
+/** The number on the visitor's own screen, which staff read in the message or hear on the phone. */
+const CODE = phoneRequestCode(REFERENCE);
+const typeCode = (code: string) => fireEvent.change(screen.getByLabelText(/^الرمز/), { target: { value: code } });
+
 /** Staff type the end of the number that WhatsApp or the phone shows as the sender. */
 const typeSender = async (digits: string) =>
   fireEvent.change((await screen.findAllByLabelText(/آخر 4 أرقام/))[0]!, { target: { value: digits } });
@@ -56,11 +61,9 @@ it('shows who is waiting and confirms the number once the real sender matches', 
   const sent = renderCard();
   const row = (await screen.findByText('+970 599 77• •••')).closest('li')!;
   expect(row).toHaveTextContent('سارة');
-  // The end of the reference lets staff match this row to the message on the shop's phone.
-  expect(row).toHaveTextContent('a7c9e');
-  expect(row).not.toHaveTextContent(REFERENCE);
 
   await typeSender('٧٦٦٦');
+  typeCode(CODE);
   fireEvent.click(within(row).getByRole('button', { name: /وصلت رسالته/ }));
   expect(await screen.findByRole('status')).toHaveTextContent('تم تأكيد');
   expect(sent).toEqual([{ reference: REFERENCE, senderPhone: '+970599777666', note: 'رسالة واتساب' }]);
@@ -70,6 +73,7 @@ it('shows who is waiting and confirms the number once the real sender matches', 
 it('records a phone call as the proof when the visitor called instead', async () => {
   const sent = renderCard();
   await typeSender('7666');
+  typeCode(CODE);
   fireEvent.click(await screen.findByRole('button', { name: /اتصل من رقمه/ }));
   await waitFor(() => expect(sent).toMatchObject([{ note: 'مكالمة واردة' }]));
 });
@@ -77,6 +81,7 @@ it('records a phone call as the proof when the visitor called instead', async ()
 it('keeps the row and says why when the confirmation fails', async () => {
   renderCard({ confirmStatus: 409 });
   await typeSender('7666');
+  typeCode(CODE);
   fireEvent.click(await screen.findByRole('button', { name: /وصلت رسالته/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent('انتهت مهلة الطلب.');
   expect(screen.getByText('+970 599 77• •••')).toBeInTheDocument();
@@ -126,4 +131,23 @@ it('refuses a message sent from another number, even when it carries the right l
   expect(confirm).toBeDisabled();
   expect(screen.getByText(/لا تؤكد/)).toBeInTheDocument();
   expect(sent).toEqual([]);
+});
+
+it('lets an attacker who asks with a member\'s number gain nothing when the real member calls', async () => {
+  const attack = { ...waitingRequest(), reference: 'otp_99999999-2222-4333-8444-555555512345' };
+  const sent = renderCard({ requests: [attack, waitingRequest()] });
+  // Two requests for one number are one person to talk to, and the page gives no code away.
+  const confirm = await screen.findByRole('button', { name: /اتصل من رقمه/ });
+  for (const { reference } of [attack, waitingRequest()]) {
+    expect(document.body).not.toHaveTextContent(phoneRequestCode(reference));
+    expect(document.body).not.toHaveTextContent(reference.slice(-5));
+  }
+  await typeSender('7666');
+  expect(confirm).toBeDisabled();
+  typeCode('00000');
+  expect(confirm).toBeDisabled();
+  expect(screen.getByText(/لا يوجد طلب بهذا الرمز/)).toBeInTheDocument();
+  typeCode(CODE);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(sent).toMatchObject([{ reference: REFERENCE }]));
 });

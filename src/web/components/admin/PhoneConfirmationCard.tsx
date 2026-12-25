@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { isSamePalestinePhone } from '@shared/arabic/normalize';
 import type { PendingPhoneRequest } from '@shared/contracts/api';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { QueueList, QueueSection } from '@web/components/admin/QueueSection';
@@ -30,6 +31,16 @@ function RecentConfirmations({ items }: { items: readonly RecentConfirmation[] }
   );
 }
 
+/** All requests of one phone number together, so a second one for the same number never looks like a second person. */
+function groupByPhone(requests: readonly PendingPhoneRequest[]) {
+  return requests.reduce<Array<[PendingPhoneRequest, ...PendingPhoneRequest[]]>>((groups, request) => {
+    const group = groups.find(([first]) => isSamePalestinePhone(first.phoneE164, request.phoneE164));
+    if (group) group.push(request);
+    else groups.push([request]);
+    return groups;
+  }, []);
+}
+
 /**
  * Visitors who asked to sign in. Staff check the shop's phone, then confirm the number here.
  * `linkedReference` is the request whose link staff tapped inside the WhatsApp message; the link
@@ -43,8 +54,9 @@ export function PhoneConfirmationCard({ userId, linkedReference }: { userId: str
     queryFn: fetchAdminPhoneConfirmations,
   });
   const isLinked = (request: PendingPhoneRequest) => request.reference === linkedReference;
-  const waiting = (requests.data?.items ?? []).toSorted((a, b) => Number(isLinked(b)) - Number(isLinked(a)));
-  const linkIsDead = linkedReference !== '' && requests.isSuccess && !waiting.some(isLinked)
+  const waiting = groupByPhone(requests.data?.items ?? [])
+    .toSorted((a, b) => Number(b.some(isLinked)) - Number(a.some(isLinked)));
+  const linkIsDead = linkedReference !== '' && requests.isSuccess && !requests.data.items.some(isLinked)
     && confirm.variables?.request.reference !== linkedReference;
 
   return (
@@ -58,17 +70,17 @@ export function PhoneConfirmationCard({ userId, linkedReference }: { userId: str
       {waiting.length > 0 && (
         <>
           <p className="text-caption text-ink-muted">
-            افتح واتساب المحل، واكتب آخر 4 أرقام من رقم المرسل كما تظهر هناك. الرابط والرمز وحدهما لا يثبتان صاحب الرقم.
+            اكتب آخر 4 أرقام من رقم المرسل كما تظهر في واتساب المحل، والرمز الذي أرسله أو قرأه لك من شاشته.
           </p>
           <QueueList>
-            {waiting.map((request) => (
+            {waiting.map((group) => (
               <PhoneRequestRow
-                key={request.reference}
-                request={request}
-                isLinked={isLinked(request)}
+                key={group[0].phoneE164}
+                requests={group}
+                linked={group.find(isLinked)}
                 isBusy={confirm.isPending}
-                isLeaving={confirm.isPending && confirm.variables.request.reference === request.reference}
-                onConfirm={(proof) => confirm.mutate({ request, proof })}
+                isLeaving={confirm.isPending && group.includes(confirm.variables.request)}
+                onConfirm={(request, proof) => confirm.mutate({ request, proof })}
               />
             ))}
           </QueueList>

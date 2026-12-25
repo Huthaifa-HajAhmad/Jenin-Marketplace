@@ -197,7 +197,7 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
     const dataDir = resolveDataDir(deps);
     const uploadsDir = dataDir ? path.join(dataDir, 'uploads') : undefined;
     const result = await runMaintenance(
-      { sqlite: deps.sqlite, imageStorage: deps.imageStorage, pushProvider: deps.pushProvider, uploadsDir },
+      { db: deps.db, sqlite: deps.sqlite, imageStorage: deps.imageStorage, pushProvider: deps.pushProvider, uploadsDir },
       now,
     );
     return c.json(result);

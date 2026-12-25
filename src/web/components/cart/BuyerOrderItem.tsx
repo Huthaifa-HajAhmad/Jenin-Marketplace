@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle } from 'lucide-react';
-import { canBuyerCancelOrder, type TransitionGuardInput } from '@domain/orders/state-machine';
+import { canBuyerCancelOrder, type ClosingGuardInput } from '@domain/orders/closing';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { Badge, Button, Money, OrderStepper, buttonClass, orderStepIndex } from '@web/components/ui';
 import { cancelBuyerOrder, type OrderDto } from '@web/lib/api';
@@ -34,7 +34,7 @@ function CancelOrder({ orderId, onCancelled }: { orderId: string; onCancelled: (
 
 function OrderHelp({ order, onCancelled }: { order: OrderDto; onCancelled: () => void }) {
   const { whatsapp } = useShop().contact;
-  const canCancel = canBuyerCancelOrder(order as TransitionGuardInput).ok;
+  const canCancel = canBuyerCancelOrder(order as ClosingGuardInput).ok;
   if (order.status === 'cancelled' || (!canCancel && !whatsapp)) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">

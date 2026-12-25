@@ -1,13 +1,11 @@
 import { getHeldCase } from './held-case';
 import { placeOrderDisputeHold } from './settlement-holds';
 import crypto from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { canCompleteHandover } from '../../domain/orders/state-machine';
-import { computeReturnWindowHours } from '../../domain/settlement/ledger';
 import { formatShekels } from '../../shared/arabic/normalize';
 import { cashCollectionEvents, ledgerEntries, listingVariants, orderItems, orders, users } from '../db/schema';
 import { isParcelIncomplete } from './parcel-fee';
-import { withBuyerContact } from './order-delivery';
 import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 
@@ -130,11 +128,8 @@ export async function completeOrderHandover(
       }
 
       const { order, items, amountAgorot: expectedTotal } = recheck.data;
-      const returnHours =
-        order.sellerChannel === 'merchant'
-          ? (deps.merchantReturnWindowHours ?? deps.returnWindowHours ?? order.returnWindowHours ?? computeReturnWindowHours('merchant'))
-          : (deps.returnWindowHours ?? order.returnWindowHours ?? computeReturnWindowHours('personal'));
-      const eligibleAt = new Date(now.getTime() + returnHours * 60 * 60 * 1000).toISOString();
+      // The buyer accepted this window with the order, so a later change of the settings does not apply to it.
+      const eligibleAt = new Date(now.getTime() + order.returnWindowHours * 60 * 60 * 1000).toISOString();
 
       for (const item of items) {
         const deducted = deps.sqlite
@@ -215,7 +210,7 @@ export async function completeOrderHandover(
         serviceMode: order.serviceMode,
         commissionRateBps: order.commissionRateBps,
         returnPolicyCode: order.returnPolicyCode,
-        returnWindowHours: returnHours,
+        returnWindowHours: order.returnWindowHours,
       });
 
       deps.db
@@ -286,25 +281,4 @@ export async function completeOrderHandover(
       };
     },
   });
-}
-
-export function listAdminOrders(deps: Omit<FulfillmentServiceDeps, 'cashProvider'>) {
-  const orderRows = deps.db.select().from(orders).all();
-  if (orderRows.length === 0) return [];
-  const items = deps.db
-    .select()
-    .from(orderItems)
-    .where(inArray(orderItems.orderId, orderRows.map((o) => o.id)))
-    .all();
-
-  const itemMap = new Map<string, typeof items>();
-  for (const it of items) {
-    const arr = itemMap.get(it.orderId) ?? [];
-    arr.push(it);
-    itemMap.set(it.orderId, arr);
-  }
-
-  return withBuyerContact(deps.db, orderRows)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((o) => ({ ...o, items: itemMap.get(o.id) ?? [] }));
 }

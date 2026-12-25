@@ -3,6 +3,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import type { Hono } from 'hono';
 import { routePath } from 'hono/route';
+import { describeError, logFailure } from '../error-log';
 import type { AppDependencies } from './context';
 
 async function unavailableDependency(deps: AppDependencies) {
@@ -14,7 +15,8 @@ async function unavailableDependency(deps: AppDependencies) {
     checking = 'web';
     if (deps.webDistDir && !(await readFile(path.join(deps.webDistDir, 'index.html'))).length) return checking;
     return null;
-  } catch {
+  } catch (error) {
+    logFailure('health_check_error', { dependency: checking, ...describeError(error) });
     return checking;
   }
 }
@@ -39,6 +41,7 @@ export function registerOperations(app: Hono, deps: AppDependencies) {
       time: new Date().toISOString(), event: 'request', method: c.req.method,
       route: routePath(c), status, durationMs: Math.round(performance.now() - start),
       category: c.error && errorCategory(c.error),
+      ...(c.error && describeError(c.error)),
     });
     if (status >= 500) console.error(record);
     else console.info(record);

@@ -121,7 +121,7 @@ describe('DV-54 Independent Review Remediations (H1, M1–M6, L3–L11)', () => 
       titleAr: 'رسالة',
       bodyAr: 'محتوى',
     });
-    const throttled = createThrottledMaintenance({ sqlite: bundle.sqlite, imageStorage, pushProvider: mockPush }, 60_000);
+    const throttled = createThrottledMaintenance({ db: bundle.db, sqlite: bundle.sqlite, imageStorage, pushProvider: mockPush }, 60_000);
     throttled.maybeRun(new Date('2026-12-23T10:00:00.000Z'));
     await new Promise((r) => setTimeout(r, 80));
     // 429 must NOT prune the subscription.

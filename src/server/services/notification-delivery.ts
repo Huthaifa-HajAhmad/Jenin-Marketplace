@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { PushDeliveryProvider } from '../adapters/web-push';
+import { describeError, logFailure } from '../error-log';
 import { processNotificationQueue } from './notification-queue-service';
 import { dispatchPushForNotifications } from './push-subscription-service';
 
@@ -15,5 +16,6 @@ export function deliverQueuedNotifications(
 ): void {
   const { deliveredItems } = processNotificationQueue(deps.sqlite, now, userId);
   if (!deps.pushProvider || deliveredItems.length === 0) return;
-  void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, deliveredItems, now).catch(() => undefined);
+  void dispatchPushForNotifications(deps.sqlite, deps.pushProvider, deliveredItems, now)
+    .catch((error: unknown) => logFailure('push_run_failed', describeError(error)));
 }

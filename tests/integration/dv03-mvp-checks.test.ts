@@ -364,7 +364,8 @@ describe('DV-03 Integration: MVP Checks #5, #6, #7, #10 End-to-End & Cash Varian
     expect(afterChoice.group.extraShippingConsentAgorot).toBe(0);
     expect(afterChoice.group.collectionExpiresAt).not.toBe(afterChoice.group.consolidationExpiresAt);
 
-    // Days 3, 5, 6 collection reminders fire accurately
+    // Days 3, 5, 6 collection reminders fire accurately. Only a buyer who collects at the shop gets them.
+    bundle.sqlite.exec("UPDATE orders SET fulfillment_method='shop_pickup' WHERE status='ready_for_handover'");
     advanceDays(3);
     const r3 = (await (
       await app.request(`/api/admin/orders/groups/${subJson.checkoutGroupId}/check-reminders`, {

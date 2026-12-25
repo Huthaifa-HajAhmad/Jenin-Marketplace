@@ -6,6 +6,7 @@ import type { AppDb } from '../db/connection';
 import { syncListingFts } from '../db/connection';
 import { listingPhotos, listingVariants, listings, users } from '../db/schema';
 import { getPublicListingById } from './listing-search';
+import { countApprovedListings } from './listing-trust';
 import { archiveExpiredListings, expireStaleHolds, getVariantAvailability } from './inventory-service';
 
 
@@ -41,35 +42,13 @@ export function createSellerListing(
       throw new RollbackListingError(404, ['المستخدم غير موجود.']);
     }
 
-    const userListings = deps.db
-      .select({
-        sellerChannel: listings.sellerChannel,
-        moderationStatus: listings.moderationStatus,
-      })
-      .from(listings)
-      .where(eq(listings.sellerId, user.id))
-      .all();
-
-    const approvedPersonalListingsCount = userListings.filter(
-      (r) =>
-        r.sellerChannel === 'personal' &&
-        (r.moderationStatus === 'active' || r.moderationStatus === 'archived'),
-    ).length;
-
-    const approvedMerchantListingsCount = userListings.filter(
-      (r) =>
-        r.sellerChannel === 'merchant' &&
-        (r.moderationStatus === 'active' || r.moderationStatus === 'archived'),
-    ).length;
-
     const sellerContext: SellerContext = {
       userId: user.id,
       phoneVerified: user.phoneVerified,
       isAdultConfirmed: user.isAdultConfirmed,
       isApprovedMerchant: user.isApprovedMerchant,
       isFlagged: user.isFlagged,
-      approvedPersonalListingsCount,
-      approvedMerchantListingsCount,
+      ...countApprovedListings(deps.sqlite, user.id),
     };
 
     const validation = validateListingCreation(input, sellerContext, now);

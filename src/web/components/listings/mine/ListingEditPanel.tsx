@@ -18,7 +18,7 @@ export function ListingEditPanel({ listing, onClose }: { listing: SellerOwnListi
  * A lower price notifies buyers who saved the item to their favourites.
  */
 function EditForm({ listing, initialDescription, onClose }: { listing: SellerOwnListingDto; initialDescription: string; onClose: () => void }) {
-  const { fields: f, onlyVariant, priceError, save, submit } = useListingEdit(listing, initialDescription, onClose);
+  const { fields: f, onlyVariant, priceError, hasNewText, save, submit } = useListingEdit(listing, initialDescription, onClose);
   const isSale = listing.listingType === 'sale';
   const isShop = listing.sellerChannel === 'merchant';
   const error = errorText(save.error);
@@ -27,6 +27,9 @@ function EditForm({ listing, initialDescription, onClose }: { listing: SellerOwn
     <form onSubmit={submit} className="space-y-4 border-t border-line pt-4">
       <Field label="العنوان">{(control) => <Input {...control} value={f.title} onChange={(e) => f.setTitle(e.target.value)} />}</Field>
       <Field label="الوصف">{(control) => <Textarea {...control} rows={3} value={f.description} onChange={(e) => f.setDescription(e.target.value)} />}</Field>
+      {hasNewText && listing.moderationStatus === 'active' && (
+        <p role="status" className="text-caption text-ink-muted">قد تراجع الإدارة النص الجديد قبل أن يعود الإعلان للظهور.</p>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {isSale && (
           <Field label="السعر بالشيكل" error={priceError}>

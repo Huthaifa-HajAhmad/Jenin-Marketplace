@@ -30,6 +30,10 @@ export function revokeInvite(sqlite: Database.Database, id: string, now = new Da
   return sqlite.transaction(() => {
     sqlite.prepare(`DELETE FROM sessions WHERE user_id IN
       (SELECT user_id FROM pilot_invitations WHERE id = ? AND user_id IS NOT NULL)`).run(id);
+    // Nobody answers for these listings any more. Orders that already exist stay open for staff.
+    sqlite.prepare(`UPDATE listings SET moderation_status = 'archived', archive_reason = 'member_removed', updated_at = ?
+      WHERE moderation_status IN ('active', 'pending_review')
+        AND seller_id = (SELECT user_id FROM pilot_invitations WHERE id = ?)`).run(nowIso, id);
     return sqlite.prepare(
       `UPDATE pilot_invitations
        SET revoked_at = ?, token_hash = NULL, user_id = NULL

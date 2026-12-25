@@ -1,10 +1,11 @@
 import { desc, eq, inArray } from 'drizzle-orm';
-import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/state-machine';
+import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/closing';
 import type { AppDb } from '../db/connection';
 import { orderItems, orders } from '../db/schema';
 
 import { releaseAcceptedOffer, type CheckoutServiceDeps } from './checkout-helpers';
 import { evaluateConsolidationGroupStatus } from './fulfillment-consolidation';
+import { releaseAndCancelOrder } from './order-closing';
 import { moveParcelFee, ordersBeingCollected } from './parcel-fee';
 
 export function confirmSellerOrder(deps: CheckoutServiceDeps, sellerId: string, orderId: string) {
@@ -80,38 +81,14 @@ export function cancelOrder(
     }
 
     const isBuyer = order.buyerId === actor.id && (actor.mustBeBuyer || !isStaffRole(actor.role));
-    const guard = (isBuyer ? canBuyerCancelOrder : canCancelOrderBeforeCustody)({
-      status: order.status,
-      custodyStatus: order.custodyStatus,
-      paymentStatus: order.paymentStatus,
-      fulfillmentMethod: order.fulfillmentMethod,
-      quotedDeliveryFeeAgorot: order.quotedDeliveryFeeAgorot,
-    });
+    const guard = isBuyer ? canBuyerCancelOrder(order) : canCancelOrderBeforeCustody(order);
     if (!guard.ok) {
       return guard;
     }
 
-    deps.sqlite
-      .prepare(
-        `UPDATE inventory_reservations
-         SET status = 'released', updated_at = ?
-         WHERE order_id = ? AND status = 'active'`,
-      )
-      .run(nowIso, orderId);
-
-    deps.db
-      .update(orders)
-      .set({
-        status: 'cancelled',
-        custodyStatus: 'cancelled',
-        quotedDeliveryFeeAgorot: 0,
-        cancelledAt: nowIso,
-        cancellationType: 'pre_custody_cancel',
-        cancelReason: reason,
-        updatedAt: nowIso,
-      })
-      .where(eq(orders.id, orderId))
-      .run();
+    releaseAndCancelOrder(deps, orderId, {
+      type: order.custodyStatus === 'with_seller' ? 'pre_custody_cancel' : 'shop_cancel', reason, nowIso,
+    });
 
     // Staff often cancel for a seller who withdrew, so only the buyer's own cancellation gives the price back.
     if (isBuyer) releaseAcceptedOffer(deps.db, orderId, nowIso);

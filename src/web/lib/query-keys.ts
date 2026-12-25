@@ -42,7 +42,8 @@ export const queryKeys = {
   disputesMine: (userId: UserId, status?: string) => ['disputes-mine', userId, status ?? null] as const,
   disputesStaff: (userId: UserId, status?: string) => ['disputes-staff', userId, status ?? null] as const,
   disputeDetail: (userId: UserId, disputeId: string) => ['dispute-detail', userId, disputeId] as const,
-  disputeAccessibleOrders: (userId: UserId) => ['dispute-accessible-orders', userId] as const,
+  disputeAccessibleOrders: (userId: UserId, linkedOrderId: string | null) =>
+    ['dispute-accessible-orders', userId, linkedOrderId] as const,
 
   reviewsMine: (userId: UserId) => ['reviews-mine', userId] as const,
   sellerReviews: (sellerId: string, channel?: 'personal' | 'merchant') =>
@@ -55,7 +56,8 @@ export const queryKeys = {
   adminListings: (status: string) => ['admin-listings', status] as const,
   adminMerchants: () => ['admin-merchants'] as const,
   adminReports: () => ['admin-reports'] as const,
-  adminOrders: () => ['admin-orders'] as const,
+  adminOrders: (userId: UserId, state: 'open' | 'finished') => ['admin-orders', userId, state] as const,
+  adminCourierCash: () => ['admin-courier-cash'] as const,
   adminInspections: () => ['admin-inspections'] as const,
   adminSettlements: () => ['admin-settlements'] as const,
   adminPhoneRequests: () => ['admin-phone-requests'] as const,
@@ -78,7 +80,7 @@ export function invalidateAfterOrderMutation(client: QueryClient): Promise<void>
   return invalidateRoots(client, [
     'cart', 'buyer-orders', 'seller-orders', 'buyer-inspections', 'seller-inspections',
     'consolidation-group', 'seller-statement', 'listings', 'listing', 'my-listings', 'nav-counts',
-    'admin-orders', 'admin-inspections', 'payment-review',
+    'admin-orders', 'admin-courier-cash', 'admin-inspections', 'payment-review',
   ]);
 }
 

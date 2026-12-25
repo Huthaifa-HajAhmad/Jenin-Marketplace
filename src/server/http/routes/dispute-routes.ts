@@ -50,7 +50,7 @@ export function registerDisputeRoutes(
       listAccessibleOrdersForDisputes(serviceDeps(), {
         id: userOrRes.id,
         role: userOrRes.role,
-      }),
+      }, c.req.query('orderId')?.trim()),
     );
   });
 

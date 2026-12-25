@@ -77,6 +77,10 @@ it('distinguishes database and storage failures without logging their messages',
   }
   expect(error.mock.calls.map(([line]) => JSON.parse(line).category)).toEqual(['database', 'storage']);
   expect(JSON.stringify(error.mock.calls)).not.toContain('private');
+  // The kind of error and the place in the code are enough to find the cause.
+  const [database] = error.mock.calls.map(([line]) => JSON.parse(line));
+  expect(database).toMatchObject({ error: 'SqliteError', code: 'SQLITE_ERROR' });
+  expect(database.at.join()).toContain('dv26-operations.test.ts');
 });
 
 it('reports failed requests by route without logging customer data or exception text', async () => {

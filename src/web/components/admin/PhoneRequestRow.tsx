@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import type { PendingPhoneRequest } from '@shared/contracts/api';
+import { PHONE_REQUEST_CODE_LENGTH, phoneRequestCode } from '@shared/phone-request-code';
 import { QueueRow } from '@web/components/admin/QueueSection';
 import type { PhoneProof } from '@web/components/admin/use-phone-requests';
 import { Badge, Button, Field, Input } from '@web/components/ui';
 import { formatInternationalPhone, formatPalestineTime, normalizeDigits } from '@web/lib/formatters';
 
-/** How many characters of the reference staff compare with the end of the message. */
-const CODE_LENGTH = 5;
 /** How many last digits of the sender's number staff read from WhatsApp. */
 const SENDER_DIGITS = 4;
 
@@ -17,64 +16,88 @@ function maskedPhone(phoneE164: string): string {
     whole.slice(0, offset + 1).replace(/\D/g, '').length < visible.length ? digit : '•');
 }
 
+/** A box for a few digits. Arabic digits are accepted too. */
+function DigitsField({ label, length, value, error, onChange }: {
+  label: string;
+  length: number;
+  value: string;
+  error?: string | false;
+  onChange: (digits: string) => void;
+}) {
+  return (
+    <Field label={label} error={error}>
+      {(control) => (
+        <Input
+          {...control}
+          dir="ltr"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, length))}
+        />
+      )}
+    </Field>
+  );
+}
+
 /**
- * One visitor waiting to sign in. Anyone can ask to sign in with somebody else's number and send
- * the link from their own phone. So staff type the end of the real sender's number first, and the
- * buttons work only when it is the number that asked.
+ * One phone number waiting to sign in. Anyone can start a request with somebody else's number, so
+ * one number can have several requests, and this page cannot tell which one is honest. Staff type
+ * two things that come only from the visitor: the end of the real sender's number, and the code on
+ * the visitor's screen, which picks the request. `linked` is the request whose link staff opened
+ * from the message, so its code is already known.
  */
-export function PhoneRequestRow({ request, isLinked, isBusy, isLeaving, onConfirm }: {
-  request: PendingPhoneRequest;
-  isLinked: boolean;
+export function PhoneRequestRow({ requests, linked, isBusy, isLeaving, onConfirm }: {
+  requests: readonly [PendingPhoneRequest, ...PendingPhoneRequest[]];
+  linked: PendingPhoneRequest | undefined;
   isBusy: boolean;
   isLeaving: boolean;
-  onConfirm: (proof: PhoneProof) => void;
+  onConfirm: (request: PendingPhoneRequest, proof: PhoneProof) => void;
 }) {
   const [sender, setSender] = useState('');
-  const isMatch = sender === request.phoneE164.slice(-SENDER_DIGITS);
-  const isOtherNumber = sender.length === SENDER_DIGITS && !isMatch;
+  const [code, setCode] = useState('');
+  const { phoneE164, name, isMember } = requests[0];
+  const isSender = sender === phoneE164.slice(-SENDER_DIGITS);
+  const chosen = linked ?? requests.find((request) => phoneRequestCode(request.reference) === code);
+  const confirm = (proof: PhoneProof) => chosen && onConfirm(chosen, proof);
+  const buttonProps = { 'aria-describedby': phoneE164, disabled: isBusy || !isSender || !chosen };
   return (
     <QueueRow
       isLeaving={isLeaving}
       details={
         <>
-          <p id={request.reference} className="text-body font-semibold text-ink">
-            <bdi dir="ltr" className="tabular-nums">{maskedPhone(request.phoneE164)}</bdi>
+          <p id={phoneE164} className="text-body font-semibold text-ink">
+            <bdi dir="ltr" className="tabular-nums">{maskedPhone(phoneE164)}</bdi>
           </p>
           <p className="flex flex-wrap items-center gap-2 text-ink">
-            {request.name}
-            <Badge tone={request.isMember ? 'info' : 'neutral'}>{request.isMember ? 'عضو حالي' : 'مشارك جديد'}</Badge>
-            {isLinked && <Badge tone="accent">الطلب الذي فتحته</Badge>}
+            {name}
+            <Badge tone={isMember ? 'info' : 'neutral'}>{isMember ? 'عضو حالي' : 'مشارك جديد'}</Badge>
+            {linked && <Badge tone="accent">الطلب الذي فتحته</Badge>}
           </p>
-          <p>
-            آخر الرسالة <bdi dir="ltr" className="font-semibold text-ink">{request.reference.slice(-CODE_LENGTH)}</bdi>
-            {' · '}ينتهي الطلب {formatPalestineTime(request.expiresAt)}
-          </p>
+          <p>ينتهي الطلب {formatPalestineTime((linked ?? requests.at(-1)!).expiresAt)}</p>
         </>
       }
       actions={
         <div className="grid w-full gap-3 sm:w-72">
-          <Field
+          <DigitsField
             label="آخر 4 أرقام من رقم المرسل"
-            error={isOtherNumber && 'هذا رقم آخر. لا تؤكد الطلب: ربما يحاول شخص الدخول برقم غيره.'}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                dir="ltr"
-                inputMode="numeric"
-                autoComplete="off"
-                value={sender}
-                onChange={(e) => setSender(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, SENDER_DIGITS))}
-              />
-            )}
-          </Field>
+            length={SENDER_DIGITS}
+            value={sender}
+            onChange={setSender}
+            error={sender.length === SENDER_DIGITS && !isSender && 'هذا رقم آخر. لا تؤكد الطلب: ربما يحاول شخص الدخول برقم غيره.'}
+          />
+          {!linked && (
+            <DigitsField
+              label="الرمز في رسالته أو على شاشته"
+              length={PHONE_REQUEST_CODE_LENGTH}
+              value={code}
+              onChange={setCode}
+              error={code.length === PHONE_REQUEST_CODE_LENGTH && !chosen && 'لا يوجد طلب بهذا الرمز لهذا الرقم. لا تؤكد قبل أن يقرأ لك الرمز من شاشته.'}
+            />
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button aria-describedby={request.reference} disabled={isBusy || !isMatch} onClick={() => onConfirm('رسالة واتساب')}>
-              وصلت رسالته
-            </Button>
-            <Button variant="secondary" aria-describedby={request.reference} disabled={isBusy || !isMatch} onClick={() => onConfirm('مكالمة واردة')}>
-              اتصل من رقمه
-            </Button>
+            <Button {...buttonProps} onClick={() => confirm('رسالة واتساب')}>وصلت رسالته</Button>
+            {!linked && <Button variant="secondary" {...buttonProps} onClick={() => confirm('مكالمة واردة')}>اتصل من رقمه</Button>}
           </div>
         </div>
       }
