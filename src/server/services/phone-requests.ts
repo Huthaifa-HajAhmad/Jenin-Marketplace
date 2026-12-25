@@ -4,6 +4,7 @@ import { palestinePhoneVariants, parsePalestinePhone } from '../../shared/arabic
 import type { PhoneVerificationProvider } from '../adapters/phone-verification';
 import type { AppDb } from '../db/connection';
 import { otpChallenges } from '../db/schema';
+import { findPasswordAdmin } from './admin-password';
 import { invitationAccess, invitationExpired, invitationRequired } from './invitations';
 import { recordRateLimitHit } from './rate-limit';
 
@@ -13,10 +14,6 @@ export const STAFF_REQUEST_TTL_MS = 30 * 60 * 1000;
 const OTP_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_OTPS_PER_WINDOW = 5;
 const MAX_CLIENT_OTPS_PER_WINDOW = 10;
-
-export function allowBootstrapAttempt(sqlite: Database.Database, clientKey: string, nowMs: number): boolean {
-  return recordRateLimitHit(sqlite, `boot:${clientKey.trim() || 'local'}`, nowMs, OTP_RATE_LIMIT_WINDOW_MS, 5);
-}
 
 export function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -87,6 +84,11 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
       };
     }
     return invitationRequired;
+  }
+
+  // No request is saved, so nobody can be asked to confirm one: only the password opens this account.
+  if (findPasswordAdmin(deps.sqlite, parsed.e164, access !== undefined)) {
+    return { ok: true as const, phoneE164: parsed.e164, passwordRequired: true as const };
   }
 
   purgeExpiredAuth(deps.sqlite, now);

@@ -18,6 +18,7 @@ import {
   verifyTestUser,
   type IsolatedHandle,
 } from './dv05b-test-helpers';
+import { signInAdmin } from './admin-sign-in';
 
 const handles: IsolatedHandle[] = [];
 const dirs: string[] = [];
@@ -181,7 +182,7 @@ describe('DV-41 Beta Remediation Regressions', () => {
     expect(row).toEqual({ moderation_status: 'archived', archive_reason: 'seller_withdrawn' });
   });
 
-  it('returns nav-counts, enforces 7-day invite expiry, lists/revokes invites, suppresses bootstrap, and serves online SQLite backup', async () => {
+  it('returns nav-counts, enforces 7-day invite expiry, lists/revokes invites, and serves online SQLite backup', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-dv41-ops-'));
     const dataDir = path.join(tmpDir, 'data');
     fs.mkdirSync(dataDir, { recursive: true });
@@ -190,7 +191,6 @@ describe('DV-41 Beta Remediation Regressions', () => {
 
     let clockMs = Date.parse('2026-12-20T10:00:00.000Z');
     const adminPhone = '+970599000001';
-    const bootstrapToken = 'beta-bootstrap-secret-2026';
     ensureBootstrapAdmin(bundle.sqlite, adminPhone, new Date(clockMs).toISOString());
 
     const app = createApp({
@@ -202,58 +202,12 @@ describe('DV-41 Beta Remediation Regressions', () => {
         inviteOnly: true,
         staffWhatsapp: '970599111222',
         adminPhone,
-        adminBootstrapToken: bootstrapToken,
         dataDir,
         trustProxy: true,
       },
     });
 
-    // First bootstrap succeeds and marks audit record
-    const bReq = await app.request('/api/auth/request-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.1.0.1' },
-      body: JSON.stringify({ phone: adminPhone }),
-    });
-    const bJson = (await bReq.json()) as { reference: string; bootstrapAvailable?: boolean };
-    expect(bJson.bootstrapAvailable).toBe(true);
-    const bProof = bReq.headers.get('set-cookie')!.split(';')[0]!;
-    expect(
-      (
-        await app.request('/api/auth/bootstrap-confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.1.0.1' },
-          body: JSON.stringify({ reference: bJson.reference, token: bootstrapToken }),
-        })
-      ).status,
-    ).toBe(200);
-    const bVer = await app.request('/api/auth/verify-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', cookie: bProof },
-      body: JSON.stringify({ phone: adminPhone, isAdultConfirmed: true }),
-    });
-    expect(bVer.status).toBe(200);
-    const adminCookie = bVer.headers
-      .getSetCookie()
-      .find((c) => c.startsWith('jenin_session='))!
-      .split(';')[0]!;
-
-    // Second request from a new device keeps bootstrapAvailable active for the configured admin phone
-    const afterReq = await app.request('/api/auth/request-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.1.0.2' },
-      body: JSON.stringify({ phone: adminPhone }),
-    });
-    const afterJson = (await afterReq.json()) as { reference: string; bootstrapAvailable?: boolean };
-    expect(Boolean(afterJson.bootstrapAvailable)).toBe(true);
-    expect(
-      (
-        await app.request('/api/auth/bootstrap-confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.1.0.2' },
-          body: JSON.stringify({ reference: afterJson.reference, token: bootstrapToken }),
-        })
-      ).status,
-    ).toBe(200);
+    const adminCookie = await signInAdmin(app, bundle.sqlite, adminPhone);
 
     // Admin nav-counts
     const navRes = await app.request('/api/nav-counts', { headers: { Cookie: adminCookie } });
@@ -324,9 +278,8 @@ describe('DV-41 Beta Remediation Regressions', () => {
 
     const statusJson = (await (
       await app.request('/api/admin/system-status', { headers: { Cookie: adminCookie } })
-    ).json()) as { lastBackupAt: string | null; bootstrapTokenConfigured: boolean; dbSizeBytes: number };
+    ).json()) as { lastBackupAt: string | null; dbSizeBytes: number };
     expect(statusJson.lastBackupAt).toBeTruthy();
-    expect(statusJson.bootstrapTokenConfigured).toBe(true);
     expect(statusJson.dbSizeBytes).toBeGreaterThan(0);
 
     // Regular user sees admin: null on nav-counts

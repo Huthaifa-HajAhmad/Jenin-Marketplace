@@ -3,29 +3,48 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AdminMember, AdminsResponse } from '@shared/contracts/admins';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { Badge, Button, Card, Field, Input } from '@web/components/ui';
-import { addAdmin, fetchAdmins, removeAdmin } from '@web/lib/admins-api';
+import { addAdmin, fetchAdmins, removeAdmin, resetAdminPassword } from '@web/lib/admins-api';
 import { formatInternationalPhone } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
 
-/** Removing takes a second, confirming tap. */
-function RemoveButtons({ admin, isBusy, onRemove }: { admin: AdminMember; isBusy: boolean; onRemove: () => void }) {
-  const [confirming, setConfirming] = useState(false);
-  if (!confirming) {
+type RowAction = 'remove' | 'reset';
+
+const ACTIONS = {
+  remove: { label: 'إزالة', name: (admin: string) => `إزالة ${admin} من الإدارة`, confirm: 'تأكيد الإزالة', note: 'يعود عضواً عادياً فوراً.' },
+  reset: {
+    label: 'إعادة ضبط كلمة السر', name: (admin: string) => `إعادة ضبط كلمة سر ${admin}`, confirm: 'تأكيد إعادة الضبط',
+    note: 'يخرج من كل أجهزته. ليدخل من جديد يكتب رقمه، ثم تؤكّده من هذه اللوحة، ويختار كلمة سر جديدة.',
+  },
+};
+
+/** Both actions take a second, confirming tap. */
+function AdminActions({ admin, isBusy, onAct }: { admin: AdminMember; isBusy: boolean; onAct: (action: RowAction) => void }) {
+  const [chosen, setChosen] = useState<RowAction>();
+  if (chosen) {
+    const { name, confirm, note } = ACTIONS[chosen];
     return (
-      <Button variant="secondary" size="sm" aria-label={`إزالة ${admin.name} من الإدارة`} disabled={isBusy} onClick={() => setConfirming(true)}>
-        إزالة
-      </Button>
+      <div className="w-full space-y-2" role="group" aria-label={name(admin.name)}>
+        <p className="text-caption text-ink-muted">{note}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" disabled={isBusy} onClick={() => setChosen(undefined)}>إلغاء</Button>
+          <Button variant="danger" size="sm" disabled={isBusy} onClick={() => { onAct(chosen); setChosen(undefined); }}>{confirm}</Button>
+        </div>
+      </div>
     );
   }
+  const offered: RowAction[] = [...(admin.hasPassword ? ['reset' as const] : []), ...(admin.isPrimary ? [] : ['remove' as const])];
   return (
-    <div className="flex gap-2" role="group" aria-label={`تأكيد إزالة ${admin.name}`}>
-      <Button variant="secondary" size="sm" disabled={isBusy} onClick={() => setConfirming(false)}>إلغاء</Button>
-      <Button variant="danger" size="sm" disabled={isBusy} onClick={onRemove}>تأكيد الإزالة</Button>
+    <div className="flex flex-wrap gap-2">
+      {offered.map((action) => (
+        <Button key={action} variant="secondary" size="sm" aria-label={ACTIONS[action].name(admin.name)} disabled={isBusy} onClick={() => setChosen(action)}>
+          {ACTIONS[action].label}
+        </Button>
+      ))}
     </div>
   );
 }
 
-function AdminRow({ admin, isBusy, onRemove }: { admin: AdminMember; isBusy: boolean; onRemove: () => void }) {
+function AdminRow({ admin, isBusy, onAct }: { admin: AdminMember; isBusy: boolean; onAct: (action: RowAction) => void }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -33,10 +52,11 @@ function AdminRow({ admin, isBusy, onRemove }: { admin: AdminMember; isBusy: boo
           <bdi>{admin.name}</bdi>
           {admin.isYou && <Badge tone="brand">أنت</Badge>}
           {admin.isPrimary && <Badge tone="neutral">المدير الأساسي</Badge>}
+          {!admin.hasPassword && <Badge tone="neutral">بلا كلمة سر بعد</Badge>}
         </div>
         <bdi dir="ltr" className="text-caption text-ink-muted">{formatInternationalPhone(admin.phoneE164)}</bdi>
       </div>
-      {!admin.isYou && !admin.isPrimary && <RemoveButtons admin={admin} isBusy={isBusy} onRemove={onRemove} />}
+      {!admin.isYou && <AdminActions admin={admin} isBusy={isBusy} onAct={onAct} />}
     </li>
   );
 }
@@ -87,19 +107,23 @@ export function AdminsCard({ userId }: { userId: string }) {
       setIsAdding(false);
     },
   });
-  const remove = useMutation({ mutationFn: removeAdmin, onMutate: () => add.reset(), onSuccess: showNewList });
+  const change = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: RowAction }) => (action === 'remove' ? removeAdmin(id) : resetAdminPassword(id)),
+    onMutate: () => add.reset(),
+    onSuccess: showNewList,
+  });
 
   return (
     <Card id="admins" aria-labelledby="admins-title" className="scroll-mt-28 space-y-4">
       <h2 id="admins-title" className="text-heading font-semibold text-ink">المديرون</h2>
       <ul className="list-none divide-y divide-line p-0">
         {data?.items.map((admin) => (
-          <AdminRow key={admin.id} admin={admin} isBusy={remove.isPending} onRemove={() => remove.mutate(admin.id)} />
+          <AdminRow key={admin.id} admin={admin} isBusy={change.isPending} onAct={(action) => change.mutate({ id: admin.id, action })} />
         ))}
       </ul>
-      <ErrorBanner message={error?.message ?? remove.error?.message} />
+      <ErrorBanner message={error?.message ?? change.error?.message} />
       {add.isSuccess && !isAdding && (
-        <NoticeBanner>أضفنا <bdi>{add.variables.name.trim()}</bdi>. ليدخل، يفتح صفحة الدخول ويكتب رقمه، ثم تؤكّد رقمه من هذه اللوحة.</NoticeBanner>
+        <NoticeBanner>أضفنا <bdi>{add.variables.name.trim()}</bdi>. ليدخل، يفتح صفحة الدخول ويكتب رقمه، ثم تؤكّد رقمه من هذه اللوحة، ويختار كلمة سره.</NoticeBanner>
       )}
       {isAdding ? (
         <AddAdminForm isBusy={add.isPending} error={add.error?.message} onAdd={(admin) => add.mutate(admin)} onCancel={() => setIsAdding(false)} />

@@ -8,3 +8,6 @@ export const addAdmin = (admin: AddAdminInput) =>
 
 export const removeAdmin = (id: string) =>
   apiFetch<AdminsResponse>(`/api/admin/admins/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const resetAdminPassword = (id: string) =>
+  apiFetch<AdminsResponse>(`/api/admin/admins/${encodeURIComponent(id)}/password`, { method: 'DELETE' });

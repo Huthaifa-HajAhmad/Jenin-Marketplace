@@ -1,23 +1,21 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { CodeConfirm, WhatsappConfirm } from '@web/components/auth/onboarding/ConfirmStep';
 import { BrandHero, MessageHero } from '@web/components/auth/onboarding/hero-glyphs';
 import { OnboardingFrame } from '@web/components/auth/onboarding/OnboardingFrame';
+import { KeyHero, PasswordStep } from '@web/components/auth/onboarding/PasswordStep';
 import { PhoneStep } from '@web/components/auth/onboarding/PhoneStep';
-import { hasSetupHash } from '@web/components/auth/setup-hash';
 import { StoryFlow } from '@web/components/auth/story/StoryFlow';
 import { hasSeenStory, markStorySeen } from '@web/components/auth/story/story-seen';
 import { useSignIn } from '@web/components/auth/use-sign-in';
 import { APP_SHORT_NAME_AR } from '@web/lib/navigation';
 
-/** Opens the story by itself on a first visit, but not on the set-up address or over a sign-in that has already started. */
+/** Opens the story by itself on a first visit, but not over a sign-in that has already started. */
 function useStory(hasStarted: boolean) {
-  const { hash } = useLocation();
   const [isNew] = useState(() => !hasSeenStory() && !hasStarted);
   // Unknown until the visitor opens or leaves the story themselves.
   const [choice, setChoice] = useState<boolean>();
   return {
-    isOpen: choice ?? (isNew && !hasSetupHash(hash)),
+    isOpen: choice ?? isNew,
     open: () => setChoice(true),
     finish: () => {
       markStorySeen();
@@ -28,7 +26,7 @@ function useStory(hasStarted: boolean) {
   };
 }
 
-/** Sign-in, one question per screen: the phone number, then WhatsApp or a one-time code. */
+/** Sign-in, one question per screen: the phone number, then an admin's password, WhatsApp or a one-time code. */
 export function SignInFlow() {
   const s = useSignIn();
   const { otp } = s;
@@ -38,6 +36,13 @@ export function SignInFlow() {
     return (
       <OnboardingFrame hero={<BrandHero />} step={1} stepKey="phone">
         <PhoneStep s={s} onOpenStory={story.open} />
+      </OnboardingFrame>
+    );
+  }
+  if (otp.passwordRequired) {
+    return (
+      <OnboardingFrame hero={<KeyHero />} step={2} stepKey="password">
+        <PasswordStep s={s} />
       </OnboardingFrame>
     );
   }

@@ -5,8 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@t
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountHub } from '../../src/web/components/auth/AccountHub';
-import { WhatsappConfirm } from '../../src/web/components/auth/onboarding/ConfirmStep';
-import { useSignIn, type SignInState } from '../../src/web/components/auth/use-sign-in';
+import { useSignIn } from '../../src/web/components/auth/use-sign-in';
 import { useEndSession } from '../../src/web/components/auth/use-end-session';
 import { computeFulfillmentSupport } from '../../src/web/components/cart/fulfillment-support';
 import { useOrderIdParam } from '../../src/web/components/disputes/use-order-id-param';
@@ -73,27 +72,6 @@ describe('DV-50..DV-53 UI & edge-case regressions', () => {
       '/api/auth/profile',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ aliasName: 'أم خالد', area: 'قباطية' }) }),
     );
-  });
-
-  it('reveals BootstrapPanel on combined #invite=...&setup=1 hash', () => {
-    const signInStub = {
-      phone: '+970599000001',
-      changeNumber: vi.fn(),
-      autoPollStopped: false,
-      visibleVerifyError: undefined,
-      retryCheck: vi.fn(),
-      verify: { isPending: false },
-    } as unknown as SignInState;
-
-    render(
-      <QueryClientProvider client={makeClient()}>
-        <MemoryRouter initialEntries={['/auth#invite=abc123&setup=1']}>
-          <WhatsappConfirm s={signInStub} otp={{ reference: 'otp_123', staffWhatsapp: '970599111222', bootstrapAvailable: true }} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    expect(screen.getByLabelText(/رمز التهيئة/)).toBeInTheDocument();
   });
 
   it('ignores stale verify-otp errors after changeNumber()', async () => {

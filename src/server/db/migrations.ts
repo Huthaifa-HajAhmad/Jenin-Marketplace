@@ -207,6 +207,14 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       sqlite.exec(shopSql);
     },
   },
+  // Numbers 16 to 18 are reserved for order and money changes. Each step runs once, in any order.
+  {
+    version: 19,
+    name: '019_admin_passwords',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'users', 'admin_password_hash', 'TEXT');
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

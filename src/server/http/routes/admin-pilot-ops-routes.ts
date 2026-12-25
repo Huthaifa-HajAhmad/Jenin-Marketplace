@@ -17,7 +17,7 @@ import { recordRateLimitHit } from '../../services/rate-limit';
 import { DEFAULT_BANK_TRANSFER_FEE_AGOROT } from '../../services/settlement-service';
 import { deleteAccount } from '../../services/account-deletion';
 import { issueInvite, listInvitations, listRecentPhoneConfirmations, lookupInvite, revokeInvite } from '../../services/invitations';
-import { confirmSender, listPendingPhoneRequests } from '../../services/staff-confirmation';
+import { confirmSender, isAdminPhone, listPendingPhoneRequests } from '../../services/staff-confirmation';
 import { requireStaff, resolveClientKey, type AppDependencies } from '../context';
 import { computeDbSizeBytes, computeDirectoryBytes, lastBackupByDb, readAppVersion, resolveDataDir, resolveLastBackupAt } from './admin-helpers';
 
@@ -46,6 +46,9 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
     }).safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: 'أدخل المرجع الوارد ورقم المرسل مع رمز الدولة.' }, 400);
+    }
+    if (staffOrRes.role !== 'admin' && isAdminPhone(deps.sqlite, parsed.data.senderPhone)) {
+      return c.json({ error: 'هذا رقم المدير. لا يؤكده إلا المدير نفسه.' }, 403);
     }
     const confirmed = confirmSender(
       deps.sqlite,
@@ -232,7 +235,6 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
       diskTotalBytes,
       dbSizeBytes,
       uploadsBytes,
-      bootstrapTokenConfigured: Boolean(deps.config?.adminBootstrapToken),
       whatsappAutoVerifyConfigured: Boolean(deps.config?.whatsappAppSecret),
       pushConfigured: Boolean(deps.config?.vapidPublicKey && deps.pushProvider),
       maintenanceTokenConfigured: Boolean(deps.config?.maintenanceToken),

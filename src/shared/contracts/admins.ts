@@ -22,6 +22,8 @@ export interface AdminMember {
   isYou: boolean;
   /** The number in the server's settings. The server makes it an admin at every start, so it cannot be removed here. */
   isPrimary: boolean;
+  /** False until they choose one at their first sign-in, or after another admin reset it. */
+  hasPassword: boolean;
 }
 
 export interface AdminsResponse {

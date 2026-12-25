@@ -548,7 +548,6 @@ exports[`input contracts > server start-up settings 1`] = `
 NODE_ENV — Invalid enum value. Expected 'development' | 'test' | 'production', received 'staging'
 PORT — Invalid
 STAFF_WHATSAPP — Invalid
-ADMIN_BOOTSTRAP_TOKEN — Use at least 16 characters for ADMIN_BOOTSTRAP_TOKEN
 VAPID_SUBJECT — VAPID_SUBJECT must start with mailto: or https://
 TRUSTED_ORIGINS.0 — Expected an HTTP or HTTPS origin without credentials or a path]
 `;

@@ -10,7 +10,7 @@ import { StaffChallengePhoneAdapter } from '../../src/server/adapters/phone-veri
 import { openDatabase, type DatabaseBundle } from '../../src/server/db/connection';
 import { createApp } from '../../src/server/http/app';
 import { deleteAccount } from '../../src/server/services/account-deletion';
-import { ensureBootstrapAdmin, isBootstrapCompleted, issueInvite } from '../../src/server/services/invitations';
+import { ensureBootstrapAdmin, issueInvite } from '../../src/server/services/invitations';
 import { confirmSender } from '../../src/server/services/staff-confirmation';
 import { openDisputeCase } from '../../src/server/services/dispute-intake';
 import { adjudicateDisputeCase } from '../../src/server/services/dispute-decisions';
@@ -22,6 +22,7 @@ import {
   verifyTestUser,
   type IsolatedHandle,
 } from './dv05b-test-helpers';
+import { ADMIN_PASSWORD, signInAdmin } from './admin-sign-in';
 
 const handles: Array<{ bundle: DatabaseBundle; tmpDir: string }> = [];
 
@@ -38,7 +39,6 @@ function createPilotApp(opts?: { webhookVerify?: string; appSecret?: string }) {
   handles.push({ bundle, tmpDir });
   const now = new Date('2026-12-22T18:00:00.000Z');
   const adminPhone = '+972598051380';
-  const bootstrapToken = 'dv46-bootstrap-secret-2026';
   ensureBootstrapAdmin(bundle.sqlite, adminPhone, now.toISOString());
 
   const app = createApp({
@@ -52,12 +52,11 @@ function createPilotApp(opts?: { webhookVerify?: string; appSecret?: string }) {
       staffWhatsapp: '972598051380',
       pilotPayments: 'cash_only',
       adminPhone,
-      adminBootstrapToken: bootstrapToken,
       whatsappWebhookVerifyToken: opts?.webhookVerify ?? 'verify-token-2026',
       whatsappAppSecret: opts?.appSecret ?? 'meta-app-secret-2026',
     },
   });
-  return { app, bundle, now, adminPhone, bootstrapToken };
+  return { app, bundle, now, adminPhone };
 }
 
 function signPayload(secret: string, body: string): string {
@@ -73,50 +72,19 @@ describe('DV-46 Admin Recognition & Automatic WhatsApp Webhook', () => {
     expect(isSamePalestinePhone('+970598051380', '+970599999999')).toBe(false);
   });
 
-  it('recognizes the admin across +972, +970, and 05x and allows multi-device bootstrap login without lockout', async () => {
-    const { app, bootstrapToken } = createPilotApp();
-
-    for (const phoneVariant of ['0598051380', '+970598051380', '+972598051380']) {
-      const reqRes = await app.request('/api/auth/request-otp', {
+  it('recognizes the admin across +972, +970, and 05x on several devices', async () => {
+    const { app, bundle, adminPhone } = createPilotApp();
+    await signInAdmin(app, bundle.sqlite, adminPhone);
+    for (const phone of ['0598051380', '+970598051380', '+972598051380']) {
+      const entered = await app.request('/api/auth/password-sign-in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: phoneVariant }),
+        body: JSON.stringify({ phone, password: ADMIN_PASSWORD }),
       });
-      expect(reqRes.status).toBe(200);
-      const proofCookie = reqRes.headers.get('set-cookie')!.split(';')[0]!;
-      const body = (await reqRes.json()) as { reference: string; bootstrapAvailable?: boolean };
-      expect(body.bootstrapAvailable).toBe(true);
-
-      const bootRes = await app.request('/api/auth/bootstrap-confirm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: body.reference, token: bootstrapToken }),
-      });
-      expect(bootRes.status).toBe(200);
-
-      const verifyRes = await app.request('/api/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: proofCookie },
-        body: JSON.stringify({ phone: phoneVariant, isAdultConfirmed: true }),
-      });
-      expect(verifyRes.status).toBe(200);
-      const verifyData = (await verifyRes.json()) as { user: { role: string } };
-      expect(verifyData.user.role).toBe('admin');
+      expect(entered.status).toBe(200);
+      const me = await app.request('/api/auth/me', { headers: { Cookie: entered.headers.get('set-cookie')!.split(';')[0]! } });
+      expect(((await me.json()) as { user: { role: string } }).user.role).toBe('admin');
     }
-
-    // Non-admin phone still cannot use bootstrap-confirm.
-    const otherReq = await app.request('/api/auth/request-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '+970599111222' }),
-    });
-    const otherBody = (await otherReq.json()) as { reference: string };
-    const denied = await app.request('/api/auth/bootstrap-confirm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reference: otherBody.reference, token: bootstrapToken }),
-    });
-    expect(denied.status).toBe(403);
   });
 
   it('verifies Meta webhook challenge and auto-confirms pending challenges across +970/+972 while ignoring echoes', async () => {
@@ -207,6 +175,21 @@ describe('DV-46 Admin Recognition & Automatic WhatsApp Webhook', () => {
       body: JSON.stringify({ phone: '0599554433', isAdultConfirmed: true }),
     });
     expect(verifyRes.status).toBe(200);
+  });
+
+  it('leaves the request of an admin without a password to another admin', async () => {
+    const appSecret = 'meta-app-secret-2026';
+    const { app } = createPilotApp({ appSecret });
+    const asked = await app.request('/api/auth/request-otp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: '0598051380' }),
+    });
+    const { reference } = (await asked.json()) as { reference: string };
+    const message = { from: '970598051380', type: 'text', text: { body: reference } };
+    const body = JSON.stringify({ entry: [{ changes: [{ field: 'messages', value: { messages: [message] } }] }] });
+    const received = await app.request('/api/webhooks/whatsapp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': signPayload(appSecret, body) }, body,
+    });
+    expect(await received.json()).toMatchObject({ confirmedCount: 0 });
   });
 
   it('unblocks seller weekly settlement after a non-refund adjudicated dispute and returns cancelledCheckoutSessionIds', async () => {
@@ -369,12 +352,6 @@ describe('DV-46 Admin Recognition & Automatic WhatsApp Webhook', () => {
       .get() as number;
     expect(remainingAudit).toBe(0);
     expect(remainingOtp).toBeGreaterThan(0); // distinct phone untouched
-
-    // isBootstrapCompleted checks both +970 and +972
-    bundle.sqlite
-      .prepare("INSERT INTO phone_confirmation_audit (id, challenge_id, phone_e164, staff_actor, confirmed_at) VALUES ('aud_boot', 'chg_boot', '+970598051380', 'whatsapp-webhook', ?)")
-      .run(now.toISOString());
-    expect(isBootstrapCompleted(bundle.sqlite, '+972598051380')).toBe(true);
 
     // Contact filter catches parenthesized @handle and TikTok; NaN rejected in refund planner
     expect(inspectChatMessage('تواصل معي (@jenin_shop)').allowed).toBe(false);

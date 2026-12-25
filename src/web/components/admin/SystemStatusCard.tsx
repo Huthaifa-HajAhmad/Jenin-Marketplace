@@ -58,7 +58,6 @@ function SystemFacts({ data }: { data: SystemStatus }) {
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-2 lg:grid-cols-3">
       <Fact label="الإصدار"><Ltr>{data.version}</Ltr></Fact>
       <Fact label="توثيق واتساب">{data.whatsappAutoVerifyConfigured ? 'تلقائي عبر واتساب' : 'يدوي عبر الإدارة'}</Fact>
-      <Fact label="تهيئة المشرف">{data.bootstrapTokenConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
       <Fact label="إشعارات الجهاز">{data.pushConfigured ? 'مفعّلة' : 'غير مفعّلة'}</Fact>
       <Fact label="مدة التشغيل">{formatUptime(data.uptimeSeconds)}</Fact>
       <Fact label="قاعدة البيانات">{renderBytesAr(data.dbSizeBytes)}</Fact>

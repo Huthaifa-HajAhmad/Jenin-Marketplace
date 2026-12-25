@@ -5,9 +5,9 @@ import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
 import { openDatabase } from '../../src/server/db/connection';
 import { createApp } from '../../src/server/http/app';
 import { ensureBootstrapAdmin, issueInvite } from '../../src/server/services/invitations';
+import { signInAdmin } from './admin-sign-in';
 
 const OWNER = '+970599000001';
-const TOKEN = 'admins-test-bootstrap-secret';
 
 async function fixture() {
   const db = openDatabase(':memory:');
@@ -16,7 +16,7 @@ async function fixture() {
     ...db,
     otpProvider: new DevPhoneVerificationAdapter(),
     imageStorage: new LocalDiskImageStorage('data/uploads'),
-    config: { inviteOnly: true, staffWhatsapp: '970599111222', adminPhone: OWNER, adminBootstrapToken: TOKEN },
+    config: { inviteOnly: true, staffWhatsapp: '970599111222', adminPhone: OWNER },
   });
   ensureBootstrapAdmin(db.sqlite, OWNER, new Date().toISOString());
 
@@ -33,7 +33,7 @@ async function fixture() {
     expect(opened.status).toBe(200);
     return opened.headers.getSetCookie().find((c) => c.startsWith('jenin_session='))!.split(';')[0]!;
   }
-  const owner = await signIn(OWNER, (reference) => call('POST', '/api/auth/bootstrap-confirm', '', { reference, token: TOKEN }));
+  const owner = await signInAdmin(app, db.sqlite, OWNER);
   const confirmedByOwner = (phone: string) => (reference: string) =>
     call('POST', '/api/admin/phone-confirmations', owner, { reference, senderPhone: phone });
 

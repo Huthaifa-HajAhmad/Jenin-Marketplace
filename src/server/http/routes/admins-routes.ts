@@ -1,5 +1,6 @@
 import type { Context, Hono } from 'hono';
 import { addAdminSchema } from '../../../shared/contracts/admins';
+import { resetAdminPassword } from '../../services/admin-password';
 import { addAdmin, listAdmins, removeAdmin } from '../../services/admins';
 import { requireStaff, type AppDependencies } from '../context';
 
@@ -26,6 +27,16 @@ export function registerAdminsRoutes(app: Hono, deps: AppDependencies): void {
     const nowIso = (deps.now ?? (() => new Date()))().toISOString();
     if (!addAdmin(deps.sqlite, parsed.data, nowIso)) return c.json({ error: 'صاحب هذا الرقم مدير من قبل.' }, 409);
     return c.json(adminsFor(admin.id), 201);
+  });
+
+  app.delete('/api/admin/admins/:id/password', (c) => {
+    const admin = requireAdmin(c);
+    if (admin instanceof Response) return admin;
+    const target = adminsFor(admin.id).items.find((item) => item.id === c.req.param('id'));
+    if (!target) return c.json({ error: 'لم نجد هذا المدير.' }, 404);
+    if (target.isYou) return c.json({ error: 'غيّر كلمة سرك من صفحة حسابك.' }, 409);
+    resetAdminPassword(deps.sqlite, target.id);
+    return c.json(adminsFor(admin.id));
   });
 
   app.delete('/api/admin/admins/:id', (c) => {
