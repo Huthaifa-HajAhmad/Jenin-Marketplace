@@ -6,10 +6,15 @@ import { queryKeys } from '@web/lib/query-keys';
 export function useCartData(
   userId: string | null,
   enabled: boolean,
-  options?: { includeCart?: boolean },
+  options?: { includeCart?: boolean; activeSessionId?: string | null },
 ) {
   const includeCart = options?.includeCart ?? true;
-  const cartQuery = useQuery({ queryKey: queryKeys.cart(userId), queryFn: fetchCart, enabled: enabled && includeCart });
+  const activeSessionId = options?.activeSessionId ?? null;
+  const cartQuery = useQuery({
+    queryKey: activeSessionId ? [...queryKeys.cart(userId), activeSessionId] : queryKeys.cart(userId),
+    queryFn: () => fetchCart(activeSessionId ?? undefined),
+    enabled: enabled && includeCart,
+  });
   const ordersQuery = useQuery({ queryKey: queryKeys.buyerOrders(userId), queryFn: fetchBuyerOrders, enabled });
   const inspectionsQuery = useQuery({
     queryKey: queryKeys.buyerInspections(userId),

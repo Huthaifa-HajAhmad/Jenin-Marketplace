@@ -71,15 +71,17 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
           )}
           {isMissing && <p className="text-caption font-medium text-danger">غير متوفرة حالياً</p>}
         </div>
-        <button
-          type="button"
-          disabled={remove.isPending}
-          aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
-          onClick={() => remove.mutate(item.cartItemId)}
-          className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
-        >
-          <Trash2 className="size-5" aria-hidden="true" />
-        </button>
+        {item.removable !== false && (
+          <button
+            type="button"
+            disabled={remove.isPending}
+            aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
+            onClick={() => remove.mutate(item.cartItemId)}
+            className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
+          >
+            <Trash2 className="size-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
       {remove.variables === item.cartItemId && (
         <ErrorBanner message={remove.error ? `تعذّرت إزالة القطعة. ${remove.error.message}` : undefined} />

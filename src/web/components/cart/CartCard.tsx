@@ -14,6 +14,26 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
   const { shop } = useShop();
   const isHeld = page.session.activeSession !== null;
   const hasActivity = page.orders.length > 0 || page.inspections.length > 0 || page.offers.length > 0;
+  if (isHeld) {
+    const heldSession = page.cart?.heldSession?.checkoutSessionId === page.session.activeSession?.checkoutSessionId
+      ? page.cart?.heldSession
+      : null;
+    const heldGroups = heldSession?.groups ?? groups;
+    const heldMethod = ((heldSession?.fulfillmentMethod ?? page.session.activeSession?.fulfillmentMethod) as FulfillmentMethod | undefined) ?? activeMethod;
+    return (
+      <Card aria-labelledby="cart-title" className="space-y-5">
+        <PageTitle id="cart-title" icon={ShoppingBag}>سلة المشتريات</PageTitle>
+        {heldGroups.length > 0 && (
+          <>
+            <CartGroups groups={heldGroups} isHeld onRemoved={page.onItemRemoved} />
+            <div className="border-t border-line pt-4">
+              <CartSummary totals={cartTotals(heldGroups, heldMethod, parcelFeeAgorot)} />
+            </div>
+          </>
+        )}
+      </Card>
+    );
+  }
   if (groups.length === 0) {
     return (
       <Card aria-labelledby="cart-title" className="space-y-5">
@@ -28,18 +48,6 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
             </div>
           }
         />
-      </Card>
-    );
-  }
-  if (isHeld) {
-    const heldMethod = (page.session.activeSession?.fulfillmentMethod as FulfillmentMethod | undefined) ?? activeMethod;
-    return (
-      <Card aria-labelledby="cart-title" className="space-y-5">
-        <PageTitle id="cart-title" icon={ShoppingBag}>سلة المشتريات</PageTitle>
-        <CartGroups groups={groups} isHeld onRemoved={page.onItemRemoved} />
-        <div className="border-t border-line pt-4">
-          <CartSummary totals={cartTotals(groups, heldMethod, parcelFeeAgorot)} />
-        </div>
       </Card>
     );
   }

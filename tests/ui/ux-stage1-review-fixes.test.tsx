@@ -263,3 +263,37 @@ it('selects the linked complaint on /disputes?disputeId=dsp_2 and switches staff
   });
   expect(await screen.findByText('تفاصيل الشكوى الثانية')).toBeVisible();
 });
+
+it('renders held checkout summary from heldSession snapshot even when cart quantity changed or cart is empty', async () => {
+  registerCheckoutHold({
+    checkoutSessionId: 'chk_snap',
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    fulfillmentMethod: 'shop_pickup',
+  });
+  renderRoute('/cart', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: BUYER, pilotPayments: 'cash_only' });
+    if (url.startsWith('/api/cart')) {
+      return Response.json({
+        groups: [],
+        heldSession: {
+          checkoutSessionId: 'chk_snap',
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+          fulfillmentMethod: 'shop_pickup',
+          groups: [{
+            sellerId: 's1', sellerDisplayName: 'سارة', sellerChannel: 'personal', serviceMode: 'self',
+            items: [{
+              cartItemId: 'held:v1', removable: false, listingId: 'l1', variantId: 'v1', titleAr: 'معطف شتوي',
+              sizeLabel: 'M', colorAr: 'أسود', quantity: 2, unitPriceAgorot: 10000, availableStock: 2,
+              offerId: null, thumbUrl: null,
+            }],
+          }],
+        },
+      });
+    }
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByText('معطف شتوي')).toBeVisible();
+  expect(screen.queryByText('سلتك فارغة')).not.toBeInTheDocument();
+  expect(screen.getAllByText('₪200').length).toBeGreaterThanOrEqual(2);
+  expect(screen.queryByRole('button', { name: /إزالة من السلة/ })).not.toBeInTheDocument();
+});

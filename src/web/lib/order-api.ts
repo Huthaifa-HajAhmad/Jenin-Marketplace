@@ -9,6 +9,7 @@ export interface CartSellerGroup {
   serviceMode?: ServiceMode;
   items: Array<{
     cartItemId: string;
+    removable?: boolean;
     listingId: string;
     variantId: string;
     titleAr: string;
@@ -30,16 +31,25 @@ export interface BuyerFulfillmentRestriction {
   shopPickupOnly: boolean;
 }
 
-export function fetchCart() {
+export interface HeldSessionDto {
+  checkoutSessionId: string;
+  expiresAt: string;
+  fulfillmentMethod: string;
+  groups: CartSellerGroup[];
+}
+
+export function fetchCart(sessionId?: string) {
+  const qs = sessionId ? `?session=${encodeURIComponent(sessionId)}` : '';
   return apiFetch<{
     groups: CartSellerGroup[];
+    heldSession?: HeldSessionDto | null;
     defaultParcelDeliveryFeeAgorot?: number;
     buyerFulfillmentRestriction?: BuyerFulfillmentRestriction;
-  }>('/api/cart');
+  }>(`/api/cart${qs}`);
 }
 
 export function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {
-  return apiFetch<{ cartItemId: string }>('/api/cart/items', {
+  return apiFetch<{ cartItemId: string; cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }>('/api/cart/items', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

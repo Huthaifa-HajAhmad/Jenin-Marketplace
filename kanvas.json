@@ -3344,6 +3344,11 @@
           "at": "2026-12-28T20:43:52Z",
           "by": "gemini",
           "text": "Resolved final Stage 1 re-check findings: expectedItemsAgorot confirmation blocking silent checkout price increases, CartSummary visible during active hold, held session snapshot pricing on GET /api/cart after offer expiry, WhatsApp expiry/410 handling in VerifyAccountPhone, and ?disputeId= deep-link selection on /disputes. Verified: 109/109 Vitest (698 tests), build, 22/22 Chromium mobile specs."
+        },
+        {
+          "at": "2026-12-28T20:50:11Z",
+          "by": "gemini",
+          "text": "Rendered held checkout totals from active session heldSession snapshot (including when cart is empty or modified) and cancelled stale variant holds in addToCart on quantity/offer replacement. Verified: 109/109 Vitest, build, 22/22 Chromium mobile specs."
         }
       ]
     },

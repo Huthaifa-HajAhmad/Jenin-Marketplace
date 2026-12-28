@@ -263,6 +263,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
           pilotPayments: deps.config?.pilotPayments,
         },
         userOrRes.id,
+        c.req.query('session'),
       ),
     );
   });
@@ -283,23 +284,15 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       parsed.data,
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json({ cartItemId: res.cartItemId }, 201);
+    return c.json({ cartItemId: res.cartItemId, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds, restoredInspectionIds: res.restoredInspectionIds }, 201);
   });
 
   app.delete('/api/cart/items/:id', (c) => {
     const userOrRes = requireVerifiedPhone(c, deps);
     if (userOrRes instanceof Response) return userOrRes;
-    const res = removeCartItem(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
-      userOrRes.id,
-      c.req.param('id'),
-    );
+    const res = removeCartItem({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id, c.req.param('id'));
     if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json({
-      ok: true,
-      cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds,
-      restoredInspectionIds: res.restoredInspectionIds,
-    });
+    return c.json({ ok: true, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds, restoredInspectionIds: res.restoredInspectionIds });
   });
 
   app.post('/api/checkout/start', async (c) => {

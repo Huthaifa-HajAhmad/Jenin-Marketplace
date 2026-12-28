@@ -372,3 +372,31 @@ it('shows the locked held offer price on GET /api/cart after the offer deadline 
   expect(cart.groups[0]?.items[0]?.offerExpired).toBeFalsy();
   expect(cart.groups[0]?.items[0]?.offerNoticeAr).toBeUndefined();
 });
+
+it('returns heldSession from checkout snapshot and cancels stale hold when addToCart replaces quantity', async () => {
+  const { app, db, mkUser, mkListing, postJson } = setup();
+  mkUser('sel', '+970599000070');
+  const buyerCookie = mkUser('buy', '+970599000071');
+  mkListing('lst_qty2', 'sel', { stock: 3 });
+
+  await postJson('/api/cart/items', buyerCookie, { listingId: 'lst_qty2', variantId: 'var_lst_qty2', quantity: 2 });
+  const startRes = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'shop_pickup', expectedItemsAgorot: 20000 });
+  expect(startRes.status).toBe(201);
+  const { checkoutSessionId } = await startRes.json() as { checkoutSessionId: string };
+
+  // Snapshot returns 2 units on heldSession even when explicit query asks for that session
+  const snapRes = await (await app.request(`/api/cart?session=${checkoutSessionId}`, { headers: { cookie: buyerCookie } })).json() as {
+    heldSession?: { checkoutSessionId: string; groups: Array<{ items: Array<{ quantity: number; unitPriceAgorot: number }> }> } | null;
+  };
+  expect(snapRes.heldSession?.checkoutSessionId).toBe(checkoutSessionId);
+  expect(snapRes.heldSession?.groups[0]?.items[0]).toMatchObject({ quantity: 2, unitPriceAgorot: 10000 });
+
+  // Replacing cart quantity from 2 -> 1 cancels the stale 2-unit hold atomically
+  const updRes = await postJson('/api/cart/items', buyerCookie, { listingId: 'lst_qty2', variantId: 'var_lst_qty2', quantity: 1 });
+  expect(updRes.status).toBe(201);
+  const updBody = await updRes.json() as { cancelledCheckoutSessionIds?: string[] };
+  expect(updBody.cancelledCheckoutSessionIds).toEqual([checkoutSessionId]);
+  expect(db.db.select().from(checkoutSessions).where(eq(checkoutSessions.id, checkoutSessionId)).get()?.status).toBe('cancelled');
+  const holds = db.db.select().from(inventoryReservations).all();
+  expect(holds.every((h) => h.status !== 'active')).toBe(true);
+});
