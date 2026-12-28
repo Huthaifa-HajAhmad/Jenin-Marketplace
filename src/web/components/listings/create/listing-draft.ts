@@ -8,7 +8,7 @@ import type {
   SizeType,
 } from '@domain/listings/rules';
 import type { ListingType, SellerChannel, ServiceMode } from '@domain/pricing/fees';
-import { normalizeDigits, parseShekelsToAgorot } from '@shared/arabic/normalize';
+import { normalizeDigits, parsePositiveArabicDecimal, parseShekelsToAgorot } from '@shared/arabic/normalize';
 
 export interface ExtraVariantDraft {
   sizeLabel: string;
@@ -92,8 +92,8 @@ function parseStock(raw: string): number {
 export function parseMeasurements(raw: ListingDraft['measurements']): Partial<Record<MeasurementKey, number>> {
   const parsed: Partial<Record<MeasurementKey, number>> = {};
   for (const [key, value] of Object.entries(raw)) {
-    const n = Number(normalizeDigits(value ?? ''));
-    if (value && Number.isFinite(n) && n > 0) parsed[key as MeasurementKey] = n;
+    const n = value ? parsePositiveArabicDecimal(value) : null;
+    if (n !== null) parsed[key as MeasurementKey] = n;
   }
   return parsed;
 }

@@ -94,45 +94,51 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'ops', label: <TabLabel text="التشغيل اليومي" count={tabCounts.ops} /> },
-          { value: 'finance', label: <TabLabel text="الصندوق والتسويات" count={tabCounts.finance} /> },
-          { value: 'team', label: <TabLabel text="إعدادات المحل والفريق" count={tabCounts.team} /> },
+          { value: 'ops', tabId: 'admin-tab-ops', panelId: 'admin-panel-ops', label: <TabLabel text="التشغيل اليومي" count={tabCounts.ops} /> },
+          { value: 'finance', tabId: 'admin-tab-finance', panelId: 'admin-panel-finance', label: <TabLabel text="الصندوق والتسويات" count={tabCounts.finance} /> },
+          { value: 'team', tabId: 'admin-tab-team', panelId: 'admin-panel-team', label: <TabLabel text="إعدادات المحل والفريق" count={tabCounts.team} /> },
         ]}
       />
       <QueueSummary chips={chips} />
 
-      {tab === 'ops' && (
-        <>
-          <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />
-          {isShown('queue-inspections') && (
-            <InspectionsQueue items={queues.inspectionItems} staffReceipts={staffReceipts} userId={userId} />
-          )}
-          {isShown('queue-orders') && <OrdersQueue open={queues.openOrders} finished={queues.finishedOrders} staffReceipts={staffReceipts} />}
-          <DonationDeliveriesQueue items={queues.donationDeliveryItems} />
-          {isShown('queue-reports') && <ReportsQueue items={queues.reportItems} />}
-          <EmptyQueuesRow names={collapsible.filter((q) => q.total === 0).map((q) => q.label)} />
-        </>
-      )}
+      <div id="admin-panel-ops" role="tabpanel" aria-labelledby="admin-tab-ops" hidden={tab !== 'ops'} className="space-y-4">
+        {tab === 'ops' && (
+          <>
+            <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />
+            {isShown('queue-inspections') && (
+              <InspectionsQueue items={queues.inspectionItems} staffReceipts={staffReceipts} userId={userId} />
+            )}
+            {isShown('queue-orders') && <OrdersQueue open={queues.openOrders} finished={queues.finishedOrders} staffReceipts={staffReceipts} />}
+            <DonationDeliveriesQueue items={queues.donationDeliveryItems} />
+            {isShown('queue-reports') && <ReportsQueue items={queues.reportItems} />}
+            <EmptyQueuesRow names={collapsible.filter((q) => q.total === 0).map((q) => q.label)} />
+          </>
+        )}
+      </div>
 
-      {tab === 'finance' && (
-        <>
-          {queues.courierCashItems.length > 0 && <CourierCashQueue items={queues.courierCashItems} />}
-          <SettlementsQueue data={queues.settlements} staffReceipts={staffReceipts} />
-          <PaymentReview key={user.id} userId={user.id} canDecide={isAdmin} />
-        </>
-      )}
+      <div id="admin-panel-finance" role="tabpanel" aria-labelledby="admin-tab-finance" hidden={tab !== 'finance'} className="space-y-4">
+        {tab === 'finance' && (
+          <>
+            {queues.courierCashItems.length > 0 && <CourierCashQueue items={queues.courierCashItems} />}
+            <SettlementsQueue data={queues.settlements} staffReceipts={staffReceipts} />
+            <PaymentReview key={user.id} userId={user.id} canDecide={isAdmin} />
+          </>
+        )}
+      </div>
 
-      {tab === 'team' && (
-        <>
-          {phoneCard}
-          {queues.merchantItems.length > 0 && <MerchantsQueue items={queues.merchantItems} />}
-          <ReviewModerationSection userId={userId} />
-          {isAdmin && <ShopDetailsCard />}
-          {isAdmin && <AdminsCard userId={userId} />}
-          {me.inviteOnly && isAdmin && <InvitationsCard userId={userId} />}
-          {isAdmin && <SystemStatusCard userId={userId} />}
-        </>
-      )}
+      <div id="admin-panel-team" role="tabpanel" aria-labelledby="admin-tab-team" hidden={tab !== 'team'} className="space-y-4">
+        {tab === 'team' && (
+          <>
+            {phoneCard}
+            {queues.merchantItems.length > 0 && <MerchantsQueue items={queues.merchantItems} />}
+            <ReviewModerationSection userId={userId} />
+            {isAdmin && <ShopDetailsCard />}
+            {isAdmin && <AdminsCard userId={userId} />}
+            {me.inviteOnly && isAdmin && <InvitationsCard userId={userId} />}
+            {isAdmin && <SystemStatusCard userId={userId} />}
+          </>
+        )}
+      </div>
     </div>
   );
 }

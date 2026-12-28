@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConditionGrade, DefectCode, MeasurementKey } from '@domain/listings/rules';
-import { normalizeDigits, parseShekelsToAgorot } from '@shared/arabic/normalize';
+import { normalizeDigits, parsePositiveArabicDecimal, parseShekelsToAgorot } from '@shared/arabic/normalize';
 import { updateSellerListing, type ListingItemDto, type SellerOwnListingDto } from '@web/lib/api';
 import { invalidateAfterListingMutation } from '@web/lib/query-keys';
 
@@ -32,8 +32,8 @@ function initialMeasurements(raw: Partial<Record<MeasurementKey, number>> | unde
 function parseMeasurements(raw: Partial<Record<MeasurementKey, string>>) {
   const out: Partial<Record<MeasurementKey, number>> = {};
   for (const [k, v] of Object.entries(raw)) {
-    const num = Number.parseFloat(normalizeDigits(v ?? ''));
-    if (Number.isFinite(num) && num > 0) out[k as MeasurementKey] = num;
+    const num = v ? parsePositiveArabicDecimal(v) : null;
+    if (num !== null) out[k as MeasurementKey] = num;
   }
   return out;
 }

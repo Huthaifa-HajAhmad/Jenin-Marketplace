@@ -105,12 +105,19 @@ export function updateSellerListing(
     }
     const nextMeasurementsJson =
       input.measurements !== undefined ? JSON.stringify(input.measurements) : listing.measurementsJson;
-    if (input.measurements !== undefined && listing.serviceMode !== 'managed' && isAllowedCategory(listing.category)) {
-      const spec = CATEGORY_SPECS[listing.category];
-      for (const key of spec.requiredMeasurements) {
-        const value = input.measurements[key];
-        if (value === undefined || !Number.isFinite(value) || value <= 0) {
+    if (input.measurements !== undefined && isAllowedCategory(listing.category)) {
+      for (const value of Object.values(input.measurements)) {
+        if (value !== undefined && (!Number.isFinite(value) || value <= 0)) {
           return { ok: false as const, status: 400 as const, error: 'القياسات المطلوبة بالسنتيمتر ناقصة أو غير صالحة.' };
+        }
+      }
+      if (listing.serviceMode !== 'managed' || Boolean(listing.managedIntakeAt)) {
+        const spec = CATEGORY_SPECS[listing.category];
+        for (const key of spec.requiredMeasurements) {
+          const value = input.measurements[key];
+          if (value === undefined || !Number.isFinite(value) || value <= 0) {
+            return { ok: false as const, status: 400 as const, error: 'القياسات المطلوبة بالسنتيمتر ناقصة أو غير صالحة.' };
+          }
         }
       }
     }

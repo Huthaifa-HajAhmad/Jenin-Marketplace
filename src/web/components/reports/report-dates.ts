@@ -16,7 +16,8 @@ export function formatYmdArabic(ymd: string): string {
   }
 }
 
-export type PeriodPreset = 'all' | 'today' | '7d' | '30d' | 'month' | 'custom';
+export const PERIOD_PRESETS = ['all', 'today', '7d', '30d', 'month', 'custom'] as const;
+export type PeriodPreset = (typeof PERIOD_PRESETS)[number];
 
 /** The from/to days for a quick period choice. Null for "custom", which keeps the typed dates. */
 export function presetRange(preset: PeriodPreset, todayYmd: string): { from: string; to: string } | null {

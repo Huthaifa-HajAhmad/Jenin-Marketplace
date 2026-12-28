@@ -38,7 +38,7 @@ export function useAdminQueues(userId: string | null, listingStatus: ModerationS
   const settlements = useQuery({ queryKey: [...queryKeys.adminSettlements(), userId], queryFn: fetchAdminSettlements, ...poll });
   const reviewChallenges = useQuery({ queryKey: [...queryKeys.adminReviewChallenges(), userId], queryFn: fetchAdminReviewChallenges, ...poll });
   const all = [listings, merchants, reports, inspections, donationDeliveries, courierCash, settlements, reviewChallenges];
-  const firstError = all.find((q) => q.isError)?.error;
+  const firstError = all.find((q) => q.isError)?.error ?? openOrders.error ?? finishedOrders.error;
   const errorMessage = firstError instanceof Error ? firstError.message : undefined;
   return {
     listingItems: itemsOf(listings.data),
@@ -53,11 +53,9 @@ export function useAdminQueues(userId: string | null, listingStatus: ModerationS
     readySettlements: settlements.data?.settlements.filter((s) => s.status === 'ready').length ?? 0,
     openReviewChallenges: reviewChallenges.data?.items.filter((c) => c.status === 'open').length ?? 0,
     errorMessage,
-    isFetching: all.some((q) => q.isFetching),
+    isFetching: all.some((q) => q.isFetching) || Boolean(openOrders.isFetching || finishedOrders.isFetching),
     refreshAll: () => {
       void invalidateAfterAdminMutation(qc);
-      void donationDeliveries.refetch();
-      void reviewChallenges.refetch();
     },
   };
 }

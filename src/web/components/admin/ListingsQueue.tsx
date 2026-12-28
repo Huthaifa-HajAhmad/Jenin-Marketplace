@@ -51,7 +51,9 @@ function ListingRow({ item, isPending }: { item: ModerationListing; isPending: b
     decideModerationListing(item.id, p),
   );
   const busy = decide.isPending;
-  const needsIntake = item.serviceMode === 'managed' && !item.managedIntakeAt;
+  const photoCount = item.photoCount ?? (item.thumbUrl ? 1 : 0);
+  const missingMeasurements = item.missingMeasurements ?? [];
+  const needsIntake = item.serviceMode === 'managed' && (!item.managedIntakeAt || photoCount < 1 || missingMeasurements.length > 0);
 
   return (
     <QueueRow
@@ -91,8 +93,8 @@ function ListingRow({ item, isPending }: { item: ModerationListing; isPending: b
           {intakeOpen && needsIntake && (
             <ManagedIntakeForm
               listingId={item.id}
-              existingPhotoCount={item.photoCount ?? (item.thumbUrl ? 1 : 0)}
-              missingMeasurements={item.missingMeasurements ?? []}
+              existingPhotoCount={photoCount}
+              missingMeasurements={missingMeasurements}
               onCancel={() => setIntakeOpen(false)}
             />
           )}

@@ -9,6 +9,8 @@ export interface OrderPages {
   total: number;
   loadMore?: () => void;
   isLoadingMore?: boolean;
+  isFetching?: boolean;
+  error?: Error;
 }
 
 /** Open or finished orders for staff, the newest first, loaded page by page. */
@@ -21,11 +23,15 @@ export function useAdminOrders(userId: string | null, state: 'open' | 'finished'
       const loaded = pages.length * ADMIN_ORDERS_PAGE_SIZE;
       return loaded < lastPage.total ? loaded : undefined;
     },
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
   return {
     orders: query.data?.pages.flatMap((page) => page.items) ?? [],
     total: query.data?.pages.at(-1)?.total ?? 0,
     loadMore: query.hasNextPage ? () => void query.fetchNextPage() : undefined,
     isLoadingMore: query.isFetchingNextPage,
+    isFetching: query.isFetching,
+    error: query.error instanceof Error ? query.error : undefined,
   };
 }

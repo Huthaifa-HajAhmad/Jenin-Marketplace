@@ -6,6 +6,7 @@ export interface SegmentedOption<T extends string> {
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
+  tabId?: string;
   panelId?: string;
 }
 
@@ -69,6 +70,7 @@ function SegmentButton<T extends string>({
   return (
     <button
       type="button"
+      id={isTabs ? option.tabId : undefined}
       data-value={option.value}
       role={isTabs ? 'tab' : undefined}
       aria-selected={isTabs ? selected : undefined}

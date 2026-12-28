@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { formatHebronDateYmd, type ReportKey } from '@domain/reports/types';
-import { presetRange, type PeriodPreset } from '@web/components/reports/report-dates';
+import { formatHebronDateYmd, REPORT_KEYS, type ReportKey } from '@domain/reports/types';
+import { PERIOD_PRESETS, presetRange, type PeriodPreset } from '@web/components/reports/report-dates';
 import type { OwnerHourPayload } from '@web/components/reports/use-owner-hour-form';
 import { queryKeys } from '@web/lib/query-keys';
 import { createOwnerHourApi, deleteOwnerHourApi, fetchOwnerHours, fetchStaffReports } from '@web/lib/report-api';
@@ -11,7 +11,10 @@ import { useAccount } from '@web/lib/use-account';
 /** The chosen period: synced to the URL so filtered reports can be shared or reloaded. */
 function usePeriod() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const preset = ((searchParams.get('preset') as PeriodPreset | null) ?? 'all');
+  const rawPreset = searchParams.get('preset');
+  const preset: PeriodPreset = rawPreset && (PERIOD_PRESETS as readonly string[]).includes(rawPreset)
+    ? (rawPreset as PeriodPreset)
+    : 'all';
   const fromDate = searchParams.get('from') ?? '';
   const toDate = searchParams.get('to') ?? '';
   const patchParams = (patch: Record<string, string>) => {
@@ -76,7 +79,10 @@ export function useReportsPage() {
   const isAdmin = user?.role === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const period = usePeriod();
-  const selectedReport = ((searchParams.get('report') as ReportKey | 'all' | null) ?? 'all');
+  const rawReport = searchParams.get('report');
+  const selectedReport: ReportKey | 'all' = rawReport && (REPORT_KEYS as readonly string[]).includes(rawReport)
+    ? (rawReport as ReportKey)
+    : 'all';
   const setSelectedReport = (nextReport: ReportKey | 'all') => {
     const next = new URLSearchParams(searchParams);
     if (nextReport === 'all') next.delete('report');

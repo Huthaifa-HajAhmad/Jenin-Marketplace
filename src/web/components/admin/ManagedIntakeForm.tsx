@@ -5,7 +5,7 @@ import { useStaffAction } from '@web/components/admin/staff-actions';
 import { PhotoDropzone, type UploadedPhoto } from '@web/components/listings/create/PhotoDropzone';
 import { Button, Field, Input } from '@web/components/ui';
 import { recordManagedIntake } from '@web/lib/api';
-import { normalizeDigits } from '@web/lib/formatters';
+import { parsePositiveArabicDecimal } from '@web/lib/formatters';
 
 /** Inline staff step to attach missing photos and required cm measurements before activating a managed listing. */
 export function ManagedIntakeForm({
@@ -24,8 +24,8 @@ export function ManagedIntakeForm({
   const intake = useStaffAction(() => {
     const measurements: Record<string, number> = {};
     for (const key of missingMeasurements) {
-      const n = Number.parseFloat(normalizeDigits(values[key] ?? ''));
-      if (Number.isFinite(n) && n > 0) measurements[key] = n;
+      const n = parsePositiveArabicDecimal(values[key] ?? '');
+      if (n !== null) measurements[key] = n;
     }
     return recordManagedIntake(listingId, {
       ...(photos.length > 0 ? { photoIds: photos.map((p) => p.photoId) } : {}),
@@ -34,9 +34,10 @@ export function ManagedIntakeForm({
   });
 
   const needsPhoto = existingPhotoCount + photos.length < 1;
-  const missingAnyMeasurement = missingMeasurements.some((key) => {
-    const n = Number.parseFloat(normalizeDigits(values[key] ?? ''));
-    return !Number.isFinite(n) || n <= 0;
+  const missingAnyMeasurement = missingMeasurements.some((key) => parsePositiveArabicDecimal(values[key] ?? '') === null);
+  const hasInvalidMeasurement = missingMeasurements.some((key) => {
+    const raw = (values[key] ?? '').trim();
+    return raw.length > 0 && parsePositiveArabicDecimal(raw) === null;
   });
   const canSubmit = !intake.isPending && !needsPhoto && !missingAnyMeasurement;
 
@@ -72,6 +73,9 @@ export function ManagedIntakeForm({
             );
           })}
         </div>
+      )}
+      {hasInvalidMeasurement && (
+        <p className="text-caption text-danger" role="alert">أدخل أرقاماً موجبة صحيحة للقياسات بالسنتيمتر.</p>
       )}
       <ErrorBanner message={intake.error?.message} />
       <div className="flex flex-wrap gap-2">

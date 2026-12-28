@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { eq, inArray, isNull } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { CATEGORY_SPECS, isAllowedCategory } from '../../domain/listings/rules';
 import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT, computeCollectionDeadline, computeConsolidationDeadline } from '../../domain/orders/consolidation';
 import { canArriveAtHub } from '../../domain/orders/state-machine';
@@ -205,6 +205,21 @@ export function recordManagedIntake(
         error: 'هذا الإعلان ليس ضمن خدمة «خلّيها علينا».',
       };
     }
+    if (listing.moderationStatus === 'active' && listing.managedIntakeAt) {
+      return {
+        ok: true as const,
+        listingId: listing.id,
+        moderationStatus: 'active' as const,
+        managedIntakeAt: listing.managedIntakeAt,
+      };
+    }
+    if (listing.moderationStatus !== 'pending_review') {
+      return {
+        ok: false as const,
+        status: 409 as const,
+        error: 'لا يمكن تسجيل استلام القطعة إلا للإعلانات التي بانتظار المراجعة.',
+      };
+    }
 
     const estimate = params?.estimatedValueAgorot ?? listing.estimatedValueAgorot ?? listing.priceAgorot;
     if (estimate < MANAGED_MIN_ESTIMATE_AGOROT) {
@@ -219,26 +234,23 @@ export function recordManagedIntake(
       .where(eq(listingPhotos.listingId, listing.id)).all();
     const newPhotoIds = [...new Set(params?.photoIds ?? [])];
     if (newPhotoIds.length > 0) {
-      const candidates = deps.db.select({ id: listingPhotos.id, uploaderId: listingPhotos.uploaderId })
+      const candidates = deps.db.select({ id: listingPhotos.id, uploaderId: listingPhotos.uploaderId, listingId: listingPhotos.listingId })
         .from(listingPhotos).where(inArray(listingPhotos.id, newPhotoIds)).all();
-      const validIds = candidates.filter((p) => !params?.actorId || p.uploaderId === params.actorId);
-      const unlinked = deps.db.select({ id: listingPhotos.id }).from(listingPhotos)
-        .where(isNull(listingPhotos.listingId)).all();
-      const unlinkedSet = new Set(unlinked.map((p) => p.id));
-      if (validIds.length !== newPhotoIds.length || newPhotoIds.some((id) => !unlinkedSet.has(id))) {
+      const validIds = candidates.filter((p) => p.listingId === null && (!params?.actorId || p.uploaderId === params.actorId));
+      if (validIds.length !== newPhotoIds.length) {
         return { ok: false as const, status: 400 as const, error: 'إحدى الصور المرفقة غير صالحة أو مرتبطة بإعلان آخر.' };
       }
-      newPhotoIds.forEach((photoId, idx) => {
-        deps.db.update(listingPhotos)
-          .set({ listingId: listing.id, sortOrder: existingPhotos.length + idx })
-          .where(eq(listingPhotos.id, photoId)).run();
-      });
     }
 
     const parsedPrev = JSON.parse(listing.measurementsJson || '{}') as Record<string, unknown>;
     const mergedMeasurements: Record<string, unknown> = { ...parsedPrev };
     for (const [k, v] of Object.entries(params?.measurements ?? {})) {
-      if (v !== undefined) mergedMeasurements[k] = v;
+      if (v !== undefined) {
+        if (!Number.isFinite(v) || v <= 0) {
+          return { ok: false as const, status: 400 as const, error: 'القياسات المطلوبة بالسنتيمتر ناقصة أو غير صالحة.' };
+        }
+        mergedMeasurements[k] = v;
+      }
     }
     const missingRequired = isAllowedCategory(listing.category)
       ? CATEGORY_SPECS[listing.category].requiredMeasurements.filter((key) => {
@@ -254,7 +266,12 @@ export function recordManagedIntake(
       };
     }
 
-    const wasAlreadyActive = Boolean(listing.managedIntakeAt && listing.moderationStatus === 'active');
+    newPhotoIds.forEach((photoId, idx) => {
+      deps.db.update(listingPhotos)
+        .set({ listingId: listing.id, sortOrder: existingPhotos.length + idx })
+        .where(eq(listingPhotos.id, photoId)).run();
+    });
+
     deps.db
       .update(listings)
       .set({
@@ -276,14 +293,14 @@ export function recordManagedIntake(
       .where(eq(listingVariants.listingId, listing.id))
       .run();
 
-    if (!wasAlreadyActive && listing.sellerId !== params?.actorId) {
+    if (listing.sellerId !== params?.actorId) {
       enqueueNotificationEvent(deps.sqlite, {
         recipientUserId: listing.sellerId,
         category: 'orders',
         eventType: 'listing_moderated',
         entityType: 'listing',
         entityId: listing.id,
-        dedupeKey: `managed_intake:${listing.id}`,
+        dedupeKey: `managed_intake:${listing.id}:${listing.updatedAt}`,
         titleAr: 'تم استلام ونشر قطعتك في «خلّيها علينا»',
         bodyAr: `تم فحص ونشر "${listing.titleAr}" وهي متاحة الآن للمشترين.`,
         actionPath: `/items/${listing.id}`,

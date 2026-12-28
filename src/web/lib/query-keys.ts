@@ -94,6 +94,7 @@ export function invalidateAfterDisputeMutation(client: QueryClient): Promise<voi
 export function invalidateAfterAdminMutation(client: QueryClient): Promise<void> {
   return invalidateRoots(client, [
     'me', 'admin-listings', 'admin-merchants', 'admin-reports', 'admin-orders', 'admin-inspections',
+    'admin-courier-cash', 'admin-donation-deliveries',
     'admin-settlements', 'admin-phone-requests', 'admin-phone-confirmations', 'admin-invitations', 'admin-admins', 'admin-system-status',
     'admin-review-challenges', 'payment-review', 'payment-history', 'staff-reports', 'nav-counts',
   ]);

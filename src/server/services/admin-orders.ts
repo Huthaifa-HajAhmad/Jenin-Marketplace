@@ -57,7 +57,7 @@ export function listAdminOrders(deps: AdminOrdersDeps, { state, offset, limit }:
     const siblings = deps.db.select({ groupId: orders.checkoutGroupId, status: orders.status, custodyStatus: orders.custodyStatus })
       .from(orders).where(inArray(orders.checkoutGroupId, groupIds)).all();
     for (const grp of groupIds) {
-      const active = siblings.filter((s) => s.groupId === grp && s.status !== 'cancelled');
+      const active = siblings.filter((s) => s.groupId === grp && s.status !== 'cancelled' && s.status !== 'completed');
       if (active.length > 1 && active.some((s) => s.custodyStatus === 'with_seller')) {
         incompleteGroups.add(grp);
       }

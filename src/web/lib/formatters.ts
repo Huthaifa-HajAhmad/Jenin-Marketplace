@@ -1,7 +1,7 @@
 import { formatShekels } from '@shared/arabic/normalize';
 
 // Re-exported so pages get every display and parsing helper from one module.
-export { formatShekels, normalizeDigits, parseShekelsToAgorot } from '@shared/arabic/normalize';
+export { formatShekels, normalizeDigits, parsePositiveArabicDecimal, parseShekelsToAgorot } from '@shared/arabic/normalize';
 
 /**
  * All dates and numbers use Western digits (0-9) and Palestine time.

@@ -197,3 +197,105 @@ it('Wave 5: enriches admin queues with thumbnails, missing managed fields, selle
   const pending = listPendingPhoneRequests(db.sqlite, now());
   expect(pending[0]?.isAdmin).toBe(true);
 });
+
+it('Wave 5 remediation: enforces managed completeness after intake, rejects non-pending intake, rolls back photos on failed intake, and ignores completed siblings in parcel flag', async () => {
+  const { db, mkUser, call, now } = setup();
+  const createdAt = now().toISOString();
+  const adminCookie = mkUser('adm', '+970599200021', 'admin');
+  const sellerCookie = mkUser('sel', '+970599200022');
+  mkUser('buy', '+970599200023');
+
+  // Create incomplete managed jacket listing
+  const created = await call('POST', '/api/seller/listings', sellerCookie, {
+    sellerChannel: 'personal', editorMode: 'simple', listingType: 'sale', serviceMode: 'managed',
+    category: 'jackets', titleAr: 'جاكيت للتحقق', descriptionAr: 'جاكيت بحالة جيدة جداً',
+    colorAr: 'كحلي', sizeLabel: 'L', sizeType: 'letter', condition: 'good',
+    noKnownDefects: true, defects: [], measurements: {}, priceAgorot: 10000, estimatedValueAgorot: 10000,
+    fulfillmentOptions: ['shop_pickup'], area: 'جنين', photoIds: [],
+  });
+  expect(created.status).toBe(201);
+  const { listing } = await created.json() as { listing: { id: string } };
+
+  // M1: failed intake with valid photo but missing measurements must NOT attach the photo
+  db.db.insert(listingPhotos).values({
+    id: 'ph_staff_m1', uploaderId: 'adm', listingId: null, displayKey: 'm1.webp', thumbKey: 'm1-t.webp',
+    width: 800, height: 1000, sortOrder: 0, createdAt,
+  }).run();
+  const failedIntake = await call('POST', `/api/admin/managed/${listing.id}/intake`, adminCookie, {
+    photoIds: ['ph_staff_m1'],
+  });
+  expect(failedIntake.status).toBe(400);
+  expect(db.db.select().from(listingPhotos).where(eq(listingPhotos.id, 'ph_staff_m1')).get()?.listingId).toBeNull();
+
+  // Retry with the SAME photoId + complete measurements must succeed (200)
+  const okIntake = await call('POST', `/api/admin/managed/${listing.id}/intake`, adminCookie, {
+    photoIds: ['ph_staff_m1'], measurements: { chestWidthCm: 54, lengthCm: 68 },
+  });
+  expect(okIntake.status).toBe(200);
+  expect(db.db.select().from(listingPhotos).where(eq(listingPhotos.id, 'ph_staff_m1')).get()?.listingId).toBe(listing.id);
+
+  // H2: repeating intake on an already-active completed managed listing returns 200 unchanged
+  const repeatIntake = await call('POST', `/api/admin/managed/${listing.id}/intake`, adminCookie, {});
+  expect(repeatIntake.status).toBe(200);
+  expect(db.db.select().from(listings).where(eq(listings.id, listing.id)).get()?.moderationStatus).toBe('active');
+
+  // H1: after intake, seller edit stripping required measurements must be rejected (400)
+  const stripEdit = await call('PATCH', `/api/seller/listings/${listing.id}`, sellerCookie, {
+    measurements: {},
+  });
+  expect(stripEdit.status).toBe(400);
+
+  // H1: ordinary moderation approve must reject (409) if a post-intake managed listing in pending_review is incomplete
+  db.db.update(listings).set({ moderationStatus: 'pending_review', measurementsJson: '{}' })
+    .where(eq(listings.id, listing.id)).run();
+  const incompleteApprove = await call('POST', `/api/admin/moderation/listings/${listing.id}/decision`, adminCookie, {
+    decision: 'approve',
+  });
+  expect(incompleteApprove.status).toBe(409);
+
+  // H2: archived or rejected managed listing must reject intake (409) and remain archived/rejected
+  db.db.update(listings).set({
+    moderationStatus: 'archived', archiveReason: 'seller_manual', measurementsJson: '{"chestWidthCm":54,"lengthCm":68}',
+  }).where(eq(listings.id, listing.id)).run();
+  expect((await call('POST', `/api/admin/managed/${listing.id}/intake`, adminCookie, {})).status).toBe(409);
+  expect(db.db.select().from(listings).where(eq(listings.id, listing.id)).get()?.moderationStatus).toBe('archived');
+
+  db.db.update(listings).set({ moderationStatus: 'rejected' }).where(eq(listings.id, listing.id)).run();
+  expect((await call('POST', `/api/admin/managed/${listing.id}/intake`, adminCookie, {})).status).toBe(409);
+  expect(db.db.select().from(listings).where(eq(listings.id, listing.id)).get()?.moderationStatus).toBe('rejected');
+
+  // L1: completed sibling order does NOT mark the sole remaining open order as an incomplete parcel
+  db.db.insert(checkoutSessions).values({
+    id: 'chk_l1', buyerId: 'buy', fulfillmentMethod: 'shop_pickup', status: 'submitted',
+    itemsSnapshotJson: '[]', expiresAt: createdAt, createdAt, updatedAt: createdAt,
+  }).run();
+  db.db.insert(consolidationGroups).values({
+    checkoutGroupId: 'grp_l1', buyerId: 'buy', fulfillmentMethod: 'shop_pickup',
+    status: 'waiting_arrivals', createdAt, updatedAt: createdAt,
+  }).run();
+  db.db.insert(orders).values([
+    {
+      id: 'ord_l1_done', checkoutGroupId: 'grp_l1', checkoutSessionId: 'chk_l1', buyerId: 'buy', sellerId: 'sel',
+      sellerChannel: 'personal', serviceMode: 'self', fulfillmentMethod: 'shop_pickup',
+      status: 'completed', custodyStatus: 'handed_over', paymentStatus: 'collected',
+      subtotalAgorot: 5000, quotedDeliveryFeeAgorot: 0, deliveryFeeAgorot: 0,
+      commissionRateBps: 500, commissionAgorot: 250, sellerProceedsAgorot: 4750, inboundCostAgorot: 0,
+      returnPolicyCode: 'individual_discretion', returnWindowHours: 24, isDisputed: false,
+      confirmByAt: createdAt, readyByAt: createdAt, handedOverAt: createdAt, createdAt, updatedAt: createdAt,
+    },
+    {
+      id: 'ord_l1_open', checkoutGroupId: 'grp_l1', checkoutSessionId: 'chk_l1', buyerId: 'buy', sellerId: 'adm',
+      sellerChannel: 'personal', serviceMode: 'self', fulfillmentMethod: 'shop_pickup',
+      status: 'confirmed_preparing', custodyStatus: 'with_seller', paymentStatus: 'outstanding',
+      subtotalAgorot: 6000, quotedDeliveryFeeAgorot: 0, deliveryFeeAgorot: 0,
+      commissionRateBps: 500, commissionAgorot: 300, sellerProceedsAgorot: 5700, inboundCostAgorot: 0,
+      returnPolicyCode: 'individual_discretion', returnWindowHours: 24, isDisputed: false,
+      confirmByAt: createdAt, readyByAt: createdAt, createdAt, updatedAt: createdAt,
+    },
+  ]).run();
+
+  const openRes = await (await call('GET', '/api/admin/orders?state=open', adminCookie)).json() as {
+    items: Array<{ id: string; isParcelIncomplete: boolean }>;
+  };
+  expect(openRes.items.find((o) => o.id === 'ord_l1_open')?.isParcelIncomplete).toBe(false);
+});

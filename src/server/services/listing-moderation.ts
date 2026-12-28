@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { type ModerationStatus } from '../../domain/listings/rules';
+import { CATEGORY_SPECS, isAllowedCategory, type ModerationStatus } from '../../domain/listings/rules';
 import { inspectChatMessage } from '../../domain/messaging/contact-filter';
-import { listingReports, listingVariants, listings, moderationLogs, users } from '../db/schema';
+import { listingPhotos, listingReports, listingVariants, listings, moderationLogs, users } from '../db/schema';
 
 import type { ListingServiceDeps } from './listing-create';
 import { enqueueNotificationEvent } from './notification-queue-service';
@@ -61,12 +61,30 @@ export function moderateListing(
       return { ok: false as const, status: 404 as const, error: 'الإعلان غير موجود.' };
     }
 
-    if (row.serviceMode === 'managed' && params.decision === 'approve' && !row.managedIntakeAt) {
-      return {
-        ok: false as const,
-        status: 409 as const,
-        error: 'إعلانات خدمة خلّيها علينا تتطلب تسجيل الاستلام والفحص المخصص قبل التفعيل.',
-      };
+    if (row.serviceMode === 'managed' && params.decision === 'approve') {
+      if (!row.managedIntakeAt) {
+        return {
+          ok: false as const,
+          status: 409 as const,
+          error: 'إعلانات خدمة خلّيها علينا تتطلب تسجيل الاستلام والفحص المخصص قبل التفعيل.',
+        };
+      }
+      const photoCount = deps.db.select({ id: listingPhotos.id }).from(listingPhotos)
+        .where(eq(listingPhotos.listingId, row.id)).all().length;
+      const parsedMeasurements = JSON.parse(row.measurementsJson || '{}') as Record<string, unknown>;
+      const missingRequired = isAllowedCategory(row.category)
+        ? CATEGORY_SPECS[row.category].requiredMeasurements.some((key) => {
+            const val = parsedMeasurements[key];
+            return typeof val !== 'number' || !Number.isFinite(val) || val <= 0;
+          })
+        : false;
+      if (photoCount < 1 || missingRequired) {
+        return {
+          ok: false as const,
+          status: 409 as const,
+          error: 'أضف صورة القطعة والقياسات المطلوبة بالسنتيمتر عبر استلام وفحص «خلّيها علينا» قبل التفعيل.',
+        };
+      }
     }
 
     const nextStatus: ModerationStatus = params.decision === 'approve' ? 'active' : 'rejected';

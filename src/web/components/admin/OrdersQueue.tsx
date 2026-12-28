@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NoticeBanner } from '@web/components/admin/Banners';
 import { GroupControls } from '@web/components/admin/GroupControls';
 import { OrderRow, type AdminOrder } from '@web/components/admin/OrderRow';
@@ -31,10 +31,17 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
   const [recorded, setRecorded] = useState<{ label: string; receiptRef: string }>();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const owners = groupToolsOwners(open.orders);
-  const needle = query.trim().toLowerCase();
+  const showFilters = open.total > 1;
+  useEffect(() => {
+    if (!showFilters) {
+      setQuery('');
+      setStatusFilter('all');
+    }
+  }, [showFilters]);
+  const activeStatus = showFilters ? statusFilter : 'all';
+  const needle = showFilters ? query.trim().toLowerCase() : '';
   const matchesFilter = (order: AdminOrder) => {
-    if (statusFilter !== 'all' && order.status !== statusFilter) return false;
+    if (activeStatus !== 'all' && order.status !== activeStatus) return false;
     if (!needle) return true;
     const text = [
       order.id, order.buyerAlias, order.sellerDisplayName ?? '', order.buyerPhone ?? '',
@@ -43,27 +50,29 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
     return text.includes(needle);
   };
   const filteredOpen: OrderPages = { ...open, orders: open.orders.filter(matchesFilter) };
-  const rows = ({ orders, loadMore, isLoadingMore }: OrderPages) => (
+  const owners = groupToolsOwners(filteredOpen.orders);
+  const loadMoreButton = ({ loadMore, isLoadingMore }: OrderPages) => loadMore && (
+    <Button variant="secondary" size="sm" disabled={isLoadingMore} onClick={loadMore} fullWidthOnMobile>عرض طلبات أقدم</Button>
+  );
+  const rows = (page: OrderPages, withGroupControls: boolean) => (
     <>
       <QueueList>
-        {orders.map((order) => (
+        {page.orders.map((order) => (
           <OrderRow
             key={order.id}
             order={order}
             staffReceipts={staffReceipts}
             onRecorded={(label, receiptRef) => setRecorded({ label, receiptRef })}
-            groupControls={owners.has(order.id) ? <GroupControls groupId={order.checkoutGroupId} /> : undefined}
+            groupControls={withGroupControls && owners.has(order.id) ? <GroupControls groupId={order.checkoutGroupId} /> : undefined}
           />
         ))}
       </QueueList>
-      {loadMore && (
-        <Button variant="secondary" size="sm" disabled={isLoadingMore} onClick={loadMore} fullWidthOnMobile>عرض طلبات أقدم</Button>
-      )}
+      {loadMoreButton(page)}
     </>
   );
   return (
     <QueueSection id="queue-orders" title="الطلبات والتسليم" count={open.total}>
-      {open.total > 1 && (
+      {showFilters && (
         <div className="space-y-2">
           <Input
             type="search"
@@ -86,9 +95,18 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
           تم تسجيل {recorded.label}. رقم الإيصال: <bdi dir="ltr">{recorded.receiptRef.replace(/^(?:cash|bank):/, '')}</bdi>
         </NoticeBanner>
       )}
-      {open.total > 0 ? (filteredOpen.orders.length > 0 ? rows(filteredOpen) : <p className="text-caption text-ink-muted">لا توجد طلبات مطابقة للبحث.</p>) : <p className="text-caption text-ink-muted">لا توجد طلبات تنتظر إجراءً.</p>}
+      {open.total > 0 ? (
+        filteredOpen.orders.length > 0 ? rows(filteredOpen, true) : (
+          <>
+            <p className="text-caption text-ink-muted">لا توجد طلبات مطابقة للبحث.</p>
+            {loadMoreButton(open)}
+          </>
+        )
+      ) : (
+        <p className="text-caption text-ink-muted">لا توجد طلبات تنتظر إجراءً.</p>
+      )}
       {finished.total > 0 && (
-        <Disclosure label={<>طلبات منتهية (<bdi dir="ltr" className="tabular-nums">{finished.total}</bdi>)</>}>{rows(finished)}</Disclosure>
+        <Disclosure label={<>طلبات منتهية (<bdi dir="ltr" className="tabular-nums">{finished.total}</bdi>)</>}>{rows(finished, false)}</Disclosure>
       )}
     </QueueSection>
   );
