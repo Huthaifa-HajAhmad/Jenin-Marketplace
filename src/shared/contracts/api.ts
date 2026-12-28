@@ -242,6 +242,8 @@ export const closeOrderSchema = z.object({ cause: z.enum(ORDER_CLOSE_CAUSES) });
 export const managedIntakeSchema = z.object({
   estimatedValueAgorot: wholeNumber().positive().max(10_000_000).optional(),
   note: z.string().trim().max(400).optional(),
+  photoIds: z.array(z.string().min(1)).max(8).optional(),
+  measurements: measurementsSchema.optional(),
 });
 
 export const handoverOrderSchema = z.object({

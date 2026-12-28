@@ -15,6 +15,7 @@ import { registerCheckoutHold } from '@web/lib/checkout-hold';
 import { queryKeys } from '@web/lib/query-keys';
 import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useAccount } from '@web/lib/use-account';
+import { scrollToDeepLink } from '@web/lib/use-scroll-position';
 
 const DEFAULT_PARCEL_FEE_AGOROT = 2000;
 
@@ -110,8 +111,7 @@ export function OrdersPage() {
   useEffect(() => {
     const targetId = searchParams.get('orderId') ?? searchParams.get('inspectionId') ?? searchParams.get('offerId');
     if (!targetId) return;
-    const el = document.getElementById(`buyer-item-${targetId}`);
-    el?.scrollIntoView?.({ block: 'center' });
+    scrollToDeepLink(document.getElementById(`buyer-item-${targetId}`));
   }, [searchParams, data.orders.length, inspections.length, data.offers.length]);
 
   if (me.isLoading) return <PageLoading />;

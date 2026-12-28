@@ -110,7 +110,7 @@ export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies):
 
     const res = decideMerchantApplication(
       { db: deps.db, sqlite: deps.sqlite, now: deps.now },
-      { targetUserId: c.req.param('userId'), decision: parsed.data.decision, note: parsed.data.note },
+      { targetUserId: c.req.param('userId'), reviewerId: staffOrRes.id, decision: parsed.data.decision, note: parsed.data.note },
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json({ isApprovedMerchant: res.isApprovedMerchant });

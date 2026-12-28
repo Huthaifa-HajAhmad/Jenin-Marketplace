@@ -148,3 +148,72 @@ it('renders dispute evidence and requires explicit review ratings instead of 5/5
   });
   expect(await screen.findByRole('button', { name: 'إرسال التقييم' })).toBeDisabled();
 });
+
+it('Stage 2 review UI fixes: aligns Help/Terms inspection fee copy, blocks unsafe evidence links, renders reply evidence, and guards deep-link scroll', async () => {
+  // H1: Help & Terms must NOT promise free inspection on purchase
+  renderRoute('/help', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: null });
+    if (url.startsWith('/api/shop')) return Response.json({ shop: null, contact: {} });
+    return Response.json({ items: [] });
+  });
+  fireEvent.click(await screen.findByText('كيف يعمل الفحص داخل المحل؟'));
+  expect(await screen.findByText(/حتى لو تراجع عن الشراء/)).toBeVisible();
+  expect(screen.queryByText(/مجانية عند إتمام الشراء/)).toBeNull();
+  cleanup();
+
+  renderRoute('/terms', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: null });
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByText(/تُستحق على المشتري عند مطابقة القطعة للوصف/)).toBeVisible();
+  expect(screen.queryByText(/تُحتسب فقط إذا كانت القطعة مطابقة للوصف وتراجع المشتري/)).toBeNull();
+  cleanup();
+
+  // M3 + L9: unsafe legacy photo_url rendered as plain text (no <a>), response evidence visible
+  renderRoute('/disputes?disputeId=d_safe', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: MEMBER });
+    if (url.startsWith('/api/disputes/d_safe')) {
+      return Response.json({
+        dispute: {
+          id: 'd_safe', orderId: 'o1', buyerId: MEMBER.id, sellerId: 's1', openedById: MEMBER.id, openedByRole: 'buyer',
+          reason: 'undisclosed_defect', requestedRemedy: 'full_refund', detailsAr: 'بقعة واضحة بالكم',
+          evidence: [{ kind: 'photo_url', labelAr: 'رابط قديم غير آمن', value: 'data:text/plain,abc' }],
+          disputedAmountAgorot: 9000, holdActive: true, status: 'responded_under_review',
+          responseDueAt: new Date(Date.now() + 86_400_000).toISOString(), refundProcessingStatus: 'none',
+          appealCount: 0, canAppeal: false, responseCount: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        },
+        responses: [{
+          id: 'r1', disputeId: 'd_safe', authorId: 's1', authorAlias: 'البائع', authorRole: 'seller',
+          kind: 'evidence', bodyAr: 'صورة الرد التوضيحية', createdAt: new Date().toISOString(),
+          evidence: [{ kind: 'photo_url', labelAr: 'صورة الرد', value: 'https://example.com/reply.jpg' }],
+          proposedRemedy: null, proposedAmountAgorot: null,
+        }],
+        order: null, buyerReliability: null,
+      });
+    }
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByText('data:text/plain,abc')).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'عرض المرفق' })?.getAttribute('href')).toBe('https://example.com/reply.jpg');
+  cleanup();
+
+  // M6: delayed deep-link target calls scrollIntoView
+  const scrollSpy = vi.fn();
+  Element.prototype.scrollIntoView = scrollSpy;
+  renderRoute('/my-listings?orderId=ord_s1', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: MEMBER });
+    if (url.startsWith('/api/orders/seller')) {
+      return Response.json({
+        items: [{
+          id: 'ord_s1', checkoutGroupId: 'g1', sellerId: MEMBER.id, sellerChannel: 'personal',
+          serviceMode: 'self', fulfillmentMethod: 'shop_pickup', status: 'confirmed_preparing',
+          subtotalAgorot: 9000, sellerProceedsAgorot: 8550, confirmByAt: new Date().toISOString(),
+          readyByAt: new Date().toISOString(), createdAt: new Date().toISOString(), items: [],
+        }],
+      });
+    }
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByText(/ord_s1|#s1/)).toBeVisible();
+  expect(scrollSpy).toHaveBeenCalled();
+});

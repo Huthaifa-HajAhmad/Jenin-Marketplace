@@ -1,11 +1,12 @@
 import type Database from 'better-sqlite3';
-import { eq } from 'drizzle-orm';
+import { eq, inArray, isNull } from 'drizzle-orm';
+import { CATEGORY_SPECS, isAllowedCategory } from '../../domain/listings/rules';
 import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT, computeCollectionDeadline, computeConsolidationDeadline } from '../../domain/orders/consolidation';
 import { canArriveAtHub } from '../../domain/orders/state-machine';
 import { MANAGED_MIN_ESTIMATE_AGOROT } from '../../domain/pricing/fees';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
-import { consolidationGroups, listingVariants, listings, orders } from '../db/schema';
+import { consolidationGroups, listingPhotos, listingVariants, listings, orders } from '../db/schema';
 import { chargeParcelOnce } from './parcel-fee';
 import { enqueueNotificationEvent } from './notification-queue-service';
 
@@ -183,7 +184,13 @@ export function evaluateConsolidationGroupStatus(
 export function recordManagedIntake(
   deps: Omit<FulfillmentServiceDeps, 'cashProvider'>,
   listingId: string,
-  params?: { estimatedValueAgorot?: number; note?: string },
+  params?: {
+    actorId?: string;
+    estimatedValueAgorot?: number;
+    note?: string;
+    photoIds?: string[];
+    measurements?: Record<string, number | undefined>;
+  },
 ) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
   const tx = deps.sqlite.transaction(() => {
@@ -208,13 +215,54 @@ export function recordManagedIntake(
       };
     }
 
+    const existingPhotos = deps.db.select({ id: listingPhotos.id }).from(listingPhotos)
+      .where(eq(listingPhotos.listingId, listing.id)).all();
+    const newPhotoIds = [...new Set(params?.photoIds ?? [])];
+    if (newPhotoIds.length > 0) {
+      const candidates = deps.db.select({ id: listingPhotos.id, uploaderId: listingPhotos.uploaderId })
+        .from(listingPhotos).where(inArray(listingPhotos.id, newPhotoIds)).all();
+      const validIds = candidates.filter((p) => !params?.actorId || p.uploaderId === params.actorId);
+      const unlinked = deps.db.select({ id: listingPhotos.id }).from(listingPhotos)
+        .where(isNull(listingPhotos.listingId)).all();
+      const unlinkedSet = new Set(unlinked.map((p) => p.id));
+      if (validIds.length !== newPhotoIds.length || newPhotoIds.some((id) => !unlinkedSet.has(id))) {
+        return { ok: false as const, status: 400 as const, error: 'إحدى الصور المرفقة غير صالحة أو مرتبطة بإعلان آخر.' };
+      }
+      newPhotoIds.forEach((photoId, idx) => {
+        deps.db.update(listingPhotos)
+          .set({ listingId: listing.id, sortOrder: existingPhotos.length + idx })
+          .where(eq(listingPhotos.id, photoId)).run();
+      });
+    }
+
+    const parsedPrev = JSON.parse(listing.measurementsJson || '{}') as Record<string, unknown>;
+    const mergedMeasurements: Record<string, unknown> = { ...parsedPrev };
+    for (const [k, v] of Object.entries(params?.measurements ?? {})) {
+      if (v !== undefined) mergedMeasurements[k] = v;
+    }
+    const missingRequired = isAllowedCategory(listing.category)
+      ? CATEGORY_SPECS[listing.category].requiredMeasurements.filter((key) => {
+          const val = mergedMeasurements[key];
+          return typeof val !== 'number' || !Number.isFinite(val) || val <= 0;
+        })
+      : [];
+    if (existingPhotos.length + newPhotoIds.length < 1 || missingRequired.length > 0) {
+      return {
+        ok: false as const,
+        status: 400 as const,
+        error: 'أضف صورة القطعة والقياسات المطلوبة بالسنتيمتر قبل تفعيل إعلان «خلّيها علينا».',
+      };
+    }
+
+    const wasAlreadyActive = Boolean(listing.managedIntakeAt && listing.moderationStatus === 'active');
     deps.db
       .update(listings)
       .set({
         estimatedValueAgorot: estimate,
+        measurementsJson: JSON.stringify(mergedMeasurements),
         moderationStatus: 'active',
         archiveReason: null,
-        managedIntakeAt: nowIso,
+        managedIntakeAt: listing.managedIntakeAt ?? nowIso,
         isInspected: true,
         moderationNote: params?.note ?? 'تم استلام وفحص القطعة ضمن خدمة خلّيها علينا.',
         updatedAt: nowIso,
@@ -228,24 +276,26 @@ export function recordManagedIntake(
       .where(eq(listingVariants.listingId, listing.id))
       .run();
 
-    enqueueNotificationEvent(deps.sqlite, {
-      recipientUserId: listing.sellerId,
-      category: 'orders',
-      eventType: 'listing_moderated',
-      entityType: 'listing',
-      entityId: listing.id,
-      dedupeKey: `managed_intake:${listing.id}:${nowIso}`,
-      titleAr: 'تم استلام ونشر قطعتك في «خلّيها علينا»',
-      bodyAr: `تم فحص ونشر "${listing.titleAr}" وهي متاحة الآن للمشترين.`,
-      actionPath: `/items/${listing.id}`,
-      payload: { listingId: listing.id, status: 'active' },
-    }, new Date(nowIso));
+    if (!wasAlreadyActive && listing.sellerId !== params?.actorId) {
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: listing.sellerId,
+        category: 'orders',
+        eventType: 'listing_moderated',
+        entityType: 'listing',
+        entityId: listing.id,
+        dedupeKey: `managed_intake:${listing.id}`,
+        titleAr: 'تم استلام ونشر قطعتك في «خلّيها علينا»',
+        bodyAr: `تم فحص ونشر "${listing.titleAr}" وهي متاحة الآن للمشترين.`,
+        actionPath: `/items/${listing.id}`,
+        payload: { listingId: listing.id, status: 'active' },
+      }, new Date(nowIso));
+    }
 
     return {
       ok: true as const,
       listingId: listing.id,
       moderationStatus: 'active' as const,
-      managedIntakeAt: nowIso,
+      managedIntakeAt: listing.managedIntakeAt ?? nowIso,
     };
   });
 

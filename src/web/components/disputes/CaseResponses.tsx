@@ -1,5 +1,6 @@
 import { MessageSquare } from 'lucide-react';
 import { DISPUTE_REMEDY_LABELS_AR, type DisputeRemedy } from '@domain/disputes/rules';
+import { DisputeEvidenceList } from '@web/components/disputes/DisputeCaseOverview';
 import { RefundAmountInput, RemedyOptions } from '@web/components/disputes/RemedyFields';
 import type { AppealDraft, ResponseDraft } from '@web/components/disputes/use-party-actions';
 import { Button, Field, Money, Select, Textarea } from '@web/components/ui';
@@ -22,6 +23,7 @@ function ResponseItem({ response: r }: { response: DisputeResponseDto }) {
         <span>{formatPalestineDateTime(r.createdAt)}</span>
       </div>
       <p className="text-body text-ink">{r.bodyAr}</p>
+      <DisputeEvidenceList evidence={r.evidence} />
       {r.kind === 'agreement_proposal' && r.proposedRemedy && (
         <div className="text-caption font-semibold text-brand">
           مقترح اتفاق ودي: {DISPUTE_REMEDY_LABELS_AR[r.proposedRemedy]}

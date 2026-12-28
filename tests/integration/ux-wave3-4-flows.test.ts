@@ -218,11 +218,127 @@ it('Wave 4: emits lifecycle notifications without self-notification for moderati
 
   const selNotifs = db.db.select().from(notificationEvents).where(eq(notificationEvents.recipientUserId, 'sel')).all();
   const buyNotifs = db.db.select().from(notificationEvents).where(eq(notificationEvents.recipientUserId, 'buy')).all();
-  expect(selNotifs.some((n) => n.actionPath === '/items/l_mod')).toBe(true);
-  expect(selNotifs.some((n) => n.actionPath === `/my-listings?offerId=${offer.id}`)).toBe(true);
-  expect(selNotifs.some((n) => n.actionPath === '/my-listings' && n.eventType === 'inspection_update')).toBe(true);
-  expect(buyNotifs.some((n) => n.actionPath === `/orders?offerId=${offer.id}`)).toBe(true);
-  expect(buyNotifs.some((n) => n.actionPath === `/orders?inspectionId=${inspection.id}`)).toBe(true);
-  expect(buyNotifs.some((n) => n.actionPath === `/disputes?disputeId=${disputeId}`)).toBe(true);
+  expect(selNotifs.map((n) => `${n.eventType}:${n.actionPath}`).sort()).toEqual([
+    `dispute_opened:/disputes?disputeId=${disputeId}`,
+    `listing_moderated:/items/l_mod`,
+    `offer_update:/my-listings?offerId=${offer.id}`,
+    `inspection_update:/my-listings`,
+    `inspection_update:/my-listings`,
+    'order_created:/my-listings?orderId=ord_d1',
+  ].sort());
+  expect(buyNotifs.map((n) => `${n.eventType}:${n.actionPath}`).sort()).toEqual([
+    `dispute_updated:/disputes?disputeId=${disputeId}`,
+    `inspection_update:/orders?inspectionId=${inspection.id}`,
+    `inspection_update:/orders?inspectionId=${inspection.id}`,
+    `offer_update:/orders?offerId=${offer.id}`,
+    'order_created:/orders?orderId=ord_d1',
+  ].sort());
   expect(db.db.select().from(inspectionRequests).where(eq(inspectionRequests.id, inspection.id)).get()?.finding).toBe('material_mismatch');
+});
+
+it('Stage 2 review fixes: validates bank details, blocks unsafe evidence URLs, deduplicates moderation & merchant decisions, clears rejection note, and requires complete managed intake', async () => {
+  const { db, mkUser, mkListing, call, now } = setup('cash_and_bank');
+  const adminCookie = mkUser('adm', '+970599100040', 'admin');
+  const sellerCookie = mkUser('sel', '+970599100041');
+  const buyerCookie = mkUser('buy', '+970599100042');
+  const createdAt = now().toISOString();
+
+  // H2: Bank payout validation
+  expect((await call('POST', '/api/seller/payout-method', sellerCookie, { payoutMethod: 'bank_transfer' })).status).toBe(400);
+  expect((await call('POST', '/api/seller/payout-method', sellerCookie, {
+    payoutMethod: 'bank_transfer', bankName: ' ', bankIban: '---...---', bankHolderName: null,
+  })).status).toBe(400);
+  expect((await call('POST', '/api/seller/payout-method', sellerCookie, {
+    payoutMethod: 'bank_transfer', bankName: 'بنك فلسطين', bankIban: 'PS92PALS000000000123456789012', bankHolderName: 'سارة علي',
+  })).status).toBe(200);
+  expect((await call('POST', '/api/seller/payout-method', sellerCookie, { payoutMethod: 'cash_shop' })).status).toBe(200);
+  const restored = await call('POST', '/api/seller/payout-method', sellerCookie, { payoutMethod: 'bank_transfer' });
+  expect(restored.status).toBe(200);
+  expect(await restored.json()).toMatchObject({ bankName: 'بنك فلسطين', bankIban: 'PS92PALS000000000123456789012', bankHolderName: 'سارة علي' });
+
+  // M3: Unsafe evidence URLs rejected on create and response
+  db.db.insert(checkoutSessions).values({
+    id: 'chk_ev', buyerId: 'buy', fulfillmentMethod: 'shop_pickup', status: 'submitted',
+    itemsSnapshotJson: '[]', expiresAt: createdAt, createdAt, updatedAt: createdAt,
+  }).run();
+  db.db.insert(orders).values({
+    id: 'ord_ev', checkoutGroupId: 'grp_ev', checkoutSessionId: 'chk_ev', buyerId: 'buy', sellerId: 'sel',
+    sellerChannel: 'personal', serviceMode: 'self', fulfillmentMethod: 'shop_pickup',
+    status: 'completed', custodyStatus: 'handed_over', paymentStatus: 'collected',
+    subtotalAgorot: 10000, quotedDeliveryFeeAgorot: 0, deliveryFeeAgorot: 0,
+    commissionRateBps: 500, commissionAgorot: 500, sellerProceedsAgorot: 9500, inboundCostAgorot: 0,
+    returnPolicyCode: 'individual_discretion', returnWindowHours: 24, isDisputed: false,
+    confirmByAt: createdAt, readyByAt: createdAt, handedOverAt: createdAt, createdAt, updatedAt: createdAt,
+  }).run();
+  expect((await call('POST', '/api/disputes', buyerCookie, {
+    orderId: 'ord_ev', reason: 'undisclosed_defect', requestedRemedy: 'full_refund', detailsAr: 'يوجد عيب واضح غير مذكور',
+    evidence: [{ kind: 'photo_url', labelAr: 'صورة', value: 'javascript:alert(1)' }],
+  })).status).toBe(400);
+  expect((await call('POST', '/api/disputes', buyerCookie, {
+    orderId: 'ord_ev', reason: 'undisclosed_defect', requestedRemedy: 'full_refund', detailsAr: 'يوجد عيب واضح غير مذكور',
+    evidence: [{ kind: 'photo_url', labelAr: 'صورة', value: 'data:text/html,<h1>x</h1>' }],
+  })).status).toBe(400);
+  const goodDisp = await call('POST', '/api/disputes', buyerCookie, {
+    orderId: 'ord_ev', reason: 'undisclosed_defect', requestedRemedy: 'full_refund', detailsAr: 'يوجد عيب واضح غير مذكور',
+    evidence: [{ kind: 'photo_url', labelAr: 'صورة', value: '/uploads/ev1.webp' }],
+  });
+  expect(goodDisp.status).toBe(201);
+  const { dispute } = await goodDisp.json() as { dispute: { id: string } };
+  expect((await call('POST', `/api/disputes/${dispute.id}/responses`, sellerCookie, {
+    kind: 'evidence', bodyAr: 'رد مع رابط غير آمن', evidence: [{ kind: 'photo_url', labelAr: 'ملف', value: 'data:text/plain,abc' }],
+  })).status).toBe(400);
+  expect((await call('POST', `/api/disputes/${dispute.id}/responses`, sellerCookie, {
+    kind: 'evidence', bodyAr: 'رد مع رابط آمن', evidence: [{ kind: 'photo_url', labelAr: 'صورة رد', value: 'https://example.com/ev2.jpg' }],
+  })).status).toBe(201);
+
+  // M4 + L8: Merchant reapplication clears note, repeated decisions return 409, no self-notify
+  await call('POST', '/api/auth/merchant-application', sellerCookie, {
+    shopName: 'محل سلمى', area: 'جنين', proofNote: 'محل ملابس وسط المدينة',
+  });
+  expect((await call('POST', '/api/admin/merchants/sel/decision', adminCookie, { decision: 'reject', note: 'صورة غير واضحة' })).status).toBe(200);
+  expect((await call('POST', '/api/admin/merchants/sel/decision', adminCookie, { decision: 'reject', note: 'مكرر' })).status).toBe(409);
+  expect(db.db.select().from(notificationEvents).where(eq(notificationEvents.recipientUserId, 'sel')).all()
+    .filter((n) => n.eventType === 'merchant_decision')).toHaveLength(1);
+  expect((await call('POST', '/api/auth/merchant-application', sellerCookie, {
+    shopName: 'محل سلمى المحدّث', area: 'جنين', proofNote: 'صورة جديدة أوضح',
+  })).status).toBe(200);
+  const meAfterReapply = await (await call('GET', '/api/auth/me', sellerCookie)).json() as { user: { merchantDecisionNote?: string | null } };
+  expect(meAfterReapply.user.merchantDecisionNote).toBeNull();
+  expect((await call('POST', '/api/auth/merchant-application', adminCookie, {
+    shopName: 'محل المدير', area: 'جنين', proofNote: 'توثيق حساب المدير',
+  })).status).toBe(200);
+  expect((await call('POST', '/api/admin/merchants/adm/decision', adminCookie, { decision: 'approve' })).status).toBe(200);
+  expect(db.db.select().from(notificationEvents).where(eq(notificationEvents.recipientUserId, 'adm')).all()
+    .filter((n) => n.eventType === 'merchant_decision')).toHaveLength(0);
+
+  // M4: Repeated listing moderation decision does not duplicate notifications
+  mkListing('l_dup', 'sel', { mod: 'pending_review' });
+  expect((await call('POST', '/api/admin/moderation/listings/l_dup/decision', adminCookie, { decision: 'approve' })).status).toBe(200);
+  expect((await call('POST', '/api/admin/moderation/listings/l_dup/decision', adminCookie, { decision: 'approve' })).status).toBe(200);
+  expect(db.db.select().from(notificationEvents).where(eq(notificationEvents.recipientUserId, 'sel')).all()
+    .filter((n) => n.eventType === 'listing_moderated' && n.entityId === 'l_dup')).toHaveLength(1);
+
+  // M5: Managed intake refuses incomplete listing, succeeds with staff photo + cm measurements, no dup/self notify
+  const mgCreate = await call('POST', '/api/seller/listings', sellerCookie, {
+    sellerChannel: 'personal', editorMode: 'simple', listingType: 'sale', serviceMode: 'managed',
+    category: 'jackets', titleAr: 'معطف للمعاينة', descriptionAr: 'معطف بحالة ممتازة',
+    colorAr: 'بني', sizeLabel: 'L', sizeType: 'letter', condition: 'like_new',
+    noKnownDefects: true, defects: [], measurements: {}, priceAgorot: 12000, estimatedValueAgorot: 12000,
+    fulfillmentOptions: ['shop_pickup'], area: 'جنين', photoIds: [],
+  });
+  expect(mgCreate.status).toBe(201);
+  const { listing: mgListing } = await mgCreate.json() as { listing: { id: string } };
+  expect((await call('POST', `/api/admin/managed/${mgListing.id}/intake`, adminCookie, {})).status).toBe(400);
+  db.db.insert(listingPhotos).values({
+    id: 'ph_staff_mg', uploaderId: 'adm', listingId: null, displayKey: 'staff-mg.webp', thumbKey: 'staff-mg-t.webp',
+    width: 800, height: 1000, sortOrder: 0, createdAt,
+  }).run();
+  const mgDone = await call('POST', `/api/admin/managed/${mgListing.id}/intake`, adminCookie, {
+    photoIds: ['ph_staff_mg'], measurements: { chestWidthCm: 54, lengthCm: 70 },
+  });
+  expect(mgDone.status).toBe(200);
+  expect((await call('POST', `/api/admin/managed/${mgListing.id}/intake`, adminCookie, {})).status).toBe(200);
+  expect(db.db.select().from(listingPhotos).where(eq(listingPhotos.id, 'ph_staff_mg')).get()?.listingId).toBe(mgListing.id);
+  expect(db.db.select().from(notificationEvents).where(eq(notificationEvents.recipientUserId, 'sel')).all()
+    .filter((n) => n.eventType === 'listing_moderated' && n.entityId === mgListing.id)).toHaveLength(1);
 });

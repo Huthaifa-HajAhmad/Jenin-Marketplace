@@ -361,7 +361,13 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     const pmRes = await app.request('/api/seller/payout-method', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: seller.cookie },
-      body: JSON.stringify({ payoutMethod: 'bank_transfer', bankTransferFeeAgorot: 0 }),
+      body: JSON.stringify({
+        payoutMethod: 'bank_transfer',
+        bankTransferFeeAgorot: 0,
+        bankName: 'بنك فلسطين',
+        bankIban: 'PS92PALS000000000123456789012',
+        bankHolderName: 'سلمى',
+      }),
     });
     expect(pmRes.status).toBe(200);
     const pmJson = (await pmRes.json()) as {

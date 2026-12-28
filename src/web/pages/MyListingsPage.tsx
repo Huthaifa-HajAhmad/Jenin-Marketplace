@@ -14,6 +14,7 @@ import { buttonClass, Card, EmptyState } from '@web/components/ui';
 import { isAccountVerified } from '@web/lib/auth-api';
 import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
+import { scrollToDeepLink } from '@web/lib/use-scroll-position';
 
 export function MyListingsPage() {
   const [searchParams] = useSearchParams();
@@ -34,7 +35,7 @@ export function MyListingsPage() {
           ? 'merchant-application-title'
           : null;
     if (!targetId) return;
-    document.getElementById(targetId)?.scrollIntoView?.({ block: 'center' });
+    scrollToDeepLink(document.getElementById(targetId));
   }, [applyMerchant, orderId, offerId, orders.data?.items.length, offers.data?.items.length]);
 
   if (!user || !verified) {
