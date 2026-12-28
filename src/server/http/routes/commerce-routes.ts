@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../../domain/orders/consolidation';
 import {
   addToCartSchema,
   cancelOrderSchema,
@@ -10,6 +11,7 @@ import {
   startCheckoutSchema,
 } from '../../../shared/contracts/api';
 import { submitCheckoutSchema } from '../../../shared/contracts/shop';
+import { getBuyerFulfillmentRestriction } from '../../services/checkout-helpers';
 import {
   addToCart,
   cancelCheckoutSession,
@@ -293,7 +295,11 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       c.req.param('id'),
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json({ ok: true, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds });
+    return c.json({
+      ok: true,
+      cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds,
+      restoredInspectionIds: res.restoredInspectionIds,
+    });
   });
 
   app.post('/api/checkout/start', async (c) => {
@@ -383,6 +389,12 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     const rows = listBuyerOrders({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id);
     return c.json({
       items: rows.map((o) => toBuyerOrderDto(o, o.items)),
+      defaultParcelDeliveryFeeAgorot:
+        deps.config?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT,
+      buyerFulfillmentRestriction: getBuyerFulfillmentRestriction(
+        { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
+        userOrRes.id,
+      ),
     });
   });
 

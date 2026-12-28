@@ -130,8 +130,10 @@ function AccountDeletion({ isPending, error, onDelete }: { isPending: boolean; e
 export function AccountHub({ user }: { user: AuthUser }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
+  const phoneNoticeRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [phoneVerifiedNotice, setPhoneVerifiedNotice] = useState(false);
   const [googleOutcome] = useState(() => readGoogleLinkOutcome());
   useEffect(() => {
     heading.current?.focus();
@@ -159,6 +161,11 @@ export function AccountHub({ user }: { user: AuthUser }) {
         <ProfileSummary user={user} />
         {googleOutcome && <NoticeBanner>{GOOGLE_OUTCOME_NOTICES[googleOutcome]}</NoticeBanner>}
         {profileSaved && !editing && <NoticeBanner>تم تحديث بيانات حسابك.</NoticeBanner>}
+        {phoneVerifiedNotice && (
+          <div ref={phoneNoticeRef} tabIndex={-1} className="outline-none">
+            <NoticeBanner>تم توثيق رقم هاتفك بنجاح.</NoticeBanner>
+          </div>
+        )}
         {editing ? (
           <EditProfileForm
             user={user}
@@ -179,7 +186,14 @@ export function AccountHub({ user }: { user: AuthUser }) {
             تعديل البيانات
           </Button>
         )}
-        {user.role === 'user' && !user.phoneVerified && <VerifyAccountPhone />}
+        {user.role === 'user' && !user.phoneVerified && (
+          <VerifyAccountPhone
+            onVerified={() => {
+              setPhoneVerifiedNotice(true);
+              window.setTimeout(() => phoneNoticeRef.current?.focus());
+            }}
+          />
+        )}
         {user.role === 'user' && (user.googleLinked ? <GoogleLinkedCard canUnlink={user.phoneVerified} /> : <GoogleAccess link />)}
         <AccountRows user={user} />
         {user.role === 'admin' && <ChangePassword />}

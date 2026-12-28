@@ -5,6 +5,7 @@ import { type SellerChannel, type ServiceMode } from '../../domain/pricing/fees'
 import { cartItems, checkoutSessions, listingVariants, listings, users } from '../db/schema';
 import { expireStaleHolds, getVariantAvailability } from './inventory-service';
 
+import { cancelActiveSessionInTx } from './checkout-cancel';
 import { getBuyerFulfillmentRestriction, resolveValidOffer, type CheckoutLineRequest, type CheckoutServiceDeps } from './checkout-helpers';
 
 export function addToCart(
@@ -152,6 +153,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
         availableStock: number;
         offerId: string | null;
         offerExpired?: boolean;
+        offerNoticeAr?: string;
         thumbUrl: string | null;
       }>;
     }
@@ -161,6 +163,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
     let unitPrice = r.variantPriceAgorot ?? r.listingPriceAgorot;
     let validOfferId: string | null = null;
     let offerExpired = false;
+    let offerNoticeAr: string | undefined;
     if (r.offerId) {
       const offerCheck = resolveValidOffer(deps.db, {
         offerId: r.offerId,
@@ -173,8 +176,15 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
         unitPrice = offerCheck.agreedPriceAgorot;
         validOfferId = r.offerId;
       } else {
-        deps.db.update(cartItems).set({ offerId: null }).where(eq(cartItems.id, r.cartItemId)).run();
-        offerExpired = true;
+        offerExpired = offerCheck.status === 410;
+        offerNoticeAr =
+          offerCheck.status === 410
+            ? 'انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.'
+            : offerCheck.status === 409 && offerCheck.error.includes('استخدام')
+              ? 'تم استخدام العرض السعري مسبقاً وعاد السعر الأصلي.'
+              : offerCheck.status === 400
+                ? offerCheck.error
+                : 'لم يعد العرض السعري متاحاً وعاد السعر الأصلي.';
       }
     }
 
@@ -207,6 +217,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       availableStock: avail?.availableStock ?? 0,
       offerId: validOfferId,
       ...(offerExpired ? { offerExpired: true } : {}),
+      ...(offerNoticeAr ? { offerNoticeAr } : {}),
       thumbUrl: r.coverThumbKey ? `/uploads/${r.coverThumbKey}` : null,
     });
   }
@@ -239,6 +250,7 @@ export function removeCartItem(deps: CheckoutServiceDeps, userId: string, cartIt
       .all();
 
     const cancelledCheckoutSessionIds: string[] = [];
+    const restoredInspectionIds: string[] = [];
     for (const session of activeSessions) {
       let matchesVariant = false;
       try {
@@ -248,22 +260,12 @@ export function removeCartItem(deps: CheckoutServiceDeps, userId: string, cartIt
         matchesVariant = false;
       }
       if (!matchesVariant) continue;
-      deps.db
-        .update(checkoutSessions)
-        .set({ status: 'cancelled', updatedAt: nowIso })
-        .where(eq(checkoutSessions.id, session.id))
-        .run();
-      deps.sqlite
-        .prepare(
-          `UPDATE inventory_reservations
-           SET status = 'released', updated_at = ?
-           WHERE checkout_session_id = ? AND kind = 'checkout_hold' AND status = 'active'`,
-        )
-        .run(nowIso, session.id);
+      const restored = cancelActiveSessionInTx(deps, session, nowIso);
       cancelledCheckoutSessionIds.push(session.id);
+      restoredInspectionIds.push(...restored);
     }
 
-    return { ok: true as const, cancelledCheckoutSessionIds };
+    return { ok: true as const, cancelledCheckoutSessionIds, restoredInspectionIds };
   });
 
   return tx.immediate();

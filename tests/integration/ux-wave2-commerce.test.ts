@@ -63,6 +63,7 @@ function setup() {
 it('allows an already-invited signed-in user to verify phone even with a stale expired X-Invitation header', async () => {
   const { app, db, mkUser } = setup();
   const cookie = mkUser('usr_g', '+970599111222', 'user', false);
+  db.sqlite.prepare('INSERT INTO google_accounts (subject, user_id) VALUES (?, ?)').run('sub_g_test', 'usr_g');
   const { id, token } = issueInvite(db.sqlite);
   db.sqlite.prepare('UPDATE pilot_invitations SET expires_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', id);
 
@@ -183,7 +184,8 @@ it('expires stale accepted offers, clears expired cart offer refs, and lets buye
     groups: Array<{ items: Array<{ offerId: string | null; offerExpired?: boolean; unitPriceAgorot: number }> }>;
   };
   expect(cartRes.groups[0]?.items[0]).toMatchObject({ offerId: null, offerExpired: true, unitPriceAgorot: 10000 });
-  expect(db.db.select().from(cartItems).all()[0]?.offerId).toBeNull();
+  // GET /api/cart stays pure until implicit-cart checkout clears the stale reference atomically
+  expect(db.db.select().from(cartItems).all()[0]?.offerId).toBe(offerId);
 
   // Start shop_pickup hold, cancel it, then start hub_delivery without 409
   const s1 = await app.request('/api/checkout/start', {
@@ -192,6 +194,7 @@ it('expires stale accepted offers, clears expired cart offer refs, and lets buye
     body: JSON.stringify({ fulfillmentMethod: 'shop_pickup' }),
   });
   expect(s1.status).toBe(201);
+  expect(db.db.select().from(cartItems).all()[0]?.offerId).toBeNull();
   const sessionId = ((await s1.json()) as { checkoutSessionId: string }).checkoutSessionId;
 
   const cancelled = await app.request(`/api/checkout/${sessionId}/cancel`, {

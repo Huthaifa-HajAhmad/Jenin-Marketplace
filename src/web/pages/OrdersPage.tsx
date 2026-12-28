@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Package } from 'lucide-react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
@@ -8,10 +9,10 @@ import { OrdersCard } from '@web/components/cart/OrdersCard';
 import { useCartData } from '@web/components/cart/use-cart-data';
 import { useCheckoutNotice } from '@web/components/cart/use-checkout-notice';
 import { useDecisionDeadlines } from '@web/components/cart/use-decision-deadlines';
-import { useState } from 'react';
 import { Button, Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { registerCheckoutHold } from '@web/lib/checkout-hold';
+import { queryKeys } from '@web/lib/query-keys';
 import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useAccount } from '@web/lib/use-account';
 
@@ -51,22 +52,51 @@ function OrdersStatusBanner({
 
 /** Dedicated buyer hub: inspections, price offers, active orders, and order history. */
 export function OrdersPage() {
+  const qc = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { me, user, userId, verified } = useAccount();
-  const data = useCartData(userId, verified);
+  const data = useCartData(userId, verified, { includeCart: false });
   const { notice, setNotice, statusRef } = useCheckoutNotice();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const initialNoticeApplied = useRef(false);
+  const expiredOfferIdsRef = useRef<Set<string>>(new Set());
 
   const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, nowMs, userId);
+  const hasOfferTimer = data.offers.some((offer) => {
+    if (offer.consumedAt) return false;
+    if (offer.status === 'accepted' && offer.acceptedCheckoutExpiresAt) {
+      return Date.parse(offer.acceptedCheckoutExpiresAt) > nowMs;
+    }
+    if (offer.status === 'countered' && offer.turn === 'buyer' && offer.expiresAt) {
+      return Date.parse(offer.expiresAt) > nowMs;
+    }
+    return false;
+  });
 
   useEffect(() => {
-    if (!hasDecisionTimer) return;
+    if (!hasDecisionTimer && !hasOfferTimer) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [hasDecisionTimer]);
+  }, [hasDecisionTimer, hasOfferTimer]);
+
+  useEffect(() => {
+    const newlyExpired = data.offers.filter((offer) => {
+      if (offer.consumedAt || expiredOfferIdsRef.current.has(offer.id)) return false;
+      if (offer.status === 'accepted' && offer.acceptedCheckoutExpiresAt) {
+        return Date.parse(offer.acceptedCheckoutExpiresAt) <= nowMs;
+      }
+      if (offer.status === 'countered' && offer.turn === 'buyer' && offer.expiresAt) {
+        return Date.parse(offer.expiresAt) <= nowMs;
+      }
+      return false;
+    });
+    if (newlyExpired.length === 0) return;
+    newlyExpired.forEach((offer) => expiredOfferIdsRef.current.add(offer.id));
+    void qc.invalidateQueries({ queryKey: queryKeys.myOffers(userId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.navCounts(userId) });
+  }, [data.offers, nowMs, qc, userId]);
 
   useEffect(() => {
     if (initialNoticeApplied.current) return;
@@ -112,8 +142,8 @@ export function OrdersPage() {
   const isLoading =
     (data.ordersQuery.isLoading || data.inspectionsQuery.isLoading || data.offersQuery.isLoading) &&
     inspections.length === 0 && data.offers.length === 0 && data.orders.length === 0;
-  const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
-  const restriction = data.cart?.buyerFulfillmentRestriction;
+  const parcelFeeAgorot = data.ordersQuery.data?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
+  const restriction = data.ordersQuery.data?.buyerFulfillmentRestriction;
 
   return (
     <div className="space-y-4">

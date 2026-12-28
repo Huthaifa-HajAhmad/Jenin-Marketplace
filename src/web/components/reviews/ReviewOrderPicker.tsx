@@ -60,7 +60,7 @@ export function ReviewOrderPicker({ page }: { page: ReviewsPageState }) {
         title="لا توجد طلبات مكتملة مؤهلة للتقييم حالياً"
         headingLevel={3}
         action={
-          <Link to="/cart" className={buttonClass({ variant: 'secondary' })}>
+          <Link to="/orders" className={buttonClass({ variant: 'secondary' })}>
             عرض الطلبات
           </Link>
         }

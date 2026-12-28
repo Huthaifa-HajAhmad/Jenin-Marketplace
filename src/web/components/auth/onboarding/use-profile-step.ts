@@ -39,7 +39,7 @@ export function useProfileStep(user: AuthUser) {
       if (res.googleLinkOutcome) {
         saveGoogleLinkOutcome(res.googleLinkOutcome);
       }
-      markWelcomePending();
+      markWelcomePending(res.user.id);
       qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (old) => {
         if (!old) return { user: res.user };
         const next = { ...old, user: res.user };

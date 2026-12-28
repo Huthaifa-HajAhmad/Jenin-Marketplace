@@ -59,6 +59,7 @@ export interface OfferDto {
   status: 'pending' | 'countered' | 'accepted' | 'rejected' | 'expired';
   expiresAt: string;
   acceptedCheckoutExpiresAt: string | null;
+  consumedAt?: string | null;
 }
 
 export function fetchOffersMine() {

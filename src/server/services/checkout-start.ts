@@ -23,10 +23,12 @@ export function startCheckout(
 
     // Note: keep independent active holds intact (concurrent multi-round checkout relies on it);
     // only cart-item removal cancels holds referencing the removed variant.
+    const fromDbCart = !params.items || params.items.length === 0;
     let lineRequests: CheckoutLineRequest[] = params.items ?? [];
-    if (lineRequests.length === 0) {
+    if (fromDbCart) {
       const dbCart = deps.db.select().from(cartItems).where(eq(cartItems.userId, buyerId)).all();
       lineRequests = dbCart.map((c) => ({
+        cartItemId: c.id,
         listingId: c.listingId,
         variantId: c.variantId,
         quantity: c.quantity,
@@ -136,10 +138,17 @@ export function startCheckout(
           nowIso,
         });
         if (!offerCheck.ok) {
-          return offerCheck;
+          if (fromDbCart && req.cartItemId) {
+            deps.sqlite
+              .prepare('UPDATE cart_items SET offer_id = NULL WHERE id = ? AND offer_id = ?')
+              .run(req.cartItemId, req.offerId);
+          } else {
+            return offerCheck;
+          }
+        } else {
+          unitPrice = offerCheck.agreedPriceAgorot;
+          usedOfferId = offerCheck.offer.id;
         }
-        unitPrice = offerCheck.agreedPriceAgorot;
-        usedOfferId = offerCheck.offer.id;
       }
 
       const photo = deps.db

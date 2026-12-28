@@ -228,9 +228,10 @@ export function submitCheckout(
             .prepare(
               `UPDATE offers
                SET consumed_by_order_id = ?, consumed_at = ?, updated_at = ?
-               WHERE id = ? AND buyer_id = ? AND variant_id = ? AND status = 'accepted' AND consumed_at IS NULL`,
+               WHERE id = ? AND buyer_id = ? AND variant_id = ? AND status = 'accepted' AND consumed_at IS NULL
+                 AND (accepted_checkout_expires_at IS NULL OR accepted_checkout_expires_at > ?)`,
             )
-            .run(orderId, nowIso, nowIso, item.offerId, buyerId, item.variantId);
+            .run(orderId, nowIso, nowIso, item.offerId, buyerId, item.variantId, session.createdAt);
           if (consumeOffer.changes !== 1) {
             throw new AbortCheckoutError(
               409,

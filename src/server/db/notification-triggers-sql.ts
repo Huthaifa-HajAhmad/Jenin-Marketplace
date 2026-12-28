@@ -11,7 +11,7 @@ BEGIN
     'order_created:' || NEW.id || ':seller',
     'طلب جديد بانتظار التأكيد',
     'لديك طلب جديد يحتاج إلى تأكيدك وتجهيزه خلال المهلة المحددة.',
-    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/my-listings',
+    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/my-listings?orderId=' || NEW.id,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '"}', 'queued', NEW.created_at
   );
   INSERT OR IGNORE INTO notification_events (
@@ -23,7 +23,7 @@ BEGIN
     'order_created:' || NEW.id || ':buyer',
     'تم تسجيل طلبك بنجاح',
     'تم إرسال طلبك للبائع وبانتظار تأكيده قبل التجهيز.',
-    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/cart',
+    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/orders?orderId=' || NEW.id,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '"}', 'queued', NEW.created_at
   );
 END;
@@ -42,7 +42,7 @@ BEGIN
     'order_status:' || NEW.id || ':' || NEW.status || ':' || NEW.custody_status || ':buyer',
     'تحديث حالة طلبك',
     'تم تحديث حالة الطلب والتسليم. افتح صفحة الطلبات للاطلاع على التفاصيل.',
-    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/cart',
+    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/orders?orderId=' || NEW.id,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '","custodyStatus":"' || NEW.custody_status || '"}',
     'queued', NEW.updated_at
   );
@@ -71,7 +71,7 @@ BEGIN
     'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين',
     CASE
       WHEN NEW.status = 'completed' OR NEW.custody_status = 'handed_over' THEN '/statement'
-      ELSE '/my-listings'
+      ELSE '/my-listings?orderId=' || NEW.id
     END,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '","custodyStatus":"' || NEW.custody_status || '"}',
     'queued', NEW.updated_at
@@ -148,7 +148,7 @@ BEGIN
     'disputes', 'dispute_opened', 'dispute', NEW.id, 'dispute_opened:' || NEW.id,
     'تم فتح شكوى جديدة على طلب',
     'تم فتح شكوى على أحد طلباتك، يرجى الرد خلال 48 ساعة عبر صفحة الإرجاع والشكاوى.',
-    'سوق جنين للملابس', 'تحديث على حالة شكوى في سوق جنين', '/disputes',
+    'سوق جنين للملابس', 'تحديث على حالة شكوى في سوق جنين', '/disputes?disputeId=' || NEW.id,
     '{"disputeId":"' || NEW.id || '","orderId":"' || NEW.order_id || '"}', 'queued', NEW.created_at
   );
 END;
@@ -167,7 +167,7 @@ BEGIN
     'dispute', NEW.id, 'dispute_status:' || NEW.id || ':' || NEW.status || ':buyer',
     'تحديث على حالة الشكوى',
     'تم تحديث حالة الشكوى المرتبطة بطلبك. افتح صفحة الإرجاع والشكاوى للمراجعة.',
-    'سوق جنين للملابس', 'تحديث على حالة شكوى في سوق جنين', '/disputes',
+    'سوق جنين للملابس', 'تحديث على حالة شكوى في سوق جنين', '/disputes?disputeId=' || NEW.id,
     '{"disputeId":"' || NEW.id || '","status":"' || NEW.status || '"}', 'queued', NEW.updated_at
   );
   INSERT OR IGNORE INTO notification_events (
@@ -180,7 +180,7 @@ BEGIN
     'dispute', NEW.id, 'dispute_status:' || NEW.id || ':' || NEW.status || ':seller',
     'تحديث على حالة الشكوى',
     'تم تحديث حالة الشكوى المرتبطة بأحد طلباتك. افتح صفحة الإرجاع والشكاوى للمراجعة.',
-    'سوق جنين للملابس', 'تحديث على حالة شكوى في سوق جنين', '/disputes',
+    'سوق جنين للملابس', 'تحديث على حالة شكوى في سوق جنين', '/disputes?disputeId=' || NEW.id,
     '{"disputeId":"' || NEW.id || '","status":"' || NEW.status || '"}', 'queued', NEW.updated_at
   );
 END;

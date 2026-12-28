@@ -3,8 +3,13 @@ import { fetchBuyerInspections, fetchBuyerOrders, fetchCart, fetchOffersMine } f
 import { queryKeys } from '@web/lib/query-keys';
 
 /** The buyer's cart, orders, inspection requests and own price offers. Nothing loads until verified. */
-export function useCartData(userId: string | null, enabled: boolean) {
-  const cartQuery = useQuery({ queryKey: queryKeys.cart(userId), queryFn: fetchCart, enabled });
+export function useCartData(
+  userId: string | null,
+  enabled: boolean,
+  options?: { includeCart?: boolean },
+) {
+  const includeCart = options?.includeCart ?? true;
+  const cartQuery = useQuery({ queryKey: queryKeys.cart(userId), queryFn: fetchCart, enabled: enabled && includeCart });
   const ordersQuery = useQuery({ queryKey: queryKeys.buyerOrders(userId), queryFn: fetchBuyerOrders, enabled });
   const inspectionsQuery = useQuery({
     queryKey: queryKeys.buyerInspections(userId),

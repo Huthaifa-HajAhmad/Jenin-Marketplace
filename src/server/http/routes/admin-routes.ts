@@ -62,9 +62,9 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
     );
     const buyerDelayedOrders = scalarCount(
       deps.sqlite,
-      `SELECT COUNT(*) FROM orders
-       WHERE buyer_id = ? AND status NOT IN ('completed', 'cancelled')
-         AND checkout_group_id IN (
+      `SELECT COUNT(DISTINCT o.checkout_group_id) FROM orders o
+       WHERE o.buyer_id = ? AND o.status NOT IN ('completed', 'cancelled')
+         AND o.checkout_group_id IN (
            SELECT checkout_group_id FROM consolidation_groups
            WHERE buyer_id = ? AND status = 'delayed_buyer_choice'
          )`,

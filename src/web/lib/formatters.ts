@@ -60,6 +60,7 @@ export const OFFER_STATUS_LABELS_AR: Record<string, string> = {
   pending: 'بانتظار رد البائع',
   countered: 'عرض مقابل',
   accepted: 'مقبول',
+  consumed: 'مستخدم في طلب',
   rejected: 'مرفوض',
   expired: 'منتهي الصلاحية',
 };

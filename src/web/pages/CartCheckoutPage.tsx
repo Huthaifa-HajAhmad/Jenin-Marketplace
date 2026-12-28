@@ -52,10 +52,29 @@ function ActiveHold({ page }: { page: CartCheckoutState }) {
           state: { checkoutNotice: `تم إرسال ${res.orders.length} طلب بنجاح. وصل كل بائع طلب مستقل.` },
         });
       }}
-      onCancelled={() => {
+      onCancelled={(res) => {
         session.endSession();
-        page.setNotice({ text: 'تم إلغاء الحجز المؤقت. يمكنك تعديل طريقة الاستلام الآن.', tone: 'warning', focus: true });
         void invalidateAfterOrderMutation(qc);
+        if (res.restoredInspectionIds.length > 0) {
+          navigate(`/orders?inspectionId=${encodeURIComponent(res.restoredInspectionIds[0]!)}`, {
+            state: { checkoutNotice: 'تم إلغاء الحجز المؤقت وإعادة الفحص لاختيار طريقة الاستلام.' },
+          });
+          return;
+        }
+        const message =
+          res.status === 'expired'
+            ? 'انتهت مهلة الحجز المؤقت مسبقاً. يمكنك تعديل طريقة الاستلام الآن.'
+            : res.status === 'already_cancelled'
+              ? 'أُلغي هذا الحجز المؤقت مسبقاً. يمكنك تعديل طريقة الاستلام الآن.'
+              : 'تم إلغاء الحجز المؤقت. يمكنك تعديل طريقة الاستلام الآن.';
+        page.setNotice({ text: message, tone: 'warning', focus: true });
+      }}
+      onAlreadySubmitted={() => {
+        session.endSession();
+        void invalidateAfterOrderMutation(qc);
+        navigate('/orders', {
+          state: { checkoutNotice: 'تم إرسال الطلبات بالفعل. راجع حالتها هنا في طلباتي.' },
+        });
       }}
     />
   );

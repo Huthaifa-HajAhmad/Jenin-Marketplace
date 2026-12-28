@@ -414,32 +414,23 @@ export function respondToOffer(
 
 export function listUserOffers(deps: MessagingOffersDeps, userId: string) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
-  deps.sqlite
-    .prepare(
-      `UPDATE offers SET status = 'expired', updated_at = ?
-       WHERE (status IN ('pending', 'countered') AND expires_at <= ?)
-          OR (status = 'accepted' AND consumed_at IS NULL
-              AND accepted_checkout_expires_at IS NOT NULL AND accepted_checkout_expires_at <= ?)`,
-    )
-    .run(nowIso, nowIso, nowIso);
-
+  deps.sqlite.prepare(
+    `UPDATE offers SET status = 'expired', updated_at = ?
+     WHERE (status IN ('pending', 'countered') AND expires_at <= ?)
+        OR (status = 'accepted' AND consumed_at IS NULL AND accepted_checkout_expires_at IS NOT NULL
+            AND accepted_checkout_expires_at <= ? AND NOT EXISTS (
+              SELECT 1 FROM checkout_sessions cs WHERE cs.buyer_id = offers.buyer_id
+                AND cs.status = 'active' AND cs.expires_at > ?
+                AND instr(cs.items_snapshot_json, '"' || offers.id || '"') > 0))`,
+  ).run(nowIso, nowIso, nowIso, nowIso);
   return deps.db
     .select({
-      id: offers.id,
-      listingId: offers.listingId,
-      listingTitle: listings.titleAr,
-      variantId: offers.variantId,
-      sizeLabel: listingVariants.sizeLabel,
-      buyerId: offers.buyerId,
-      sellerId: offers.sellerId,
-      offeredPriceAgorot: offers.offeredPriceAgorot,
-      counterPriceAgorot: offers.counterPriceAgorot,
-      agreedPriceAgorot: offers.agreedPriceAgorot,
-      turn: offers.turn,
-      status: offers.status,
-      expiresAt: offers.expiresAt,
-      acceptedCheckoutExpiresAt: offers.acceptedCheckoutExpiresAt,
-      createdAt: offers.createdAt,
+      id: offers.id, listingId: offers.listingId, listingTitle: listings.titleAr, variantId: offers.variantId,
+      sizeLabel: listingVariants.sizeLabel, buyerId: offers.buyerId, sellerId: offers.sellerId,
+      offeredPriceAgorot: offers.offeredPriceAgorot, counterPriceAgorot: offers.counterPriceAgorot,
+      agreedPriceAgorot: offers.agreedPriceAgorot, turn: offers.turn, status: offers.status,
+      expiresAt: offers.expiresAt, acceptedCheckoutExpiresAt: offers.acceptedCheckoutExpiresAt,
+      consumedAt: offers.consumedAt, createdAt: offers.createdAt,
     })
     .from(offers)
     .innerJoin(listings, eq(offers.listingId, listings.id))

@@ -37,14 +37,17 @@ export function useCartCheckout() {
   });
 
   /** Removing an item may cancel the running hold, because the cart it reserved has changed. */
-  function onItemRemoved(res?: { cancelledCheckoutSessionIds?: string[] }) {
+  function onItemRemoved(res?: { cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }) {
     start.reset();
     if (!session.isCancelledBy(res?.cancelledCheckoutSessionIds)) {
       setNotice({ text: 'تمت إزالة القطعة من السلة.', focus: true });
       return;
     }
     session.endSession();
-    setNotice({ text: 'تمت إزالة القطعة وأُلغي الحجز المؤقت لتحديث السلة.', tone: 'warning', focus: true });
+    const restoredNote = (res?.restoredInspectionIds?.length ?? 0) > 0
+      ? ' أُعيد طلب الفحص إلى صفحة طلباتي.'
+      : '';
+    setNotice({ text: `تمت إزالة القطعة وأُلغي الحجز المؤقت لتحديث السلة.${restoredNote}`, tone: 'warning', focus: true });
   }
 
   const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;

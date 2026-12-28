@@ -19,6 +19,7 @@ export interface CartSellerGroup {
     availableStock: number;
     offerId: string | null;
     offerExpired?: boolean;
+    offerNoticeAr?: string;
     thumbUrl: string | null;
   }>;
 }
@@ -45,7 +46,7 @@ export function addToCart(payload: { listingId: string; variantId: string; quant
 }
 
 export function removeCartItem(cartItemId: string) {
-  return apiFetch<{ ok: boolean; cancelledCheckoutSessionIds?: string[] }>(
+  return apiFetch<{ ok: boolean; cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }>(
     `/api/cart/items/${encodeURIComponent(cartItemId)}`,
     {
       method: 'DELETE',
@@ -120,7 +121,11 @@ export interface OrderDto {
 }
 
 export function fetchBuyerOrders() {
-  return apiFetch<{ items: OrderDto[] }>('/api/orders/buyer');
+  return apiFetch<{
+    items: OrderDto[];
+    defaultParcelDeliveryFeeAgorot?: number;
+    buyerFulfillmentRestriction?: BuyerFulfillmentRestriction;
+  }>('/api/orders/buyer');
 }
 
 export function cancelBuyerOrder(orderId: string) {

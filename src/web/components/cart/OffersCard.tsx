@@ -60,9 +60,15 @@ function OfferItem({
   const [counterOpen, setCounterOpen] = useState(false);
   const [counterInput, setCounterInput] = useState('');
   const [counterError, setCounterError] = useState<string | null>(null);
+  const isConsumed = Boolean(offer.consumedAt);
   const acceptedExpired =
+    !isConsumed &&
     offer.status === 'accepted' &&
     Boolean(offer.acceptedCheckoutExpiresAt && Date.parse(offer.acceptedCheckoutExpiresAt) <= nowMs);
+  const counteredExpired =
+    offer.status === 'countered' &&
+    Boolean(offer.expiresAt && Date.parse(offer.expiresAt) <= nowMs);
+  const badgeKey = isConsumed ? 'consumed' : acceptedExpired || counteredExpired ? 'expired' : offer.status;
 
   const sendCounter = () => {
     const agorot = parseShekelsToAgorot(counterInput);
@@ -85,18 +91,21 @@ function OfferItem({
         <Link to={`/items/${offer.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
           {offer.listingTitle} (<bdi dir="ltr">{offer.sizeLabel}</bdi>)
         </Link>
-        <Badge tone={acceptedExpired ? 'danger' : 'neutral'}>
-          {labelOrFallback(OFFER_STATUS_LABELS_AR, acceptedExpired ? 'expired' : offer.status)}
+        <Badge tone={acceptedExpired || counteredExpired ? 'danger' : isConsumed ? 'brand' : 'neutral'}>
+          {labelOrFallback(OFFER_STATUS_LABELS_AR, badgeKey)}
         </Badge>
       </div>
       <OfferPrices offer={offer} />
-      {offer.status === 'accepted' && !acceptedExpired && offer.acceptedCheckoutExpiresAt && (
+      {isConsumed && (
+        <p className="text-caption font-medium text-ink-muted">تم استخدام السعر المتفق عليه في طلبك.</p>
+      )}
+      {offer.status === 'accepted' && !isConsumed && !acceptedExpired && offer.acceptedCheckoutExpiresAt && (
         <p className="flex items-center gap-1.5 text-caption font-medium text-accent">
           <Clock className="size-4" aria-hidden="true" />
           <span>مهلة إتمام الشراء بالسعر المتفق عليه: <bdi dir="ltr" className="tabular-nums">{formatDeadlineCountdown(offer.acceptedCheckoutExpiresAt, nowMs)}</bdi></span>
         </p>
       )}
-      {offer.status === 'countered' && offer.turn === 'buyer' && (
+      {offer.status === 'countered' && offer.turn === 'buyer' && !counteredExpired && (
         <div className="space-y-2">
           <div className="grid gap-2 sm:flex sm:flex-wrap">
             <Button disabled={busy} onClick={() => respond.mutate({ id: offer.id, action: 'accept' })} fullWidthOnMobile>
@@ -128,7 +137,7 @@ function OfferItem({
           )}
         </div>
       )}
-      {offer.status === 'accepted' && !acceptedExpired && (
+      {offer.status === 'accepted' && !isConsumed && !acceptedExpired && (
         <Button disabled={busy} onClick={() => addToCartMutation.mutate(offer)} fullWidthOnMobile>
           إضافة بالسعر المتفق عليه للسلة
         </Button>

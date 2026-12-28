@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { isAccountUnfinished, isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
+import { clearWelcomePending, isAccountUnfinished, isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { AccountRail } from '@web/components/ui/shell/AccountRail';
 import { AppHeader } from '@web/components/ui/shell/AppHeader';
@@ -47,6 +47,9 @@ export function Layout() {
   useRouteTitleAndFocus(unreadTotal);
   useScrollPosition();
   useEffect(() => rememberReturnPath(pathname + search), [pathname, search]);
+  useEffect(() => {
+    if (!user || pathname !== '/auth') clearWelcomePending();
+  }, [user, pathname]);
 
   // A signed-in account that is not finished can't use the app yet, so it goes back to finish.
   const isUnfinished = user !== null && isAccountUnfinished(user);

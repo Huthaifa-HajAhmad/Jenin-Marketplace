@@ -63,7 +63,7 @@ export function GoogleProfileStep({
       }),
     onSuccess: (res) => {
       clearPendingGoogleState();
-      markWelcomePending();
+      if (res.user?.id) markWelcomePending(res.user.id);
       enterAccount(res);
       navigate('/auth', { replace: true, state: { welcome: true } });
     },

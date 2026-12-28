@@ -3312,6 +3312,11 @@
           "at": "2026-12-28T20:04:26Z",
           "by": "gemini",
           "text": "Wave 1 implemented on branch feat/ux-flow-overhaul: in-account phone verification & correction for Google-only users (STAFF_WHATSAPP + dev OTP + 409 ownership guard + anti-hijack preserved), SIGN_IN_AND_RETURN + neutral sign-in copy across all gates, 403 invite lock on /items/:id, MarketIntro close button & open-mode copy, StoryFlow returns to Google entry, GoogleProfileStep active submit validation, upfront inviteStatus + pendingGoogle upgrade. Verified 105/105 Vitest files (676 tests), typecheck, and lint."
+        },
+        {
+          "at": "2026-12-28T20:36:10Z",
+          "by": "gemini",
+          "text": "Resolved Stage 1 review findings: restricted authenticated invite bypass to invited Google-linked unverified users (H1), scoped welcomePending to user ID and cleared on sign-out/navigation (L1), moved phone-verified focus & notice to AccountHub (L2), trimmed GoogleAccess.tsx to <=300 lines."
         }
       ]
     },
@@ -3329,6 +3334,11 @@
           "at": "2026-12-28T20:23:19Z",
           "by": "gemini",
           "text": "Implemented /orders buyer hub, realigned 5-tab mobile dock + header Cart/Notifications, checkout hold cancel/restore, inspection fulfillment validation, offer expiry cleanup, saved-search deep links, multi-qty/guest variant picker, and welcomePending race fix. Verified: 107/107 Vitest suites, build, 22/22 Chromium mobile specs."
+        },
+        {
+          "at": "2026-12-28T20:36:10Z",
+          "by": "gemini",
+          "text": "Resolved Stage 1 review findings: shared cancelActiveSessionInTx with cart item removal to restore inspection holds (H2), preserved checkout-locked accepted offers across expiry and enforced session.createdAt on submit (H3), made GET /api/cart non-destructive with exact offerNoticeAr and skipped cart fetch on /orders (M1), live offer timer & consumedAt handling (M2/M3), migration 023 updating order/dispute notification paths to /orders and /disputes (M4), distinct cancel responses + 409 handling (M5), distinct delayed group badge count (M6). Verified: 109/109 Vitest, build, 22/22 Chromium mobile specs."
         }
       ]
     },

@@ -55,6 +55,7 @@ export function CheckoutHoldCard({
   defaultTown,
   onSubmitted,
   onCancelled,
+  onAlreadySubmitted,
 }: {
   sessionId: string;
   expiresAt: string;
@@ -65,12 +66,18 @@ export function CheckoutHoldCard({
   /** The buyer's own town, the usual place to deliver to. */
   defaultTown: string;
   onSubmitted: (result: Submitted) => void;
-  onCancelled?: () => void;
+  onCancelled?: (result: { status: string; restoredInspectionIds: string[] }) => void;
+  onAlreadySubmitted?: () => void;
 }) {
   const { delivery, setDelivery, formRef, submit, isDelivery, errors, send } = useHoldSubmit(sessionId, fulfillmentMethod, defaultTown, onSubmitted);
   const cancel = useMutation({
     mutationFn: () => cancelCheckout(sessionId),
-    onSuccess: () => onCancelled?.(),
+    onSuccess: (res) => onCancelled?.(res),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        onAlreadySubmitted?.();
+      }
+    },
   });
 
   return (

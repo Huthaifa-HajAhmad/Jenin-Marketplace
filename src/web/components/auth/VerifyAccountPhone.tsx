@@ -32,6 +32,7 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
   const codeId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  const waitingRef = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -82,7 +83,8 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
 
   useEffect(() => {
     if (open && !active) inputRef.current?.focus();
-    if (active && !active.reference) codeRef.current?.focus();
+    if (active?.reference) waitingRef.current?.focus();
+    else if (active) codeRef.current?.focus();
   }, [open, active]);
 
   if (verified) {
@@ -162,7 +164,7 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
         </form>
       ) : waitsForStaff ? (
         <div className="space-y-3">
-          <p role="status" className="flex items-center gap-2 text-caption font-semibold text-ink">
+          <p ref={waitingRef} role="status" tabIndex={-1} className="flex items-center gap-2 text-caption font-semibold text-ink outline-none">
             <CheckCircle2 className="size-4 text-brand" aria-hidden="true" />
             <span>بانتظار تأكيد الإدارة للرقم <bdi dir="ltr">{active.phone}</bdi></span>
           </p>

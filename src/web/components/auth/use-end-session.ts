@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteAccount, type fetchMe, logout } from '@web/lib/api';
 import { clearListingDraft } from '@web/components/listings/create/draft-storage';
+import { clearWelcomePending } from '@web/components/auth/onboarding/is-onboarding';
 import { clearCheckoutHold } from '@web/lib/checkout-hold';
 import {
   clearGoogleLinkOutcome,
@@ -44,6 +45,7 @@ export function useEndSession() {
       clearGoogleLinkOutcome();
       clearCheckoutHold();
       clearListingDraft();
+      clearWelcomePending();
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
       const current = qc.getQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me());

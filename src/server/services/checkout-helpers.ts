@@ -59,6 +59,7 @@ export function checkDeliveryEligibility(
 }
 
 export interface CheckoutLineRequest {
+  cartItemId?: string;
   listingId: string;
   variantId: string;
   quantity: number;
@@ -131,6 +132,9 @@ export function resolveValidOffer(
       status: 409 as const,
       error: 'تم استخدام هذا العرض السعري في طلب سابق بالفعل.',
     };
+  }
+  if (offer.status === 'expired') {
+    return { ok: false as const, status: 410 as const, error: 'انتهت مهلة إتمام الطلب للعرض المقبول.' };
   }
   if (offer.status !== 'accepted' || offer.agreedPriceAgorot === null) {
     return { ok: false as const, status: 409 as const, error: 'لم يتم قبول العرض السعري بعد.' };
