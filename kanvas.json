@@ -2899,7 +2899,7 @@
     {
       "id": "OE-03",
       "title": "Ask for an address when a donation is delivered",
-      "state": "todo",
+      "state": "review",
       "group": "OE",
       "at": "2026-12-24T13:14:24Z",
       "by": "claude-code",
@@ -2909,8 +2909,22 @@
           "at": "2026-12-28T21:09:03Z",
           "by": "gemini",
           "text": "Added delivery_landmark and delivery_phone columns (migration 024), required validation on recipient_paid_delivery requests, privacy omission from donor views, requester display, and staff GET /api/admin/donations/deliveries endpoint. Verified in integration and UI tests."
+        },
+        {
+          "at": "2026-12-28T22:00:52Z",
+          "by": "gemini",
+          "text": "Plan: donation delivery address/phone + staff deliveries queue"
+        },
+        {
+          "at": "2026-12-28T22:00:53Z",
+          "by": "gemini",
+          "text": "Added required delivery landmark and Palestinian mobile phone on recipient-paid donation deliveries (migration 024), hid private delivery details from donors, and added the staff DonationDeliveriesQueue on /admin (Operations tab). Verified across Vitest and 3-browser Playwright."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-28T22:00:52Z",
+        "by": "gemini"
+      }
     },
     {
       "id": "OE-04",
@@ -3407,6 +3421,11 @@
           "at": "2026-12-28T21:31:23Z",
           "by": "gemini",
           "text": "Implemented 3-tab /admin workspace (?tab=ops|finance|team), admin-only SystemStatusCard & owner-hours, 30s auto-refresh + manual refresh + QueueSummary sticky offset fix, inline managed intake completion form, DonationDeliveriesQueue, thumbnails + /items/:id + 2-step confirmations, counter-ready OrdersQueue, batch CourierCashQueue, collapsed StaffReceipt + fee breakdown in SettlementsQueue, admin-only PhoneRequestRow badge, separated disputes badge count, staff default /disputes tab, admin WelcomeStep CTA, addAdmin is_adult_confirmed=1, and URL-synced /reports."
+        },
+        {
+          "at": "2026-12-28T22:00:53Z",
+          "by": "gemini",
+          "text": "Final Codex 6.3 Astra sign-off approved (d3d7453): kept addAdmin is_adult_confirmed=0 with pre-filled name + /admin welcome CTA, hardened managed intake/edit/approval completeness and transaction rollback, added URL validation on /reports, fixed OrdersQueue filtering/pagination/group controls and 30s queue polling/refresh, added strict Arabic decimal parser, and linked /admin tabpanels. Verified 717/717 Vitest and 114/114 Playwright (Chromium, Firefox, WebKit)."
         }
       ]
     }
