@@ -272,3 +272,31 @@ it('sets the main admin password from the server, and refuses a weak one', async
   db.sqlite.close();
   expect(entered.status).toBe(200);
 }, 45_000);
+
+it('flags unpassworded admins as adminApprovalRequired and disables whatsappAutoVerify', async () => {
+  const db = openDatabase(':memory:');
+  onTestFinished(() => { db.sqlite.close(); });
+  ensureBootstrapAdmin(db.sqlite, OWNER, new Date().toISOString());
+  const app = createApp({
+    ...db,
+    otpProvider: new StaffChallengePhoneAdapter(),
+    imageStorage: new LocalDiskImageStorage('data/uploads'),
+    config: { inviteOnly: true, staffWhatsapp: '970599111222', adminPhone: OWNER, whatsappAppSecret: 'secret-1234567890' },
+  });
+  const res = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: OWNER }),
+  });
+  expect(res.status).toBe(200);
+  const json = await res.json() as { adminApprovalRequired?: boolean; whatsappAutoVerify?: boolean };
+  expect(json.adminApprovalRequired).toBe(true);
+  expect(json.whatsappAutoVerify).toBeUndefined();
+
+  // Revoked unpassworded admin does not receive adminApprovalRequired
+  db.sqlite.prepare("UPDATE pilot_invitations SET revoked_at = ? WHERE user_id IN (SELECT id FROM users WHERE role = 'admin')")
+    .run(new Date().toISOString());
+  const revokedRes = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: OWNER }),
+  });
+  expect(revokedRes.status).toBe(200);
+  expect((await revokedRes.json() as { adminApprovalRequired?: boolean }).adminApprovalRequired).toBeUndefined();
+});

@@ -47,7 +47,10 @@ function TownChoices({
         })}
       </div>
       {town === OTHER_TOWN && (
-        <Field label="اسم القرية أو البلدة">
+        <Field
+          label="اسم القرية أو البلدة"
+          error={otherTown.trim() === OTHER_TOWN ? 'اكتب اسم بلدتك الفعلي.' : undefined}
+        >
           {(control) => (
             <Input
               {...control}

@@ -55,6 +55,7 @@ export function addAdmin(sqlite: Database.Database, { phone, name }: { phone: st
     const userId = existing?.id ?? `usr_${randomUUID()}`;
     if (existing) {
       sqlite.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(userId);
+      sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run(userId);
       endSignIns(sqlite, userId);
     } else {
       sqlite.prepare(`INSERT INTO users

@@ -1,5 +1,5 @@
 import type { Hono } from 'hono';
-import { getCookie } from 'hono/cookie';
+import { deleteCookie, getCookie } from 'hono/cookie';
 import { choosePasswordSchema, passwordSignInSchema } from '../../../shared/contracts/password';
 import {
   allowPasswordAttempt,
@@ -9,7 +9,17 @@ import {
   setAdminPassword,
 } from '../../services/admin-password';
 import { createSession, getUserBySessionToken } from '../../services/auth-service';
-import { SESSION_COOKIE_NAME, requireStaff, authConfigMeta, resolveClientKey, setSessionCookie, toAuthUserDto, type AppDependencies } from '../context';
+import { PENDING_GOOGLE_COOKIE, consumeAndApplyPendingGoogleLink, deletePendingGoogleLink } from '../../services/google-link';
+import {
+  SESSION_COOKIE_NAME,
+  authConfigMeta,
+  requireStaff,
+  resolveClientKey,
+  resolveCookieSecure,
+  setSessionCookie,
+  toAuthUserDto,
+  type AppDependencies,
+} from '../context';
 
 const TOO_MANY_TRIES = 'محاولات كثيرة. انتظر 10 دقائق ثم حاول من جديد.';
 
@@ -30,7 +40,20 @@ export function registerPasswordRoutes(app: Hono, deps: AppDependencies): void {
     if (!isCorrect || findAdmin()?.passwordHash !== admin.passwordHash) return c.json({ error: 'كلمة السر غير صحيحة.' }, 403);
     const { rawToken } = createSession(deps.db, admin.id, now);
     setSessionCookie(c, deps, rawToken);
-    return c.json({ user: toAuthUserDto(getUserBySessionToken(deps.db, rawToken, now)!, deps), ...authConfigMeta(deps) });
+    const user = getUserBySessionToken(deps.db, rawToken, now)!;
+    const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
+    const googleLinkOutcome = pendingToken && deps.config?.googleClientId
+      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, user, Boolean(deps.config?.inviteOnly), now)
+      : 'none';
+    if (pendingToken) {
+      if (!deps.config?.googleClientId) deletePendingGoogleLink(deps.sqlite, pendingToken);
+      deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure: resolveCookieSecure(c, deps) });
+    }
+    return c.json({
+      user: toAuthUserDto(user, deps),
+      ...authConfigMeta(deps, c),
+      ...(googleLinkOutcome !== 'none' ? { googleLinkOutcome } : {}),
+    });
   });
 
   app.post('/api/auth/password', async (c) => {

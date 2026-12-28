@@ -3,6 +3,7 @@ import { ErrorBanner } from '@web/components/admin/Banners';
 import { AvatarHero } from '@web/components/auth/onboarding/hero-glyphs';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
 import { OTHER_TOWN, TOWNS, useProfileStep } from '@web/components/auth/onboarding/use-profile-step';
+import { useEndSession } from '@web/components/auth/use-end-session';
 import { Button, Field, Input } from '@web/components/ui';
 import type { AuthUser } from '@web/lib/api';
 import { cn } from '@web/lib/cn';
@@ -27,7 +28,11 @@ function TownPicker({ p }: { p: ProfileState }) {
         ))}
       </div>
       {p.town === OTHER_TOWN && (
-        <Field label="اسم البلدة" className="mt-3 animate-reveal">
+        <Field
+          label="اسم البلدة"
+          error={p.otherTown.trim() === OTHER_TOWN ? 'اكتب اسم بلدتك الفعلي.' : undefined}
+          className="mt-3 animate-reveal"
+        >
           {(control) => <Input {...control} value={p.otherTown} onChange={(e) => p.setOtherTown(e.target.value)} />}
         </Field>
       )}
@@ -60,6 +65,7 @@ function AdultCheck({ p }: { p: ProfileState }) {
 /** Step 3, for new accounts only, after sign-in: the public name, the town and the 18+ confirmation. */
 export function ProfileStep({ user }: { user: AuthUser }) {
   const p = useProfileStep(user);
+  const end = useEndSession();
   return (
     <OnboardingFrame hero={<AvatarHero name={p.aliasName} area={p.area} />} step={3} stepKey="profile" closable={false}>
       <form
@@ -77,10 +83,13 @@ export function ProfileStep({ user }: { user: AuthUser }) {
         </Field>
         <TownPicker p={p} />
         <AdultCheck p={p} />
-        <ErrorBanner className="mt-3" message={p.save.error?.message} />
+        <ErrorBanner className="mt-3" message={p.save.error?.message ?? end.error?.message} />
         <StepActions>
           <Button type="submit" disabled={!p.canSave} className={cn(BIG_BUTTON)}>
             {p.save.isPending ? 'جارٍ الحفظ…' : 'ابدأ التسوق'}
+          </Button>
+          <Button variant="ghost" disabled={end.isPending} onClick={() => end.mutate(false)} className="w-full">
+            تسجيل الخروج
           </Button>
         </StepActions>
       </form>

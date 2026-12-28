@@ -75,7 +75,7 @@ it('claims once after verification and blocks active sessions and repeat sign-in
   expect((await post(phone)).status).toBe(200);
   revokeInvite(sqlite, id);
   expect((await app.request('/api/listings', { headers })).status).toBe(403);
-  expect(await (await app.request('/api/auth/me', { headers })).json()).toEqual({ user: null });
+  expect(await (await app.request('/api/auth/me', { headers })).json()).toEqual({ user: null, inviteOnly: true });
   expect((await post(phone)).status).toBe(403);
   sqlite.close();
 });

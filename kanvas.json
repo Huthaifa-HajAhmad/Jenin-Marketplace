@@ -3133,6 +3133,11 @@
           "at": "2026-12-27T19:45:25Z",
           "by": "claude-code",
           "text": "Released to the Google Cloud site (souqjenin.dpdns.org) on 2026-12-27. Typecheck, lint, build and all 635 tests passed, and the site's health check passes. Railway unchanged. The release is from uncommitted local code: commit and merge it, or the next push to main will replace it with the old version."
+        },
+        {
+          "at": "2026-12-28T16:04:03Z",
+          "by": "gemini",
+          "text": "Clarified 403 wrong-browser error heading (تعذّر إكمال الطلب) vs expired requests, and added adminApprovalRequired guidance without misleading whatsappAutoVerify or self-WhatsApp links for unpassworded admins."
         }
       ],
       "started": {
@@ -3178,6 +3183,16 @@
           "at": "2026-12-27T19:45:25Z",
           "by": "claude-code",
           "text": "Released to the Google Cloud site (souqjenin.dpdns.org) on 2026-12-27. Typecheck, lint, build and all 635 tests passed, and the site's health check passes. Railway unchanged. The release is from uncommitted local code: commit and merge it, or the next push to main will replace it with the old version."
+        },
+        {
+          "at": "2026-12-28T16:04:03Z",
+          "by": "gemini",
+          "text": "Eliminated first-page flicker on / and /auth (eager AuthPage, static fonts.css, early me prefetch, fixed-height MarketIntro panel with top-down actions), updated heading to بيع، اشتري، وتبرّع, hid close link in invite-only mode, fixed desktop sign-out redirect, added ProfileStep sign-out and literal أخرى guard, and prevented expired invite headers from blocking existing members."
+        },
+        {
+          "at": "2026-12-28T16:08:45Z",
+          "by": "gemini",
+          "text": "Kept expired-invite 410 anti-enumeration check ahead of member lookup (matching dv45/dv54 regression tests); passwordSignIn now clears any stale invite token on sign-in and http.ts clears it on 410."
         }
       ],
       "started": {
@@ -3243,6 +3258,26 @@
           "at": "2026-12-27T19:45:25Z",
           "by": "claude-code",
           "text": "Code released on 2026-12-27, but Google sign-in is still switched off. Left to do: create the support group (waiting for the owner to pass Google's robot check), set up the Google consent screen and web client, put the client ID on the server, and test a real sign-in."
+        },
+        {
+          "at": "2026-12-28T07:33:54Z",
+          "by": "claude-code",
+          "text": "Pull request #25 is open with the released code. The support group exists and accepts email from anyone. The Google consent screen is filled in and waits for the owner to accept Google's user data policy and click Create. After that: create the web client, put its ID on the server, and test a real sign-in."
+        },
+        {
+          "at": "2026-12-28T07:46:33Z",
+          "by": "claude-code",
+          "text": "Google sign-in is switched on: client ID is on the server, the Google app is published, and all four GitHub checks pass on pull request #25. Not yet done: one real sign-in by the owner. Warning: the owner's current network (Fortinet web filter) blocks souqjenin.dpdns.org, so test on mobile data. The IP address still opens the site, but Google sign-in works only on the domain."
+        },
+        {
+          "at": "2026-12-28T16:04:03Z",
+          "by": "gemini",
+          "text": "Replaced 404 Google-first error with a 30-min HttpOnly pending link cookie (Migration 21) that auto-links after phone verification (and ProfileStep for new members). Polished GoogleAccess/GoogleLinkedCard with reserved height and skeleton. Kept admins password-only (clears pending link with notice). Omitted googleClientId on bare IP hosts."
+        },
+        {
+          "at": "2026-12-28T16:33:34Z",
+          "by": "gemini",
+          "text": "Addressed all 13 Gemini Neon (High) review findings: server-backed pendingGoogle on /api/auth/me, explicit linkPendingGoogle opt-in, session cookie + per-subject dedupe + rate limit, 2-tap Google unlink (DELETE /api/auth/google/link), StrictMode-safe outcome notices, loadGoogle() script reset, rightmost X-Forwarded-Host check, server-side literal أخرى rejection, isInvitedAdminPhone check, WaitingLine admin copy, canClose flicker guard, focus restoration, and clearing google_accounts on admin promotion. Verified: typecheck, lint, build, 651/651 Vitest, 26/26 Playwright (Firefox & WebKit)."
         }
       ],
       "started": {

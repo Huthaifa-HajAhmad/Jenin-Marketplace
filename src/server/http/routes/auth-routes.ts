@@ -15,11 +15,20 @@ import {
   verifyPhoneOtp,
 } from '../../services/auth-service';
 import { STAFF_REQUEST_TTL_MS } from '../../services/phone-requests';
+import {
+  PENDING_GOOGLE_COOKIE,
+  consumeAndApplyPendingGoogleLink,
+  deletePendingGoogleLink,
+} from '../../services/google-link';
+import { isInvitedAdminPhone } from '../../services/staff-confirmation';
 import { submitMerchantApplication } from '../../services/listing-service';
 import {
   SESSION_COOKIE_NAME,
   authConfigMeta,
   getAuthenticatedUser,
+  googleClientIdForRequest,
+  guestAuthMeta,
+  pendingGoogleMeta,
   requireVerifiedPhone,
   resolveClientKey,
   resolveCookieSecure,
@@ -54,6 +63,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
 
     if (result.passwordRequired) return c.json({ phoneE164: result.phoneE164, passwordRequired: true });
     if (result.browserProof) {
+      const adminApprovalRequired = isInvitedAdminPhone(deps.sqlite, result.phoneE164, Boolean(deps.config?.inviteOnly));
       setCookie(c, 'jenin_proof', result.browserProof, {
         path: '/api/auth', maxAge: STAFF_REQUEST_TTL_MS / 1000, httpOnly: true, sameSite: 'Strict', secure: resolveCookieSecure(c, deps),
       });
@@ -62,7 +72,8 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
         staffWhatsapp: result.staffWhatsapp,
         phoneE164: result.phoneE164,
         expiresAt: result.expiresAt,
-        ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
+        ...(adminApprovalRequired ? { adminApprovalRequired: true } : {}),
+        ...(deps.config?.whatsappAppSecret && !adminApprovalRequired ? { whatsappAutoVerify: true } : {}),
       });
     }
     return c.json({
@@ -100,7 +111,24 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     if (deps.config?.staffWhatsapp) deleteCookie(c, 'jenin_proof', { path: '/api/auth', secure });
     setSessionCookie(c, deps, result.rawToken);
 
-    return c.json({ user: toAuthUserDto(result.user, deps), ...authConfigMeta(deps) });
+    const now = (deps.now ?? (() => new Date()))();
+    const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
+    const canLinkPending = Boolean(pendingToken && deps.config?.googleClientId && parsed.data.linkPendingGoogle === true);
+    const googleLinkOutcome = canLinkPending
+      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, result.user, Boolean(deps.config?.inviteOnly), now)
+      : 'none';
+    if (pendingToken) {
+      if (!canLinkPending) deletePendingGoogleLink(deps.sqlite, pendingToken);
+      if (!canLinkPending || googleLinkOutcome !== 'defer') {
+        deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure });
+      }
+    }
+
+    return c.json({
+      user: toAuthUserDto(result.user, deps),
+      ...authConfigMeta(deps, c),
+      ...(googleLinkOutcome !== 'none' && googleLinkOutcome !== 'defer' ? { googleLinkOutcome } : {}),
+    });
   });
 
   app.delete('/api/auth/account', async (c) => {
@@ -112,7 +140,10 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     if (!deleteAccount(deps.sqlite, user.id, (deps.now ?? (() => new Date()))().toISOString())) {
       return c.json({ error: 'تعذّر الحذف. أكمل المعاملات المعلّقة أو راجع الإدارة.' }, 409);
     }
-    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure: resolveCookieSecure(c, deps) });
+    const secure = resolveCookieSecure(c, deps);
+    deletePendingGoogleLink(deps.sqlite, getCookie(c, PENDING_GOOGLE_COOKIE));
+    deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure });
+    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure });
     return c.json({ ok: true });
   });
 
@@ -125,7 +156,26 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
     const textError = profileTextError(parsed.data);
     if (textError) return c.json({ error: textError }, 400);
-    return c.json({ user: toAuthUserDto(saveProfile(deps.db, user.id, parsed.data), deps) });
+    const saved = saveProfile(deps.db, user.id, parsed.data);
+    const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
+    const canLinkPending = Boolean(pendingToken && deps.config?.googleClientId && parsed.data.linkPendingGoogle === true);
+    const googleLinkOutcome = canLinkPending
+      ? consumeAndApplyPendingGoogleLink(
+          deps.sqlite,
+          pendingToken,
+          saved,
+          Boolean(deps.config?.inviteOnly),
+          (deps.now ?? (() => new Date()))(),
+        )
+      : 'none';
+    if (pendingToken) {
+      if (!canLinkPending) deletePendingGoogleLink(deps.sqlite, pendingToken);
+      deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure: resolveCookieSecure(c, deps) });
+    }
+    return c.json({
+      user: toAuthUserDto(saved, deps),
+      ...(googleLinkOutcome !== 'none' && googleLinkOutcome !== 'defer' ? { googleLinkOutcome } : {}),
+    });
   });
 
   app.patch('/api/auth/profile', async (c) => {
@@ -141,15 +191,25 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
   app.post('/api/auth/logout', async (c) => {
     const body = logoutSchema.safeParse(await c.req.json().catch(() => null));
     endSession(deps, getCookie(c, SESSION_COOKIE_NAME), body.data?.pushEndpoint);
-    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure: resolveCookieSecure(c, deps) });
+    const secure = resolveCookieSecure(c, deps);
+    deletePendingGoogleLink(deps.sqlite, getCookie(c, PENDING_GOOGLE_COOKIE));
+    deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure });
+    deleteCookie(c, SESSION_COOKIE_NAME, { path: '/', secure });
     return c.json({ ok: true });
   });
 
   app.get('/api/auth/me', (c) => {
     const user = getAuthenticatedUser(c, deps);
     c.header('Cache-Control', 'private, no-store');
-    if (!user) return c.json({ user: null, googleClientId: deps.config?.googleClientId });
-    return c.json({ user: toAuthUserDto(user, deps), ...authConfigMeta(deps) });
+    if (!user) return c.json(guestAuthMeta(c, deps));
+    const pendingGoogle = !user.isAdultConfirmed
+      ? pendingGoogleMeta(c, deps, googleClientIdForRequest(c, deps))
+      : undefined;
+    return c.json({
+      user: toAuthUserDto(user, deps),
+      ...authConfigMeta(deps, c),
+      ...(pendingGoogle ? { pendingGoogle } : {}),
+    });
   });
 
   app.post('/api/auth/merchant-application', async (c) => {

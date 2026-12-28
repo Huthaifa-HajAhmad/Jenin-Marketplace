@@ -249,6 +249,19 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       )`);
     },
   },
+  {
+    version: 21,
+    name: '021_pending_google_links',
+    apply(sqlite) {
+      sqlite.exec(`CREATE TABLE pending_google_links (
+        token_hash TEXT PRIMARY KEY NOT NULL,
+        subject TEXT NOT NULL,
+        label TEXT,
+        expires_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`);
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

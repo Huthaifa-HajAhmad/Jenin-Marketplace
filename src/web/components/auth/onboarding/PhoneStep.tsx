@@ -1,13 +1,14 @@
-import { GoogleAccess } from '@web/components/auth/GoogleAccess';
 import { useId } from 'react';
 import { Check } from 'lucide-react';
 import { parsePalestinePhone } from '@shared/arabic/normalize';
 import { ErrorBanner } from '@web/components/admin/Banners';
-import { BIG_BUTTON, StepActions } from '@web/components/auth/onboarding/OnboardingFrame';
+import { GoogleAccess, GoogleMark } from '@web/components/auth/GoogleAccess';
+import { BIG_BUTTON } from '@web/components/auth/onboarding/OnboardingFrame';
 import type { SignInState } from '@web/components/auth/use-sign-in';
 import { Button, CONTROL_CLASS } from '@web/components/ui';
 import { cn } from '@web/lib/cn';
 import { normalizeDigits } from '@web/lib/formatters';
+import { readInviteToken, type PendingGoogleState } from '@web/lib/http';
 
 const MIN_PHONE_DIGITS = 9;
 
@@ -32,12 +33,25 @@ function LegalLink({ to, children }: { to: string; children: string }) {
 }
 
 /** Step 1: the phone number. The heading is the field's label, so there is one line to read. */
-export function PhoneStep({ s, onOpenStory }: { s: SignInState; onOpenStory: () => void }) {
+export function PhoneStep({
+  s,
+  onOpenStory,
+  pendingGoogle = null,
+  onCancelPendingGoogle,
+  onPendingGoogle,
+}: {
+  s: SignInState;
+  onOpenStory: () => void;
+  pendingGoogle?: PendingGoogleState | null;
+  onCancelPendingGoogle?: () => void;
+  onPendingGoogle?: (pending: PendingGoogleState) => void;
+}) {
   const inputId = useId();
   const hintId = useId();
   const digits = phoneDigits(s.phone);
   const complete = parsePalestinePhone(s.phone) !== null;
   const showHint = digits > 0 && !complete;
+  const hasInvite = Boolean(readInviteToken());
   return (
     <form
       className="flex flex-1 flex-col"
@@ -46,11 +60,44 @@ export function PhoneStep({ s, onOpenStory }: { s: SignInState; onOpenStory: () 
         if (complete && !s.request.isPending) s.request.mutate();
       }}
     >
-      <GoogleAccess />
       <h1 className="text-display font-bold text-ink">
         <label htmlFor={inputId}>رقم هاتفك</label>
       </h1>
-      <div className="relative mt-6">
+      {pendingGoogle ? (
+        <div
+          role="status"
+          className="mt-4 space-y-1.5 rounded-tile bg-brand-soft/75 p-3.5 ring-1 ring-inset ring-brand-line"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-caption font-semibold text-brand">
+              <GoogleMark className="size-4 shrink-0" />
+              <span>تم التحقق من حساب Google</span>
+            </div>
+            {onCancelPendingGoogle && (
+              <button
+                type="button"
+                onClick={onCancelPendingGoogle}
+                className="min-h-11 shrink-0 text-caption font-semibold text-ink underline underline-offset-4 lg:min-h-0"
+              >
+                إلغاء
+              </button>
+            )}
+          </div>
+          {pendingGoogle.label && (
+            <p className="truncate text-caption font-medium text-ink">
+              <bdi dir="ltr">{pendingGoogle.label}</bdi>
+            </p>
+          )}
+          <p className="text-caption text-ink-muted">
+            أدخل رقم هاتفك لإكمال الدخول وربطه تلقائياً.
+          </p>
+        </div>
+      ) : hasInvite ? (
+        <p className="mt-4 rounded-tile bg-brand-soft px-3.5 py-2 text-caption font-medium text-brand">
+          وصلنا رابط الدعوة. أدخل رقم هاتفك لتأكيد حسابك.
+        </p>
+      ) : null}
+      <div className="relative mt-5">
         <input
           id={inputId}
           ref={s.phoneInput}
@@ -76,15 +123,20 @@ export function PhoneStep({ s, onOpenStory }: { s: SignInState; onOpenStory: () 
         </p>
       )}
       <ErrorBanner className="mt-4" message={s.request.error?.message} />
-      <Button variant="ghost" onClick={onOpenStory} className="mt-4 self-start">كيف يعمل السوق؟</Button>
-      <StepActions>
+      <div className="mt-5 space-y-2.5">
         <Button type="submit" disabled={!complete || s.request.isPending} className={BIG_BUTTON}>
           {s.request.isPending ? 'جارٍ الإرسال…' : 'متابعة'}
         </Button>
-        <p className="text-center text-caption text-ink-muted">
-          بالمتابعة توافق على <LegalLink to="/terms">شروط الاستخدام</LegalLink> و<LegalLink to="/privacy">سياسة الخصوصية</LegalLink>
-        </p>
-      </StepActions>
+        <Button variant="ghost" onClick={onOpenStory} className="w-full">كيف يعمل السوق؟</Button>
+      </div>
+      {!pendingGoogle && (
+        <div className="mt-4">
+          <GoogleAccess onPendingLink={onPendingGoogle} />
+        </div>
+      )}
+      <p className="mt-auto pt-6 text-center text-caption text-ink-muted">
+        بالمتابعة توافق على <LegalLink to="/terms">شروط الاستخدام</LegalLink> و<LegalLink to="/privacy">سياسة الخصوصية</LegalLink>
+      </p>
     </form>
   );
 }

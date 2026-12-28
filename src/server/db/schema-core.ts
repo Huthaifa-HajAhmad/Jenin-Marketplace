@@ -33,6 +33,14 @@ export const googleAccounts = sqliteTable('google_accounts', {
   userId: text('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
 });
 
+export const pendingGoogleLinks = sqliteTable('pending_google_links', {
+  tokenHash: text('token_hash').primaryKey(),
+  subject: text('subject').notNull(),
+  label: text('label'),
+  expiresAt: text('expires_at').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
 export const sessions = sqliteTable('sessions', {
   id: text('id').primaryKey(),
   tokenHash: text('token_hash').notNull().unique(),

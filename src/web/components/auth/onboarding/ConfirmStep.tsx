@@ -1,4 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
+import { isSamePalestinePhone } from '@shared/arabic/normalize';
 import { phoneRequestCode } from '@shared/phone-request-code';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { CODE_LENGTH, CodeInput } from '@web/components/auth/onboarding/CodeInput';
@@ -24,14 +25,14 @@ export function SentTo({ s }: { s: SignInState }) {
 }
 
 /** A calm "live" dot. Nothing else on the screen changes while the automatic check runs. */
-function WaitingLine() {
+function WaitingLine({ text = 'بانتظار رسالتك' }: { text?: string }) {
   return (
     <p role="status" className="flex items-center gap-2.5 text-subhead font-semibold text-ink">
       <span className="relative flex size-2.5" aria-hidden="true">
         <span className="absolute inline-flex size-full rounded-full bg-brand opacity-50 motion-safe:animate-ping" />
         <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
       </span>
-      بانتظار رسالتك
+      {text}
     </p>
   );
 }
@@ -56,9 +57,14 @@ function staffMessage(reference: string): string {
 
 /** Step 2 with WhatsApp: open the ready-made message; staff confirm it and we sign in by ourselves. */
 export function WhatsappConfirm({ s, otp }: StepProps) {
-  if (s.isExpired) return (
+  if (s.terminalKind) return (
     <div className="flex flex-1 flex-col">
-      <StepHeading key="expired" title="انتهى طلب الدخول">{s.visibleVerifyError}</StepHeading>
+      <StepHeading
+        key={s.terminalKind}
+        title={s.terminalKind === 'expired' ? 'انتهى طلب الدخول' : 'تعذّر إكمال الطلب'}
+      >
+        {s.visibleVerifyError}
+      </StepHeading>
       <StepActions>
         <Button className={BIG_BUTTON} onClick={s.changeNumber}>ابدأ من جديد</Button>
       </StepActions>
@@ -66,6 +72,51 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
   );
   const staff = otp.staffWhatsapp;
   const reference = otp.reference ?? '';
+  if (otp.adminApprovalRequired) {
+    const isSelfStaffPhone = Boolean(staff && isSamePalestinePhone(s.phone, `+${staff}`));
+    return (
+      <div className="flex flex-1 flex-col">
+        <StepHeading title="بانتظار تأكيد مدير">
+          <SentTo s={s} />
+        </StepHeading>
+        {s.autoPollStopped ? (
+          <div className="mt-4 space-y-3">
+            <ErrorBanner message={s.visibleVerifyError} />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={s.retryCheck} disabled={s.verify.isPending}>إعادة المحاولة</Button>
+              <Button variant="ghost" onClick={s.changeNumber}>ابدأ من جديد</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-6 space-y-3 rounded-tile bg-sunken p-4">
+            <WaitingLine text="بانتظار تأكيد المدير" />
+            <p className="text-caption text-ink-muted">
+              الرمز للتأكيد:{' '}
+              <bdi dir="ltr" className="text-heading font-bold tracking-widest text-ink tabular-nums">
+                {phoneRequestCode(reference)}
+              </bdi>
+            </p>
+            <p className="text-caption text-ink-muted">
+              حساب المدير بدون كلمة سر يتطلب تأكيد مدير آخر من لوحة الإدارة. إذا كنت المدير الأساسي لأول مرة، اضبط كلمة السر من إعدادات الخادم.
+            </p>
+          </div>
+        )}
+        {staff && !isSelfStaffPhone && (
+          <StepActions>
+            <a
+              className={buttonClass({ variant: 'secondary', className: BIG_BUTTON })}
+              target="_blank"
+              rel="noreferrer"
+              href={`https://wa.me/${staff}?text=${encodeURIComponent(staffMessage(reference))}`}
+            >
+              <WhatsappGlyph className="size-5" />
+              إرسال رابط الطلب للمدير عبر واتساب
+            </a>
+          </StepActions>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-1 flex-col">
       <StepHeading title="أكّد رقمك عبر واتساب">

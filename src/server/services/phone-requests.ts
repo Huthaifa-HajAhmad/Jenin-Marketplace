@@ -39,6 +39,7 @@ export function purgeExpiredAuth(sqlite: Database.Database, now: Date) {
   const cutoff = now.toISOString();
   sqlite.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(cutoff);
   sqlite.prepare('DELETE FROM otp_challenges WHERE expires_at <= ?').run(cutoff);
+  sqlite.prepare('DELETE FROM pending_google_links WHERE expires_at <= ?').run(cutoff);
 }
 
 const tooManyRequests = {

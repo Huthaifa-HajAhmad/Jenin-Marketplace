@@ -2,7 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteAccount, type fetchMe, logout } from '@web/lib/api';
 import { clearListingDraft } from '@web/components/listings/create/draft-storage';
 import { clearCheckoutHold } from '@web/lib/checkout-hold';
-import { clearPendingPhoneState } from '@web/lib/http';
+import {
+  clearGoogleLinkOutcome,
+  clearPendingGoogleState,
+  clearPendingPhoneState,
+} from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
 
 /** This device's push subscription, or null when there is none or the browser cannot say. */
@@ -36,12 +40,18 @@ export function useEndSession() {
     },
     onSuccess: () => {
       clearPendingPhoneState();
+      clearPendingGoogleState();
+      clearGoogleLinkOutcome();
       clearCheckoutHold();
       clearListingDraft();
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
       const current = qc.getQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me());
-      qc.setQueryData(queryKeys.me(), { user: null, googleClientId: current?.googleClientId });
+      qc.setQueryData(queryKeys.me(), {
+        user: null,
+        ...(current?.googleClientId ? { googleClientId: current.googleClientId } : {}),
+        ...(current?.inviteOnly ? { inviteOnly: current.inviteOnly } : {}),
+      });
     },
   });
 }

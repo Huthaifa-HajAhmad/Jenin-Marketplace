@@ -1,6 +1,7 @@
+import { isIP } from 'node:net';
 import type Database from 'better-sqlite3';
 import type { Context, MiddlewareHandler } from 'hono';
-import { getCookie, setCookie } from 'hono/cookie';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { ImageStorageProvider } from '../adapters/image-storage';
 import { maskPhoneE164, type PhoneVerificationProvider } from '../adapters/phone-verification';
@@ -8,6 +9,7 @@ import type { PushDeliveryProvider } from '../adapters/web-push';
 import type { AppDb } from '../db/connection';
 import { users } from '../db/schema';
 import { SESSION_TTL_MS, getUserBySessionToken } from '../services/auth-service';
+import { PENDING_GOOGLE_COOKIE, deletePendingGoogleLink, readPendingGoogleLink } from '../services/google-link';
 import type { PilotPaymentsMode } from '../settings';
 
 export const SESSION_COOKIE_NAME = 'jenin_session';
@@ -53,7 +55,9 @@ export type DbUser = typeof users.$inferSelect;
 export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
   return {
     ...(deps.config?.googleClientId && {
-      googleLinked: Boolean(deps.sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id=?').get(user.id)),
+      googleLinked:
+        user.role === 'user' &&
+        Boolean(deps.sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id=?').get(user.id)),
     }),
     id: user.id,
     aliasName: user.aliasName,
@@ -71,10 +75,55 @@ export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
   };
 }
 
-/** The server settings that the web app needs, sent together with the account. */
-export function authConfigMeta(deps: AppDependencies) {
+export function googleClientIdForRequest(c: Context, deps: AppDependencies): string | undefined {
+  const configured = deps.config?.googleClientId;
+  if (!configured) return undefined;
+  const raw =
+    (deps.config?.trustProxy ? c.req.header('x-forwarded-host') : undefined) ??
+    c.req.header('host') ??
+    new URL(c.req.url).host;
+  const hop = raw.split(',').map((s) => s.trim()).filter(Boolean).at(-1) ?? '';
+  const parsed = URL.parse(`http://${hop}`);
+  if (!parsed || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    return undefined;
+  }
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (!hostname || isIP(hostname) !== 0) return undefined;
+  return configured;
+}
+
+export function pendingGoogleMeta(c: Context, deps: AppDependencies, googleClientId: string | undefined) {
+  const token = getCookie(c, PENDING_GOOGLE_COOKIE);
+  if (!token) return undefined;
+  if (!googleClientId) {
+    deletePendingGoogleLink(deps.sqlite, token);
+    deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure: resolveCookieSecure(c, deps) });
+    return undefined;
+  }
+  const pending = readPendingGoogleLink(deps.sqlite, token, (deps.now ?? (() => new Date()))());
+  if (!pending) {
+    deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure: resolveCookieSecure(c, deps) });
+    return undefined;
+  }
+  return pending;
+}
+
+export function guestAuthMeta(c: Context, deps: AppDependencies) {
+  const googleClientId = googleClientIdForRequest(c, deps);
+  const pendingGoogle = pendingGoogleMeta(c, deps, googleClientId);
   return {
-    ...(deps.config?.googleClientId && { googleClientId: deps.config.googleClientId }),
+    user: null,
+    ...(googleClientId ? { googleClientId } : {}),
+    ...(pendingGoogle ? { pendingGoogle } : {}),
+    ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
+  };
+}
+
+/** The server settings that the web app needs, sent together with the account. */
+export function authConfigMeta(deps: AppDependencies, c?: Context) {
+  const googleClientId = c ? googleClientIdForRequest(c, deps) : deps.config?.googleClientId;
+  return {
+    ...(googleClientId && { googleClientId }),
     ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
     ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
     ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
