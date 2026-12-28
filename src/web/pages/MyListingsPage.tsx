@@ -11,6 +11,7 @@ import {
 import { useSellerDashboard } from '@web/components/listings/mine/use-seller-dashboard';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
 import { isAccountVerified } from '@web/lib/auth-api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
 
 export function MyListingsPage() {
@@ -26,7 +27,7 @@ export function MyListingsPage() {
           headingLevel={1}
           icon={Shirt}
           title="سجّل الدخول لإدارة إعلاناتك"
-          action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>}
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
         />
       </Card>
     );

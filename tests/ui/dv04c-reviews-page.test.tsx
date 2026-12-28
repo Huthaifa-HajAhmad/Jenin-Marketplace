@@ -38,7 +38,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
 
     renderReviewsPage();
     expect(await screen.findByText('التقييمات')).toBeInTheDocument();
-    expect(screen.getByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute('href', '/auth?return');
   });
 
   it('lets a buyer select an order, submit a 5-dimension seller review, and view public seller reviews', async () => {

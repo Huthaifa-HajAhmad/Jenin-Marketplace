@@ -9,7 +9,13 @@ import type { PushDeliveryProvider } from '../adapters/web-push';
 import type { AppDb } from '../db/connection';
 import { users } from '../db/schema';
 import { SESSION_TTL_MS, getUserBySessionToken } from '../services/auth-service';
-import { PENDING_GOOGLE_COOKIE, deletePendingGoogleLink, readPendingGoogleLink } from '../services/google-link';
+import {
+  PENDING_GOOGLE_COOKIE,
+  deletePendingGoogleLink,
+  readPendingGoogleLink,
+  upgradePendingGoogleToSignup,
+} from '../services/google-link';
+import { invitationTokenAccess } from '../services/invitations';
 import type { PilotPaymentsMode } from '../settings';
 
 export const SESSION_COOKIE_NAME = 'jenin_session';
@@ -116,12 +122,27 @@ export function pendingGoogleMeta(c: Context, deps: AppDependencies, googleClien
 
 export function guestAuthMeta(c: Context, deps: AppDependencies) {
   const googleClientId = googleClientIdForRequest(c, deps);
-  const pendingGoogle = pendingGoogleMeta(c, deps, googleClientId);
+  let pendingGoogle = pendingGoogleMeta(c, deps, googleClientId);
+  let inviteStatus: 'valid' | 'expired' | 'invalid' | undefined;
+  if (deps.config?.inviteOnly) {
+    const inviteHeader = c.req.header('X-Invitation')?.trim() ?? '';
+    if (inviteHeader) {
+      const now = (deps.now ?? (() => new Date()))();
+      const access = invitationTokenAccess(deps.sqlite, inviteHeader, now);
+      inviteStatus = access.ok ? 'valid' : access.reason === 'expired' ? 'expired' : 'invalid';
+      if (inviteStatus === 'valid' && pendingGoogle?.mode === 'link') {
+        if (upgradePendingGoogleToSignup(deps.sqlite, getCookie(c, PENDING_GOOGLE_COOKIE), now)) {
+          pendingGoogle = { ...pendingGoogle, mode: 'signup' };
+        }
+      }
+    }
+  }
   return {
     user: null,
     ...(googleClientId ? { googleClientId } : {}),
     ...(pendingGoogle ? { pendingGoogle } : {}),
     ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
+    ...(inviteStatus ? { inviteStatus } : {}),
   };
 }
 

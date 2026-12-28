@@ -7,6 +7,7 @@ import { ReportCardsGrid } from '@web/components/reports/ReportCardsGrid';
 import { ReportsSummaryCard } from '@web/components/reports/ReportsSummaryCard';
 import { useReportsPage, type ReportsPageState } from '@web/components/reports/use-reports-page';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 function ReportsHeader() {
   return (
@@ -26,7 +27,7 @@ function StaffOnly() {
           icon={Lock}
           title="صلاحيات الإدارة مطلوبة"
           action={
-            <Link to="/auth" className={buttonClass({ variant: 'primary' })}>
+            <Link to={SIGN_IN_AND_RETURN} className={buttonClass({ variant: 'primary' })}>
               تسجيل الدخول بحساب الإدارة
             </Link>
           }

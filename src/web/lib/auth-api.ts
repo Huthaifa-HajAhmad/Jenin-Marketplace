@@ -29,6 +29,7 @@ export function fetchMe() {
     staffReceipts?: boolean;
     pilotPayments?: PilotPaymentsMode;
     inviteOnly?: boolean;
+    inviteStatus?: 'valid' | 'expired' | 'invalid';
     staffWhatsapp?: string;
   }>('/api/auth/me');
 }

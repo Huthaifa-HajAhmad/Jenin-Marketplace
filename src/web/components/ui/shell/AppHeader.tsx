@@ -8,6 +8,7 @@ import type { AuthUser } from '@web/lib/api';
 import { formatDeadlineCountdown } from '@web/lib/formatters';
 import { APP_SHORT_NAME_AR, HEADER_NAV, isNavItemActive, navCount, type NavItem } from '@web/lib/navigation';
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useCheckoutHold } from '@web/lib/use-shell';
 
 const PILL_CLASS =
@@ -69,7 +70,7 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
     // The sign-in page is the destination of this button, so it hides there.
     if (pathname === '/auth') return null;
     return (
-      <Link to="/auth" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-subhead font-semibold text-canvas no-underline transition-[background-color] duration-150 hover:bg-ink-hover">
+      <Link to={pathname === '/' ? '/auth' : SIGN_IN_AND_RETURN} className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-subhead font-semibold text-canvas no-underline transition-[background-color] duration-150 hover:bg-ink-hover">
         دخول
       </Link>
     );

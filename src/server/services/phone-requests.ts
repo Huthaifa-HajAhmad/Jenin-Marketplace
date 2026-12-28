@@ -94,6 +94,29 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   if (access && !access.allowed && access.expired) return invitationExpired;
   if (access && !access.allowed && !deps.staffWhatsapp) return invitationRequired;
 
+  if (deps.authenticatedUserId) {
+    const authUser = deps.sqlite
+      .prepare<[string], { id: string; role: string; phone_verified: number }>(
+        'SELECT id, role, phone_verified FROM users WHERE id = ?',
+      )
+      .get(deps.authenticatedUserId);
+    if (authUser && authUser.role === 'user' && !authUser.phone_verified) {
+      const variants = palestinePhoneVariants(parsed.e164);
+      const conflict = deps.sqlite
+        .prepare(
+          `SELECT 1 FROM users u
+           WHERE u.phone_e164 IN (${variants.map(() => '?').join(', ')})
+             AND u.id <> ?
+             AND (u.phone_verified = 1 OR u.role <> 'user' OR EXISTS (SELECT 1 FROM google_accounts g WHERE g.user_id = u.id))
+           LIMIT 1`,
+        )
+        .get(...variants, authUser.id);
+      if (conflict) {
+        return { ok: false as const, status: 409 as const, error: 'هذا الرقم مرتبط بحساب آخر.' };
+      }
+    }
+  }
+
   // No request is saved, so nobody can be asked to confirm one: only the password opens this account.
   if (findPasswordAdmin(deps.sqlite, parsed.e164, access !== undefined)) {
     return { ok: true as const, phoneE164: parsed.e164, passwordRequired: true as const };

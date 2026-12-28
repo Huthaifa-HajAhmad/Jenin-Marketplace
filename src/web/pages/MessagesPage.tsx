@@ -4,6 +4,7 @@ import { Inbox } from '@web/components/messages/Inbox';
 import { buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { isAccountVerified } from '@web/lib/auth-api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -23,7 +24,7 @@ export function MessagesPage() {
         <EmptyState
           icon={MessageCircle}
           title="سجّل الدخول لقراءة رسائلك"
-          action={<Link to="/auth" className={buttonClass()}>تأكيد رقم الهاتف</Link>}
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
         />
       </Card>
     );

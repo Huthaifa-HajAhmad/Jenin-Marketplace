@@ -9,6 +9,7 @@ import { Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchSellerStatement } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useAccount } from '@web/lib/use-account';
 
 export function SellerStatementPage() {
@@ -27,7 +28,7 @@ export function SellerStatementPage() {
           headingLevel={1}
           icon={Lock}
           title="كشف الحساب"
-          action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>}
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
         />
       </Card>
     );

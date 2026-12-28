@@ -45,6 +45,10 @@
     {
       "id": "AF",
       "name": "Audit fixes"
+    },
+    {
+      "id": "UX",
+      "name": "UX Flow Overhaul"
     }
   ],
   "tasks": [
@@ -3294,6 +3298,62 @@
         "at": "2026-12-27T17:38:14Z",
         "by": "codex"
       }
+    },
+    {
+      "id": "UX-01",
+      "title": "Auth continuity, in-account Google phone verification, return paths, and invite clarity",
+      "state": "proposed",
+      "group": "UX",
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Allow Google-only members (phone_verified=0) to verify or correct their phone in-account without signing out or splitting accounts, preserve anti-hijack safety, route all protected gates via SIGN_IN_AND_RETURN with neutral sign-in copy, fix MarketIntro/StoryFlow/GoogleProfileStep onboarding issues, and validate #invite tokens upfront.",
+      "notes": [
+        {
+          "at": "2026-12-28T20:04:26Z",
+          "by": "gemini",
+          "text": "Wave 1 implemented on branch feat/ux-flow-overhaul: in-account phone verification & correction for Google-only users (STAFF_WHATSAPP + dev OTP + 409 ownership guard + anti-hijack preserved), SIGN_IN_AND_RETURN + neutral sign-in copy across all gates, 403 invite lock on /items/:id, MarketIntro close button & open-mode copy, StoryFlow returns to Google entry, GoogleProfileStep active submit validation, upfront inviteStatus + pendingGoogle upgrade. Verified 105/105 Vitest files (676 tests), typecheck, and lint."
+        }
+      ]
+    },
+    {
+      "id": "UX-02",
+      "title": "Dedicated My Orders (/orders), shell navigation realignment, exclusive cash checkout, and P0 offer/inspection fixes",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-01"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Move buyer orders, inspections, and offers to /orders (طلباتي) with nav badges, update BottomDock and AppHeader navigation, expose guest variants and /help link, enforce inspection fulfillment before consuming holds, expire accepted offers consistently, allow cancelling active checkout holds, and add direct dispute/review links on orders."
+    },
+    {
+      "id": "UX-03",
+      "title": "Distinct selling channels, seller order items/instructions, donations, and disputes/reviews",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-02"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Simplify managed selling intake with shop drop-off instructions, move merchant application discovery to /sell, render ordered items/sizes/instructions on SellerOrdersSection, warn before stripping inspection badges on edit, fix donation pending/completed badges and private delivery addresses, render dispute evidence, and clear 5/5 review defaults."
+    },
+    {
+      "id": "UX-04",
+      "title": "Complete time-sensitive notifications, exact deep-links, and query error/retry resilience",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-02", "UX-03"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Emit notifications for listing moderation, price offers/counter-offers/acceptances, inspection requests/reports, merchant decisions, and follow-up dispute replies (no self-notifications), deep-link every notification to its exact actionable record, and replace silent empty arrays with error/retry banners."
+    },
+    {
+      "id": "UX-05",
+      "title": "3-tab Admin & Staff workspace, informed 2-step moderation/inspections, counter-ready OrdersQueue, and staff onboarding",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-04"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Split /admin into Operations, Money, and Settings tabs, fix staff 403 on SystemStatusCard, add listing photos/links and 2-step reason confirmation in moderation/inspections, upgrade OrdersQueue with search/filters/seller/phone/parcel readiness, fix dispute badge and staff /disputes default tab, and bypass consumer onboarding for new admins."
     }
   ]
 }

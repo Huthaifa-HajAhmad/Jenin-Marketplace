@@ -70,7 +70,7 @@ describe('DV-40 Shell, Wake-Up Resilience & Invite Persistence', () => {
     );
     renderShell('/');
     expect(await screen.findByText('الخادم يستيقظ الآن… نعيد المحاولة تلقائياً.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'دخول وتوثيق الهاتف' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'سجّل الدخول للمتابعة' })).not.toBeInTheDocument();
   });
 
   it('persists #invite= token in localStorage and sends X-Invitation header', async () => {

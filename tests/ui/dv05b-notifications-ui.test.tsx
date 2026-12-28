@@ -67,7 +67,7 @@ describe('DV-05B Arabic RTL NotificationsPage & FavoriteButton UI', () => {
 
     renderWithRouter(<NotificationsPage />, '/notifications');
     expect(await screen.findByText('الإشعارات')).toBeInTheDocument();
-    expect(screen.getByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute('href', '/auth?return');
   });
 
   it('prefills saved search query from /favorites?q=... and creates a saved search', async () => {

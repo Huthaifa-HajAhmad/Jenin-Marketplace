@@ -1,4 +1,5 @@
 import { GoogleAccess, GoogleLinkedCard } from '@web/components/auth/GoogleAccess';
+import { VerifyAccountPhone } from '@web/components/auth/VerifyAccountPhone';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -177,6 +178,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
             تعديل البيانات
           </Button>
         )}
+        {user.role === 'user' && !user.phoneVerified && <VerifyAccountPhone />}
         {user.role === 'user' && (user.googleLinked ? <GoogleLinkedCard canUnlink={user.phoneVerified} /> : <GoogleAccess link />)}
         <AccountRows user={user} />
         {user.role === 'admin' && <ChangePassword />}

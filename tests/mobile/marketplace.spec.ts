@@ -53,7 +53,7 @@ for (const width of [360, 390]) {
 
 test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page }) => {
   await page.goto(origin + '/donations');
-  await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
+  await page.locator('main').getByRole('link', { name: 'سجّل الدخول للمتابعة' }).click();
   await skipStory(page);
   await page.getByLabel('رقم هاتفك').fill('٠59٩88٧٧66');
   await page.getByRole('button', { name: 'متابعة' }).click();
@@ -247,7 +247,7 @@ test('skip link works while the donations page loads', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#page-content')).toBeFocused();
   resume();
-  await expect(page.locator('#page-content').getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
+  await expect(page.locator('#page-content').getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toBeVisible();
 });
 
 test.describe('simulated API responses', () => {

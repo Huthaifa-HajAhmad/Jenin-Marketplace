@@ -9,6 +9,7 @@ import { useReviewsPage, type ReviewsPageState } from '@web/components/reviews/u
 import { buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { isAccountVerified } from '@web/lib/auth-api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 function PhoneRequired() {
   return (
@@ -17,10 +18,10 @@ function PhoneRequired() {
       <Card>
         <EmptyState
           icon={Lock}
-          title="تأكيد رقم الهاتف مطلوب"
+          title="سجّل الدخول لعرض التقييمات"
           action={
-            <Link to="/auth" className={buttonClass({ variant: 'primary' })}>
-              دخول وتوثيق الهاتف
+            <Link to={SIGN_IN_AND_RETURN} className={buttonClass({ variant: 'primary' })}>
+              سجّل الدخول للمتابعة
             </Link>
           }
         />

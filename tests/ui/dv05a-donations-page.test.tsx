@@ -79,7 +79,7 @@ describe('DV-05A Arabic RTL DonationsPage UI', () => {
 
     renderDonationsPage();
     expect(await screen.findByText('التبرعات الخاصة')).toBeInTheDocument();
-    expect(await screen.findByText('دخول وتوثيق الهاتف')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute('href', '/auth?return');
   });
 
   it('loads /donations?listingId=... deep link and submits a private recipient-paid delivery request', async () => {

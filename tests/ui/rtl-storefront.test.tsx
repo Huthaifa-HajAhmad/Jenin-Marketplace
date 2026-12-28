@@ -108,13 +108,13 @@ describe('Arabic RTL Storefront UI', () => {
   });
 
   it.each([
-    ['/donations', 'دخول وتوثيق الهاتف'],
-    ['/notifications', 'دخول وتوثيق الهاتف'],
+    ['/donations', 'سجّل الدخول للمتابعة'],
+    ['/notifications', 'سجّل الدخول للمتابعة'],
     ['/reports', 'تسجيل الدخول بحساب الإدارة'],
   ])('directs guests at %s to authentication', async (route, label) => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null })));
     renderWithRoute(route);
-    expect(await screen.findByRole('link', { name: label }, { timeout: 5000 })).toHaveAttribute('href', '/auth');
+    expect(await screen.findByRole('link', { name: label }, { timeout: 5000 })).toHaveAttribute('href', '/auth?return');
   });
 
   it('shows live merchant discount validation and ₪161.50 proceeds preview on CreateListingPage', async () => {
@@ -501,7 +501,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(screen.queryByText('منتج مفحوص')).not.toBeInTheDocument();
 
     if (viewer === 'guest') {
-      expect(screen.getByText(/أكّد رقم هاتفك للشراء/)).toBeInTheDocument();
+      expect(screen.getByText(/سجّل الدخول للشراء/)).toBeInTheDocument();
       return;
     }
     expect(screen.getByRole('button', { name: 'إضافة للمفضلة' })).toBeInTheDocument();

@@ -20,6 +20,8 @@ import { buttonClass, EmptyState, Money } from '@web/components/ui';
 import { fetchListingById, isAccountVerified, type AuthUser, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
 import { FULFILLMENT_LABELS_AR } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
+import { ApiError } from '@web/lib/http';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -45,6 +47,15 @@ function ListingDetailSkeleton() {
 }
 
 function ListingNotFound({ error }: { error: Error | null }) {
+  if (error instanceof ApiError && error.status === 403) {
+    return (
+      <EmptyState
+        icon={Lock}
+        title="الدخول بدعوة للمشتركين"
+        action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
+      />
+    );
+  }
   return (
     <EmptyState
       icon={PackageSearch}
@@ -192,9 +203,9 @@ function ListingActions({
   if (!user || !isAccountVerified(user)) {
     return (
       <StickyActionBar>
-        <Link to="/auth" className={buttonClass({ className: 'h-12' })}>
+        <Link to={SIGN_IN_AND_RETURN} className={buttonClass({ className: 'h-12' })}>
           <Lock className="size-4" aria-hidden="true" />
-          {item.listingType === 'donation' ? 'أكّد رقم هاتفك لطلب القطعة' : 'أكّد رقم هاتفك للشراء'}
+          {item.listingType === 'donation' ? 'سجّل الدخول لطلب القطعة' : 'سجّل الدخول للشراء'}
         </Link>
       </StickyActionBar>
     );

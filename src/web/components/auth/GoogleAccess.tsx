@@ -129,7 +129,7 @@ export function GoogleLinkedCard({ canUnlink = true }: { canUnlink?: boolean }) 
         )
       ) : (
         <p className="text-caption text-ink-muted">
-          لإلغاء الربط، سجّل الدخول مرة واحدة برقم هاتفك عبر واتساب أولاً.
+          لإلغاء ربط Google، وثّق رقم هاتفك من قسم تأكيد رقم الهاتف أعلاه أولاً.
         </p>
       )}
       <ErrorBanner message={unlink.error?.message} />

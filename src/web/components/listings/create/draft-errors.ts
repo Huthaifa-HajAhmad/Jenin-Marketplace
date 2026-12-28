@@ -75,5 +75,5 @@ export function focusFirstInvalid(form: HTMLElement) {
   const group = invalid?.querySelector('[data-invalid="true"]') ?? invalid;
   const control = invalid?.matches('[data-invalid]') ? group?.querySelector<HTMLElement>('input, button') : invalid;
   control?.focus({ preventScroll: true });
-  control?.scrollIntoView({ block: 'center' });
+  control?.scrollIntoView?.({ block: 'center' });
 }

@@ -9,6 +9,7 @@ import { Card, EmptyState, buttonClass } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { isAccountVerified } from '@web/lib/auth-api';
 import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 /** A live region that stays in the page, so new messages are announced. Some messages also take focus. */
 function CheckoutStatus({ page: { notice, statusRef } }: { page: CartCheckoutState }) {
@@ -58,7 +59,7 @@ export function CartCheckoutPage() {
           headingLevel={1}
           icon={ShoppingBag}
           title="سلة المشتريات"
-          action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>}
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
         />
       </Card>
     );

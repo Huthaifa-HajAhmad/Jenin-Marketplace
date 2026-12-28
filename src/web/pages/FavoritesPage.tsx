@@ -9,6 +9,7 @@ import { Button, buttonClass, Card, EmptyState, FadeInImage, Money, PageTitle } 
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchFavorites, type FavoriteItemDto } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useAccount } from '@web/lib/use-account';
 
 function NoPhoto() {
@@ -92,7 +93,7 @@ export function FavoritesPage() {
           {!initialQuery && <SavedSearchesSection userId={user.id} initialQuery="" />}
         </>
       ) : (
-        <EmptyState icon={Heart} title="سجّل الدخول لحفظ القطع" action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>} />
+        <EmptyState icon={Heart} title="سجّل الدخول لحفظ القطع" action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>} />
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { PayoutSummary } from '@web/components/listings/create/PayoutSummary';
 import { useCreateListing } from '@web/components/listings/create/use-create-listing';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
 import { isAccountVerified, type AuthUser } from '@web/lib/api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
 
 /** Mounted only once the account is known, so the form can start from the member's town and saved draft. */
@@ -40,8 +41,8 @@ export function CreateListingPage() {
         <EmptyState
           headingLevel={1}
           icon={Lock}
-          title="أكّد رقم هاتفك لإضافة قطعة"
-          action={<Link to="/auth" className={buttonClass({ fullWidthOnMobile: true })}>دخول وتوثيق الهاتف</Link>}
+          title="سجّل الدخول لإضافة قطعة"
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass({ fullWidthOnMobile: true })}>سجّل الدخول للمتابعة</Link>}
         />
       </Card>
     );

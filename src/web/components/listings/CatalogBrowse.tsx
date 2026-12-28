@@ -7,6 +7,7 @@ import { ListingCard, ListingCardSkeleton } from '@web/components/listings/Listi
 import { Notice } from '@web/components/listings/Notice';
 import { type CatalogBrowse } from '@web/components/listings/use-catalog-browse';
 import { Button, buttonClass, Card, EmptyState, Input, Segmented } from '@web/components/ui';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 const CHANNEL_TABS = [
   { value: 'all', label: 'الكل' },
@@ -126,7 +127,7 @@ function CatalogProblem({ browse }: { browse: CatalogBrowse }) {
   const { catalog } = browse;
   if (catalog.isError) {
     return (catalog.error as { status?: number }).status === 403 ? (
-      <EmptyState icon={Lock} title="الدخول بدعوة للمشتركين" action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>} />
+      <EmptyState icon={Lock} title="الدخول بدعوة للمشتركين" action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>} />
     ) : (
       <Card className="space-y-3">
         <Notice tone="error">{catalog.error.message}</Notice>
