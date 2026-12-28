@@ -7,6 +7,7 @@ import { CaseQueueHeader, DisputeCaseList } from '@web/components/disputes/Dispu
 import { useDisputePage } from '@web/components/disputes/use-dispute-page';
 import { Badge, buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
+import { isAccountVerified } from '@web/lib/auth-api';
 
 /** Shown instead of the page until the user has a confirmed phone number. */
 function PhoneRequired() {
@@ -52,7 +53,7 @@ export function DisputesPage() {
   if (page.me.isLoading) {
     return <PageLoading />;
   }
-  if (!page.user?.phoneVerified) return <PhoneRequired />;
+  if (!isAccountVerified(page.user)) return <PhoneRequired />;
   const { notice, errorMsg } = page.feedback;
   return (
     <div className="space-y-6">

@@ -11,11 +11,14 @@ const INVITE_STORAGE_KEY = 'jenin_invite_token';
 const PENDING_PHONE_STORAGE_KEY = 'jenin_pending_phone';
 const PENDING_GOOGLE_STORAGE_KEY = 'jenin:pending-google';
 const GOOGLE_LINK_OUTCOME_KEY = 'jenin:google-link-outcome';
+const GOOGLE_AUTH_HINT_KEY = 'jenin:google-auth-enabled';
 
 export type GoogleLinkOutcome = 'linked' | 'conflict' | 'admin_not_allowed';
 
 export interface PendingGoogleState {
   label: string | null;
+  suggestedName?: string | null;
+  mode: 'link' | 'signup';
   expiresAt: string;
 }
 
@@ -184,7 +187,12 @@ export function readPendingGoogleState(nowMs = Date.now()): PendingGoogleState |
     clearPendingGoogleState();
     return null;
   }
-  return { label: typeof state.label === 'string' ? state.label : null, expiresAt: state.expiresAt };
+  return {
+    label: typeof state.label === 'string' ? state.label : null,
+    suggestedName: typeof state.suggestedName === 'string' ? state.suggestedName : null,
+    mode: state.mode === 'signup' ? 'signup' : 'link',
+    expiresAt: state.expiresAt,
+  };
 }
 
 export function clearPendingGoogleState(): void {
@@ -203,6 +211,15 @@ export function readGoogleLinkOutcome(): GoogleLinkOutcome | null {
 
 export function clearGoogleLinkOutcome(): void {
   safeSessionRemove(GOOGLE_LINK_OUTCOME_KEY);
+}
+
+export function hasGoogleAuthHint(): boolean {
+  return safeStorageGet(GOOGLE_AUTH_HINT_KEY) === '1';
+}
+
+export function saveGoogleAuthHint(enabled: boolean): void {
+  if (enabled) safeStorageSet(GOOGLE_AUTH_HINT_KEY, '1');
+  else safeStorageRemove(GOOGLE_AUTH_HINT_KEY);
 }
 
 function toApiError(status: number, payload: unknown): ApiError {
@@ -237,7 +254,9 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
   // A gateway error page is HTML, not JSON: treat an unreadable body as "no body".
   const payload: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 410 && invite) forgetRejectedInvite(payload);
+    if (invite && (res.status === 410 || (res.status === 403 && path === '/api/auth/google/complete'))) {
+      forgetRejectedInvite(payload);
+    }
     throw toApiError(res.status, payload);
   }
   return payload as T;

@@ -1,26 +1,37 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import Database from 'better-sqlite3';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
-import { DevPhoneVerificationAdapter, StaffChallengePhoneAdapter } from '../../src/server/adapters/phone-verification';
+import {
+  DevPhoneVerificationAdapter,
+  StaffChallengePhoneAdapter,
+  maskPhoneE164,
+} from '../../src/server/adapters/phone-verification';
 import { openDatabase } from '../../src/server/db/connection';
+import { MIGRATIONS } from '../../src/server/db/migrations';
 import { serverSettings } from '../../src/server/settings';
-import { users } from '../../src/server/db/schema';
+import { listingPhotos, listings, users } from '../../src/server/db/schema';
 import { createApp } from '../../src/server/http/app';
 import { ensureInvited, addAdmin } from '../../src/server/services/admins';
 import { createSession } from '../../src/server/services/auth-service';
 import { setAdminPassword } from '../../src/server/services/admin-password';
+import { selectDonationRecipient } from '../../src/server/services/donation-service';
 import { issueInvite } from '../../src/server/services/invitations';
+import { listPendingPhoneRequests } from '../../src/server/services/staff-confirmation';
 
 const verify = vi.hoisted(() => vi.fn());
 vi.mock('google-auth-library', () => ({ OAuth2Client: class { verifyIdToken = verify; } }));
 
-function fixture(enabled = true, devOtp = false) {
+function fixture(enabled = true, devOtp = false, inviteOnly = true) {
   const db = openDatabase(':memory:');
   onTestFinished(() => { db.sqlite.close(); });
   const app = createApp({
     ...db,
     otpProvider: devOtp ? new DevPhoneVerificationAdapter() : new StaffChallengePhoneAdapter(),
     imageStorage: new LocalDiskImageStorage('.'),
-    config: { inviteOnly: true, trustProxy: true, googleClientId: enabled ? 'pilot.apps.googleusercontent.com' : undefined },
+    config: { inviteOnly, trustProxy: true, googleClientId: enabled ? 'pilot.apps.googleusercontent.com' : undefined },
   });
   const account = (id: string, role: 'user' | 'admin' = 'user', phone = '+97059900000' + id) => {
     const createdAt = new Date().toISOString();
@@ -31,11 +42,11 @@ function fixture(enabled = true, devOtp = false) {
   verify.mockReset().mockResolvedValue({
     getPayload: () => ({ sub: 'stable-id', email: 'member@example.com', email_verified: true }),
   });
-  const send = (cookie = '') => app.request('/api/auth/google' + (cookie ? '/link' : ''), {
-    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie },
+  const send = (cookie = '', extraHeaders: Record<string, string> = {}) => app.request('/api/auth/google' + (cookie ? '/link' : ''), {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie, ...extraHeaders },
     body: JSON.stringify({ credential: 'signed-token' }),
   });
-  return { app, send, account, sqlite: db.sqlite };
+  return { app, send, account, sqlite: db.sqlite, db: db.db };
 }
 
 function cookiePair(res: Response, name: string): string {
@@ -318,4 +329,455 @@ it('requires a domain before enabling Google in production', () => {
   expect(() => serverSettings({
     NODE_ENV: 'production', TRUSTED_ORIGINS: 'https://192.0.2.1', GOOGLE_CLIENT_ID: 'pilot.apps.googleusercontent.com',
   })).toThrow(/Google sign-in requires a domain/);
+});
+
+it('starts a direct Google signup when an invite token is valid without consuming it yet', async () => {
+  const { app, send, sqlite } = fixture();
+  const { id: inviteId, token } = issueInvite(sqlite);
+  verify.mockResolvedValueOnce({
+    getPayload: () => ({ sub: 'new-google-sub', email: 'sara@example.com', email_verified: true, name: 'سارة' }),
+  });
+
+  const pendingRes = await send('', { 'x-invitation': token });
+  expect(pendingRes.status).toBe(200);
+  const pendingCookie = cookiePair(pendingRes, 'jenin_google_link');
+  expect(pendingRes.headers.getSetCookie().find((c) => c.startsWith('jenin_google_link=')) ?? '').toContain('HttpOnly');
+  expect(await pendingRes.json()).toMatchObject({
+    pendingLink: true,
+    pendingMode: 'signup',
+    googleLabel: 'sara@example.com',
+    suggestedName: 'سارة',
+  });
+  expect(sqlite.prepare('SELECT used_at FROM pilot_invitations WHERE id = ?').pluck().get(inviteId)).toBeNull();
+  expect(sqlite.prepare('SELECT COUNT(*) FROM users').pluck().get()).toBe(0);
+
+  const meRes = await app.request('/api/auth/me', { headers: { host: 'souqjenin.dpdns.org', cookie: pendingCookie } });
+  expect(await meRes.json()).toMatchObject({
+    user: null,
+    pendingGoogle: { label: 'sara@example.com', suggestedName: 'سارة', mode: 'signup' },
+  });
+});
+
+it('completes a direct Google signup atomically with phone and no WhatsApp step, then signs in in 1 tap', async () => {
+  const { app, send, sqlite } = fixture();
+  const { id: inviteId, token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'signup-sub', email: 'sara@example.com', email_verified: true, name: 'سارة' }),
+  });
+
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': token }), 'jenin_google_link');
+  const completeRes = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'سارة', area: 'جنين', phone: '0597778899', isAdultConfirmed: true }),
+  });
+  expect(completeRes.status).toBe(200);
+  expect(completeRes.headers.getSetCookie().some((c) => c.startsWith('jenin_google_link=;'))).toBe(true);
+  expect(completeRes.headers.getSetCookie().some((c) => c.startsWith('jenin_session='))).toBe(true);
+  expect(await completeRes.json()).toMatchObject({
+    user: {
+      aliasName: 'سارة',
+      area: 'جنين',
+      role: 'user',
+      phoneVerified: false,
+      googleLinked: true,
+      accountVerified: true,
+      isAdultConfirmed: true,
+    },
+  });
+  expect(sqlite.prepare('SELECT used_at FROM pilot_invitations WHERE id = ?').pluck().get(inviteId)).not.toBeNull();
+
+  const secondLogin = await send();
+  expect(secondLogin.status).toBe(200);
+  expect(secondLogin.headers.get('set-cookie')).toContain('jenin_session=');
+  expect(await secondLogin.json()).toMatchObject({ user: { aliasName: 'سارة', googleLinked: true, phoneVerified: false, accountVerified: true } });
+});
+
+it('grants full market access to Google-only members and allows deleting their own account', async () => {
+  const { app, send, sqlite } = fixture();
+  const { token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'market-sub', email: 'buyer@example.com', email_verified: true, name: 'ندى' }),
+  });
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': token }), 'jenin_google_link');
+  const completeRes = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'ندى', area: 'جنين', phone: '0598887766', isAdultConfirmed: true }),
+  });
+  const sessionCookie = cookiePair(completeRes, 'jenin_session');
+
+  expect((await app.request('/api/nav-counts', { headers: { cookie: sessionCookie } })).status).toBe(200);
+  expect((await app.request('/api/listings?listingType=donation', { headers: { cookie: sessionCookie } })).status).toBe(200);
+  expect((await app.request('/api/auth/profile', {
+    method: 'PATCH',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({ aliasName: 'ندى الجديدة', area: 'قباطية' }),
+  })).status).toBe(200);
+  const createListingRes = await app.request('/api/seller/listings', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({}),
+  });
+  expect(createListingRes.status).toBe(400);
+  expect((await app.request('/api/auth/account', {
+    method: 'DELETE',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({ confirm: true }),
+  })).status).toBe(200);
+});
+
+it('blocks unlinking Google while phone is unverified and allows it after phone verification', async () => {
+  const { app, send, sqlite } = fixture(true, true);
+  const { token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'unlink-sub', email: 'u@example.com', email_verified: true, name: 'عمر' }),
+  });
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': token }), 'jenin_google_link');
+  const completeRes = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'عمر', area: 'جنين', phone: '0591114455', isAdultConfirmed: true }),
+  });
+  const sessionCookie = cookiePair(completeRes, 'jenin_session');
+
+  const blocked = await app.request('/api/auth/google/link', {
+    method: 'DELETE',
+    headers: { origin: 'http://localhost', cookie: sessionCookie },
+  });
+  expect(blocked.status).toBe(409);
+
+  // Unauthenticated OTP request without an invite cannot claim an unverified Google-only phone
+  const unauthOtp = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone: '+970591114455' }),
+  });
+  expect(unauthOtp.status).toBe(403);
+
+  // Authenticated in-session OTP verification verifies the phone and unlocks unlink
+  const otpRes = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({ phone: '+970591114455' }),
+  });
+  expect(otpRes.status).toBe(200);
+  const { devCode } = await otpRes.json() as { devCode: string };
+  const verified = await app.request('/api/auth/verify-otp', {
+    method: 'POST', headers: { 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({ phone: '+970591114455', code: devCode }),
+  });
+  expect(verified.status).toBe(200);
+  expect(await verified.json()).toMatchObject({ user: { phoneVerified: true, googleLinked: true, accountVerified: true } });
+
+  const allowed = await app.request('/api/auth/google/link', {
+    method: 'DELETE',
+    headers: { origin: 'http://localhost', cookie: sessionCookie },
+  });
+  expect(allowed.status).toBe(200);
+  expect(await allowed.json()).toEqual({ linked: false });
+});
+
+it('prevents pre-account hijacking when a WhatsApp user verifies a phone claimed unverified by a Google signup', async () => {
+  const { app, send, sqlite } = fixture(true, true);
+  const { token: attackerInvite } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'attacker-sub', email: 'atk@example.com', email_verified: true, name: 'مهاجم' }),
+  });
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': attackerInvite }), 'jenin_google_link');
+  const atkComplete = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': attackerInvite, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'مهاجم', area: 'جنين', phone: '0597001111', isAdultConfirmed: true }),
+  });
+  expect(atkComplete.status).toBe(200);
+  const atkId = ((await atkComplete.json()) as { user: { id: string } }).user.id;
+
+  // Staff list must not treat the unverified Google contact phone as an existing verified member
+  sqlite.prepare(
+    "INSERT INTO otp_challenges (id, phone_e164, code_hash, invitation_id, staff_confirmed, attempts, expires_at, created_at) VALUES ('otp_chk', '+970597001111', 'hash', NULL, 0, 0, '2099-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')",
+  ).run();
+  const pendingReq = listPendingPhoneRequests(sqlite, new Date('2026-01-01T00:00:00.000Z')).find((r) => r.reference === 'otp_chk');
+  expect(pendingReq?.isMember).toBe(false);
+
+  // Victim verifies the same phone using their own invite in a separate browser
+  const { id: victimInviteId, token: victimInvite } = issueInvite(sqlite);
+  const otpRes = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-invitation': victimInvite },
+    body: JSON.stringify({ phone: '+970597001111' }),
+  });
+  expect(otpRes.status).toBe(200);
+  const { devCode } = await otpRes.json() as { devCode: string };
+  const verified = await app.request('/api/auth/verify-otp', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-invitation': victimInvite },
+    body: JSON.stringify({ phone: '+970597001111', code: devCode }),
+  });
+  expect(verified.status).toBe(200);
+  const victimUser = ((await verified.json()) as { user: { id: string; phoneVerified: boolean; googleLinked: boolean; isAdultConfirmed: boolean } }).user;
+  expect(victimUser.id).not.toBe(atkId);
+  expect(victimUser.phoneVerified).toBe(true);
+  expect(victimUser.googleLinked).toBe(false);
+  expect(victimUser.isAdultConfirmed).toBe(false);
+  expect(sqlite.prepare('SELECT used_at, user_id FROM pilot_invitations WHERE id = ?').get(victimInviteId))
+    .toMatchObject({ user_id: victimUser.id });
+  expect(sqlite.prepare('SELECT phone_e164 FROM users WHERE id = ?').pluck().get(atkId)).toBe(`unverified-${atkId}`);
+  expect(maskPhoneE164(`unverified-${atkId}`)).toBe('غير مؤكد');
+  expect(maskPhoneE164(`deleted-${atkId}`)).toBe('حساب محذوف');
+
+  // Attacker's Google login stays isolated to attacker's own account
+  const atkAgain = await send();
+  expect(atkAgain.status).toBe(200);
+  expect(((await atkAgain.json()) as { user: { id: string } }).user.id).toBe(atkId);
+});
+
+it('refuses to merge a Google signup onto an already-registered phone and allows typo retry without downgrading', async () => {
+  const { app, account, send, sqlite } = fixture(true, true);
+  account('existing', 'user', '+970599444555');
+  account('adm', 'admin', '+970599000009');
+  await setAdminPassword(sqlite, 'adm', 'زيتون-جنين-2026');
+  const { id: inviteId, token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'collision-sub', email: 'c@example.com', email_verified: true, name: 'رامي' }),
+  });
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': token }), 'jenin_google_link');
+
+  const collision = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'رامي', area: 'جنين', phone: '+972599444555', isAdultConfirmed: true }),
+  });
+  expect(collision.status).toBe(409);
+  const collisionBody = await collision.json() as { code: string; error: string };
+  expect(collisionBody.code).toBe('PHONE_ALREADY_REGISTERED');
+  expect(collisionBody.error).not.toContain('لربط Google');
+  expect(sqlite.prepare('SELECT used_at FROM pilot_invitations WHERE id = ?').pluck().get(inviteId)).toBeNull();
+  expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts').pluck().get()).toBe(0);
+
+  // Pending signup cookie stays in 'signup' mode so correcting a typo works
+  const meRes = await app.request('/api/auth/me', { headers: { host: 'souqjenin.dpdns.org', cookie: pendingCookie } });
+  expect(await meRes.json()).toMatchObject({ pendingGoogle: { mode: 'signup' } });
+
+  const adminCollision = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'رامي', area: 'جنين', phone: '+970599000009', isAdultConfirmed: true }),
+  });
+  expect(adminCollision.status).toBe(409);
+  expect(((await adminCollision.json()) as { error: string }).error).not.toContain('واتساب');
+
+  const retryOk = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'رامي', area: 'جنين', phone: '+970599444999', isAdultConfirmed: true }),
+  });
+  expect(retryOk.status).toBe(200);
+  expect(await retryOk.json()).toMatchObject({ user: { aliasName: 'رامي', googleLinked: true, phoneVerified: false } });
+});
+
+it('rate-limits Google signup completion per Google subject across different IPs and fresh cookies', async () => {
+  const { app, account, send, sqlite } = fixture(true, true);
+  account('target', 'user', '+970599888111');
+  const { token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'probe-sub', email: 'p@example.com', email_verified: true, name: 'فاحص' }),
+  });
+
+  const statuses: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    const ip = `198.51.100.${i + 1}`;
+    const c = cookiePair(await send('', { 'x-invitation': token, 'x-forwarded-for': ip }), 'jenin_google_link');
+    const r = await app.request('/api/auth/google/complete', {
+      method: 'POST',
+      headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, 'x-forwarded-for': ip, cookie: c },
+      body: JSON.stringify({ aliasName: 'فاحص', area: 'جنين', phone: '+970599888111', isAdultConfirmed: true }),
+    });
+    statuses.push(r.status);
+  }
+  expect(statuses.slice(0, 5)).toEqual([409, 409, 409, 409, 409]);
+  expect(statuses[5]).toBe(429);
+});
+
+it('handles expired, invalid, missing, and open-mode invitations on Google signup', async () => {
+  const { app, send, sqlite } = fixture();
+  const { id: expId, token: expToken } = issueInvite(sqlite);
+  sqlite.prepare('UPDATE pilot_invitations SET expires_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', expId);
+  expect((await send('', { 'x-invitation': expToken })).status).toBe(410);
+
+  // Stale/invalid invite token falls back to link mode instead of locking returning members in a 403 loop
+  const invalidInvite = await send('', { 'x-invitation': 'not-a-valid-token' });
+  expect(invalidInvite.status).toBe(200);
+  expect(await invalidInvite.json()).toMatchObject({ pendingLink: true, pendingMode: 'link' });
+  const linkCookie = cookiePair(invalidInvite, 'jenin_google_link');
+  const completeWithLink = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: linkCookie },
+    body: JSON.stringify({ aliasName: 'سارة', area: 'جنين', phone: '0592223399', isAdultConfirmed: true }),
+  });
+  expect(completeWithLink.status).toBe(401);
+
+  const missingInvite = await send();
+  expect(missingInvite.status).toBe(200);
+  expect(await missingInvite.json()).toMatchObject({ pendingLink: true, pendingMode: 'link' });
+
+  const open = fixture(true, false, false);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'open-sub', email: 'open@example.com', email_verified: true, name: 'منى' }),
+  });
+  const openPending = await open.send();
+  expect(openPending.status).toBe(200);
+  expect(await openPending.json()).toMatchObject({ pendingLink: true, pendingMode: 'signup', suggestedName: 'منى' });
+  const openCookie = cookiePair(openPending, 'jenin_google_link');
+  const openComplete = await open.app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: openCookie },
+    body: JSON.stringify({ aliasName: 'منى', area: 'جنين', phone: '0592223344', isAdultConfirmed: true }),
+  });
+  expect(openComplete.status).toBe(200);
+  expect(await openComplete.json()).toMatchObject({ user: { aliasName: 'منى', googleLinked: true, phoneVerified: false, accountVerified: true } });
+});
+
+it('revokes Google access when promoting a Google-only member to admin', async () => {
+  const { app, send, sqlite } = fixture();
+  const { token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'promo-sub', email: 'promo@example.com', email_verified: true, name: 'ليلى' }),
+  });
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': token }), 'jenin_google_link');
+  const completeRes = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'ليلى', area: 'جنين', phone: '0595551122', isAdultConfirmed: true }),
+  });
+  const { user: { id } } = await completeRes.json() as { user: { id: string } };
+  expect(sqlite.prepare('SELECT COUNT(*) FROM sessions WHERE user_id = ?').pluck().get(id)).toBe(1);
+
+  addAdmin(sqlite, { phone: '+970595551122', name: 'ليلى' }, new Date().toISOString());
+  expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts WHERE user_id = ?').pluck().get(id)).toBe(0);
+  expect(sqlite.prepare('SELECT COUNT(*) FROM sessions WHERE user_id = ?').pluck().get(id)).toBe(0);
+  expect((await send()).status).toBe(200); // unknown subject again, not signed in as admin
+});
+
+it('lets Google-only members create listings, rejects non-user role in donations, and upgrades v21 pending links', async () => {
+  const { app, send, sqlite, db } = fixture();
+  const { token } = issueInvite(sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'seller-sub', email: 'seller@example.com', email_verified: true, name: 'أحمد' }),
+  });
+  const pendingCookie = cookiePair(await send('', { 'x-invitation': token }), 'jenin_google_link');
+  const completeRes = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pendingCookie },
+    body: JSON.stringify({ aliasName: 'أحمد', area: 'جنين', phone: '0594441100', isAdultConfirmed: true }),
+  });
+  const sessionCookie = cookiePair(completeRes, 'jenin_session');
+  const { user: { id: sellerId } } = await completeRes.json() as { user: { id: string } };
+  const nowIso = new Date().toISOString();
+
+  db.insert(listingPhotos).values({
+    id: 'ph_g1', uploaderId: sellerId, listingId: null, displayKey: 'd1.webp', thumbKey: 't1.webp', width: 800, height: 800, sortOrder: 0, createdAt: nowIso,
+  }).run();
+  const created = await app.request('/api/seller/listings', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({
+      sellerChannel: 'personal',
+      listingType: 'sale',
+      serviceMode: 'self',
+      category: 'dresses',
+      titleAr: 'فستان قطني أنيق',
+      descriptionAr: 'بحالة ممتازة وملبوس مرة واحدة فقط',
+      colorAr: 'أخضر',
+      sizeLabel: 'M',
+      sizeType: 'letter',
+      condition: 'like_new',
+      noKnownDefects: true,
+      measurements: { chestWidthCm: 48, waistCm: 38, lengthCm: 110 },
+      priceAgorot: 8000,
+      fulfillmentOptions: ['shop_pickup'],
+      area: 'جنين',
+      photoIds: ['ph_g1'],
+    }),
+  });
+  expect(created.status).toBe(201);
+
+  // Donation role guard: staff row manually given a google_accounts entry with phone_verified=0 is rejected
+  db.insert(users).values({
+    id: 'stf_g', role: 'staff', aliasName: 'موظف', phoneE164: '+970599123000', phoneVerified: false, isAdultConfirmed: true, createdAt: nowIso,
+  }).run();
+  sqlite.prepare("INSERT INTO google_accounts(subject, user_id) VALUES ('stf-sub', 'stf_g')").run();
+  db.insert(listings).values({
+    id: 'don_1', sellerId, sellerChannel: 'personal', listingType: 'donation', serviceMode: 'self', category: 'dresses',
+    titleAr: 'فستان للتبرع', descriptionAr: 'نظيف ومرتب', colorAr: 'أبيض', sizeLabel: 'M', sizeType: 'letter', condition: 'good',
+    priceAgorot: 0, feeRateBps: 0, expectedFeeAgorot: 0, expectedProceedsAgorot: 0, area: 'جنين',
+    moderationStatus: 'active', normalizedText: 'فستان للتبرع', expiresAt: '2099-01-01T00:00:00.000Z', createdAt: nowIso, updatedAt: nowIso,
+  }).run();
+  sqlite.prepare(
+    "INSERT INTO donation_requests (id, listing_id, requester_id, donor_id, delivery_area, note_ar, status, created_at, updated_at) VALUES ('dr_1', 'don_1', 'stf_g', ?, 'جنين', 'طلب', 'pending', ?, ?)",
+  ).run(sellerId, nowIso, nowIso);
+  const denied = selectDonationRecipient({ sqlite }, sellerId, 'dr_1');
+  expect(denied.ok).toBe(false);
+
+  // Migration 22 preserves pre-existing v21 pending_google_links rows with mode='link' and suggested_name=NULL
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenin-mig22-'));
+  onTestFinished(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  const dbFile = path.join(tmpDir, 'v21.db');
+  const legacy = new Database(dbFile);
+  legacy.exec('CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)');
+  for (const m of MIGRATIONS.filter((x) => x.version <= 21)) {
+    m.apply(legacy);
+    legacy.prepare('INSERT INTO schema_migrations VALUES (?, ?, CURRENT_TIMESTAMP)').run(m.version, m.name);
+  }
+  legacy.prepare(
+    "INSERT INTO pending_google_links (token_hash, subject, label, expires_at, created_at) VALUES ('h1', 'sub1', 'old@example.com', '2099-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')",
+  ).run();
+  legacy.close();
+  const upgraded = openDatabase(dbFile);
+  onTestFinished(() => { upgraded.sqlite.close(); });
+  const row = upgraded.sqlite.prepare('SELECT label, suggested_name, mode FROM pending_google_links WHERE token_hash = ?').get('h1');
+  expect(row).toEqual({ label: 'old@example.com', suggested_name: null, mode: 'link' });
+});
+
+it('validates Google signup completion and sanitizes suggestedName', async () => {
+  const { app, account, send, sqlite } = fixture();
+  const { token } = issueInvite(sqlite);
+  // Missing pending cookie
+  expect((await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token },
+    body: JSON.stringify({ aliasName: 'سارة', area: 'جنين', phone: '0593334455', isAdultConfirmed: true }),
+  })).status).toBe(401);
+
+  // Dirty Google display name containing phone number is not pre-filled
+  verify.mockResolvedValueOnce({
+    getPayload: () => ({ sub: 'dirty-sub', email: 'dirty@example.com', email_verified: true, name: 'Call 0591234567' }),
+  });
+  const dirtyRes = await send('', { 'x-invitation': token });
+  const dirtyJson = await dirtyRes.json() as { suggestedName: string | null };
+  expect(dirtyJson.suggestedName).toBeNull();
+  const dirtyCookie = cookiePair(dirtyRes, 'jenin_google_link');
+
+  // Validation failures return 400 without consuming cookie
+  for (const body of [
+    { aliasName: 'سارة', area: 'أخرى', phone: '0593334455', isAdultConfirmed: true },
+    { aliasName: 'سارة', area: 'جنين', phone: '123', isAdultConfirmed: true },
+    { aliasName: 'سارة 0591234567', area: 'جنين', phone: '0593334455', isAdultConfirmed: true },
+  ]) {
+    expect((await app.request('/api/auth/google/complete', {
+      method: 'POST',
+      headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: dirtyCookie },
+      body: JSON.stringify(body),
+    })).status).toBe(400);
+  }
+
+  // Already-linked subject returns 409
+  const c1 = account('u1', 'user', '+970599666777');
+  verify.mockResolvedValueOnce({
+    getPayload: () => ({ sub: 'dirty-sub', email: 'dirty@example.com', email_verified: true }),
+  });
+  expect((await send(c1)).status).toBe(200);
+  const linkedConflict = await app.request('/api/auth/google/complete', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: dirtyCookie },
+    body: JSON.stringify({ aliasName: 'سارة', area: 'جنين', phone: '0593334455', isAdultConfirmed: true }),
+  });
+  expect(linkedConflict.status).toBe(409);
+  expect(await linkedConflict.json()).toMatchObject({ code: 'GOOGLE_ALREADY_LINKED' });
 });

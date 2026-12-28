@@ -71,7 +71,10 @@ export function listPendingPhoneRequests(sqlite: Database.Database, now: Date): 
       COALESCE(u.alias_name, i.note) AS name, u.id IS NOT NULL AS isMember
     FROM otp_challenges c
     LEFT JOIN users u ON u.id = (
-      SELECT id FROM users WHERE substr(phone_e164, -9) = substr(c.phone_e164, -9) LIMIT 1
+      SELECT id FROM users
+      WHERE substr(phone_e164, -9) = substr(c.phone_e164, -9)
+        AND (phone_verified = 1 OR role <> 'user')
+      LIMIT 1
     )
     LEFT JOIN pilot_invitations i ON i.id = c.invitation_id
     WHERE c.staff_confirmed = 0 AND c.consumed_at IS NULL AND c.expires_at > ?

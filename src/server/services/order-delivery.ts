@@ -25,10 +25,12 @@ export function withBuyerContact<T extends DbOrder>(db: AppDb, rows: T[]) {
     const details = needsDelivery(order)
       ? db.select().from(deliveryDetails).where(eq(deliveryDetails.checkoutSessionId, order.checkoutSessionId)).get()
       : undefined;
+    const accountPhone =
+      buyer.phone.startsWith('deleted-') || buyer.phone.startsWith('unverified-') ? null : buyer.phone;
     return {
       ...order,
       buyerAlias: buyer.aliasName,
-      delivery: details ? { town: details.town, landmark: details.landmark, phone: details.phone ?? buyer.phone } : null,
+      delivery: details ? { town: details.town, landmark: details.landmark, phone: details.phone ?? accountPhone } : null,
     };
   });
 }

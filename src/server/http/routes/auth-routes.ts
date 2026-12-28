@@ -53,6 +53,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
       {
         ...deps, staffWhatsapp: deps.config?.staffWhatsapp,
         clientKey,
+        authenticatedUserId: getAuthenticatedUser(c, deps)?.id,
         invitation: deps.config?.inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
       },
       parsed.data.phone,
@@ -99,6 +100,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     const result = await verifyPhoneOtp(
       {
         ...deps, staffWhatsapp: deps.config?.staffWhatsapp,
+        authenticatedUserId: getAuthenticatedUser(c, deps)?.id,
         invitation: deps.config?.inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
       },
       parsed.data,

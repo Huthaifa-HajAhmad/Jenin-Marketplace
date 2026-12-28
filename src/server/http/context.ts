@@ -52,19 +52,25 @@ export interface AppDependencies {
 
 export type DbUser = typeof users.$inferSelect;
 
+export function hasGoogleAccount(sqlite: Database.Database, userId: string): boolean {
+  return Boolean(sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id = ?').get(userId));
+}
+
+export function isVerifiedAccount(sqlite: Database.Database, user: DbUser | null | undefined): boolean {
+  return Boolean(user && (user.phoneVerified || (user.role === 'user' && hasGoogleAccount(sqlite, user.id))));
+}
+
 export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
+  const googleLinked = user.role === 'user' && hasGoogleAccount(deps.sqlite, user.id);
   return {
-    ...(deps.config?.googleClientId && {
-      googleLinked:
-        user.role === 'user' &&
-        Boolean(deps.sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id=?').get(user.id)),
-    }),
+    ...(deps.config?.googleClientId && { googleLinked }),
     id: user.id,
     aliasName: user.aliasName,
     area: user.area,
     role: user.role,
     phoneMasked: maskPhoneE164(user.phoneE164),
     phoneVerified: user.phoneVerified,
+    accountVerified: Boolean(user.phoneVerified || googleLinked),
     isAdultConfirmed: user.isAdultConfirmed,
     isApprovedMerchant: user.isApprovedMerchant,
     merchantApplicationStatus: user.merchantApplicationStatus,
@@ -177,7 +183,7 @@ export function getAuthenticatedUser(c: Context, deps: AppDependencies): DbUser 
 
 export function requireVerifiedPhone(c: Context, deps: AppDependencies): DbUser | Response {
   const user = getAuthenticatedUser(c, deps);
-  if (!user || !user.phoneVerified || !user.isAdultConfirmed) {
+  if (!user || !isVerifiedAccount(deps.sqlite, user) || !user.isAdultConfirmed) {
     return c.json(
       {
         error: 'توثيق رقم الهاتف (+970 / +972) وتأكيد العمر 18+ مطلوبان لإتمام هذه العملية.',

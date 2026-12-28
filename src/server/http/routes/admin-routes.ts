@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import type { NavCountsResponse } from '../../../shared/contracts/api';
 import { deliverQueuedNotifications } from '../../services/notification-delivery';
 import { listPendingPhoneRequests } from '../../services/staff-confirmation';
-import { getAuthenticatedUser, type AppDependencies } from '../context';
+import { getAuthenticatedUser, isVerifiedAccount, type AppDependencies } from '../context';
 import { scalarCount } from './admin-helpers';
 import { registerAdminModerationRoutes } from './admin-moderation-routes';
 import { registerAdminPilotOpsRoutes } from './admin-pilot-ops-routes';
@@ -13,7 +13,7 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
     if (!user) {
       return c.json({ error: 'يرجى تسجيل الدخول أولاً.' }, 401);
     }
-    if (!user.phoneVerified || !user.isAdultConfirmed) {
+    if (!isVerifiedAccount(deps.sqlite, user) || !user.isAdultConfirmed) {
       return c.json(
         {
           error: 'توثيق رقم الهاتف (+970 / +972) وتأكيد العمر 18+ مطلوبان لإتمام هذه العملية.',

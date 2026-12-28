@@ -8,6 +8,7 @@ import { listingPhotos, listingVariants, listings, users } from '../db/schema';
 import { getPublicListingById } from './listing-search';
 import { countApprovedListings } from './listing-trust';
 import { archiveExpiredListings, expireStaleHolds, getVariantAvailability } from './inventory-service';
+import { isVerifiedAccount } from '../http/context';
 
 
 export interface ListingServiceDeps {
@@ -44,7 +45,7 @@ export function createSellerListing(
 
     const sellerContext: SellerContext = {
       userId: user.id,
-      phoneVerified: user.phoneVerified,
+      phoneVerified: isVerifiedAccount(deps.sqlite, user),
       isAdultConfirmed: user.isAdultConfirmed,
       isApprovedMerchant: user.isApprovedMerchant,
       isFlagged: user.isFlagged,

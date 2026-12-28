@@ -30,7 +30,13 @@ declare global {
 
 type GoogleAuthResponse =
   | (Awaited<ReturnType<typeof fetchMe>> & { pendingLink?: false })
-  | { pendingLink: true; googleLabel: string | null; expiresAt: string };
+  | {
+      pendingLink: true;
+      pendingMode?: 'link' | 'signup';
+      googleLabel: string | null;
+      suggestedName?: string | null;
+      expiresAt: string;
+    };
 
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -84,7 +90,7 @@ export function GoogleMark({ className = 'size-5 shrink-0' }: { className?: stri
   );
 }
 
-export function GoogleLinkedCard() {
+export function GoogleLinkedCard({ canUnlink = true }: { canUnlink?: boolean }) {
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const unlink = useMutation({
@@ -106,19 +112,25 @@ export function GoogleLinkedCard() {
       </div>
       <p role="status" className="text-caption font-medium text-ink">حساب Google مرتبط.</p>
       <p className="text-caption text-ink-muted">يمكنك الدخول به مباشرة في المرات القادمة.</p>
-      {confirming ? (
-        <div role="group" aria-label="تأكيد فك ربط Google" className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" disabled={unlink.isPending} onClick={() => setConfirming(false)}>
-            إلغاء
+      {canUnlink ? (
+        confirming ? (
+          <div role="group" aria-label="تأكيد فك ربط Google" className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" disabled={unlink.isPending} onClick={() => setConfirming(false)}>
+              إلغاء
+            </Button>
+            <Button variant="danger" size="sm" disabled={unlink.isPending} onClick={() => unlink.mutate()}>
+              {unlink.isPending ? 'جارٍ الفك…' : 'تأكيد فك الربط'}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+            فك الربط
           </Button>
-          <Button variant="danger" size="sm" disabled={unlink.isPending} onClick={() => unlink.mutate()}>
-            {unlink.isPending ? 'جارٍ الفك…' : 'تأكيد فك الربط'}
-          </Button>
-        </div>
+        )
       ) : (
-        <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
-          فك الربط
-        </Button>
+        <p className="text-caption text-ink-muted">
+          لإلغاء الربط، سجّل الدخول مرة واحدة برقم هاتفك عبر واتساب أولاً.
+        </p>
       )}
       <ErrorBanner message={unlink.error?.message} />
     </div>
@@ -127,9 +139,11 @@ export function GoogleLinkedCard() {
 
 export function GoogleAccess({
   link = false,
+  variant = 'secondary',
   onPendingLink,
 }: {
   link?: boolean;
+  variant?: 'primary' | 'secondary';
   onPendingLink?: (pending: PendingGoogleState) => void;
 }) {
   const { data } = useMe();
@@ -157,6 +171,8 @@ export function GoogleAccess({
       if ('pendingLink' in account && account.pendingLink) {
         const pending: PendingGoogleState = {
           label: account.googleLabel ?? null,
+          suggestedName: account.suggestedName ?? null,
+          mode: account.pendingMode ?? 'link',
           expiresAt: account.expiresAt,
         };
         savePendingGoogleState(pending);
@@ -252,6 +268,19 @@ export function GoogleAccess({
           <p className="text-caption text-ink-muted">
             اربط حساب Google للدخول بضغطة واحدة في المرة القادمة.
           </p>
+        </div>
+        {buttonSlot}
+        <ErrorBanner message={errorMessage} />
+      </div>
+    );
+  }
+
+  if (variant === 'primary') {
+    return (
+      <div className="space-y-3 rounded-tile bg-surface p-4 shadow-card ring-1 ring-inset ring-line-strong">
+        <div className="flex items-center justify-center gap-2 text-subhead font-semibold text-ink">
+          <GoogleMark className="size-5 shrink-0" />
+          <span>الدخول بحساب Google</span>
         </div>
         {buttonSlot}
         <ErrorBanner message={errorMessage} />

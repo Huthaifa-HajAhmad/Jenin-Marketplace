@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CodeConfirm, WhatsappConfirm } from '@web/components/auth/onboarding/ConfirmStep';
+import { GoogleProfileStep } from '@web/components/auth/onboarding/GoogleProfileStep';
 import { BrandHero, MessageHero } from '@web/components/auth/onboarding/hero-glyphs';
 import { MarketIntro } from '@web/components/auth/onboarding/MarketIntro';
 import { OnboardingFrame } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -12,7 +13,9 @@ import { useSignIn } from '@web/components/auth/use-sign-in';
 import { cancelPendingGoogleLink, type fetchMe } from '@web/lib/api';
 import {
   clearPendingGoogleState,
+  hasGoogleAuthHint,
   readPendingGoogleState,
+  saveGoogleAuthHint,
   savePendingGoogleState,
   type PendingGoogleState,
 } from '@web/lib/http';
@@ -29,35 +32,86 @@ export function SignInFlow() {
   const pendingGoogle = meData?.pendingGoogle ?? localPendingGoogle;
   const s = useSignIn({ linkPendingGoogle: Boolean(pendingGoogle) });
   const { otp } = s;
-  const [view, setView] = useState<'intro' | 'story' | 'phone'>(() =>
-    otp || pendingGoogle || hasSeenStory() ? 'phone' : 'intro',
-  );
+  const userChosePhoneRef = useRef(false);
+  const phoneValueRef = useRef(s.phone);
+  phoneValueRef.current = s.phone;
+  const [view, setView] = useState<'intro' | 'story' | 'google-profile' | 'phone'>(() => {
+    if (otp) return 'phone';
+    if (pendingGoogle?.mode === 'signup') return 'google-profile';
+    if (pendingGoogle?.mode === 'link') return 'phone';
+    if (hasSeenStory() && !(meData ? Boolean(meData.googleClientId) : hasGoogleAuthHint())) return 'phone';
+    return 'intro';
+  });
 
   useEffect(() => {
     if (meData === undefined) return;
+    saveGoogleAuthHint(Boolean(meData.googleClientId));
     if (meData.pendingGoogle) {
       savePendingGoogleState(meData.pendingGoogle);
       setLocalPendingGoogle(meData.pendingGoogle);
-      if (!otp) setView((v) => (v === 'intro' ? 'phone' : v));
+      if (!otp) {
+        const target = meData.pendingGoogle.mode === 'signup' ? 'google-profile' : 'phone';
+        setView((v) =>
+          v === 'intro' || v === 'story' || (target === 'google-profile' && v === 'phone') ? target : v,
+        );
+      }
     } else {
       clearPendingGoogleState();
       setLocalPendingGoogle(null);
+      setView((v) => {
+        if (v === 'google-profile') {
+          return hasSeenStory() && !meData.googleClientId ? 'phone' : 'intro';
+        }
+        if (!otp) {
+          if (meData.googleClientId && v === 'phone' && !userChosePhoneRef.current && !phoneValueRef.current.trim()) {
+            return 'intro';
+          }
+          if (!meData.googleClientId && hasSeenStory() && v === 'intro') {
+            return 'phone';
+          }
+        }
+        return v;
+      });
     }
   }, [meData, otp]);
 
   const openStory = () => setView('story');
   const continueByPhone = () => {
+    userChosePhoneRef.current = true;
+    s.request.reset();
     markStorySeen();
     setView('phone');
     document.getElementById('page-content')?.focus({ preventScroll: true });
   };
+  const backToGoogle = () => {
+    userChosePhoneRef.current = false;
+    setView('intro');
+  };
   const handlePendingGoogle = (pending: PendingGoogleState) => {
     markStorySeen();
     setLocalPendingGoogle(pending);
+    if (pending.mode === 'signup') {
+      setView('google-profile');
+      return;
+    }
+    setView('phone');
+    window.setTimeout(() => s.phoneInput.current?.focus());
+  };
+  const handleSwitchToPhoneLink = (phone: string) => {
+    userChosePhoneRef.current = true;
+    s.request.reset();
+    const base = pendingGoogle ?? { label: null, expiresAt: new Date(Date.now() + 600_000).toISOString(), mode: 'link' as const };
+    const nextPending: PendingGoogleState = { ...base, mode: 'link' };
+    savePendingGoogleState(nextPending);
+    setLocalPendingGoogle(nextPending);
+    qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (current) =>
+      current ? { ...current, pendingGoogle: nextPending } : current);
+    s.setPhone(phone);
     setView('phone');
     window.setTimeout(() => s.phoneInput.current?.focus());
   };
   const handleCancelPendingGoogle = () => {
+    const wasSignup = view === 'google-profile';
     clearPendingGoogleState();
     setLocalPendingGoogle(null);
     qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (current) => {
@@ -67,9 +121,24 @@ export function SignInFlow() {
       return next;
     });
     void cancelPendingGoogleLink().catch(() => undefined);
+    if (wasSignup) {
+      userChosePhoneRef.current = false;
+      setView('intro');
+      return;
+    }
     window.setTimeout(() => s.phoneInput.current?.focus());
   };
   if (!otp && view === 'story') return <StoryFlow onDone={continueByPhone} />;
+  if (!otp && view === 'google-profile' && pendingGoogle) {
+    return (
+      <GoogleProfileStep
+        pendingGoogle={pendingGoogle}
+        onCancel={handleCancelPendingGoogle}
+        onSwitchToPhoneLink={handleSwitchToPhoneLink}
+        closable={canClose}
+      />
+    );
+  }
   if (!otp && view === 'intro') {
     return (
       <MarketIntro
@@ -87,7 +156,7 @@ export function SignInFlow() {
           onOpenStory={openStory}
           pendingGoogle={pendingGoogle}
           onCancelPendingGoogle={handleCancelPendingGoogle}
-          onPendingGoogle={handlePendingGoogle}
+          onBackToGoogle={backToGoogle}
         />
       </OnboardingFrame>
     );

@@ -1,3 +1,4 @@
+import { isAccountVerified } from '@web/lib/auth-api';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -13,6 +14,6 @@ export function useAccount() {
     user,
     userId: user?.id ?? null,
     isStaff: user?.role === 'staff' || user?.role === 'admin',
-    verified: Boolean(user?.phoneVerified),
+    verified: isAccountVerified(user),
   };
 }

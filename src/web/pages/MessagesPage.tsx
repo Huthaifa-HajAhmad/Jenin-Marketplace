@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Inbox } from '@web/components/messages/Inbox';
 import { buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
+import { isAccountVerified } from '@web/lib/auth-api';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -16,7 +17,7 @@ export function MessagesPage() {
 
   if (meLoading) return <PageLoading />;
 
-  if (!user?.phoneVerified) {
+  if (!user || !isAccountVerified(user)) {
     return (
       <Card className="mx-auto max-w-lg">
         <EmptyState

@@ -30,6 +30,7 @@ export interface AuthServiceDeps {
   sqlite: Database.Database;
   otpProvider: PhoneVerificationProvider;
   invitation?: string;
+  authenticatedUserId?: string;
   staffWhatsapp?: string;
   clientKey?: string;
   now?: () => Date;
@@ -86,7 +87,7 @@ export async function requestPhoneOtp(deps: AuthServiceDeps, rawPhone: string) {
   const now = (deps.now ?? (() => new Date()))();
   const nowMs = now.getTime();
   const access = deps.invitation === undefined ? undefined :
-    invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now);
+    invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now, deps.authenticatedUserId);
   const invitationId = access?.id ?? null;
   const expiresAt = new Date(nowMs + (deps.staffWhatsapp ? STAFF_REQUEST_TTL_MS : CODE_TTL_MS)).toISOString();
 

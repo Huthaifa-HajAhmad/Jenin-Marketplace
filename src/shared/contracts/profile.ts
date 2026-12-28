@@ -12,3 +12,9 @@ export const profileSchema = updateProfileSchema.extend({
   isAdultConfirmed: z.literal(true, { error: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
   linkPendingGoogle: z.boolean().optional(),
 });
+
+/** Completing a direct Google sign-up in one step, collecting the member's phone number. */
+export const googleCompleteSchema = updateProfileSchema.extend({
+  phone: z.string().min(6, 'أدخل رقم هاتف صالح').max(64, 'أدخل رقم هاتف صالح'),
+  isAdultConfirmed: z.literal(true, { error: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
+});
