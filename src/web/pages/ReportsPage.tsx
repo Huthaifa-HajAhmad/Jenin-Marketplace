@@ -57,6 +57,7 @@ function ReportsBody({ page }: { page: ReportsPageState }) {
           <OwnerHoursSection
             report={reports.data.reports.owner_time_capacity}
             entries={page.hours.data?.entries ?? []}
+            canManageHours={page.isAdmin}
             isSubmitting={createHour.isPending}
             isDeletingId={deleteHour.isPending ? (deleteHour.variables ?? null) : null}
             onCreateEntry={(payload) => createHour.mutateAsync(payload)}

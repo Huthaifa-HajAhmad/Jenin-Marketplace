@@ -113,7 +113,6 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
           pendingMerchants +
           pendingReports +
           pendingPayments +
-          openDisputes +
           pendingPhoneRequests +
           ordersAtHub,
       };

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueSection } from '@web/components/admin/QueueSection';
@@ -25,12 +26,17 @@ function SettlementRow({
   isPaying: boolean;
   error: string | undefined;
 }) {
+  const [receiptOpen, setReceiptOpen] = useState(false);
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0 space-y-1 text-caption text-ink-muted">
         <p className="text-subhead font-semibold text-ink">{settlement.shopName ?? settlement.sellerAlias}</p>
         <p className="flex flex-wrap items-center gap-2">
-          <span>صافي الصرف <Money agorot={settlement.netDisbursedAgorot} showDecimals /></span>
+          <span>المستحق <Money agorot={settlement.payableAgorot} showDecimals /></span>
+          {settlement.transferFeeAgorot > 0 && (
+            <span>· رسوم تحويل <Money agorot={settlement.transferFeeAgorot} showDecimals /></span>
+          )}
+          <span>· صافي الصرف <Money agorot={settlement.netDisbursedAgorot} showDecimals /></span>
           <Badge tone={STATUS_TONES[settlement.status] ?? 'neutral'}>
             {labelOrFallback(SETTLEMENT_STATUS_LABELS_AR, settlement.status)}
           </Badge>
@@ -38,17 +44,24 @@ function SettlementRow({
       </div>
       {settlement.status === 'ready' &&
         (staffReceipts ? (
+          <Button size="sm" variant="secondary" aria-expanded={receiptOpen} onClick={() => setReceiptOpen((v) => !v)}>
+            {receiptOpen ? 'إخفاء نموذج الصرف' : 'تأكيد صرف الدفعة'}
+          </Button>
+        ) : (
+          <Button size="sm" disabled={isPaying} onClick={() => onPay(settlement.id)}>
+            تأكيد صرف الدفعة
+          </Button>
+        ))}
+      {staffReceipts && receiptOpen && settlement.status === 'ready' && (
+        <div className="w-full">
           <StaffReceipt
             label="تأكيد صرف الدفعة"
             amount={settlement.netDisbursedAgorot}
             method={settlement.payoutMethod === 'bank_transfer' ? 'bank' : 'cash'}
             record={(ref) => markSettlementPaid(settlement.id, ref)}
           />
-        ) : (
-          <Button size="sm" disabled={isPaying} onClick={() => onPay(settlement.id)}>
-            تأكيد صرف الدفعة
-          </Button>
-        ))}
+        </div>
+      )}
       {error && (
         <div className="w-full space-y-1">
           <ErrorBanner message={error} />

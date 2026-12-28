@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import type { AdminOrdersQuery } from '../../shared/contracts/api';
 import type { AppDb } from '../db/connection';
-import { consolidationGroups, orderItems, orders } from '../db/schema';
+import { consolidationGroups, orderItems, orders, users } from '../db/schema';
 import { getHeldCase } from './held-case';
 import { withBuyerContact } from './order-delivery';
 import { getOrderRefundSummary } from './refund-service';
@@ -41,12 +41,42 @@ export function listAdminOrders(deps: AdminOrdersDeps, { state, offset, limit }:
     .offset(offset)
     .all();
   const items = deps.db.select().from(orderItems).where(inArray(orderItems.orderId, rows.map((order) => order.id))).all();
+  const sellerIds = [...new Set(rows.map((order) => order.sellerId))];
+  const sellers = sellerIds.length > 0
+    ? new Map(deps.db.select({ id: users.id, aliasName: users.aliasName, shopName: users.shopName }).from(users)
+        .where(inArray(users.id, sellerIds)).all().map((u) => [u.id, u.shopName?.trim() || u.aliasName]))
+    : new Map<string, string>();
+  const buyerIds = [...new Set(rows.map((order) => order.buyerId))];
+  const buyerPhones = buyerIds.length > 0
+    ? new Map(deps.db.select({ id: users.id, phone: users.phoneE164 }).from(users)
+        .where(inArray(users.id, buyerIds)).all().map((u) => [u.id, u.phone]))
+    : new Map<string, string>();
+  const groupIds = [...new Set(rows.map((order) => order.checkoutGroupId))];
+  const incompleteGroups = new Set<string>();
+  if (groupIds.length > 0) {
+    const siblings = deps.db.select({ groupId: orders.checkoutGroupId, status: orders.status, custodyStatus: orders.custodyStatus })
+      .from(orders).where(inArray(orders.checkoutGroupId, groupIds)).all();
+    for (const grp of groupIds) {
+      const active = siblings.filter((s) => s.groupId === grp && s.status !== 'cancelled');
+      if (active.length > 1 && active.some((s) => s.custodyStatus === 'with_seller')) {
+        incompleteGroups.add(grp);
+      }
+    }
+  }
   return {
     total,
-    rows: withBuyerContact(deps.db, rows).map((order) => ({
-      ...order,
-      items: items.filter((item) => item.orderId === order.id),
-      hasBlockingDisputeCase: isRefundBlockedByDispute(deps, order),
-    })),
+    rows: withBuyerContact(deps.db, rows).map((order) => {
+      const rawPhone = buyerPhones.get(order.buyerId) ?? '';
+      const validPhone = !rawPhone || rawPhone.startsWith('deleted-') || rawPhone.startsWith('unverified-') ? null : rawPhone;
+      const isOpenPickup = order.fulfillmentMethod === 'shop_pickup' && order.status !== 'completed' && order.status !== 'cancelled';
+      return {
+        ...order,
+        sellerDisplayName: sellers.get(order.sellerId) ?? '-',
+        buyerPhone: isOpenPickup ? validPhone : null,
+        isParcelIncomplete: incompleteGroups.has(order.checkoutGroupId),
+        items: items.filter((item) => item.orderId === order.id),
+        hasBlockingDisputeCase: isRefundBlockedByDispute(deps, order),
+      };
+    }),
   };
 }

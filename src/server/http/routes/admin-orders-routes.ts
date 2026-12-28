@@ -20,6 +20,9 @@ export function registerAdminOrdersRoutes(app: Hono, deps: AppDependencies): voi
       items: rows.map((order) => ({
         ...toAdminOrderDto(order, order.items),
         buyerAlias: order.buyerAlias,
+        sellerDisplayName: order.sellerDisplayName,
+        buyerPhone: order.buyerPhone,
+        isParcelIncomplete: order.isParcelIncomplete,
         delivery: order.delivery,
         collectionExpiresAt: order.collectionExpiresAt,
         hasBlockingDisputeCase: order.hasBlockingDisputeCase,

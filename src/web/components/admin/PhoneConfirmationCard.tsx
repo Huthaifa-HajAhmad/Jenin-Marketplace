@@ -46,7 +46,7 @@ function groupByPhone(requests: readonly PendingPhoneRequest[]) {
  * `linkedReference` is the request whose link staff tapped inside the WhatsApp message; the link
  * only finds the request and never confirms it.
  */
-export function PhoneConfirmationCard({ userId, linkedReference }: { userId: string | null; linkedReference: string }) {
+export function PhoneConfirmationCard({ userId, linkedReference, isAdminViewer = true }: { userId: string | null; linkedReference: string; isAdminViewer?: boolean }) {
   const requests = usePhoneRequests(userId);
   const confirm = useConfirmPhone();
   const { data: recent } = useQuery({
@@ -78,6 +78,7 @@ export function PhoneConfirmationCard({ userId, linkedReference }: { userId: str
                 key={group[0].phoneE164}
                 requests={group}
                 linked={group.find(isLinked)}
+                isAdminViewer={isAdminViewer}
                 isBusy={confirm.isPending}
                 isLeaving={confirm.isPending && group.includes(confirm.variables.request)}
                 onConfirm={(request, proof) => confirm.mutate({ request, proof })}

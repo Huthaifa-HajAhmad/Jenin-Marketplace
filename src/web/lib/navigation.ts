@@ -19,7 +19,7 @@ import {
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
 
 /** Which live counter (from GET /api/nav-counts) a navigation item shows. */
-export type NavCountKey = 'cart' | 'orders' | 'notifications' | 'messages' | 'admin' | 'account';
+export type NavCountKey = 'cart' | 'orders' | 'notifications' | 'messages' | 'disputes' | 'admin' | 'account';
 
 export interface NavItem {
   to: string;
@@ -64,7 +64,7 @@ export const ACCOUNT_NAV: readonly NavItem[] = [
   { to: '/favorites', label: 'المفضلة', icon: Heart },
   { to: '/notifications', label: 'الإشعارات', icon: Bell, count: 'notifications' },
   { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
-  { to: '/disputes', label: 'الإرجاع والشكاوى', icon: Scale },
+  { to: '/disputes', label: 'الإرجاع والشكاوى', icon: Scale, count: 'disputes' },
   { to: '/reviews', label: 'التقييمات', icon: Star },
   { to: '/help', label: 'المساعدة', icon: CircleHelp },
   { to: '/reports', label: 'تقارير التشغيل', icon: LineChart, staffOnly: true },
@@ -120,6 +120,7 @@ export function routeTitle(pathname: string): string {
  */
 export function navCount(key: NavCountKey | undefined, counts: NavCountsDto | undefined, isStaff: boolean): number {
   if (!key || !counts) return 0;
-  if (key === 'account') return counts.notifications + (isStaff ? counts.admin : 0);
+  if (key === 'disputes') return counts.disputes ?? 0;
+  if (key === 'account') return counts.notifications + (isStaff ? counts.admin + (counts.disputes ?? 0) : 0);
   return counts[key];
 }

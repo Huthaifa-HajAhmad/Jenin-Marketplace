@@ -66,9 +66,10 @@ export function isInvitedAdminPhone(sqlite: Database.Database, rawPhone: string,
  * +970 and +972 can both be written before the same number.
  */
 export function listPendingPhoneRequests(sqlite: Database.Database, now: Date): PendingPhoneRequest[] {
-  const rows = sqlite.prepare<[string], Omit<PendingPhoneRequest, 'isMember'> & { isMember: 0 | 1 }>(`
+  const rows = sqlite.prepare<[string], Omit<PendingPhoneRequest, 'isMember' | 'isAdmin'> & { isMember: 0 | 1; isAdmin: 0 | 1 }>(`
     SELECT c.id AS reference, c.phone_e164 AS phoneE164, c.created_at AS createdAt, c.expires_at AS expiresAt,
-      COALESCE(u.alias_name, i.note) AS name, u.id IS NOT NULL AS isMember
+      COALESCE(u.alias_name, i.note) AS name, u.id IS NOT NULL AS isMember,
+      COALESCE(u.role = 'admin', 0) AS isAdmin
     FROM otp_challenges c
     LEFT JOIN users u ON u.id = (
       SELECT id FROM users
@@ -86,5 +87,5 @@ export function listPendingPhoneRequests(sqlite: Database.Database, now: Date): 
       )
     ORDER BY c.created_at, c.rowid
   `).all(now.toISOString());
-  return rows.map((row) => ({ ...row, isMember: row.isMember === 1 }));
+  return rows.map((row) => ({ ...row, isMember: row.isMember === 1, isAdmin: row.isAdmin === 1 }));
 }

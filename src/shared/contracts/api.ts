@@ -327,6 +327,8 @@ export interface PendingPhoneRequest {
   name: string | null;
   /** True when this phone already has an account. */
   isMember: boolean;
+  /** True when this phone belongs to an admin account (only admins may confirm it). */
+  isAdmin?: boolean;
   createdAt: string;
   expiresAt: string;
 }

@@ -45,11 +45,11 @@ export function WelcomeStep({ user }: { user: AuthUser }) {
       <Button
         onClick={() => {
           clearWelcomePending();
-          navigate(readReturnPath());
+          navigate(user.role === 'admin' || user.role === 'staff' ? '/admin' : readReturnPath());
         }}
         className={cn(BIG_BUTTON, 'bg-white text-ink hover:bg-white/90')}
       >
-        متابعة التسوق
+        {user.role === 'admin' || user.role === 'staff' ? 'الذهاب إلى لوحة الإدارة' : 'متابعة التسوق'}
       </Button>
     </OnboardingFrame>
   );

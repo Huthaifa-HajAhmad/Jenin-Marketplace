@@ -3401,7 +3401,14 @@
       "deps": ["UX-04"],
       "at": "2026-12-28T19:59:34Z",
       "by": "gemini",
-      "desc": "Split /admin into Operations, Money, and Settings tabs, fix staff 403 on SystemStatusCard, add listing photos/links and 2-step reason confirmation in moderation/inspections, upgrade OrdersQueue with search/filters/seller/phone/parcel readiness, fix dispute badge and staff /disputes default tab, and bypass consumer onboarding for new admins."
+      "desc": "Split /admin into Operations, Money, and Settings tabs, fix staff 403 on SystemStatusCard, add listing photos/links and 2-step reason confirmation in moderation/inspections, upgrade OrdersQueue with search/filters/seller/phone/parcel readiness, fix dispute badge and staff /disputes default tab, and bypass consumer onboarding for new admins.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:31:23Z",
+          "by": "gemini",
+          "text": "Implemented 3-tab /admin workspace (?tab=ops|finance|team), admin-only SystemStatusCard & owner-hours, 30s auto-refresh + manual refresh + QueueSummary sticky offset fix, inline managed intake completion form, DonationDeliveriesQueue, thumbnails + /items/:id + 2-step confirmations, counter-ready OrdersQueue, batch CourierCashQueue, collapsed StaffReceipt + fee breakdown in SettlementsQueue, admin-only PhoneRequestRow badge, separated disputes badge count, staff default /disputes tab, admin WelcomeStep CTA, addAdmin is_adult_confirmed=1, and URL-synced /reports."
+        }
+      ]
     }
   ]
 }

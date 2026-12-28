@@ -179,3 +179,22 @@ export function completeDonationHandoverApi(requestId: string, handoverNoteAr?: 
     { method: 'POST', body: JSON.stringify({ handoverNoteAr }) },
   );
 }
+
+export interface AdminDonationDeliveryItem {
+  id: string;
+  listingId: string;
+  listingTitleAr: string;
+  status: string;
+  deliveryFeeAgorot: number;
+  deliveryArea: string | null;
+  deliveryLandmark: string | null;
+  deliveryPhone: string | null;
+  requesterAlias: string;
+  donorAlias: string;
+  reservedAt: string | null;
+  completedAt: string | null;
+}
+
+export function fetchAdminDonationDeliveries() {
+  return apiFetch<{ items: AdminDonationDeliveryItem[] }>('/api/admin/donations/deliveries');
+}

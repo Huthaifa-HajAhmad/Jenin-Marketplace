@@ -11,7 +11,7 @@ test('a delivery carries its address to staff, and the buyer can still cancel it
   const admin = await account(browser, origin, '+970599000001');
   const buyer = await account(browser, origin, '+970599444444');
 
-  await admin.goto('/admin');
+  await admin.goto('/admin?tab=team');
   await admin.getByLabel('اسم المحل').fill('محل السوق');
   await admin.getByLabel('العنوان').fill('شارع حيفا، قرب البلدية');
   await admin.getByLabel('ساعات الدوام').fill('السبت إلى الخميس 9–18');
@@ -33,7 +33,7 @@ test('a delivery carries its address to staff, and the buyer can still cancel it
   await buyer.getByRole('button', { name: /تأكيد وإرسال الطلبات/ }).click();
   await expect(buyer.getByRole('status').filter({ hasText: /طلب بنجاح/ })).toBeFocused();
 
-  await admin.reload();
+  await admin.goto('/admin');
   await expect(admin.getByText(/شارع المدرسة، بجانب المسجد/)).toBeVisible();
   await admin.screenshot({ path: photo('admin'), fullPage: true, animations: 'disabled' });
 

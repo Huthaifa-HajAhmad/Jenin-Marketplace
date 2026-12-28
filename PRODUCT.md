@@ -5,14 +5,14 @@ Private, invite-only Arabic RTL clothing marketplace serving Jenin households an
 
 ## Channels
 - **Personal resale (5% fee):** Individual sellers list pre-owned or unworn clothing with measurements and condition disclosures. Personal sales carry a 24-hour post-delivery window for complaints and seller-approved discretionary returns (`DEFAULT_PERSONAL_RETURN_WINDOW_HOURS = 24`).
-- **Managed resale (`خلّيها علينا`, 20% fee):** Marketplace staff handle intake, photography, pricing guidance, inspection, and handover.
+- **Managed resale (`خلّيها علينا`, 20% fee):** Sellers submit basic item details without upfront photos or cm measurements and drop the garment at the shop; staff attach real photos and required cm measurements via `/api/admin/managed/:listingId/intake` before activation and inspection.
 - **Merchant deals (15%+ discount):** Verified local shops offer stock discounted at least 15% off the regular shop price (new/sealed is enforced for `socks_sealed`) with optional shop pickup or hub consolidation.
-- **Private donations (0% fee):** Dignified, commission-free clothing donations with strict donor/recipient privacy and no public applicant lists or profile badges.
+- **Private donations (0% fee):** Dignified, commission-free clothing donations with strict donor/recipient privacy and no public applicant lists or profile badges. Recipient-paid delivery requires a landmark and valid Palestinian phone number, visible only to the requester and staff (`GET /api/admin/donations/deliveries`).
 
 ## Pilot Operating Rules
-- **Access:** Invite-only (`INVITE_ONLY=true`) with individual hash-stored tokens (7-day expiry while unclaimed) and staff-confirmed phone verification.
+- **Access:** Invite-only (`INVITE_ONLY=true`) with individual hash-stored tokens (7-day expiry while unclaimed), Google sign-in + in-account WhatsApp verification for invited members, and staff-confirmed phone verification.
 - **Payments:** Cash at the hub/shop (`PILOT_PAYMENTS=cash_only` during pilot); online bank transfer remains gated behind approval.
-- **Orders:** A paid delivery needs an address before it is sent. Buyers can cancel until the item reaches the shop (direct delivery: until the seller confirms). When the order that carries a combined parcel's delivery fee is cancelled, the fee moves to a remaining order. Staff can close any unpaid order with a reason; "المشتري لم يستلم" is offered only after the collection time ends or when a delivery failed, because it counts against the buyer.
+- **Orders & Inspection:** Buyers manage active inspections, offers, and orders in `/orders` (`طلباتي`) with 10-minute checkout holds in `/cart`. A paid delivery needs an address before it is sent. Buyers can cancel until the item reaches the shop (direct delivery: until the seller confirms). The `₪5` inspection fee is charged to the requester when the item matches its description (even if declined) and shifted to the seller on a material mismatch. When the order that carries a combined parcel's delivery fee is cancelled, the fee moves to a remaining order. Staff can close any unpaid order with a reason; "المشتري لم يستلم" is offered only after the collection time ends or when a delivery failed, because it counts against the buyer.
 - **Complaints:** Buyers and sellers can open a complaint until the return window saved on the order ends: one before the handover and one after it. Staff can open one at any time.
 - **Listings:** New words in a listing (title, description, brand and similar) pass the same review rule as a new listing and remove its inspection badge. Price and stock changes apply at once.
 - **Courier cash:** Money that a buyer paid to a courier stays listed for staff until it reaches the shop. Seller payouts do not wait for it.

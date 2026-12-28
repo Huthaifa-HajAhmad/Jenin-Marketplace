@@ -149,7 +149,7 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         ['/my-listings', 'إعلاناتي'], ['/statement', 'كشف الحساب'],
         ['/auth', 'حسابك موثّق وجاهز'], ['/sell', 'إضافة قطعة جديدة'], ['/reports', 'تقارير التشغيل'],
         ['/disputes', 'الإرجاع والشكاوى'], ['/reviews', 'التقييمات'],
-        ['/notifications', 'الإشعارات'], ['/cart', 'سلة المشتريات'], ['/admin', 'التسويات الأسبوعية'], ['/donations', 'عباية سوداء'],
+        ['/notifications', 'الإشعارات'], ['/cart', 'سلة المشتريات'], ['/admin', 'الإعلانات'], ['/admin?tab=finance', 'التسويات الأسبوعية'], ['/admin?tab=team', 'إعدادات المحل والفريق'], ['/donations', 'عباية سوداء'],
       ] as const) {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('lang', /^ar/);
@@ -174,7 +174,7 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
           await expect.soft(page.getByRole('heading', { name: /فستان سهرة/ })).toBeInViewport({ timeout: 800 });
           await expect.soft(page.getByText('₪170', { exact: true }).first()).toBeInViewport({ timeout: 800 });
         }
-        const file = (route.slice(1) || 'home').replace('/', '-') + '-' + width + '.png';
+        const file = (route.slice(1) || 'home').replace(/[/?=&]/g, '-') + '-' + width + '.png';
         await page.screenshot({ path: info.outputPath(file) });
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), file).toBeLessThanOrEqual(width);
         const small = await page.locator('header a:visible, nav a:visible, main a:visible, main button:visible, main select:visible, main input:visible').evaluateAll(nodes =>

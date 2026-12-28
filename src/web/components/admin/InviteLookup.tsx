@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { useInviteLookup, type InviteLookupState } from '@web/components/admin/use-invite-lookup';
 import { Button, Field, Input } from '@web/components/ui';
@@ -74,6 +75,7 @@ function DeleteWithdrawnAccount({ item, lookup }: { item: AdminInviteLookupItem;
 export function InviteLookup() {
   const lookup = useInviteLookup();
   const { item, busy, revoke, notice } = lookup;
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
 
   return (
     <div className="space-y-3 border-t border-line pt-4">
@@ -82,9 +84,28 @@ export function InviteLookup() {
       {item && <InviteDetails item={item} />}
 
       {item?.invitationId && (
-        <Button variant="danger" disabled={busy} onClick={() => revoke.mutate(item.invitationId!)} fullWidthOnMobile>
-          سحب الدعوة
-        </Button>
+        confirmRevoke ? (
+          <div className="grid gap-2 sm:flex" role="group" aria-label="تأكيد سحب الدعوة">
+            <Button variant="secondary" disabled={busy} onClick={() => setConfirmRevoke(false)} fullWidthOnMobile>
+              تراجع
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={() => {
+                setConfirmRevoke(false);
+                revoke.mutate(item.invitationId!);
+              }}
+              fullWidthOnMobile
+            >
+              تأكيد سحب الدعوة
+            </Button>
+          </div>
+        ) : (
+          <Button variant="danger" disabled={busy} onClick={() => setConfirmRevoke(true)} fullWidthOnMobile>
+            سحب الدعوة
+          </Button>
+        )
       )}
       {item && item.role === 'user' && !item.invitationId && <DeleteWithdrawnAccount item={item} lookup={lookup} />}
 

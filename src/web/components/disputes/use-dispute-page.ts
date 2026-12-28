@@ -76,12 +76,18 @@ export function useDisputePage() {
   const [searchParams] = useSearchParams();
   const session = useAccount();
   const { userId, isStaff, verified } = session;
-  const [viewTab, setViewTab] = useState<DisputeViewTab>('mine');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
+  const tabParam = searchParams.get('tab');
   const orderIdParam = searchParams.get('orderId')?.trim() || null;
   const disputeIdParam = searchParams.get('disputeId')?.trim() || null;
+  const [viewTab, setViewTab] = useState<DisputeViewTab>(() => (tabParam === 'mine' ? 'mine' : isStaff ? 'staff' : 'mine'));
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
   const [hasManualSelection, setHasManualSelection] = useState(false);
+  const [appliedStaffDefault, setAppliedStaffDefault] = useState(false);
+  if (isStaff && !appliedStaffDefault && !hasManualSelection && !orderIdParam && !disputeIdParam && tabParam !== 'mine') {
+    setAppliedStaffDefault(true);
+    if (viewTab !== 'staff') setViewTab('staff');
+  }
   const [seenLinkParam, setSeenLinkParam] = useState(`${orderIdParam ?? ''}|${disputeIdParam ?? ''}`);
   const linkKey = `${orderIdParam ?? ''}|${disputeIdParam ?? ''}`;
   if (seenLinkParam !== linkKey) {

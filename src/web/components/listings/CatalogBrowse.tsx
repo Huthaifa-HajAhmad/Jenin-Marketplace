@@ -76,7 +76,7 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
         )}
         <Link
           to="/donations"
-          className="ms-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-subhead font-semibold text-donation no-underline transition-colors duration-150 hover:bg-donation-soft"
+          className="ms-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-subhead font-semibold text-donation no-underline transition-colors duration-150 hover:bg-donation-soft sm:px-3"
         >
           <HeartHandshake className="size-5" aria-hidden="true" />
           <span>تبرعات<span className="max-sm:sr-only"> خاصة</span></span>

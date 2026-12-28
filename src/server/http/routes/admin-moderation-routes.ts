@@ -1,13 +1,33 @@
 import type { Hono } from 'hono';
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { CATEGORY_SPECS, isAllowedCategory } from '../../../domain/listings/rules';
 import { merchantDecisionSchema, moderationDecisionSchema, reportResolveSchema, submitInspectionReportSchema } from '../../../shared/contracts/api';
-import { listingReports, listings, users } from '../../db/schema';
+import { listingPhotos, listingReports, listings, users } from '../../db/schema';
 import { searchBuyersForAdmin } from '../../services/admin-buyer-search';
 import { listAdminInspections, submitInspectionReport } from '../../services/inspection-service';
 import { archiveExpiredListings } from '../../services/inventory-service';
 import { decideMerchantApplication, moderateListing, resolveListingReport } from '../../services/listing-service';
 import { requireStaff, type AppDependencies } from '../context';
 import { ALLOWED_MODERATION_STATUSES } from './admin-helpers';
+
+function loadListingPhotoMeta(db: AppDependencies['db'], listingIds: string[]) {
+  const uniqueIds = [...new Set(listingIds)];
+  const thumbs = new Map<string, string>();
+  const counts = new Map<string, number>();
+  if (uniqueIds.length === 0) return { thumbs, counts };
+  const photos = db
+    .select({ listingId: listingPhotos.listingId, thumbKey: listingPhotos.thumbKey })
+    .from(listingPhotos)
+    .where(inArray(listingPhotos.listingId, uniqueIds))
+    .orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.createdAt))
+    .all();
+  for (const p of photos) {
+    if (!p.listingId) continue;
+    counts.set(p.listingId, (counts.get(p.listingId) ?? 0) + 1);
+    if (!thumbs.has(p.listingId)) thumbs.set(p.listingId, `/uploads/${p.thumbKey}`);
+  }
+  return { thumbs, counts };
+}
 
 export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies): void {
   app.get('/api/admin/moderation/listings', (c) => {
@@ -38,6 +58,7 @@ export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies):
         moderationStatus: listings.moderationStatus,
         archiveReason: listings.archiveReason,
         managedIntakeAt: listings.managedIntakeAt,
+        measurementsJson: listings.measurementsJson,
         createdAt: listings.createdAt,
         sellerAlias: users.aliasName,
         shopName: users.shopName,
@@ -49,7 +70,23 @@ export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies):
       .orderBy(desc(listings.createdAt))
       .all();
 
-    return c.json({ items: rows });
+    const meta = loadListingPhotoMeta(deps.db, rows.map((r) => r.id));
+    return c.json({
+      items: rows.map(({ measurementsJson, ...row }) => {
+        const parsed = (() => {
+          try { return JSON.parse(measurementsJson || '{}') as Record<string, unknown>; } catch { return {}; }
+        })();
+        const missingMeasurements = row.serviceMode === 'managed' && isAllowedCategory(row.category)
+          ? CATEGORY_SPECS[row.category].requiredMeasurements.filter((k) => typeof parsed[k] !== 'number' || !Number.isFinite(parsed[k] as number) || (parsed[k] as number) <= 0)
+          : [];
+        return {
+          ...row,
+          thumbUrl: meta.thumbs.get(row.id) ?? null,
+          photoCount: meta.counts.get(row.id) ?? 0,
+          missingMeasurements,
+        };
+      }),
+    });
   });
 
   app.post('/api/admin/moderation/listings/:id/decision', async (c) => {
@@ -135,7 +172,8 @@ export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies):
       .orderBy(desc(listingReports.createdAt))
       .all();
 
-    return c.json({ items: rows });
+    const meta = loadListingPhotoMeta(deps.db, rows.map((r) => r.listingId));
+    return c.json({ items: rows.map((r) => ({ ...r, thumbUrl: meta.thumbs.get(r.listingId) ?? null })) });
   });
 
   app.post('/api/admin/reports/:id/resolve', async (c) => {
@@ -167,7 +205,8 @@ export function registerAdminModerationRoutes(app: Hono, deps: AppDependencies):
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
     const items = listAdminInspections({ db: deps.db, sqlite: deps.sqlite, now: deps.now });
-    return c.json({ items });
+    const meta = loadListingPhotoMeta(deps.db, items.map((r) => r.listingId));
+    return c.json({ items: items.map((r) => ({ ...r, thumbUrl: meta.thumbs.get(r.listingId) ?? null })) });
   });
 
   app.post('/api/admin/inspections/:id/report', async (c) => {
