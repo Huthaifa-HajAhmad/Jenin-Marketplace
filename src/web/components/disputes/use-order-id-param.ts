@@ -5,6 +5,7 @@ export type DisputeViewTab = 'mine' | 'staff';
 
 interface OrderIdParamInput {
   orderIdParam: string | null;
+  disputeIdParam?: string | null;
   orders: AccessibleDisputeOrderDto[] | undefined;
   mine: DisputeCaseDto[] | undefined;
   staff: DisputeCaseDto[] | undefined;
@@ -31,9 +32,27 @@ function findCaseForOrder(
  * with that order, or opens the case already filed for it.
  */
 export function useOrderIdParam(input: OrderIdParamInput) {
-  const { orderIdParam, orders, mine, staff, isStaff, hasManualSelection = false, selectOrder, selectDispute, setViewTab } = input;
+  const { orderIdParam, disputeIdParam = null, orders, mine, staff, isStaff, hasManualSelection = false, selectOrder, selectDispute, setViewTab } = input;
   const appliedOrderParamRef = useRef<string | null>(null);
   const appliedDisputeParamRef = useRef<string | null>(null);
+  const appliedDirectDisputeRef = useRef<string | null>(null);
+  const appliedDirectTabRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!disputeIdParam || hasManualSelection) return;
+    if (appliedDirectDisputeRef.current !== disputeIdParam) {
+      appliedDirectDisputeRef.current = disputeIdParam;
+      selectDispute(disputeIdParam);
+    }
+    if (appliedDirectTabRef.current === disputeIdParam) return;
+    if (mine?.some((d) => d.id === disputeIdParam)) {
+      appliedDirectTabRef.current = disputeIdParam;
+      setViewTab('mine');
+    } else if (isStaff && staff?.some((d) => d.id === disputeIdParam)) {
+      appliedDirectTabRef.current = disputeIdParam;
+      setViewTab('staff');
+    }
+  }, [disputeIdParam, mine, staff, isStaff, hasManualSelection, selectDispute, setViewTab]);
 
   useEffect(() => {
     if (!orderIdParam || hasManualSelection) return;

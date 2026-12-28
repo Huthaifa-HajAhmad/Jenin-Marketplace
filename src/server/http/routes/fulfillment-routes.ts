@@ -54,7 +54,7 @@ export function registerFulfillmentRoutes(
     const res = recordManagedIntake(
       { db: deps.db, sqlite: deps.sqlite, now: deps.now },
       c.req.param('listingId'),
-      parsed.data,
+      { ...parsed.data, actorId: staffOrRes.id },
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json(res);
@@ -283,18 +283,23 @@ export function registerFulfillmentRoutes(
       return c.json({ error: 'التحويل البنكي غير متاح حالياً؛ الاستلام نقداً من المحل فقط.' }, 409);
     }
 
-    return c.json(
-      updateSellerPayoutMethod(
-        {
-          db: deps.db,
-          sqlite: deps.sqlite,
-          now: deps.now,
-          defaultBankTransferFeeAgorot: deps.config?.defaultBankTransferFeeAgorot,
-        },
-        userOrRes.id,
-        { payoutMethod: parsed.data.payoutMethod },
-      ),
+    const res = updateSellerPayoutMethod(
+      {
+        db: deps.db,
+        sqlite: deps.sqlite,
+        now: deps.now,
+        defaultBankTransferFeeAgorot: deps.config?.defaultBankTransferFeeAgorot,
+      },
+      userOrRes.id,
+      {
+        payoutMethod: parsed.data.payoutMethod,
+        bankName: parsed.data.bankName,
+        bankIban: parsed.data.bankIban,
+        bankHolderName: parsed.data.bankHolderName,
+      },
     );
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json(res);
   });
 
   app.get('/api/admin/settlements', (c) => {

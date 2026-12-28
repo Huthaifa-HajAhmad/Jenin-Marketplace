@@ -7,6 +7,7 @@ import { ListingCard, ListingCardSkeleton } from '@web/components/listings/Listi
 import { Notice } from '@web/components/listings/Notice';
 import { type CatalogBrowse } from '@web/components/listings/use-catalog-browse';
 import { Button, buttonClass, Card, EmptyState, Input, Segmented } from '@web/components/ui';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 const CHANNEL_TABS = [
   { value: 'all', label: 'الكل' },
@@ -61,7 +62,7 @@ export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
 export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
   return (
     <>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {!browse.sellerId && (
           <Segmented<CatalogFilters['sellerChannel']>
             mode="tabs"
@@ -75,10 +76,10 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
         )}
         <Link
           to="/donations"
-          className="ms-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-subhead font-semibold text-donation no-underline transition-colors duration-150 hover:bg-donation-soft max-sm:w-11 max-sm:px-0"
+          className="ms-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-subhead font-semibold text-donation no-underline transition-colors duration-150 hover:bg-donation-soft sm:px-3"
         >
           <HeartHandshake className="size-5" aria-hidden="true" />
-          <span className="max-sm:sr-only">تبرعات خاصة</span>
+          <span>تبرعات<span className="max-sm:sr-only"> خاصة</span></span>
         </Link>
       </div>
       <Segmented
@@ -96,8 +97,14 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
 /** Chips for the active shop filter and the current search, with their actions. */
 export function ActiveSearchChips({ browse }: { browse: CatalogBrowse }) {
   const { sellerId, filters } = browse;
-  if (!sellerId && !filters.q) return null;
+  const hasSavable = Boolean(filters.q || filters.category !== 'all' || filters.area.trim() || filters.maxPrice.trim());
+  if (!sellerId && !hasSavable) return null;
   const shopName = sellerId ? browse.items[0]?.seller.displayName : undefined;
+  const saveParams = new URLSearchParams();
+  if (filters.q) saveParams.set('q', filters.q);
+  if (filters.category !== 'all') saveParams.set('category', filters.category);
+  if (filters.area.trim()) saveParams.set('area', filters.area.trim());
+  if (filters.maxPrice.trim()) saveParams.set('maxPrice', filters.maxPrice.trim());
   return (
     <div className="flex flex-wrap items-center gap-2 text-caption">
       {sellerId && (
@@ -108,15 +115,15 @@ export function ActiveSearchChips({ browse }: { browse: CatalogBrowse }) {
           </button>
         </span>
       )}
+      {hasSavable && (
+        <Link className="inline-flex min-h-11 items-center rounded-full bg-surface px-3.5 font-semibold text-ink no-underline ring-1 ring-inset ring-line" to={`/favorites?${saveParams.toString()}`}>
+          حفظ البحث
+        </Link>
+      )}
       {filters.q && (
-        <>
-          <Link className="inline-flex h-9 items-center rounded-full bg-surface px-3.5 font-semibold text-ink no-underline ring-1 ring-inset ring-line" to={`/favorites?q=${encodeURIComponent(filters.q)}`}>
-            حفظ البحث
-          </Link>
-          <button type="button" onClick={browse.clearSearch} className="inline-flex h-9 items-center rounded-full px-3.5 font-semibold text-ink-muted hover:bg-sunken hover:text-ink">
-            مسح البحث
-          </button>
-        </>
+        <button type="button" onClick={browse.clearSearch} className="inline-flex min-h-11 items-center rounded-full px-3.5 font-semibold text-ink-muted hover:bg-sunken hover:text-ink">
+          مسح البحث
+        </button>
       )}
     </div>
   );
@@ -126,7 +133,7 @@ function CatalogProblem({ browse }: { browse: CatalogBrowse }) {
   const { catalog } = browse;
   if (catalog.isError) {
     return (catalog.error as { status?: number }).status === 403 ? (
-      <EmptyState icon={Lock} title="الدخول بدعوة للمشتركين" action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>} />
+      <EmptyState icon={Lock} title="الدخول بدعوة للمشتركين" action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>} />
     ) : (
       <Card className="space-y-3">
         <Notice tone="error">{catalog.error.message}</Notice>

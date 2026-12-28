@@ -14,6 +14,7 @@ function RatingField({ label, ratingKey, form, onFormChange }: FormProps & { lab
     <Field label={label}>
       {(control) => (
         <Select {...control} value={form[ratingKey]} onChange={(e) => onFormChange(ratingKey, Number(e.target.value))}>
+          <option value={0} disabled>اختر التقييم...</option>
           {RATING_OPTIONS.map((n) => (
             <option key={n} value={n}>
               {n} / 5

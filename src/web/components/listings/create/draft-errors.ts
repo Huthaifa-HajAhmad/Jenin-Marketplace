@@ -24,9 +24,12 @@ function garmentErrors(draft: ListingDraft): DraftErrors {
 
 function detailErrors(draft: ListingDraft): DraftErrors {
   const errors: DraftErrors = {};
-  const measured = parseMeasurements(draft.measurements);
-  for (const key of CATEGORY_SPECS[draft.category].requiredMeasurements) {
-    if (!measured[key]) errors[measurementErrorKey(key)] = `اكتب ${MEASUREMENT_META[key].labelAr}.`;
+  const isManaged = draft.listingType === 'sale' && draft.serviceMode === 'managed';
+  if (!isManaged) {
+    const measured = parseMeasurements(draft.measurements);
+    for (const key of CATEGORY_SPECS[draft.category].requiredMeasurements) {
+      if (!measured[key]) errors[measurementErrorKey(key)] = `اكتب ${MEASUREMENT_META[key].labelAr}.`;
+    }
   }
   if (draft.noKnownDefects === null) errors.defects = 'اختر إن كان في القطعة عيوب.';
   if (draft.noKnownDefects === false && draft.defects.length === 0) errors.defects = 'اختر نوع العيب.';
@@ -57,8 +60,9 @@ function priceErrors(draft: ListingDraft): DraftErrors {
 
 /** Everything that stops this draft from being published. An empty object means it is ready. */
 export function draftErrors(draft: ListingDraft, photoCount: number): DraftErrors {
+  const isManaged = draft.listingType === 'sale' && draft.serviceMode === 'managed';
   return {
-    ...(photoCount === 0 && { photos: 'أضف صورة واحدة على الأقل.' }),
+    ...(photoCount === 0 && !isManaged && { photos: 'أضف صورة واحدة على الأقل.' }),
     ...garmentErrors(draft),
     ...detailErrors(draft),
     ...priceErrors(draft),
@@ -75,5 +79,5 @@ export function focusFirstInvalid(form: HTMLElement) {
   const group = invalid?.querySelector('[data-invalid="true"]') ?? invalid;
   const control = invalid?.matches('[data-invalid]') ? group?.querySelector<HTMLElement>('input, button') : invalid;
   control?.focus({ preventScroll: true });
-  control?.scrollIntoView({ block: 'center' });
+  control?.scrollIntoView?.({ block: 'center' });
 }

@@ -36,6 +36,7 @@ test('staff end an unpaid order, and follow courier money until it reaches the s
   await admin.reload();
   await admin.getByRole('button', { name: 'تسليم وتحصيل المبلغ' }).click();
   await admin.getByRole('button', { name: 'تأكيد التسليم والتحصيل' }).click();
+  await admin.getByRole('tab', { name: /الصندوق والتسويات/ }).click();
   await expect(admin.getByRole('heading', { name: /نقود مع التوصيل/ })).toBeVisible();
   await shot(admin, 'courier-cash');
   await admin.getByRole('button', { name: 'وصل المبلغ إلى المحل' }).click();

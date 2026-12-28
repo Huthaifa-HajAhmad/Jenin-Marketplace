@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { type ModerationStatus } from '../../domain/listings/rules';
+import { CATEGORY_SPECS, isAllowedCategory, type ModerationStatus } from '../../domain/listings/rules';
 import { inspectChatMessage } from '../../domain/messaging/contact-filter';
-import { listingReports, listingVariants, listings, moderationLogs, users } from '../db/schema';
+import { listingPhotos, listingReports, listingVariants, listings, moderationLogs, users } from '../db/schema';
 
 import type { ListingServiceDeps } from './listing-create';
+import { enqueueNotificationEvent } from './notification-queue-service';
 
 export function submitMerchantApplication(
   deps: ListingServiceDeps,
@@ -31,6 +32,7 @@ export function submitMerchantApplication(
       area: params.area,
       merchantProofNote: params.proofNote,
       merchantApplicationStatus: user.isApprovedMerchant ? 'approved' : 'pending',
+      merchantDecisionNote: null,
     })
     .where(eq(users.id, user.id))
     .run();
@@ -59,15 +61,34 @@ export function moderateListing(
       return { ok: false as const, status: 404 as const, error: 'الإعلان غير موجود.' };
     }
 
-    if (row.serviceMode === 'managed' && params.decision === 'approve' && !row.managedIntakeAt) {
-      return {
-        ok: false as const,
-        status: 409 as const,
-        error: 'إعلانات خدمة خلّيها علينا تتطلب تسجيل الاستلام والفحص المخصص قبل التفعيل.',
-      };
+    if (row.serviceMode === 'managed' && params.decision === 'approve') {
+      if (!row.managedIntakeAt) {
+        return {
+          ok: false as const,
+          status: 409 as const,
+          error: 'إعلانات خدمة خلّيها علينا تتطلب تسجيل الاستلام والفحص المخصص قبل التفعيل.',
+        };
+      }
+      const photoCount = deps.db.select({ id: listingPhotos.id }).from(listingPhotos)
+        .where(eq(listingPhotos.listingId, row.id)).all().length;
+      const parsedMeasurements = JSON.parse(row.measurementsJson || '{}') as Record<string, unknown>;
+      const missingRequired = isAllowedCategory(row.category)
+        ? CATEGORY_SPECS[row.category].requiredMeasurements.some((key) => {
+            const val = parsedMeasurements[key];
+            return typeof val !== 'number' || !Number.isFinite(val) || val <= 0;
+          })
+        : false;
+      if (photoCount < 1 || missingRequired) {
+        return {
+          ok: false as const,
+          status: 409 as const,
+          error: 'أضف صورة القطعة والقياسات المطلوبة بالسنتيمتر عبر استلام وفحص «خلّيها علينا» قبل التفعيل.',
+        };
+      }
     }
 
     const nextStatus: ModerationStatus = params.decision === 'approve' ? 'active' : 'rejected';
+    const statusChanged = row.moderationStatus !== nextStatus;
 
     deps.db
       .update(listings)
@@ -101,6 +122,23 @@ export function moderateListing(
       })
       .run();
 
+    if (statusChanged && row.sellerId !== params.reviewerId) {
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: row.sellerId,
+        category: 'orders',
+        eventType: 'listing_moderated',
+        entityType: 'listing',
+        entityId: row.id,
+        dedupeKey: `listing_mod:${row.id}:${row.updatedAt}:${nextStatus}`,
+        titleAr: nextStatus === 'active' ? 'تمت الموافقة على إعلانك' : 'تم رفض إعلانك',
+        bodyAr: nextStatus === 'active'
+          ? `أصبح إعلان "${row.titleAr}" منشوراً ومتاحاً للمشترين.`
+          : `لم يُنشر إعلان "${row.titleAr}".${params.note ? ` السبب: ${params.note}` : ''}`,
+        actionPath: nextStatus === 'active' ? `/items/${row.id}` : '/my-listings',
+        payload: { listingId: row.id, status: nextStatus },
+      }, new Date(nowIso));
+    }
+
     return { ok: true as const, moderationStatus: nextStatus };
   });
 
@@ -109,23 +147,46 @@ export function moderateListing(
 
 export function decideMerchantApplication(
   deps: ListingServiceDeps,
-  params: { targetUserId: string; decision: 'approve' | 'reject' },
+  params: { targetUserId: string; reviewerId?: string; decision: 'approve' | 'reject'; note?: string },
 ) {
   const user = deps.db.select().from(users).where(eq(users.id, params.targetUserId)).get();
   if (!user) {
     return { ok: false as const, status: 404 as const, error: 'المستخدم غير موجود.' };
   }
+  if (user.merchantApplicationStatus !== 'pending') {
+    return { ok: false as const, status: 409 as const, error: 'لا يوجد طلب توثيق محل معلّق لهذا الحساب.' };
+  }
 
+  const approved = params.decision === 'approve';
+  const note = params.note?.trim() || null;
   deps.db
     .update(users)
     .set({
-      isApprovedMerchant: params.decision === 'approve',
-      merchantApplicationStatus: params.decision === 'approve' ? 'approved' : 'rejected',
+      isApprovedMerchant: approved,
+      merchantApplicationStatus: approved ? 'approved' : 'rejected',
+      merchantDecisionNote: approved ? null : note,
     })
     .where(eq(users.id, user.id))
     .run();
 
-  return { ok: true as const, isApprovedMerchant: params.decision === 'approve' };
+  if (user.id !== params.reviewerId) {
+    const now = (deps.now ?? (() => new Date()))();
+    enqueueNotificationEvent(deps.sqlite, {
+      recipientUserId: user.id,
+      category: 'security',
+      eventType: 'merchant_decision',
+      entityType: 'merchant_application',
+      entityId: user.id,
+      dedupeKey: `merchant_dec:${user.id}:${approved ? 'approved' : 'rejected'}:${now.toISOString()}`,
+      titleAr: approved ? 'تمت الموافقة على توثيق محلك' : 'لم يُعتمد طلب توثيق المحل',
+      bodyAr: approved
+        ? 'يمكنك الآن نشر مخزون المحل بخصم 15% فأكثر من صفحة إضافة قطعة.'
+        : `يمكنك تعديل البيانات وإعادة التقديم.${note ? ` السبب: ${note}` : ''}`,
+      actionPath: approved ? '/sell' : '/my-listings?applyMerchant=1',
+    }, now);
+  }
+
+  return { ok: true as const, isApprovedMerchant: approved };
 }
 
 export function createListingReport(

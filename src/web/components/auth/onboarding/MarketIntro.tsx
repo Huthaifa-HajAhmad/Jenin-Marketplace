@@ -1,29 +1,40 @@
+import { useEffect, useState } from 'react';
 import { GoogleAccess } from '@web/components/auth/GoogleAccess';
 import { BrandHero } from '@web/components/auth/onboarding/hero-glyphs';
 import {
-  BIG_BUTTON, COLUMN_CLASS, PANEL_CLASS, SCREEN_CLASS, SHEET_CLASS, StepHeading,
+  BIG_BUTTON, COLUMN_CLASS, CloseLink, PANEL_CLASS, SCREEN_CLASS, SHEET_CLASS, StepHeading,
 } from '@web/components/auth/onboarding/OnboardingFrame';
 import { LegalLink } from '@web/components/auth/onboarding/profile-fields';
 import { TatreezField } from '@web/components/auth/onboarding/tatreez';
 import { Button } from '@web/components/ui';
 import { Skeleton } from '@web/components/ui/shadcn/skeleton';
 import { cn } from '@web/lib/cn';
-import { hasGoogleAuthHint, readInviteToken, type PendingGoogleState } from '@web/lib/http';
+import { clearInviteToken, hasGoogleAuthHint, readInviteToken, type PendingGoogleState } from '@web/lib/http';
 import { useMe } from '@web/lib/use-shell';
 
 export function MarketIntro({
   onPhone,
   onStory,
   onPendingGoogle,
+  closable = false,
 }: {
   onPhone: () => void;
   onStory: () => void;
   onPendingGoogle?: (pending: PendingGoogleState) => void;
+  closable?: boolean;
 }) {
   const { data: meData } = useMe();
   const hasGoogle = Boolean(meData?.googleClientId);
   const expectGoogle = meData === undefined ? hasGoogleAuthHint() : hasGoogle;
-  const hasInvite = Boolean(readInviteToken());
+  const badInvite = meData?.inviteStatus === 'invalid' || meData?.inviteStatus === 'expired';
+  const [rejectedInvite, setRejectedInvite] = useState(false);
+  useEffect(() => {
+    if (badInvite) {
+      clearInviteToken();
+      setRejectedInvite(true);
+    }
+  }, [badInvite]);
+  const hasInvite = !rejectedInvite && !badInvite && Boolean(readInviteToken());
   return (
     <div className={SCREEN_CLASS}>
       <header
@@ -34,6 +45,7 @@ export function MarketIntro({
         )}
       >
         <TatreezField className="absolute inset-0 -z-10 text-white/[0.08]" />
+        {closable && <CloseLink />}
         <BrandHero />
       </header>
       <section className={cn(SHEET_CLASS, 'flex-1 pt-7')}>
@@ -41,7 +53,11 @@ export function MarketIntro({
           <StepHeading title="بيع، اشتري، وتبرّع">
             اعرض ملابس لم تعد تلبسها، اكتشف عروض المحلات، أو تبرّع بقطعة لمن يحتاجها.
           </StepHeading>
-          {hasInvite ? (
+          {rejectedInvite || badInvite ? (
+            <p role="alert" className="mt-4 rounded-tile bg-danger-soft px-3.5 py-2.5 text-caption font-medium text-danger">
+              رابط الدعوة هذا مستخدم أو منتهي الصلاحية. اطلب رابطاً جديداً أو سجّل الدخول إذا كان لديك حساب.
+            </p>
+          ) : hasInvite ? (
             <p className="mt-4 rounded-tile bg-brand-soft px-3.5 py-2.5 text-caption font-medium text-brand">
               {meData === undefined
                 ? 'وصلنا رابط الدعوة. أكمل التسجيل للبدء مباشرة.'
@@ -49,11 +65,15 @@ export function MarketIntro({
                   ? 'وصلنا رابط الدعوة. سجّل بحساب Google للبدء مباشرة.'
                   : 'وصلنا رابط الدعوة. سجّل برقم هاتفك لتأكيد حسابك.'}
             </p>
-          ) : (
+          ) : meData?.inviteOnly ? (
             <p className="mt-4 text-subhead text-ink-muted">
               أول مرة؟ افتح رابط الدعوة للتسجيل. إذا كان لديك حساب، ادخل مباشرة.
             </p>
-          )}
+          ) : meData !== undefined ? (
+            <p className="mt-4 text-subhead text-ink-muted">
+              سجّل بحساب Google أو برقم هاتفك للبدء.
+            </p>
+          ) : null}
           {meData === undefined ? (
             <div aria-hidden="true" className={cn('mt-6 space-y-3', expectGoogle ? 'min-h-[18.5rem]' : 'min-h-[7.5rem]')}>
               <Skeleton className={cn('w-full rounded-tile', expectGoogle ? 'h-24' : 'h-14')} />
@@ -94,6 +114,8 @@ export function MarketIntro({
           )}
           <p className="mt-auto pt-6 text-center text-caption text-ink-muted">
             بالمتابعة توافق على <LegalLink to="/terms">شروط الاستخدام</LegalLink> و<LegalLink to="/privacy">سياسة الخصوصية</LegalLink>
+            {' · '}
+            <LegalLink to="/help">المساعدة</LegalLink>
           </p>
         </div>
       </section>

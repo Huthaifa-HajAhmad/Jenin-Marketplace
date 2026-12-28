@@ -27,6 +27,13 @@ function SevenDays() {
 
 /** The user's own review: the form while it is allowed, otherwise what was sent or that time ran out. */
 function MyReview({ activeOrder, form, onFormChange, isSubmittingReview, onSubmitReview }: ReviewSubmissionPanelProps) {
+  const ratingsComplete = activeOrder.roleInOrder === 'buyer'
+    ? form.overallRating >= 1 &&
+      form.accuracyRating >= 1 &&
+      form.conditionRating >= 1 &&
+      form.communicationRating >= 1 &&
+      form.preparationRating >= 1
+    : form.overallRating >= 1;
   if (activeOrder.canSubmitReview) {
     return (
       <div className="space-y-4">
@@ -35,7 +42,7 @@ function MyReview({ activeOrder, form, onFormChange, isSubmittingReview, onSubmi
         ) : (
           <SellerReviewFields form={form} onFormChange={onFormChange} />
         )}
-        <Button type="button" disabled={isSubmittingReview} onClick={onSubmitReview} fullWidthOnMobile>
+        <Button type="button" disabled={isSubmittingReview || !ratingsComplete} onClick={onSubmitReview} fullWidthOnMobile>
           {isSubmittingReview ? 'جارٍ الإرسال...' : 'إرسال التقييم'}
         </Button>
       </div>

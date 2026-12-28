@@ -42,8 +42,8 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
 
     renderDisputesPage();
 
-    expect(await screen.findByRole('heading', { name: 'تأكيد رقم الهاتف مطلوب' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toHaveAttribute('href', '/auth');
+    expect(await screen.findByRole('heading', { name: 'سجّل الدخول لفتح شكوى' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute('href', '/auth?return');
   });
 
   it('lets a verified buyer select an accessible order, open a private complaint, and submit a single appeal', async () => {

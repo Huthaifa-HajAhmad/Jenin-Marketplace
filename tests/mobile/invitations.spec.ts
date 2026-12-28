@@ -94,7 +94,7 @@ test('the main admin signs in with a password, issues invite, and confirms a par
     await adminPage.getByRole('button', { name: 'دخول', exact: true }).click();
     await expect(adminPage.getByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible({ timeout: 10_000 });
 
-    await adminPage.goto(origin + '/admin');
+    await adminPage.goto(origin + '/admin?tab=team');
     await expect(adminPage.getByText('تأكيد أرقام الهواتف')).toBeVisible();
     // The cards above the button have finished loading, so it no longer moves.
     await expect(adminPage.getByText(/آخر نسخة احتياطية/)).toBeVisible();

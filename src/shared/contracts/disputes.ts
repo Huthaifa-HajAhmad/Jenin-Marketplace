@@ -8,10 +8,29 @@ import {
   DISPUTE_REMEDIES,
 } from '../../domain/disputes/rules';
 
+export function isSafeEvidencePhotoUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (/^\/uploads\/[A-Za-z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const disputeEvidenceItemSchema = z.object({
   kind: z.enum(['photo_url', 'receipt_ref', 'measurement_note', 'text_note']).default('text_note'),
   labelAr: z.string().trim().min(1).max(120),
   value: z.string().trim().min(1).max(500),
+}).superRefine((item, ctx) => {
+  if (item.kind === 'photo_url' && !isSafeEvidencePhotoUrl(item.value)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['value'],
+      message: 'رابط الصورة المرفقة يجب أن يبدأ بـ https:// أو /uploads/.',
+    });
+  }
 });
 
 export type DisputeEvidenceItem = z.infer<typeof disputeEvidenceItemSchema>;

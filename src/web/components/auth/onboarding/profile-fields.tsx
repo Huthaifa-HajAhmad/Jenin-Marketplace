@@ -30,11 +30,13 @@ export function TownPicker({
   setTown,
   otherTown,
   setOtherTown,
+  error,
 }: {
   town: string;
   setTown: (value: string) => void;
   otherTown: string;
   setOtherTown: (value: string) => void;
+  error?: string;
 }) {
   return (
     <fieldset className="mt-5 border-0 p-0">
@@ -42,7 +44,7 @@ export function TownPicker({
       <div className="flex flex-wrap gap-2">
         {[...TOWNS, OTHER_TOWN].map((item) => (
           <label key={item} className={CHIP}>
-            <input type="radio" name="town" value={item} checked={town === item} onChange={() => setTown(item)} className="sr-only" />
+            <input type="radio" name="town" value={item} checked={town === item} aria-invalid={error ? true : undefined} onChange={() => setTown(item)} className="sr-only" />
             {item}
           </label>
         ))}
@@ -50,34 +52,41 @@ export function TownPicker({
       {town === OTHER_TOWN && (
         <Field
           label="اسم البلدة"
-          error={otherTown.trim() === OTHER_TOWN ? 'اكتب اسم بلدتك الفعلي.' : undefined}
+          error={otherTown.trim() === OTHER_TOWN ? 'اكتب اسم بلدتك الفعلي.' : error}
           className="mt-3 animate-reveal"
         >
           {(control) => <Input {...control} value={otherTown} onChange={(e) => setOtherTown(e.target.value)} />}
         </Field>
+      )}
+      {error && town !== OTHER_TOWN && (
+        <p role="alert" className="mt-1.5 text-caption font-medium text-danger">{error}</p>
       )}
     </fieldset>
   );
 }
 
 /** The 18+ confirmation checkbox. */
-export function AdultCheck({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+export function AdultCheck({ checked, onChange, error }: { checked: boolean; onChange: (checked: boolean) => void; error?: string }) {
   return (
-    <label className="mt-6 flex min-h-13 cursor-pointer items-center gap-3 rounded-tile bg-surface px-3.5 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[box-shadow] duration-150 has-[:checked]:ring-ink">
-      <span className="relative grid size-6 shrink-0 place-items-center">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          className="peer absolute inset-0 size-6 cursor-pointer appearance-none rounded-[7px] bg-surface ring-1 ring-inset ring-line-strong transition-[background-color,box-shadow] duration-150 checked:bg-ink checked:ring-ink forced-colors:appearance-auto"
-        />
-        <Check
-          aria-hidden="true"
-          strokeWidth={3}
-          className="pointer-events-none relative size-4 scale-50 text-canvas opacity-0 transition-[opacity,transform] duration-150 ease-out-strong peer-checked:scale-100 peer-checked:opacity-100 forced-colors:hidden"
-        />
-      </span>
-      عمري 18 عاماً أو أكثر
-    </label>
+    <div className="mt-6 space-y-1.5">
+      <label className="flex min-h-13 cursor-pointer items-center gap-3 rounded-tile bg-surface px-3.5 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[box-shadow] duration-150 has-[:checked]:ring-ink">
+        <span className="relative grid size-6 shrink-0 place-items-center">
+          <input
+            type="checkbox"
+            checked={checked}
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => onChange(e.target.checked)}
+            className="peer absolute inset-0 size-6 cursor-pointer appearance-none rounded-[7px] bg-surface ring-1 ring-inset ring-line-strong transition-[background-color,box-shadow] duration-150 checked:bg-ink checked:ring-ink forced-colors:appearance-auto"
+          />
+          <Check
+            aria-hidden="true"
+            strokeWidth={3}
+            className="pointer-events-none relative size-4 scale-50 text-canvas opacity-0 transition-[opacity,transform] duration-150 ease-out-strong peer-checked:scale-100 peer-checked:opacity-100 forced-colors:hidden"
+          />
+        </span>
+        عمري 18 عاماً أو أكثر
+      </label>
+      {error && <p role="alert" className="text-caption font-medium text-danger">{error}</p>}
+    </div>
   );
 }

@@ -76,7 +76,7 @@ export interface DonorOwnListingDto {
   expiresAt: string;
   createdAt: string;
   thumbUrl: string | null;
-  reservationState: 'open' | 'reserved' | 'completed' | 'closed';
+  reservationState: 'pending_review' | 'open' | 'reserved' | 'completed' | 'closed';
   requests: DonorIncomingRequestDto[];
 }
 
@@ -96,6 +96,8 @@ export interface RequesterOwnRequestDto {
   platformCommissionAgorot: 0;
   deliveryFeeAgorot: number;
   deliveryArea: string | null;
+  deliveryLandmark?: string | null;
+  deliveryPhone?: string | null;
   noteAr: string | null;
   donorNoteAr: string | null;
   handoverNoteAr: string | null;
@@ -132,6 +134,8 @@ export function createDonationRequestApi(
   payload: {
     fulfillmentMethod: DonationFulfillmentMethod;
     deliveryArea?: string;
+    deliveryLandmark?: string;
+    deliveryPhone?: string;
     noteAr?: string;
   },
 ) {
@@ -174,4 +178,23 @@ export function completeDonationHandoverApi(requestId: string, handoverNoteAr?: 
     `/api/donations/requests/${encodeURIComponent(requestId)}/complete`,
     { method: 'POST', body: JSON.stringify({ handoverNoteAr }) },
   );
+}
+
+export interface AdminDonationDeliveryItem {
+  id: string;
+  listingId: string;
+  listingTitleAr: string;
+  status: string;
+  deliveryFeeAgorot: number;
+  deliveryArea: string | null;
+  deliveryLandmark: string | null;
+  deliveryPhone: string | null;
+  requesterAlias: string;
+  donorAlias: string;
+  reservedAt: string | null;
+  completedAt: string | null;
+}
+
+export function fetchAdminDonationDeliveries() {
+  return apiFetch<{ items: AdminDonationDeliveryItem[] }>('/api/admin/donations/deliveries');
 }

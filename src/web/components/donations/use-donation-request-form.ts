@@ -19,6 +19,8 @@ export function useDonationRequestForm(
 ) {
   const [fulfillmentMethod, setFulfillmentMethod] = useState<DonationFulfillmentMethod>('shop_pickup');
   const [deliveryArea, setDeliveryArea] = useState('جنين');
+  const [deliveryLandmark, setDeliveryLandmark] = useState('');
+  const [deliveryPhone, setDeliveryPhone] = useState('');
   const [noteAr, setNoteAr] = useState('');
 
   const focusedId = focusedItem?.id ?? null;
@@ -34,12 +36,17 @@ export function useDonationRequestForm(
     e.preventDefault();
     if (!focusedItem) return;
     try {
+      const isDelivery = effectiveMethod === 'recipient_paid_delivery';
       await onSubmitRequest(focusedItem.id, {
         fulfillmentMethod: effectiveMethod,
-        deliveryArea: effectiveMethod === 'recipient_paid_delivery' ? deliveryArea : undefined,
+        deliveryArea: isDelivery ? deliveryArea : undefined,
+        deliveryLandmark: isDelivery ? deliveryLandmark.trim() : undefined,
+        deliveryPhone: isDelivery ? deliveryPhone.trim() : undefined,
         noteAr: noteAr.trim() || undefined,
       });
       setNoteAr('');
+      setDeliveryLandmark('');
+      setDeliveryPhone('');
     } catch {
       // Keep noteAr intact when the request fails so the user can edit and retry.
     }
@@ -47,7 +54,8 @@ export function useDonationRequestForm(
 
   return {
     supportsPickup, supportsDelivery, effectiveMethod, setFulfillmentMethod,
-    deliveryArea, setDeliveryArea, noteAr, setNoteAr, handleRequestSubmit,
+    deliveryArea, setDeliveryArea, deliveryLandmark, setDeliveryLandmark,
+    deliveryPhone, setDeliveryPhone, noteAr, setNoteAr, handleRequestSubmit,
   };
 }
 

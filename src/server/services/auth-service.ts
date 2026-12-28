@@ -157,6 +157,27 @@ export async function verifyPhoneOtp(
       return { ok: false as const, status: 400 as const, error: 'رمز التحقق غير صحيح.' };
     }
 
+    const authUser = deps.authenticatedUserId
+      ? deps.db.select().from(users).where(eq(users.id, deps.authenticatedUserId)).get()
+      : undefined;
+    const isVerifyingOwnGooglePhone = Boolean(authUser && authUser.role === 'user' && !authUser.phoneVerified);
+    let user = isVerifyingOwnGooglePhone
+      ? authUser
+      : deps.db.select().from(users).where(inArray(users.phoneE164, phoneVariants)).get();
+
+    if (isVerifyingOwnGooglePhone && authUser) {
+      const others = deps.db.select().from(users).where(inArray(users.phoneE164, phoneVariants)).all()
+        .filter((row) => row.id !== authUser.id);
+      for (const other of others) {
+        const otherHasGoogle = Boolean(
+          deps.sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id = ?').get(other.id),
+        );
+        if (other.phoneVerified || other.role !== 'user' || otherHasGoogle) {
+          return { ok: false as const, status: 409 as const, error: 'هذا الرقم مرتبط بحساب آخر.' };
+        }
+      }
+    }
+
     const consumed = deps.sqlite
       .prepare(
         `UPDATE otp_challenges
@@ -169,8 +190,13 @@ export async function verifyPhoneOtp(
       return { ok: false as const, status: 409 as const, error: 'تعذر استخدام رمز التحقق، اطلب رمزاً جديداً.' };
     }
 
-    let user = deps.db.select().from(users).where(inArray(users.phoneE164, phoneVariants)).get();
-    if (user && user.role === 'user' && !user.phoneVerified && deps.authenticatedUserId !== user.id) {
+    if (isVerifyingOwnGooglePhone && authUser) {
+      const others = deps.db.select().from(users).where(inArray(users.phoneE164, phoneVariants)).all()
+        .filter((row) => row.id !== authUser.id);
+      for (const other of others) {
+        deps.sqlite.prepare("UPDATE users SET phone_e164 = 'unverified-' || id WHERE id = ?").run(other.id);
+      }
+    } else if (user && user.role === 'user' && !user.phoneVerified && deps.authenticatedUserId !== user.id) {
       deps.sqlite.prepare("UPDATE users SET phone_e164 = 'unverified-' || id WHERE id = ?").run(user.id);
       user = undefined;
     }
@@ -199,6 +225,7 @@ export async function verifyPhoneOtp(
       deps.db
         .update(users)
         .set({
+          ...(isVerifyingOwnGooglePhone ? { phoneE164: parsed.e164 } : {}),
           phoneVerified: true,
           ...(params.isAdultConfirmed ? { isAdultConfirmed: true } : {}),
           ...(params.aliasName?.trim() ? { aliasName: params.aliasName.trim() } : {}),

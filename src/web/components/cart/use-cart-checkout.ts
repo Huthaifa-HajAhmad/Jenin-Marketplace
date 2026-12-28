@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import { cartTotals } from '@web/components/cart/cart-totals';
 import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
 import { pickEffectiveMethod } from '@web/components/cart/fulfillment-support';
 import { useCartData } from '@web/components/cart/use-cart-data';
@@ -9,7 +10,7 @@ import { useCheckoutClock, useCheckoutSession } from '@web/components/cart/use-c
 import { useDecisionDeadlines } from '@web/components/cart/use-decision-deadlines';
 import { useFulfillmentSupport } from '@web/components/cart/use-fulfillment-support';
 import { startCheckout } from '@web/lib/api';
-import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
+import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
 import { useAccount } from '@web/lib/use-account';
 
 const DEFAULT_PARCEL_FEE_AGOROT = 2000;
@@ -22,33 +23,59 @@ export function useCartCheckout() {
   const { notice, setNotice, statusRef } = useCheckoutNotice();
   const [fulfillmentMethod, setFulfillmentMethod] = useState<FulfillmentMethod>('shop_pickup');
   const session = useCheckoutSession(searchParams, setNotice);
-  const data = useCartData(userId, enabled);
+  const data = useCartData(userId, enabled, {
+    activeSessionId: session.activeSession?.checkoutSessionId ?? null,
+  });
   const support = useFulfillmentSupport(data.groups, enabled, data.cart?.buyerFulfillmentRestriction);
   const activeMethod = pickEffectiveMethod(fulfillmentMethod, support);
   const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, session.nowMs, userId);
   useCheckoutClock({ session, hasDecisionTimer, setNotice });
 
+  useEffect(() => {
+    if (!session.activeSession || !data.cartQuery.isSuccess || data.cartQuery.isFetching) return;
+    if (data.cart?.heldSession?.checkoutSessionId === session.activeSession.checkoutSessionId) return;
+    session.endSession();
+    setNotice({
+      text: 'أُلغي الحجز المؤقت السابق أو انتهت صلاحيته. راجع السلة المحدّثة وابدأ الحجز من جديد.',
+      tone: 'warning',
+      focus: true,
+    });
+  }, [session, data.cartQuery.isSuccess, data.cartQuery.isFetching, data.cart?.heldSession, setNotice]);
+
+  const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
   const start = useMutation({
-    mutationFn: () => startCheckout({ fulfillmentMethod: activeMethod }),
+    mutationFn: () =>
+      startCheckout({
+        fulfillmentMethod: activeMethod,
+        expectedItemsAgorot: cartTotals(data.groups, activeMethod, parcelFeeAgorot).itemsAgorot,
+      }),
     onSuccess: (res) => {
       session.beginSession(res, 'تم حجز القطع لمدة 10 دقائق. أكمل الإرسال قبل انتهاء المؤقت.');
       return invalidateAfterOrderMutation(qc);
     },
+    onError: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.cart(userId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.myOffers(userId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.navCounts(userId) }),
+      ]),
   });
 
   /** Removing an item may cancel the running hold, because the cart it reserved has changed. */
-  function onItemRemoved(res?: { cancelledCheckoutSessionIds?: string[] }) {
+  function onItemRemoved(res?: { cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }) {
     start.reset();
     if (!session.isCancelledBy(res?.cancelledCheckoutSessionIds)) {
       setNotice({ text: 'تمت إزالة القطعة من السلة.', focus: true });
       return;
     }
     session.endSession();
-    setNotice({ text: 'تمت إزالة القطعة وأُلغي حجز الدفع السابق لتحديث السلة.', focus: true });
+    const restoredNote = (res?.restoredInspectionIds?.length ?? 0) > 0
+      ? ' أُعيد طلب الفحص إلى صفحة طلباتي.'
+      : '';
+    setNotice({ text: `تمت إزالة القطعة وأُلغي الحجز المؤقت لتحديث السلة.${restoredNote}`, tone: 'warning', focus: true });
   }
 
-  const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
-  const paymentNote = me.data?.staffReceipts ? (me.data.pilotPayments ?? 'cash_and_bank') : null;
+  const paymentNote = me.data?.pilotPayments ?? 'cash_only';
   return {
     me, user, userId, notice, setNotice, statusRef, session, ...data, inspections,
     support, activeMethod, setFulfillmentMethod, start, onItemRemoved, parcelFeeAgorot, paymentNote,

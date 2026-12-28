@@ -46,9 +46,19 @@ export function OrderRow({ groupControls, ...actionProps }: OrderActionProps & {
           <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
             <span><bdi>{order.items.map((item) => item.titleArSnapshot).join('، ')}</bdi> · <Money agorot={order.subtotalAgorot} /></span>
             {order.isDisputed && <Badge tone="danger">متنازع عليه</Badge>}
+            {order.isParcelIncomplete && <Badge tone="accent">طرد غير مكتمل</Badge>}
           </p>
           <p>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)} · {place}</p>
-          <p>المشتري: <bdi>{order.buyerAlias}</bdi></p>
+          <p>
+            المشتري: <bdi>{order.buyerAlias}</bdi>
+            {order.buyerPhone && (
+              <>
+                {' · '}
+                <a href={`tel:${order.buyerPhone}`} className="underline"><bdi dir="ltr" className="tabular-nums">{order.buyerPhone}</bdi></a>
+              </>
+            )}
+            {order.sellerDisplayName && <> · البائع: <bdi>{order.sellerDisplayName}</bdi></>}
+          </p>
           {isWaitingForBuyer && <CollectionLine expiresAt={order.collectionExpiresAt!} />}
           {order.delivery && <DeliveryLine delivery={order.delivery} />}
           <p>

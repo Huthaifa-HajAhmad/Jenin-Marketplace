@@ -13,6 +13,8 @@ import { useActionFeedback } from '@web/lib/use-action-feedback';
 export interface DonationRequestPayload {
   fulfillmentMethod: DonationFulfillmentMethod;
   deliveryArea?: string;
+  deliveryLandmark?: string;
+  deliveryPhone?: string;
   noteAr?: string;
 }
 

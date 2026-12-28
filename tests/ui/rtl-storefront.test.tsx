@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
+import { clearCheckoutHold } from '../../src/web/lib/checkout-hold';
 import { formatPalestineDateTime } from '../../src/web/lib/formatters';
 
 function renderWithRoute(route: string) {
@@ -23,6 +24,8 @@ function renderWithRoute(route: string) {
 describe('Arabic RTL Storefront UI', () => {
   afterEach(() => {
     cleanup();
+    clearCheckoutHold();
+    window.sessionStorage.clear();
     vi.unstubAllGlobals();
   });
 
@@ -108,13 +111,13 @@ describe('Arabic RTL Storefront UI', () => {
   });
 
   it.each([
-    ['/donations', 'دخول وتوثيق الهاتف'],
-    ['/notifications', 'دخول وتوثيق الهاتف'],
+    ['/donations', 'سجّل الدخول للمتابعة'],
+    ['/notifications', 'سجّل الدخول للمتابعة'],
     ['/reports', 'تسجيل الدخول بحساب الإدارة'],
   ])('directs guests at %s to authentication', async (route, label) => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null })));
     renderWithRoute(route);
-    expect(await screen.findByRole('link', { name: label }, { timeout: 5000 })).toHaveAttribute('href', '/auth');
+    expect(await screen.findByRole('link', { name: label }, { timeout: 5000 })).toHaveAttribute('href', '/auth?return');
   });
 
   it('shows live merchant discount validation and ₪161.50 proceeds preview on CreateListingPage', async () => {
@@ -167,6 +170,7 @@ describe('Arabic RTL Storefront UI', () => {
 
   it.each(['personal', 'merchant'] as const)('shows %s terms on the listing and cart with restricted chat and checkout holds', async (sellerChannel) => {
     const terms = sellerChannel === 'personal' ? /بموافقة البائع/ : /48 ساعة من الاستلام/;
+    let heldExpiresAt: string | null = null;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -257,29 +261,33 @@ describe('Arabic RTL Storefront UI', () => {
           );
         }
         if (url.startsWith('/api/cart')) {
-          return new Response(
-            JSON.stringify({
-              groups: [
+          const groups = [
+            {
+              sellerId: 'usr_seller',
+              sellerDisplayName: 'أم سارة',
+              sellerChannel,
+              items: [
                 {
-                  sellerId: 'usr_seller',
-                  sellerDisplayName: 'أم سارة',
-                  sellerChannel,
-                  items: [
-                    {
-                      cartItemId: 'crt_1',
-                      listingId: 'lst_1',
-                      variantId: 'var_m',
-                      titleAr: 'جاكيت شتوي للعرض',
-                      sizeLabel: 'M',
-                      colorAr: 'أسود',
-                      quantity: 1,
-                      unitPriceAgorot: 9000,
-                      availableStock: 2,
-                      offerId: null,
-                    },
-                  ],
+                  cartItemId: 'crt_1',
+                  listingId: 'lst_1',
+                  variantId: 'var_m',
+                  titleAr: 'جاكيت شتوي للعرض',
+                  sizeLabel: 'M',
+                  colorAr: 'أسود',
+                  quantity: 1,
+                  unitPriceAgorot: 9000,
+                  availableStock: 2,
+                  offerId: null,
                 },
               ],
+            },
+          ];
+          return new Response(
+            JSON.stringify({
+              groups,
+              heldSession: heldExpiresAt
+                ? { checkoutSessionId: 'chk_1', expiresAt: heldExpiresAt, fulfillmentMethod: 'shop_pickup', groups }
+                : null,
             }),
             { status: 200 },
           );
@@ -288,10 +296,11 @@ describe('Arabic RTL Storefront UI', () => {
           return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.startsWith('/api/checkout/start')) {
+          heldExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
           return new Response(
             JSON.stringify({
               checkoutSessionId: 'chk_1',
-              expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+              expiresAt: heldExpiresAt,
               items: [],
             }),
             { status: 201 },
@@ -316,7 +325,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(screen.getByText(terms)).toBeInTheDocument();
     expect(screen.getByText(/العيب غير المعلن/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /حجز القطع لمدة 10 دقائق/ }));
-    expect(await screen.findByText(/حجز الدفع النشط/)).toBeInTheDocument();
+    expect(await screen.findByText(/القطع محجوزة لإتمام الطلب/)).toBeInTheDocument();
   });
 
   it('renders all 6 required Arabic seller statement blocks on SellerStatementPage', async () => {
@@ -501,7 +510,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(screen.queryByText('منتج مفحوص')).not.toBeInTheDocument();
 
     if (viewer === 'guest') {
-      expect(screen.getByText(/أكّد رقم هاتفك للشراء/)).toBeInTheDocument();
+      expect(screen.getByText(/سجّل الدخول للشراء/)).toBeInTheDocument();
       return;
     }
     expect(screen.getByRole('button', { name: 'إضافة للمفضلة' })).toBeInTheDocument();
@@ -728,13 +737,13 @@ describe('Arabic RTL Storefront UI', () => {
       }),
     );
 
-    renderWithRoute('/cart');
+    renderWithRoute('/orders');
     expect(await screen.findByText('تقرير الفحص جاهز لقرارك')).toBeInTheDocument();
     expect(screen.getByText(/مطابق للوصف والقياسات/)).toBeInTheDocument();
     expect(screen.getByText(new RegExp(expectedFormattedDate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(await screen.findByText(/تأخر أحد البائعين — يرجى اختيار الإجراء/)).toBeInTheDocument();
     expect(screen.getByText('مؤكد — قيد التجهيز')).toBeInTheDocument();
-    expect(screen.getByText(/توصيل مُجمّع من المركز/)).toBeInTheDocument();
+    expect(screen.getAllByText(/توصيل مُجمّع من المركز/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/₪20/)).toBeInTheDocument();
     expect(screen.getByText(/₪25/)).toBeInTheDocument();
     expect(await screen.findByText(/آخر عرض مقابل/)).toHaveTextContent('₪85');

@@ -46,6 +46,9 @@ export function getSellerStatementView(
     bankTransferFeeAgorot:
       seller.payoutMethod === 'bank_transfer' ? disclosedBankTransferFeeAgorot : 0,
     disclosedBankTransferFeeAgorot,
+    bankName: seller.bankName,
+    bankIban: seller.bankIban,
+    bankHolderName: seller.bankHolderName,
     summary,
     reconciliationIssues: reconciliation.issues,
     nextPayout,
@@ -57,13 +60,45 @@ export function getSellerStatementView(
 export function updateSellerPayoutMethod(
   deps: Omit<SettlementServiceDeps, 'cashProvider'>,
   sellerId: string,
-  params: { payoutMethod: PayoutMethod },
+  params: {
+    payoutMethod: PayoutMethod;
+    bankName?: string | null;
+    bankIban?: string | null;
+    bankHolderName?: string | null;
+  },
 ) {
+  const seller = deps.db
+    .select({ bankName: users.bankName, bankIban: users.bankIban, bankHolderName: users.bankHolderName })
+    .from(users).where(eq(users.id, sellerId)).get();
+  if (!seller) {
+    return { ok: false as const, status: 404 as const, error: 'البائع غير موجود.' };
+  }
   const disclosedBankFee = deps.defaultBankTransferFeeAgorot ?? DEFAULT_BANK_TRANSFER_FEE_AGOROT;
   const fee = params.payoutMethod === 'cash_shop' ? 0 : disclosedBankFee;
+  const nextBankName = params.bankName !== undefined ? (params.bankName?.trim() || null) : seller.bankName;
+  const nextBankHolderName = params.bankHolderName !== undefined ? (params.bankHolderName?.trim() || null) : seller.bankHolderName;
+  const nextBankIban = params.bankIban !== undefined
+    ? (params.bankIban?.trim().replace(/[\s-]+/g, '').toUpperCase() || null)
+    : seller.bankIban;
+
+  if (params.payoutMethod === 'bank_transfer') {
+    const validName = (val: string | null) => val !== null && val.length >= 2 && /\p{L}/u.test(val);
+    const validIban = nextBankIban !== null && /^([A-Z]{2}\d{2}[A-Z0-9]{10,30}|\d{6,30})$/.test(nextBankIban);
+    if (!validName(nextBankName) || !validName(nextBankHolderName) || !validIban) {
+      return {
+        ok: false as const,
+        status: 400 as const,
+        error: 'أدخل اسم البنك واسم صاحب الحساب ورقم حساب أو IBAN صالحاً لتفعيل التحويل البنكي.',
+      };
+    }
+  }
+
+  const bankPatch = params.payoutMethod === 'bank_transfer'
+    ? { bankName: nextBankName, bankIban: nextBankIban, bankHolderName: nextBankHolderName }
+    : {};
   deps.db
     .update(users)
-    .set({ payoutMethod: params.payoutMethod, bankTransferFeeAgorot: fee })
+    .set({ payoutMethod: params.payoutMethod, bankTransferFeeAgorot: fee, ...bankPatch })
     .where(eq(users.id, sellerId))
     .run();
   return {
@@ -71,6 +106,9 @@ export function updateSellerPayoutMethod(
     payoutMethod: params.payoutMethod,
     bankTransferFeeAgorot: fee,
     disclosedBankTransferFeeAgorot: disclosedBankFee,
+    bankName: params.payoutMethod === 'bank_transfer' ? nextBankName : seller.bankName,
+    bankIban: params.payoutMethod === 'bank_transfer' ? nextBankIban : seller.bankIban,
+    bankHolderName: params.payoutMethod === 'bank_transfer' ? nextBankHolderName : seller.bankHolderName,
   };
 }
 

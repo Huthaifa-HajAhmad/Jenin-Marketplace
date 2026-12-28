@@ -271,7 +271,7 @@ describe('DV-05C Integration: 9 Staff Reports, Owner Hours & Anonymous Donations
   it('handles cash outflows, cohort-aligned GMV/refunds, expiry/pre-custody exclusions, and anonymous donation accuracy', async () => {
     const { app, bundle } = setup({ now: () => new Date('2026-12-18T12:00:00.000Z') });
     const staff = await verifyUser(app, '+970594444444', 'مشرف');
-    bundle.sqlite.prepare("UPDATE users SET role = 'staff' WHERE id = ?").run(staff.userId);
+    bundle.sqlite.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(staff.userId);
     const buyer = await verifyUser(app, '+970595555555', 'مشتري اختبار');
 
     const nov = '2026-11-20T10:00:00.000Z';

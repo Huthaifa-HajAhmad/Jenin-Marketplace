@@ -18,6 +18,7 @@ import {
   threads,
   users,
 } from '../db/schema';
+import { notifyOfferCreated, notifyOfferResponded } from './offer-notifications';
 
 export interface MessagingOffersDeps {
   db: AppDb;
@@ -320,6 +321,7 @@ export function createOffer(
     .run();
 
   const offer = deps.db.select().from(offers).where(eq(offers.id, offerId)).get()!;
+  notifyOfferCreated(deps.sqlite, offer, listing.titleAr, now);
   return {
     ok: true as const,
     offer,
@@ -367,7 +369,8 @@ export function respondToOffer(
       .set({ status: 'rejected', updatedAt: nowIso })
       .where(eq(offers.id, offer.id))
       .run();
-    return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
+    notifyOfferResponded(deps.sqlite, { offer, actorId, action: params.action, now });
+  return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
   }
 
   if (params.action === 'counter') {
@@ -386,7 +389,8 @@ export function respondToOffer(
       })
       .where(eq(offers.id, offer.id))
       .run();
-    return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
+    notifyOfferResponded(deps.sqlite, { offer, actorId, action: params.action, now });
+  return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
   }
 
   // accept
@@ -409,35 +413,29 @@ export function respondToOffer(
     .where(eq(offers.id, offer.id))
     .run();
 
+  notifyOfferResponded(deps.sqlite, { offer, actorId, action: params.action, now });
   return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
 }
 
 export function listUserOffers(deps: MessagingOffersDeps, userId: string) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
-  deps.sqlite
-    .prepare(
-      `UPDATE offers SET status = 'expired', updated_at = ?
-       WHERE status IN ('pending', 'countered') AND expires_at <= ?`,
-    )
-    .run(nowIso, nowIso);
-
+  deps.sqlite.prepare(
+    `UPDATE offers SET status = 'expired', updated_at = ?
+     WHERE (status IN ('pending', 'countered') AND expires_at <= ?)
+        OR (status = 'accepted' AND consumed_at IS NULL AND accepted_checkout_expires_at IS NOT NULL
+            AND accepted_checkout_expires_at <= ? AND NOT EXISTS (
+              SELECT 1 FROM checkout_sessions cs WHERE cs.buyer_id = offers.buyer_id
+                AND cs.status = 'active' AND cs.expires_at > ?
+                AND instr(cs.items_snapshot_json, '"' || offers.id || '"') > 0))`,
+  ).run(nowIso, nowIso, nowIso, nowIso);
   return deps.db
     .select({
-      id: offers.id,
-      listingId: offers.listingId,
-      listingTitle: listings.titleAr,
-      variantId: offers.variantId,
-      sizeLabel: listingVariants.sizeLabel,
-      buyerId: offers.buyerId,
-      sellerId: offers.sellerId,
-      offeredPriceAgorot: offers.offeredPriceAgorot,
-      counterPriceAgorot: offers.counterPriceAgorot,
-      agreedPriceAgorot: offers.agreedPriceAgorot,
-      turn: offers.turn,
-      status: offers.status,
-      expiresAt: offers.expiresAt,
-      acceptedCheckoutExpiresAt: offers.acceptedCheckoutExpiresAt,
-      createdAt: offers.createdAt,
+      id: offers.id, listingId: offers.listingId, listingTitle: listings.titleAr, variantId: offers.variantId,
+      sizeLabel: listingVariants.sizeLabel, buyerId: offers.buyerId, sellerId: offers.sellerId,
+      offeredPriceAgorot: offers.offeredPriceAgorot, counterPriceAgorot: offers.counterPriceAgorot,
+      agreedPriceAgorot: offers.agreedPriceAgorot, turn: offers.turn, status: offers.status,
+      expiresAt: offers.expiresAt, acceptedCheckoutExpiresAt: offers.acceptedCheckoutExpiresAt,
+      consumedAt: offers.consumedAt, createdAt: offers.createdAt,
     })
     .from(offers)
     .innerJoin(listings, eq(offers.listingId, listings.id))

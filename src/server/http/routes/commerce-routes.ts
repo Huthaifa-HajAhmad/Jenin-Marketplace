@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../../domain/orders/consolidation';
 import {
   addToCartSchema,
   cancelOrderSchema,
@@ -10,8 +11,10 @@ import {
   startCheckoutSchema,
 } from '../../../shared/contracts/api';
 import { submitCheckoutSchema } from '../../../shared/contracts/shop';
+import { getBuyerFulfillmentRestriction } from '../../services/checkout-helpers';
 import {
   addToCart,
+  cancelCheckoutSession,
   cancelOrder,
   type CancelActor,
   confirmSellerOrder,
@@ -121,7 +124,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     }
 
     const res = decideInspection(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
       userOrRes.id,
       c.req.param('id'),
       parsed.data,
@@ -260,6 +263,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
           pilotPayments: deps.config?.pilotPayments,
         },
         userOrRes.id,
+        c.req.query('session'),
       ),
     );
   });
@@ -280,19 +284,15 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       parsed.data,
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json({ cartItemId: res.cartItemId }, 201);
+    return c.json({ cartItemId: res.cartItemId, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds, restoredInspectionIds: res.restoredInspectionIds }, 201);
   });
 
   app.delete('/api/cart/items/:id', (c) => {
     const userOrRes = requireVerifiedPhone(c, deps);
     if (userOrRes instanceof Response) return userOrRes;
-    const res = removeCartItem(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
-      userOrRes.id,
-      c.req.param('id'),
-    );
+    const res = removeCartItem({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id, c.req.param('id'));
     if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json({ ok: true, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds });
+    return c.json({ ok: true, cancelledCheckoutSessionIds: res.cancelledCheckoutSessionIds, restoredInspectionIds: res.restoredInspectionIds });
   });
 
   app.post('/api/checkout/start', async (c) => {
@@ -315,8 +315,21 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       userOrRes.id,
       parsed.data,
     );
-    if (!res.ok) return c.json({ error: res.error }, res.status);
+    if (!res.ok) return c.json({ error: res.error, ...('code' in res ? { code: res.code } : {}) }, res.status);
     return c.json(res, 201);
+  });
+
+  app.post('/api/checkout/:id/cancel', (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+
+    const res = cancelCheckoutSession(
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      userOrRes.id,
+      c.req.param('id'),
+    );
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json(res);
   });
 
   app.post('/api/checkout/:id/submit', async (c) => {
@@ -369,6 +382,12 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     const rows = listBuyerOrders({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id);
     return c.json({
       items: rows.map((o) => toBuyerOrderDto(o, o.items)),
+      defaultParcelDeliveryFeeAgorot:
+        deps.config?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT,
+      buyerFulfillmentRestriction: getBuyerFulfillmentRestriction(
+        { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
+        userOrRes.id,
+      ),
     });
   });
 

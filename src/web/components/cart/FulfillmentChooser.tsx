@@ -99,7 +99,7 @@ export function FulfillmentChooser({
       {summary}
       <ErrorBanner message={startError} />
       <Button disabled={!canStart || isStarting} onClick={onStart} className="w-full">
-        حجز القطع لمدة 10 دقائق وبدء الدفع
+        حجز القطع لمدة 10 دقائق لإتمام الطلب
       </Button>
     </fieldset>
   );

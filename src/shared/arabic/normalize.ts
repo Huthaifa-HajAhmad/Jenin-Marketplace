@@ -259,6 +259,20 @@ export function parseShekelsToAgorot(rawInput: string | number): number | null {
 }
 
 /**
+ * Parses a positive decimal measurement (supporting Eastern Arabic digits and ٫ separator),
+ * rejecting trailing junk, zero, negative values, or empty strings.
+ */
+export function parsePositiveArabicDecimal(rawInput: string): number | null {
+  const normalized = normalizeDigits(rawInput)
+    .replace(DIRECTIONAL_MARKS_RE, '')
+    .replace(/٫/g, '.')
+    .trim();
+  if (!/^\d+(?:\.\d+)?$/.test(normalized)) return null;
+  const num = Number(normalized);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+/**
  * Formats integer agorot into shekels (e.g. 16150 -> "₪161.50").
  */
 export function formatShekels(agorot: number, options?: { alwaysDecimals?: boolean }): string {

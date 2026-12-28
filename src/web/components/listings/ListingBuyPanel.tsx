@@ -6,7 +6,7 @@ import { OPTIONAL_INSPECTION_FEE_AGOROT } from '@domain/pricing/fees';
 import { Notice } from '@web/components/listings/Notice';
 import { OfferForm } from '@web/components/listings/OfferForm';
 import { StickyActionBar } from '@web/components/listings/StickyActionBar';
-import { Button, Money, buttonClass } from '@web/components/ui';
+import { Button, Money, Select, buttonClass } from '@web/components/ui';
 import { addToCart, createOffer, fetchCart, requestInspection, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
 
@@ -17,7 +17,7 @@ function stockLabel(variant: ListingVariantDto): string {
   return variant.availableStock > 0 ? `المتوفر: ${variant.availableStock}` : 'غير متوفر';
 }
 
-function VariantPicker({
+export function VariantPicker({
   variants,
   activeId,
   onSelect,
@@ -70,27 +70,47 @@ function CartLink({ wasJustAdded }: { wasJustAdded: boolean }) {
 
 function CartAction({ item, variant, userId }: { item: ListingItemDto; variant: ListingVariantDto; userId: string }) {
   const client = useQueryClient();
-  const { data: cart } = useQuery({ queryKey: queryKeys.cart(userId), queryFn: fetchCart });
+  const [quantity, setQuantity] = useState(1);
+  const { data: cart } = useQuery({ queryKey: queryKeys.cart(userId), queryFn: () => fetchCart() });
+  const maxQty = Math.min(variant.availableStock, 10);
+  const effectiveQty = Math.min(quantity, Math.max(1, maxQty));
   const add = useMutation({
-    mutationFn: () => addToCart({ listingId: item.id, variantId: variant.id, quantity: 1 }),
+    mutationFn: () => addToCart({ listingId: item.id, variantId: variant.id, quantity: effectiveQty }),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.cart(userId) }),
   });
   const isInCart = Boolean(cart?.groups.some((group) => group.items.some((line) => line.variantId === variant.id)));
 
   return (
-    <StickyActionBar
-      message={<ActionNotice action={add} success="أُضيفت القطعة إلى السلة. تُحجز عند بدء الدفع فقط." />}
-      price={<Money agorot={variant.variantPriceAgorot ?? item.priceAgorot} />}
-    >
-      {isInCart ? (
-        <CartLink wasJustAdded={add.isSuccess} />
-      ) : (
-        <Button className="h-12" disabled={variant.availableStock < 1 || add.isPending} onClick={() => add.mutate()}>
-          <ShoppingBag className="size-4" aria-hidden="true" />
-          أضف إلى السلة
-        </Button>
+    <div className="space-y-3">
+      {maxQty > 1 && !isInCart && (
+        <label className="flex items-center gap-3 text-subhead font-medium text-ink">
+          <span>الكمية</span>
+          <Select
+            aria-label="الكمية"
+            value={effectiveQty}
+            onChange={(e) => setQuantity(Number(e.target.value))}
+            wrapperClassName="w-24"
+          >
+            {Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </Select>
+        </label>
       )}
-    </StickyActionBar>
+      <StickyActionBar
+        message={<ActionNotice action={add} success="أُضيفت القطعة إلى السلة. تُحجز عند بدء الدفع فقط." />}
+        price={<Money agorot={variant.variantPriceAgorot ?? item.priceAgorot} />}
+      >
+        {isInCart ? (
+          <CartLink wasJustAdded={add.isSuccess} />
+        ) : (
+          <Button className="h-12" disabled={variant.availableStock < 1 || add.isPending} onClick={() => add.mutate()}>
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            أضف إلى السلة
+          </Button>
+        )}
+      </StickyActionBar>
+    </div>
   );
 }
 
@@ -106,7 +126,9 @@ function InspectionAction({ listingId, variant }: { listingId: string; variant: 
       <Button variant="tonal" disabled={variant.availableStock < 1 || request.isPending} onClick={() => request.mutate()}>
         <span>طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)</span>
       </Button>
-      <p className="text-caption text-ink-muted">يفحص فريقنا القطعة ويقارنها بالوصف قبل أن تشتريها.</p>
+      <p className="text-caption text-ink-muted">
+        يفحص فريقنا القطعة بالمحل قبل الشراء. تُستحق رسوم الفحص (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />) عند المطابقة حتى لو تراجعت، ويتحمّلها البائع عند وجود اختلاف جوهري.
+      </p>
       <ActionNotice action={request} success="أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع." />
     </div>
   );

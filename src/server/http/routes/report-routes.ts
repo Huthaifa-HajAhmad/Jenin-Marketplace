@@ -91,6 +91,7 @@ export function registerReportRoutes(app: Hono, deps: AppDependencies): void {
   app.get('/api/admin/owner-hours', (c) => {
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
+    if (staffOrRes.role !== 'admin') return c.json({ error: 'ساعات عمل المالك للمدير فقط.' }, 403);
 
     const from = c.req.query('from');
     const to = c.req.query('to');
@@ -105,6 +106,7 @@ export function registerReportRoutes(app: Hono, deps: AppDependencies): void {
   app.post('/api/admin/owner-hours', async (c) => {
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
+    if (staffOrRes.role !== 'admin') return c.json({ error: 'ساعات عمل المالك للمدير فقط.' }, 403);
 
     const raw = await c.req.json().catch(() => null);
     const parsed = createOwnerHourSchema.safeParse(raw);
@@ -120,6 +122,7 @@ export function registerReportRoutes(app: Hono, deps: AppDependencies): void {
   app.delete('/api/admin/owner-hours/:id', (c) => {
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
+    if (staffOrRes.role !== 'admin') return c.json({ error: 'ساعات عمل المالك للمدير فقط.' }, 403);
 
     const deleted = deleteOwnerHourEntry(deps.sqlite, c.req.param('id'));
     if (!deleted) {

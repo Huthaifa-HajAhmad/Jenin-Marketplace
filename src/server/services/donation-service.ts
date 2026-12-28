@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { parsePalestinePhone } from '../../shared/arabic/normalize';
 import {
   canTransitionDonationRequest,
   computeDonationFeeBreakdown,
@@ -34,6 +35,8 @@ export function createDonationRequest(
   input: {
     fulfillmentMethod: DonationFulfillmentMethod;
     deliveryArea?: string;
+    deliveryLandmark?: string;
+    deliveryPhone?: string;
     noteAr?: string;
   },
 ): DonationActionResult<{
@@ -130,6 +133,19 @@ export function createDonationRequest(
       input.fulfillmentMethod === 'recipient_paid_delivery'
         ? input.deliveryArea?.trim() || 'جنين'
         : null;
+    let deliveryLandmark: string | null = null;
+    let deliveryPhone: string | null = null;
+    if (input.fulfillmentMethod === 'recipient_paid_delivery') {
+      deliveryLandmark = input.deliveryLandmark?.trim() || '';
+      if (deliveryLandmark.length < 4) {
+        throw new DonationRollback(400, 'أدخل العنوان أو أقرب معلم للتوصيل (4 أحرف على الأقل).');
+      }
+      const parsedPhone = parsePalestinePhone(input.deliveryPhone ?? '');
+      if (!parsedPhone) {
+        throw new DonationRollback(400, 'أدخل رقم هاتف فلسطينياً صالحاً للتواصل عند التوصيل.');
+      }
+      deliveryPhone = parsedPhone.e164;
+    }
     const cleanNote = input.noteAr?.trim() ? input.noteAr.trim() : null;
     const id = `dreq_${crypto.randomUUID()}`;
 
@@ -137,8 +153,8 @@ export function createDonationRequest(
       .prepare(
         `INSERT INTO donation_requests (
            id, listing_id, donor_id, requester_id, status, fulfillment_method,
-           delivery_fee_agorot, delivery_area, note_ar, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
+           delivery_fee_agorot, delivery_area, delivery_landmark, delivery_phone, note_ar, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -148,6 +164,8 @@ export function createDonationRequest(
         input.fulfillmentMethod,
         fees.deliveryFeeAgorot,
         deliveryArea,
+        deliveryLandmark,
+        deliveryPhone,
         cleanNote,
         nowIso,
         nowIso,

@@ -41,6 +41,37 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
        WHERE recipient_user_id = ? AND category = 'messages' AND delivery_status = 'delivered' AND read_at IS NULL`,
       user.id,
     );
+    const nowIso = now.toISOString();
+    const buyerInspectionsReady = scalarCount(
+      deps.sqlite,
+      `SELECT COUNT(*) FROM inspection_requests
+       WHERE requester_id = ? AND status = 'report_ready' AND (decision_expires_at IS NULL OR decision_expires_at > ?)`,
+      user.id,
+      nowIso,
+    );
+    const buyerOffersReady = scalarCount(
+      deps.sqlite,
+      `SELECT COUNT(*) FROM offers
+       WHERE buyer_id = ? AND (
+         (status = 'countered' AND turn = 'buyer' AND expires_at > ?)
+         OR (status = 'accepted' AND consumed_at IS NULL AND (accepted_checkout_expires_at IS NULL OR accepted_checkout_expires_at > ?))
+       )`,
+      user.id,
+      nowIso,
+      nowIso,
+    );
+    const buyerDelayedOrders = scalarCount(
+      deps.sqlite,
+      `SELECT COUNT(DISTINCT o.checkout_group_id) FROM orders o
+       WHERE o.buyer_id = ? AND o.status NOT IN ('completed', 'cancelled')
+         AND o.checkout_group_id IN (
+           SELECT checkout_group_id FROM consolidation_groups
+           WHERE buyer_id = ? AND status = 'delayed_buyer_choice'
+         )`,
+      user.id,
+      user.id,
+    );
+    const buyerActionable = buyerInspectionsReady + buyerOffersReady + buyerDelayedOrders;
 
     let admin: NavCountsResponse['admin'] = null;
     if (user.role === 'staff' || user.role === 'admin') {
@@ -82,7 +113,6 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
           pendingMerchants +
           pendingReports +
           pendingPayments +
-          openDisputes +
           pendingPhoneRequests +
           ordersAtHub,
       };
@@ -92,6 +122,7 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
       unreadNotifications,
       cartItems,
       unreadMessages,
+      buyerActionable,
       admin,
     };
     return c.json(payload);

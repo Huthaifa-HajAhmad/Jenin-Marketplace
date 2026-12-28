@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueList, QueueRow, QueueSection } from '@web/components/admin/QueueSection';
-import { Badge, Button } from '@web/components/ui';
+import { Badge, Button, Input } from '@web/components/ui';
 import {
   decideMerchant,
   resolveReport,
@@ -15,7 +16,11 @@ type Merchant = Awaited<ReturnType<typeof fetchAdminMerchants>>['items'][number]
 type Report = Awaited<ReturnType<typeof fetchAdminReports>>['items'][number];
 
 function MerchantRow({ merchant }: { merchant: Merchant }) {
-  const decide = useStaffAction((decision: 'approve' | 'reject') => decideMerchant(merchant.id, decision));
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectNote, setRejectNote] = useState('');
+  const decide = useStaffAction((p: { decision: 'approve' | 'reject'; note?: string }) =>
+    decideMerchant(merchant.id, p.decision, p.note),
+  );
   return (
     <QueueRow
       details={
@@ -29,11 +34,22 @@ function MerchantRow({ merchant }: { merchant: Merchant }) {
       }
       actions={
         <>
-          <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate('approve')}>اعتماد المحل</Button>
-          <Button variant="danger" size="sm" disabled={decide.isPending} onClick={() => decide.mutate('reject')}>رفض</Button>
+          <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ decision: 'approve' })}>اعتماد المحل</Button>
+          <Button variant="danger" size="sm" disabled={decide.isPending} aria-expanded={rejectOpen} onClick={() => setRejectOpen((v) => !v)}>رفض</Button>
         </>
       }
-      footer={<ErrorBanner message={decide.error?.message} />}
+      footer={
+        <>
+          {rejectOpen && (
+            <div className="flex w-full flex-col gap-2 rounded-tile bg-sunken p-3 sm:flex-row sm:items-center">
+              <Input aria-label="سبب رفض المحل" placeholder="سبب الرفض (يظهر لصاحب المحل)..." value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} className="flex-1" />
+              <Button variant="danger" size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ decision: 'reject', note: rejectNote })}>تأكيد الرفض</Button>
+              <Button variant="secondary" size="sm" disabled={decide.isPending} onClick={() => setRejectOpen(false)}>تراجع</Button>
+            </div>
+          )}
+          <ErrorBanner message={decide.error?.message} />
+        </>
+      }
     />
   );
 }
@@ -48,21 +64,27 @@ export function MerchantsQueue({ items }: { items: readonly Merchant[] }) {
 
 function ReportSummary({ report, isOpen }: { report: Report; isOpen: boolean }) {
   return (
-    <>
-      <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
-        {report.listingTitle}
-        <Badge tone={isOpen ? 'accent' : 'neutral'}>{labelOrFallback(REPORT_STATUS_LABELS_AR, report.status)}</Badge>
-      </p>
-      <p>
-        {labelOrFallback(REPORT_REASON_LABELS_AR, report.reason)}
-        {report.details && ` — ${report.details}`}
-      </p>
-    </>
+    <div className="flex gap-3">
+      {report.thumbUrl && (
+        <img src={report.thumbUrl} alt="" className="size-12 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
+      )}
+      <div className="min-w-0 space-y-1">
+        <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
+          <Link to={`/items/${report.listingId}`} className="text-inherit no-underline hover:underline">{report.listingTitle}</Link>
+          <Badge tone={isOpen ? 'accent' : 'neutral'}>{labelOrFallback(REPORT_STATUS_LABELS_AR, report.status)}</Badge>
+        </p>
+        <p>
+          {labelOrFallback(REPORT_REASON_LABELS_AR, report.reason)}
+          {report.details && ` — ${report.details}`}
+        </p>
+      </div>
+    </div>
   );
 }
 
 function ReportRow({ report }: { report: Report }) {
   const [flagSeller, setFlagSeller] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const resolve = useStaffAction((p: { resolution: 'dismissed' | 'action_taken'; archiveListing?: boolean }) =>
     resolveReport(report.id, {
       resolution: p.resolution,
@@ -92,7 +114,8 @@ function ReportRow({ report }: { report: Report }) {
               variant="danger"
               size="sm"
               disabled={resolve.isPending}
-              onClick={() => resolve.mutate({ resolution: 'action_taken', archiveListing: true })}
+              aria-expanded={confirmArchive}
+              onClick={() => setConfirmArchive((v) => !v)}
             >
               أرشفة الإعلان
             </Button>
@@ -102,7 +125,18 @@ function ReportRow({ report }: { report: Report }) {
           </>
         )
       }
-      footer={<ErrorBanner message={resolve.error?.message} />}
+      footer={
+        <>
+          {confirmArchive && isOpen && (
+            <div className="flex w-full flex-wrap items-center gap-2 rounded-tile bg-sunken p-3">
+              <p className="flex-1 text-caption text-ink">سيُؤرشف الإعلان فوراً{flagSeller ? ' وتُوضع علامة على البائع' : ''}.</p>
+              <Button variant="danger" size="sm" disabled={resolve.isPending} onClick={() => resolve.mutate({ resolution: 'action_taken', archiveListing: true })}>تأكيد الأرشفة</Button>
+              <Button variant="secondary" size="sm" disabled={resolve.isPending} onClick={() => setConfirmArchive(false)}>تراجع</Button>
+            </div>
+          )}
+          <ErrorBanner message={resolve.error?.message} />
+        </>
+      }
     />
   );
 }

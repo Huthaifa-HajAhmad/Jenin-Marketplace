@@ -781,3 +781,91 @@ it('validates Google signup completion and sanitizes suggestedName', async () =>
   expect(linkedConflict.status).toBe(409);
   expect(await linkedConflict.json()).toMatchObject({ code: 'GOOGLE_ALREADY_LINKED' });
 });
+
+it('lets a signed-in Google-only user verify a corrected phone via STAFF_WHATSAPP and blocks claiming another member phone', async () => {
+  const db = openDatabase(':memory:');
+  onTestFinished(() => { db.sqlite.close(); });
+  const app = createApp({
+    ...db,
+    otpProvider: new StaffChallengePhoneAdapter(),
+    imageStorage: new LocalDiskImageStorage('.'),
+    config: { inviteOnly: true, trustProxy: true, staffWhatsapp: '970599111222', googleClientId: 'pilot.apps.googleusercontent.com' },
+  });
+  const now = new Date().toISOString();
+  db.db.insert(users).values({
+    id: 'usr_other', role: 'user', aliasName: 'خالد', phoneE164: '+970599333222', phoneVerified: true, isAdultConfirmed: true, createdAt: now,
+  }).run();
+  ensureInvited(db.sqlite, 'usr_other', '', now);
+
+  const { token } = issueInvite(db.sqlite);
+  verify.mockResolvedValue({
+    getPayload: () => ({ sub: 'fix-phone-sub', email: 'fix@example.com', email_verified: true, name: 'ندى' }),
+  });
+  const pCookie = cookiePair(await app.request('/api/auth/google', {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token },
+    body: JSON.stringify({ credential: 'tok' }),
+  }), 'jenin_google_link');
+  const complete = await app.request('/api/auth/google/complete', {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', 'x-invitation': token, cookie: pCookie },
+    body: JSON.stringify({ aliasName: 'ندى', area: 'جنين', phone: '0591002003', isAdultConfirmed: true }),
+  });
+  expect(complete.status).toBe(200);
+  const sCookie = cookiePair(complete, 'jenin_session');
+  const googleUserId = ((await complete.json()) as { user: { id: string } }).user.id;
+
+  // Trying to claim another verified member's phone while signed in fails honestly with 409
+  const takenReq = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: sCookie },
+    body: JSON.stringify({ phone: '+970599333222' }),
+  });
+  expect(takenReq.status).toBe(409);
+
+  // Correcting a mistyped phone via STAFF_WHATSAPP saves a real challenge row for staff
+  const reqRes = await app.request('/api/auth/request-otp', {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: sCookie },
+    body: JSON.stringify({ phone: '0591002004' }),
+  });
+  expect(reqRes.status).toBe(200);
+  const proofCookie = cookiePair(reqRes, 'jenin_proof');
+  const { reference } = await reqRes.json() as { reference: string };
+  expect(listPendingPhoneRequests(db.sqlite, new Date()).some((r) => r.reference === reference)).toBe(true);
+
+  // Staff confirms the corrected phone
+  db.sqlite.prepare('UPDATE otp_challenges SET staff_confirmed = 1 WHERE id = ?').run(reference);
+  const verRes = await app.request('/api/auth/verify-otp', {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: `${sCookie}; ${proofCookie}` },
+    body: JSON.stringify({ phone: '0591002004' }),
+  });
+  expect(verRes.status).toBe(200);
+  expect(await verRes.json()).toMatchObject({
+    user: { id: googleUserId, phoneVerified: true, googleLinked: true, phoneMasked: '+9705***004' },
+  });
+  // Now unlinking Google succeeds on the same user ID
+  expect((await app.request('/api/auth/google/link', {
+    method: 'DELETE', headers: { origin: 'http://localhost', cookie: sCookie },
+  })).status).toBe(200);
+});
+
+it('reports inviteStatus on /api/auth/me and upgrades pending Google link mode when a valid invite arrives later', async () => {
+  const { app, send, sqlite } = fixture();
+  // Tap Google before opening invite -> mode starts as 'link'
+  const pendingCookie = cookiePair(await send(), 'jenin_google_link');
+  const invalidMe = await app.request('/api/auth/me', {
+    headers: { host: 'souqjenin.dpdns.org', cookie: pendingCookie, 'x-invitation': 'bad-token' },
+  });
+  expect(await invalidMe.json()).toMatchObject({ inviteOnly: true, inviteStatus: 'invalid', pendingGoogle: { mode: 'link' } });
+
+  const { id: expId, token: expToken } = issueInvite(sqlite);
+  sqlite.prepare('UPDATE pilot_invitations SET expires_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', expId);
+  const expiredMe = await app.request('/api/auth/me', {
+    headers: { host: 'souqjenin.dpdns.org', cookie: pendingCookie, 'x-invitation': expToken },
+  });
+  expect(await expiredMe.json()).toMatchObject({ inviteOnly: true, inviteStatus: 'expired', pendingGoogle: { mode: 'link' } });
+
+  // Now open a valid invite link in the same browser -> upgrades pendingGoogle.mode from 'link' to 'signup'
+  const { token: validToken } = issueInvite(sqlite);
+  const validMe = await app.request('/api/auth/me', {
+    headers: { host: 'souqjenin.dpdns.org', cookie: pendingCookie, 'x-invitation': validToken },
+  });
+  expect(await validMe.json()).toMatchObject({ inviteOnly: true, inviteStatus: 'valid', pendingGoogle: { mode: 'signup' } });
+});

@@ -94,6 +94,33 @@ export function updateSellerListing(
     const nextColorAr = input.colorAr ?? listing.colorAr;
     const nextSizeLabel = input.sizeLabel ?? listing.sizeLabel;
     const nextCondition = input.condition ?? listing.condition;
+    const nextNoKnownDefects = input.noKnownDefects !== undefined ? input.noKnownDefects : listing.noKnownDefects;
+    const nextDefectsJson = nextNoKnownDefects
+      ? '[]'
+      : input.defects !== undefined
+        ? JSON.stringify(input.defects)
+        : listing.defectsJson;
+    if (!nextNoKnownDefects && JSON.parse(nextDefectsJson).length === 0) {
+      return { ok: false as const, status: 400 as const, error: 'اختر نوع العيب عند اختيار وجود عيوب.' };
+    }
+    const nextMeasurementsJson =
+      input.measurements !== undefined ? JSON.stringify(input.measurements) : listing.measurementsJson;
+    if (input.measurements !== undefined && isAllowedCategory(listing.category)) {
+      for (const value of Object.values(input.measurements)) {
+        if (value !== undefined && (!Number.isFinite(value) || value <= 0)) {
+          return { ok: false as const, status: 400 as const, error: 'القياسات المطلوبة بالسنتيمتر ناقصة أو غير صالحة.' };
+        }
+      }
+      if (listing.serviceMode !== 'managed' || Boolean(listing.managedIntakeAt)) {
+        const spec = CATEGORY_SPECS[listing.category];
+        for (const key of spec.requiredMeasurements) {
+          const value = input.measurements[key];
+          if (value === undefined || !Number.isFinite(value) || value <= 0) {
+            return { ok: false as const, status: 400 as const, error: 'القياسات المطلوبة بالسنتيمتر ناقصة أو غير صالحة.' };
+          }
+        }
+      }
+    }
     const nextDefectDetails =
       input.flawSummaryAr !== undefined
         ? (input.flawSummaryAr?.trim() || null)
@@ -105,7 +132,8 @@ export function updateSellerListing(
     const hasNewDescription =
       nextTitleAr !== listing.titleAr || nextDescriptionAr !== listing.descriptionAr || nextBrand !== listing.brand ||
       nextColorAr !== listing.colorAr || nextSizeLabel !== listing.sizeLabel || nextCondition !== listing.condition ||
-      nextDefectDetails !== listing.defectDetails;
+      nextDefectDetails !== listing.defectDetails || nextNoKnownDefects !== listing.noKnownDefects ||
+      nextDefectsJson !== listing.defectsJson || nextMeasurementsJson !== listing.measurementsJson;
 
     const textChecks: Array<{ labelAr: string; value: string | null }> = [
       { labelAr: 'العنوان', value: nextTitleAr },
@@ -259,7 +287,10 @@ export function updateSellerListing(
         colorAr: nextColorAr,
         sizeLabel: nextSizeLabel,
         condition: nextCondition,
+        noKnownDefects: nextNoKnownDefects,
+        defectsJson: nextDefectsJson,
         defectDetails: nextDefectDetails,
+        measurementsJson: nextMeasurementsJson,
         fulfillmentOptionsJson: nextFulfillmentJson,
         priceAgorot: nextPriceAgorot,
         regularPriceAgorot: nextRegularPriceAgorot,

@@ -76,14 +76,22 @@ export function useDisputePage() {
   const [searchParams] = useSearchParams();
   const session = useAccount();
   const { userId, isStaff, verified } = session;
-  const [viewTab, setViewTab] = useState<DisputeViewTab>('mine');
+  const tabParam = searchParams.get('tab');
+  const orderIdParam = searchParams.get('orderId')?.trim() || null;
+  const disputeIdParam = searchParams.get('disputeId')?.trim() || null;
+  const [viewTab, setViewTab] = useState<DisputeViewTab>(() => (tabParam === 'mine' ? 'mine' : isStaff ? 'staff' : 'mine'));
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
-  const orderIdParam = searchParams.get('orderId')?.trim() || null;
   const [hasManualSelection, setHasManualSelection] = useState(false);
-  const [seenOrderParam, setSeenOrderParam] = useState(orderIdParam);
-  if (seenOrderParam !== orderIdParam) {
-    setSeenOrderParam(orderIdParam);
+  const [appliedStaffDefault, setAppliedStaffDefault] = useState(false);
+  if (isStaff && !appliedStaffDefault && !hasManualSelection && !orderIdParam && !disputeIdParam && tabParam !== 'mine') {
+    setAppliedStaffDefault(true);
+    if (viewTab !== 'staff') setViewTab('staff');
+  }
+  const [seenLinkParam, setSeenLinkParam] = useState(`${orderIdParam ?? ''}|${disputeIdParam ?? ''}`);
+  const linkKey = `${orderIdParam ?? ''}|${disputeIdParam ?? ''}`;
+  if (seenLinkParam !== linkKey) {
+    setSeenLinkParam(linkKey);
     setHasManualSelection(false);
   }
   const feedback = useActionFeedback();
@@ -96,6 +104,7 @@ export function useDisputePage() {
   const intake = useComplaintIntake(feedback, refresh);
   useOrderIdParam({
     orderIdParam,
+    disputeIdParam,
     orders: lists.orders.data?.items,
     mine: lists.mine.data?.items,
     staff: lists.staff.data?.items,

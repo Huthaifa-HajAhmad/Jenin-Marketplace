@@ -7,14 +7,20 @@ import { Button, Field, Input, Segmented } from '@web/components/ui';
 type FieldsProps = { draft: ListingDraft; patch: DraftPatch; errors: DraftErrors };
 
 /** The chosen category's measurements: the required ones, or the extra ones that help a buyer. */
-export function MeasurementFields({ draft, patch, errors, isRequired = false }: FieldsProps & { isRequired?: boolean }) {
+export function MeasurementFields({
+  draft,
+  patch,
+  errors,
+  isRequired = false,
+  group = isRequired ? 'primary' : 'extra',
+}: FieldsProps & { isRequired?: boolean; group?: 'primary' | 'extra' }) {
   const spec = CATEGORY_SPECS[draft.category];
-  const keys = isRequired ? spec.requiredMeasurements : spec.optionalMeasurements;
+  const keys = group === 'primary' ? spec.requiredMeasurements : spec.optionalMeasurements;
   if (keys.length === 0) return null;
 
   return (
     <fieldset className="space-y-3 border-0 p-0">
-      <legend className="text-heading font-semibold text-ink">{isRequired ? 'القياسات بالسنتيمتر' : 'قياسات إضافية بالسنتيمتر'}</legend>
+      <legend className="text-heading font-semibold text-ink">{group === 'primary' ? 'القياسات بالسنتيمتر' : 'قياسات إضافية بالسنتيمتر'}</legend>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {keys.map((key) => {
           const meta = MEASUREMENT_META[key];

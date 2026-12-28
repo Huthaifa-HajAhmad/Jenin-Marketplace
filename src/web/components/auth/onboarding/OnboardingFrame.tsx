@@ -25,7 +25,7 @@ export function usePreviousStep(step: number) {
   return move.previous;
 }
 
-function CloseLink() {
+export function CloseLink() {
   return (
     <Link
       to={readReturnPath()}

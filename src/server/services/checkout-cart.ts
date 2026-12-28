@@ -1,11 +1,42 @@
 import crypto from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolidation';
 import { type SellerChannel, type ServiceMode } from '../../domain/pricing/fees';
 import { cartItems, checkoutSessions, listingVariants, listings, users } from '../db/schema';
 import { expireStaleHolds, getVariantAvailability } from './inventory-service';
 
-import { getBuyerFulfillmentRestriction, resolveValidOffer, type CheckoutLineRequest, type CheckoutServiceDeps } from './checkout-helpers';
+import { cancelActiveSessionInTx } from './checkout-cancel';
+import { getBuyerFulfillmentRestriction, resolveValidOffer, type CheckoutLineRequest, type CheckoutServiceDeps, type SnapshotItem } from './checkout-helpers';
+
+function cancelHoldsForVariantInTx(
+  deps: CheckoutServiceDeps,
+  userId: string,
+  variantId: string,
+  nowIso: string,
+) {
+  const activeSessions = deps.db
+    .select()
+    .from(checkoutSessions)
+    .where(and(eq(checkoutSessions.buyerId, userId), eq(checkoutSessions.status, 'active')))
+    .all();
+
+  const cancelledCheckoutSessionIds: string[] = [];
+  const restoredInspectionIds: string[] = [];
+  for (const session of activeSessions) {
+    let matchesVariant = false;
+    try {
+      const items = JSON.parse(session.itemsSnapshotJson) as Array<{ variantId?: string }>;
+      matchesVariant = Array.isArray(items) && items.some((it) => it.variantId === variantId);
+    } catch {
+      matchesVariant = false;
+    }
+    if (!matchesVariant) continue;
+    const restored = cancelActiveSessionInTx(deps, session, nowIso);
+    cancelledCheckoutSessionIds.push(session.id);
+    restoredInspectionIds.push(...restored);
+  }
+  return { cancelledCheckoutSessionIds, restoredInspectionIds };
+}
 
 export function addToCart(
   deps: CheckoutServiceDeps,
@@ -66,15 +97,20 @@ export function addToCart(
       .get();
 
     if (existing) {
+      const nextOfferId = params.offerId ?? existing.offerId;
       deps.db
         .update(cartItems)
         .set({
           quantity: params.quantity,
-          offerId: params.offerId ?? existing.offerId,
+          offerId: nextOfferId,
         })
         .where(eq(cartItems.id, existing.id))
         .run();
-      return { ok: true as const, cartItemId: existing.id };
+      const changed = existing.quantity !== params.quantity || nextOfferId !== existing.offerId;
+      const cancelled = changed
+        ? cancelHoldsForVariantInTx(deps, userId, variant.id, nowIso)
+        : { cancelledCheckoutSessionIds: [] as string[], restoredInspectionIds: [] as string[] };
+      return { ok: true as const, cartItemId: existing.id, ...cancelled };
     }
 
     const cartItemId = `crt_${crypto.randomUUID()}`;
@@ -91,13 +127,22 @@ export function addToCart(
       })
       .run();
 
-    return { ok: true as const, cartItemId };
+    return {
+      ok: true as const,
+      cartItemId,
+      cancelledCheckoutSessionIds: [] as string[],
+      restoredInspectionIds: [] as string[],
+    };
   });
 
   return tx.immediate();
 }
 
-export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string) {
+export function getCartGroupedBySeller(
+  deps: CheckoutServiceDeps,
+  userId: string,
+  requestedSessionId?: string,
+) {
   const nowIso = (deps.now ?? (() => new Date()))().toISOString();
   const tx = deps.sqlite.transaction(() => {
     expireStaleHolds(deps.sqlite, nowIso);
@@ -151,15 +196,60 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
         unitPriceAgorot: number;
         availableStock: number;
         offerId: string | null;
+        offerExpired?: boolean;
+        offerNoticeAr?: string;
         thumbUrl: string | null;
       }>;
     }
   >();
 
+  const cleanSessionId = requestedSessionId?.trim();
+  const heldRow = cleanSessionId
+    ? deps.sqlite
+        .prepare<
+          [string, string, string],
+          { id: string; expires_at: string; fulfillment_method: string; items_snapshot_json: string }
+        >(
+          `SELECT id, expires_at, fulfillment_method, items_snapshot_json FROM checkout_sessions
+           WHERE id = ? AND buyer_id = ? AND status = 'active' AND expires_at > ? LIMIT 1`,
+        )
+        .get(cleanSessionId, userId, nowIso)
+    : deps.sqlite
+        .prepare<
+          [string, string],
+          { id: string; expires_at: string; fulfillment_method: string; items_snapshot_json: string }
+        >(
+          `SELECT id, expires_at, fulfillment_method, items_snapshot_json FROM checkout_sessions
+           WHERE buyer_id = ? AND status = 'active' AND expires_at > ?
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .get(userId, nowIso);
+  const heldByVariant = new Map<string, SnapshotItem>();
+  let heldSnapshots: SnapshotItem[] = [];
+  if (heldRow) {
+    try {
+      const snaps = JSON.parse(heldRow.items_snapshot_json) as SnapshotItem[];
+      if (Array.isArray(snaps)) {
+        heldSnapshots = snaps;
+        for (const snap of snaps) {
+          if (snap?.variantId) heldByVariant.set(snap.variantId, snap);
+        }
+      }
+    } catch {
+      // Ignore malformed historical snapshots.
+    }
+  }
+
   for (const r of rows) {
     let unitPrice = r.variantPriceAgorot ?? r.listingPriceAgorot;
     let validOfferId: string | null = null;
-    if (r.offerId) {
+    let offerExpired = false;
+    let offerNoticeAr: string | undefined;
+    const heldSnap = heldByVariant.get(r.variantId);
+    if (r.offerId && heldSnap && heldSnap.offerId === r.offerId && r.quantity <= heldSnap.quantity) {
+      unitPrice = heldSnap.unitPriceAgorot;
+      validOfferId = r.offerId;
+    } else if (r.offerId) {
       const offerCheck = resolveValidOffer(deps.db, {
         offerId: r.offerId,
         buyerId: userId,
@@ -170,6 +260,16 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       if (offerCheck.ok) {
         unitPrice = offerCheck.agreedPriceAgorot;
         validOfferId = r.offerId;
+      } else {
+        offerExpired = offerCheck.status === 410;
+        offerNoticeAr =
+          offerCheck.status === 410
+            ? 'انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.'
+            : offerCheck.status === 409 && offerCheck.error.includes('استخدام')
+              ? 'تم استخدام العرض السعري مسبقاً وعاد السعر الأصلي.'
+              : offerCheck.status === 400
+                ? offerCheck.error
+                : 'لم يعد العرض السعري متاحاً وعاد السعر الأصلي.';
       }
     }
 
@@ -201,12 +301,89 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       unitPriceAgorot: unitPrice,
       availableStock: avail?.availableStock ?? 0,
       offerId: validOfferId,
+      ...(offerExpired ? { offerExpired: true } : {}),
+      ...(offerNoticeAr ? { offerNoticeAr } : {}),
       thumbUrl: r.coverThumbKey ? `/uploads/${r.coverThumbKey}` : null,
     });
   }
 
+  type HeldGroup = {
+    sellerId: string;
+    sellerDisplayName: string;
+    sellerChannel: SellerChannel;
+    serviceMode: ServiceMode;
+    items: Array<{
+      cartItemId: string;
+      removable: boolean;
+      listingId: string;
+      variantId: string;
+      titleAr: string;
+      sizeLabel: string;
+      colorAr: string;
+      quantity: number;
+      unitPriceAgorot: number;
+      availableStock: number;
+      offerId: string | null;
+      thumbUrl: string | null;
+    }>;
+  };
+  let heldSession: {
+    checkoutSessionId: string;
+    expiresAt: string;
+    fulfillmentMethod: string;
+    groups: HeldGroup[];
+  } | null = null;
+
+  if (heldRow && heldSnapshots.length > 0) {
+    const sellerIds = [...new Set(heldSnapshots.map((s) => s.sellerId))];
+    const sellerRows = sellerIds.length > 0
+      ? deps.db
+          .select({ id: users.id, aliasName: users.aliasName, shopName: users.shopName, isApprovedMerchant: users.isApprovedMerchant })
+          .from(users)
+          .where(inArray(users.id, sellerIds))
+          .all()
+      : [];
+    const sellersById = new Map(sellerRows.map((s) => [s.id, s]));
+    const heldGroupsMap = new Map<string, HeldGroup>();
+    for (const snap of heldSnapshots) {
+      const seller = sellersById.get(snap.sellerId);
+      const sellerDisplayName =
+        snap.sellerChannel === 'merchant' && seller?.isApprovedMerchant && seller.shopName
+          ? seller.shopName
+          : seller?.aliasName ?? 'بائع';
+      const groupKey = `${snap.sellerId}::${snap.sellerChannel}::${snap.serviceMode}`;
+      let grp = heldGroupsMap.get(groupKey);
+      if (!grp) {
+        grp = { sellerId: snap.sellerId, sellerDisplayName, sellerChannel: snap.sellerChannel, serviceMode: snap.serviceMode, items: [] };
+        heldGroupsMap.set(groupKey, grp);
+      }
+      const dbRow = rows.find((r) => r.variantId === snap.variantId);
+      grp.items.push({
+        cartItemId: dbRow?.cartItemId ?? `held:${snap.variantId}`,
+        removable: Boolean(dbRow),
+        listingId: snap.listingId,
+        variantId: snap.variantId,
+        titleAr: snap.titleAr,
+        sizeLabel: snap.sizeLabel,
+        colorAr: snap.colorAr,
+        quantity: snap.quantity,
+        unitPriceAgorot: snap.unitPriceAgorot,
+        availableStock: snap.quantity,
+        offerId: snap.offerId,
+        thumbUrl: snap.photoUrl,
+      });
+    }
+    heldSession = {
+      checkoutSessionId: heldRow.id,
+      expiresAt: heldRow.expires_at,
+      fulfillmentMethod: heldRow.fulfillment_method,
+      groups: [...heldGroupsMap.values()],
+    };
+  }
+
   return {
     groups: [...groupsMap.values()],
+    heldSession,
     defaultParcelDeliveryFeeAgorot:
       deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT,
     buyerFulfillmentRestriction: getBuyerFulfillmentRestriction(deps, userId),
@@ -226,38 +403,14 @@ export function removeCartItem(deps: CheckoutServiceDeps, userId: string, cartIt
     }
     deps.db.delete(cartItems).where(eq(cartItems.id, cartItemId)).run();
 
-    const activeSessions = deps.db
-      .select()
-      .from(checkoutSessions)
-      .where(and(eq(checkoutSessions.buyerId, userId), eq(checkoutSessions.status, 'active')))
-      .all();
+    const { cancelledCheckoutSessionIds, restoredInspectionIds } = cancelHoldsForVariantInTx(
+      deps,
+      userId,
+      existing.variantId,
+      nowIso,
+    );
 
-    const cancelledCheckoutSessionIds: string[] = [];
-    for (const session of activeSessions) {
-      let matchesVariant = false;
-      try {
-        const items = JSON.parse(session.itemsSnapshotJson) as Array<{ variantId?: string }>;
-        matchesVariant = Array.isArray(items) && items.some((it) => it.variantId === existing.variantId);
-      } catch {
-        matchesVariant = false;
-      }
-      if (!matchesVariant) continue;
-      deps.db
-        .update(checkoutSessions)
-        .set({ status: 'cancelled', updatedAt: nowIso })
-        .where(eq(checkoutSessions.id, session.id))
-        .run();
-      deps.sqlite
-        .prepare(
-          `UPDATE inventory_reservations
-           SET status = 'released', updated_at = ?
-           WHERE checkout_session_id = ? AND kind = 'checkout_hold' AND status = 'active'`,
-        )
-        .run(nowIso, session.id);
-      cancelledCheckoutSessionIds.push(session.id);
-    }
-
-    return { ok: true as const, cancelledCheckoutSessionIds };
+    return { ok: true as const, cancelledCheckoutSessionIds, restoredInspectionIds };
   });
 
   return tx.immediate();

@@ -11,6 +11,7 @@ export function startCheckout(
   buyerId: string,
   params: {
     fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
+    expectedItemsAgorot?: number;
     items?: CheckoutLineRequest[];
   },
 ) {
@@ -23,10 +24,12 @@ export function startCheckout(
 
     // Note: keep independent active holds intact (concurrent multi-round checkout relies on it);
     // only cart-item removal cancels holds referencing the removed variant.
+    const fromDbCart = !params.items || params.items.length === 0;
     let lineRequests: CheckoutLineRequest[] = params.items ?? [];
-    if (lineRequests.length === 0) {
+    if (fromDbCart) {
       const dbCart = deps.db.select().from(cartItems).where(eq(cartItems.userId, buyerId)).all();
       lineRequests = dbCart.map((c) => ({
+        cartItemId: c.id,
         listingId: c.listingId,
         variantId: c.variantId,
         quantity: c.quantity,
@@ -56,6 +59,7 @@ export function startCheckout(
 
     const snapshots: SnapshotItem[] = [];
     const inspectionIdsToConvert: string[] = [];
+    const staleCartOffersToClear: Array<{ cartItemId: string; offerId: string }> = [];
 
     for (const req of lineRequests) {
       const listing = deps.db.select().from(listings).where(eq(listings.id, req.listingId)).get();
@@ -136,10 +140,15 @@ export function startCheckout(
           nowIso,
         });
         if (!offerCheck.ok) {
-          return offerCheck;
+          if (fromDbCart && req.cartItemId && params.expectedItemsAgorot !== undefined) {
+            staleCartOffersToClear.push({ cartItemId: req.cartItemId, offerId: req.offerId });
+          } else {
+            return offerCheck;
+          }
+        } else {
+          unitPrice = offerCheck.agreedPriceAgorot;
+          usedOfferId = offerCheck.offer.id;
         }
-        unitPrice = offerCheck.agreedPriceAgorot;
-        usedOfferId = offerCheck.offer.id;
       }
 
       const photo = deps.db
@@ -170,6 +179,22 @@ export function startCheckout(
         offerId: usedOfferId,
         inspectionId: myInspectionHold?.inspection_id ?? null,
       });
+    }
+
+    const actualItemsAgorot = snapshots.reduce((sum, s) => sum + s.unitPriceAgorot * s.quantity, 0);
+    if (params.expectedItemsAgorot !== undefined && actualItemsAgorot !== params.expectedItemsAgorot) {
+      return {
+        ok: false as const,
+        status: 409 as const,
+        code: 'CART_PRICE_CHANGED' as const,
+        error: 'تغيّر إجمالي السلة بعد انتهاء السعر المتفق عليه أو تحديث السعر. راجع الإجمالي المحدّث ثم اضغط للمتابعة.',
+      };
+    }
+
+    for (const stale of staleCartOffersToClear) {
+      deps.sqlite
+        .prepare('UPDATE cart_items SET offer_id = NULL WHERE id = ? AND offer_id = ?')
+        .run(stale.cartItemId, stale.offerId);
     }
 
     const checkoutSessionId = `chk_${crypto.randomUUID()}`;

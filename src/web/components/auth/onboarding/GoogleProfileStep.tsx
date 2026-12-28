@@ -1,10 +1,11 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { parsePalestinePhone } from '@shared/arabic/normalize';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { GoogleMark } from '@web/components/auth/GoogleAccess';
 import { AvatarHero } from '@web/components/auth/onboarding/hero-glyphs';
+import { markWelcomePending } from '@web/components/auth/onboarding/is-onboarding';
 import {
   BIG_BUTTON, OnboardingFrame, StepActions, StepHeading,
 } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -13,6 +14,7 @@ import {
 } from '@web/components/auth/onboarding/profile-fields';
 import { OTHER_TOWN } from '@web/components/auth/towns';
 import { useEnterAccount } from '@web/components/auth/use-enter-account';
+import { focusFirstInvalid } from '@web/components/listings/create/draft-errors';
 import { Button, CONTROL_CLASS, Field, Input } from '@web/components/ui';
 import { completeGoogleSignUp } from '@web/lib/api';
 import { cn } from '@web/lib/cn';
@@ -36,6 +38,7 @@ export function GoogleProfileStep({
 }) {
   const navigate = useNavigate();
   const enterAccount = useEnterAccount();
+  const formRef = useRef<HTMLFormElement>(null);
   const phoneId = useId();
   const hintId = useId();
   const [aliasName, setAliasName] = useState(pendingGoogle.suggestedName ?? '');
@@ -43,6 +46,7 @@ export function GoogleProfileStep({
   const [town, setTown] = useState('');
   const [otherTown, setOtherTown] = useState('');
   const [isAdult, setIsAdult] = useState(false);
+  const [attempted, setAttempted] = useState(false);
 
   const area = (town === OTHER_TOWN ? otherTown : town).trim();
   const digits = phoneDigits(phone);
@@ -59,6 +63,7 @@ export function GoogleProfileStep({
       }),
     onSuccess: (res) => {
       clearPendingGoogleState();
+      if (res.user?.id) markWelcomePending(res.user.id);
       enterAccount(res);
       navigate('/auth', { replace: true, state: { welcome: true } });
     },
@@ -73,22 +78,26 @@ export function GoogleProfileStep({
   const sessionEnded =
     save.error instanceof ApiError &&
     (save.error.status === 401 || save.error.code === 'GOOGLE_ALREADY_LINKED' || save.error.status === 410);
-  const canSave =
-    aliasName.trim().length >= 2 &&
-    phoneComplete &&
-    area.length >= 2 &&
-    area !== OTHER_TOWN &&
-    isAdult &&
-    !save.isPending &&
-    !sessionEnded;
+  const nameInvalid = aliasName.trim().length < 2;
+  const townInvalid = area.length < 2 || area === OTHER_TOWN;
+  const hasInvalid = nameInvalid || !phoneComplete || townInvalid || !isAdult;
+  const canSubmit = !save.isPending && !sessionEnded;
 
   return (
     <OnboardingFrame hero={<AvatarHero name={aliasName} area={area} />} step={2} stepKey="google-profile" closable={closable}>
       <form
+        ref={formRef}
+        noValidate
         className="flex flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
-          if (canSave) save.mutate();
+          if (!canSubmit) return;
+          setAttempted(true);
+          if (hasInvalid) {
+            window.setTimeout(() => formRef.current && focusFirstInvalid(formRef.current));
+            return;
+          }
+          save.mutate();
         }}
       >
         <StepHeading title="أكمل بياناتك" />
@@ -117,7 +126,7 @@ export function GoogleProfileStep({
             )}
           </div>
         )}
-        <Field label="الاسم الظاهر للمشترين" className="mt-5">
+        <Field label="الاسم الظاهر للمشترين" error={attempted && nameInvalid ? 'اكتب اسماً من حرفين على الأقل.' : undefined} className="mt-5">
           {(control) => (
             <Input
               {...control}
@@ -141,7 +150,8 @@ export function GoogleProfileStep({
               inputMode="tel"
               autoComplete="tel"
               placeholder="059 123 4567"
-              aria-describedby={showPhoneHint ? hintId : undefined}
+              aria-invalid={attempted && !phoneComplete ? true : undefined}
+              aria-describedby={showPhoneHint || (attempted && !phoneComplete) ? hintId : undefined}
               value={phone}
               onChange={(e) => {
                 if (save.error) save.reset();
@@ -151,7 +161,7 @@ export function GoogleProfileStep({
             />
             {phoneComplete && <CompleteMark />}
           </div>
-          {showPhoneHint && (
+          {showPhoneHint ? (
             <p id={hintId} className="mt-1.5 text-caption text-ink-muted">
               {digits < MIN_PHONE_DIGITS ? (
                 <>اكتب الرقم كاملاً، مثل <bdi dir="ltr">0591234567</bdi></>
@@ -159,10 +169,14 @@ export function GoogleProfileStep({
                 <>أدخل رقماً فلسطينياً صالحاً، مثل <bdi dir="ltr">0591234567</bdi> أو <bdi dir="ltr">+970591234567</bdi></>
               )}
             </p>
-          )}
+          ) : attempted && !phoneComplete ? (
+            <p id={hintId} role="alert" className="mt-1.5 text-caption font-medium text-danger">
+              أدخل رقم هاتف فلسطينياً صالحاً.
+            </p>
+          ) : null}
         </div>
-        <TownPicker town={town} setTown={setTown} otherTown={otherTown} setOtherTown={setOtherTown} />
-        <AdultCheck checked={isAdult} onChange={setIsAdult} />
+        <TownPicker town={town} setTown={setTown} otherTown={otherTown} setOtherTown={setOtherTown} error={attempted && townInvalid ? 'اختر بلدتك للمتابعة.' : undefined} />
+        <AdultCheck checked={isAdult} onChange={setIsAdult} error={attempted && !isAdult ? 'يرجى تأكيد أن عمرك 18 عاماً أو أكثر.' : undefined} />
         <ErrorBanner className="mt-3" message={save.error?.message} />
         {phoneTaken && (
           <Button
@@ -185,7 +199,7 @@ export function GoogleProfileStep({
           </Button>
         )}
         <StepActions>
-          <Button type="submit" disabled={!canSave} className={BIG_BUTTON}>
+          <Button type="submit" disabled={!canSubmit} className={BIG_BUTTON}>
             {save.isPending ? 'جارٍ الحفظ…' : 'ابدأ التسوق'}
           </Button>
           <p className="text-center text-caption text-ink-muted">

@@ -1,5 +1,6 @@
 import type { SellerChannel, ServiceMode } from '@domain/pricing/fees';
 import type { DeliveryDetailsInput } from '@shared/contracts/shop';
+import { clearCheckoutHold, readCheckoutHold } from '@web/lib/checkout-hold';
 import { apiFetch } from '@web/lib/http';
 
 export interface CartSellerGroup {
@@ -9,6 +10,7 @@ export interface CartSellerGroup {
   serviceMode?: ServiceMode;
   items: Array<{
     cartItemId: string;
+    removable?: boolean;
     listingId: string;
     variantId: string;
     titleAr: string;
@@ -18,6 +20,8 @@ export interface CartSellerGroup {
     unitPriceAgorot: number;
     availableStock: number;
     offerId: string | null;
+    offerExpired?: boolean;
+    offerNoticeAr?: string;
     thumbUrl: string | null;
   }>;
 }
@@ -28,23 +32,35 @@ export interface BuyerFulfillmentRestriction {
   shopPickupOnly: boolean;
 }
 
-export function fetchCart() {
-  return apiFetch<{
-    groups: CartSellerGroup[];
-    defaultParcelDeliveryFeeAgorot?: number;
-    buyerFulfillmentRestriction?: BuyerFulfillmentRestriction;
-  }>('/api/cart');
+export interface HeldSessionDto {
+  checkoutSessionId: string;
+  expiresAt: string;
+  fulfillmentMethod: string;
+  groups: CartSellerGroup[];
 }
 
-export function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {
-  return apiFetch<{ cartItemId: string }>('/api/cart/items', {
+export function fetchCart(sessionId?: string) {
+  const qs = sessionId ? `?session=${encodeURIComponent(sessionId)}` : '';
+  return apiFetch<{
+    groups: CartSellerGroup[];
+    heldSession?: HeldSessionDto | null;
+    defaultParcelDeliveryFeeAgorot?: number;
+    buyerFulfillmentRestriction?: BuyerFulfillmentRestriction;
+  }>(`/api/cart${qs}`);
+}
+
+export async function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {
+  const res = await apiFetch<{ cartItemId: string; cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }>('/api/cart/items', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  const heldId = readCheckoutHold()?.checkoutSessionId;
+  if (heldId && res.cancelledCheckoutSessionIds?.includes(heldId)) clearCheckoutHold();
+  return res;
 }
 
 export function removeCartItem(cartItemId: string) {
-  return apiFetch<{ ok: boolean; cancelledCheckoutSessionIds?: string[] }>(
+  return apiFetch<{ ok: boolean; cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }>(
     `/api/cart/items/${encodeURIComponent(cartItemId)}`,
     {
       method: 'DELETE',
@@ -54,6 +70,7 @@ export function removeCartItem(cartItemId: string) {
 
 export function startCheckout(payload: {
   fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
+  expectedItemsAgorot?: number;
   items?: Array<{ listingId: string; variantId: string; quantity: number; offerId?: string }>;
 }) {
   return apiFetch<{
@@ -62,6 +79,13 @@ export function startCheckout(payload: {
     fulfillmentMethod: string;
     items: Array<{ listingId: string; titleAr: string; quantity: number; unitPriceAgorot: number }>;
   }>('/api/checkout/start', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function cancelCheckout(checkoutSessionId: string) {
+  return apiFetch<{ ok: boolean; status: string; restoredInspectionIds: string[] }>(
+    `/api/checkout/${encodeURIComponent(checkoutSessionId)}/cancel`,
+    { method: 'POST' },
+  );
 }
 
 /** Deliveries need an address; shop pickups send none. */
@@ -92,11 +116,16 @@ export interface OrderDto {
   returnWindowHours?: number;
   isDisputed?: boolean;
   confirmedLate?: boolean;
+  confirmedAt?: string | null;
+  arrivedAtHubAt?: string | null;
+  handedOverAt?: string | null;
+  refundedAt?: string | null;
   confirmByAt: string;
   readyByAt: string;
   createdAt: string;
   items: Array<{
     id: string;
+    listingId?: string;
     titleArSnapshot: string;
     sizeLabel: string;
     colorAr: string;
@@ -107,7 +136,11 @@ export interface OrderDto {
 }
 
 export function fetchBuyerOrders() {
-  return apiFetch<{ items: OrderDto[] }>('/api/orders/buyer');
+  return apiFetch<{
+    items: OrderDto[];
+    defaultParcelDeliveryFeeAgorot?: number;
+    buyerFulfillmentRestriction?: BuyerFulfillmentRestriction;
+  }>('/api/orders/buyer');
 }
 
 export function cancelBuyerOrder(orderId: string) {

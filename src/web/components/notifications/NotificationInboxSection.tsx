@@ -137,6 +137,14 @@ function InboxList({ inbox }: InboxProps) {
       </p>
     );
   }
+  if (inbox.isError) {
+    return (
+      <div className="space-y-3">
+        <InlineError>{inbox.error?.message ?? 'تعذّر تحميل الإشعارات.'}</InlineError>
+        <Button size="sm" variant="secondary" onClick={() => void inbox.refetch()}>إعادة المحاولة</Button>
+      </div>
+    );
+  }
   if (inbox.items.length === 0) return <EmptyState icon={Bell} title="لا توجد إشعارات مطابقة حالياً" headingLevel={3} />;
   return (
     <ul className="list-none space-y-2.5 p-0">

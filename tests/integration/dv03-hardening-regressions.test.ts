@@ -361,7 +361,13 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     const pmRes = await app.request('/api/seller/payout-method', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: seller.cookie },
-      body: JSON.stringify({ payoutMethod: 'bank_transfer', bankTransferFeeAgorot: 0 }),
+      body: JSON.stringify({
+        payoutMethod: 'bank_transfer',
+        bankTransferFeeAgorot: 0,
+        bankName: 'بنك فلسطين',
+        bankIban: 'PS92PALS000000000123456789012',
+        bankHolderName: 'سلمى',
+      }),
     });
     expect(pmRes.status).toBe(200);
     const pmJson = (await pmRes.json()) as {
@@ -1238,7 +1244,7 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     handles.push({ bundle, tmpDir });
     const { sqlite, db } = bundle;
     expect(sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').pluck().all())
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
     expect(sqlite.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='phone_confirmation_audit'`).all()).toHaveLength(1);
     expect(db.select().from(users).get()).toMatchObject({ id: 'seller', aliasName: 'بائع' });
     expect(db.select().from(listings).get()).toMatchObject({

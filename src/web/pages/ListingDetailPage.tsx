@@ -7,7 +7,7 @@ import { ChannelBadge, InspectedProductBadge, VerifiedMerchantBadge } from '@web
 import { FavoriteButton } from '@web/components/FavoriteButton';
 import { CONDITION_META } from '@domain/listings/rules';
 import { ChannelSellerReviews } from '@web/components/listings/ChannelSellerReviews';
-import { ListingBuyPanel } from '@web/components/listings/ListingBuyPanel';
+import { ListingBuyPanel, VariantPicker } from '@web/components/listings/ListingBuyPanel';
 import { ListingGallery } from '@web/components/listings/ListingGallery';
 import { ListingMeasurements } from '@web/components/listings/ListingMeasurements';
 import { ListingSellerCard } from '@web/components/listings/ListingSellerCard';
@@ -20,6 +20,8 @@ import { buttonClass, EmptyState, Money } from '@web/components/ui';
 import { fetchListingById, isAccountVerified, type AuthUser, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
 import { FULFILLMENT_LABELS_AR } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
+import { ApiError } from '@web/lib/http';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -45,6 +47,15 @@ function ListingDetailSkeleton() {
 }
 
 function ListingNotFound({ error }: { error: Error | null }) {
+  if (error instanceof ApiError && error.status === 403) {
+    return (
+      <EmptyState
+        icon={Lock}
+        title="الدخول بدعوة للمشتركين"
+        action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
+      />
+    );
+  }
   return (
     <EmptyState
       icon={PackageSearch}
@@ -86,7 +97,7 @@ function ListingDetail({ id }: { id: string }) {
       </div>
       <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
         <ListingSummary item={item} user={user} />
-        <ListingSellerCard item={item} canReport={isAccountVerified(user)} />
+        <ListingSellerCard item={item} canReport={Boolean(user && isAccountVerified(user) && user.id !== item.seller.id)} />
         {canBuy && <ListingChat listingId={item.id} userId={user.id} />}
       </div>
       {item.listingType === 'sale' && <ChannelSellerReviews sellerId={item.seller.id} channel={item.sellerChannel} />}
@@ -190,19 +201,26 @@ function ListingActions({
   onSelectVariant: (id: string) => void;
 }) {
   if (!user || !isAccountVerified(user)) {
+    const variants = item.variants ?? [];
     return (
-      <StickyActionBar>
-        <Link to="/auth" className={buttonClass({ className: 'h-12' })}>
-          <Lock className="size-4" aria-hidden="true" />
-          {item.listingType === 'donation' ? 'أكّد رقم هاتفك لطلب القطعة' : 'أكّد رقم هاتفك للشراء'}
-        </Link>
-      </StickyActionBar>
+      <div className="space-y-4">
+        {item.listingType === 'sale' && variants.length > 1 && (
+          <VariantPicker variants={variants} activeId={activeVariant?.id} onSelect={onSelectVariant} />
+        )}
+        <StickyActionBar>
+          <Link to={SIGN_IN_AND_RETURN} className={buttonClass({ className: 'h-12' })}>
+            <Lock className="size-4" aria-hidden="true" />
+            {item.listingType === 'donation' ? 'سجّل الدخول لطلب القطعة' : 'سجّل الدخول للشراء'}
+          </Link>
+        </StickyActionBar>
+      </div>
     );
   }
   if (item.listingType === 'donation') {
+    const dest = isOwnListing ? '/donations?tab=mine' : `/donations?listingId=${encodeURIComponent(item.id)}`;
     return (
       <StickyActionBar>
-        <Link to={`/donations?listingId=${encodeURIComponent(item.id)}`} className={buttonClass({ className: 'h-12' })}>
+        <Link to={dest} className={buttonClass({ className: 'h-12' })}>
           {isOwnListing ? 'إدارة طلبات التبرع' : 'طلب القطعة بخصوصية'}
         </Link>
       </StickyActionBar>

@@ -9,6 +9,7 @@ import { Button, buttonClass, Card, EmptyState, FadeInImage, Money, PageTitle } 
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchFavorites, type FavoriteItemDto } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useAccount } from '@web/lib/use-account';
 
 function NoPhoto() {
@@ -80,19 +81,24 @@ export function FavoritesPage() {
   const { me, user, verified } = useAccount();
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q')?.trim() ?? '';
+  const initialCategory = searchParams.get('category')?.trim() ?? '';
+  const initialArea = searchParams.get('area')?.trim() ?? '';
+  const initialMaxPrice = searchParams.get('maxPrice')?.trim() ?? '';
+  const hasSavedPrefill = Boolean(initialQuery || initialCategory || initialArea || initialMaxPrice);
+  const prefill = { query: initialQuery, category: initialCategory, area: initialArea, maxPrice: initialMaxPrice };
   if (me.isLoading) return <PageLoading />;
   return (
     <div className="space-y-8">
       <PageTitle icon={Heart}>المفضلة</PageTitle>
-      {/* "حفظ البحث" on the browse page leads here with the search text, so that form comes first then. */}
+      {/* "حفظ البحث" on the browse page leads here with the active filters, so that form comes first then. */}
       {user && verified ? (
         <>
-          {initialQuery && <SavedSearchesSection userId={user.id} initialQuery={initialQuery} />}
+          {hasSavedPrefill && <SavedSearchesSection userId={user.id} initialQuery={initialQuery} initialFilters={prefill} />}
           <FavoritesGrid userId={user.id} />
-          {!initialQuery && <SavedSearchesSection userId={user.id} initialQuery="" />}
+          {!hasSavedPrefill && <SavedSearchesSection userId={user.id} initialQuery="" />}
         </>
       ) : (
-        <EmptyState icon={Heart} title="سجّل الدخول لحفظ القطع" action={<Link to="/auth" className={buttonClass()}>دخول وتوثيق الهاتف</Link>} />
+        <EmptyState icon={Heart} title="سجّل الدخول لحفظ القطع" action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>} />
       )}
     </div>
   );

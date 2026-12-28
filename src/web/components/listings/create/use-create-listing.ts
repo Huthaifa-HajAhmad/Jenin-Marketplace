@@ -83,6 +83,7 @@ export function useCreateListing(user: AuthUser) {
   const { draft, photos, update, forget, isRestored, resets, startOver } = useSavedDraft(user);
   const [priceTouched, setPriceTouched] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const [managedSubmittedId, setManagedSubmittedId] = useState<string | null>(null);
 
   const problems = draftErrors(draft, photos.length);
   const priceOnly: DraftErrors = priceTouched ? { price: draftAmounts(draft).priceAgorot > 0 ? undefined : problems.price, estimatedValue: problems.estimatedValue } : {};
@@ -92,6 +93,10 @@ export function useCreateListing(user: AuthUser) {
     onSuccess: (res) => {
       forget();
       void invalidateAfterListingMutation(client);
+      if (draft.listingType === 'sale' && draft.serviceMode === 'managed') {
+        setManagedSubmittedId(res.listing.id);
+        return;
+      }
       navigate(res.moderationStatus === 'active' ? `/items/${res.listing.id}` : '/my-listings');
     },
   });
@@ -107,13 +112,14 @@ export function useCreateListing(user: AuthUser) {
   };
 
   return {
-    draft, photos, submit, handleSubmit, isRestored, resets,
+    draft, photos, submit, handleSubmit, isRestored, resets, managedSubmittedId,
     patch: (change: Partial<ListingDraft>) => update((prev) => ({ ...prev, draft: { ...prev.draft, ...change } })),
     setPhotos: (change: (prev: UploadedPhoto[]) => UploadedPhoto[]) => update((prev) => ({ ...prev, photos: change(prev.photos) })),
     startOver: () => {
       startOver();
       setShowErrors(false);
       setPriceTouched(false);
+      setManagedSubmittedId(null);
     },
     errors: showErrors ? problems : priceOnly,
     needsAnswers: showErrors && Object.keys(problems).length > 0,

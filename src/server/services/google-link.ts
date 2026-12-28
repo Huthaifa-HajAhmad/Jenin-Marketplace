@@ -80,6 +80,18 @@ export function readPendingGoogleLink(
   return { label: row.label, suggestedName: row.suggestedName, mode: row.mode, expiresAt: row.expiresAt };
 }
 
+export function upgradePendingGoogleToSignup(
+  sqlite: Database.Database,
+  rawToken: string | undefined,
+  now: Date,
+): boolean {
+  if (!rawToken) return false;
+  const changed = sqlite.prepare(
+    "UPDATE pending_google_links SET mode = 'signup' WHERE token_hash = ? AND expires_at > ? AND mode = 'link'",
+  ).run(sha256Hex(rawToken), now.toISOString()).changes;
+  return changed > 0;
+}
+
 export function deletePendingGoogleLink(sqlite: Database.Database, rawToken: string | undefined): void {
   if (!rawToken) return;
   sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(sha256Hex(rawToken));

@@ -47,6 +47,8 @@ export interface DonationRequestRow {
   fulfillment_method: DonationFulfillmentMethod;
   delivery_fee_agorot: number;
   delivery_area: string | null;
+  delivery_landmark?: string | null;
+  delivery_phone?: string | null;
   note_ar: string | null;
   donor_note_ar: string | null;
   handover_note_ar: string | null;
@@ -128,7 +130,7 @@ export interface DonorOwnListingDto {
   expiresAt: string;
   createdAt: string;
   thumbUrl: string | null;
-  reservationState: 'open' | 'reserved' | 'completed' | 'closed';
+  reservationState: 'pending_review' | 'open' | 'reserved' | 'completed' | 'closed';
   requests: DonorIncomingRequestDto[];
 }
 
@@ -148,6 +150,8 @@ export interface RequesterOwnRequestDto {
   platformCommissionAgorot: 0;
   deliveryFeeAgorot: number;
   deliveryArea: string | null;
+  deliveryLandmark?: string | null;
+  deliveryPhone?: string | null;
   noteAr: string | null;
   donorNoteAr: string | null;
   handoverNoteAr: string | null;

@@ -123,6 +123,8 @@ export function PhoneStep({
       </div>
       <p className="mt-auto pt-6 text-center text-caption text-ink-muted">
         بالمتابعة توافق على <LegalLink to="/terms">شروط الاستخدام</LegalLink> و<LegalLink to="/privacy">سياسة الخصوصية</LegalLink>
+        {' · '}
+        <LegalLink to="/help">المساعدة</LegalLink>
       </p>
     </form>
   );

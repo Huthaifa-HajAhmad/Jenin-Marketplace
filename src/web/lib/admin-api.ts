@@ -98,6 +98,9 @@ export function fetchAdminModerationListings(status = 'pending_review') {
       sellerAlias: string;
       shopName: string | null;
       isApprovedMerchant: boolean;
+      thumbUrl?: string | null;
+      photoCount?: number;
+      missingMeasurements?: string[];
     }>;
   }>(`/api/admin/moderation/listings?status=${encodeURIComponent(status)}`);
 }
@@ -114,7 +117,12 @@ export function decideModerationListing(
 
 export function recordManagedIntake(
   listingId: string,
-  payload?: { estimatedValueAgorot?: number; note?: string },
+  payload?: {
+    estimatedValueAgorot?: number;
+    note?: string;
+    photoIds?: string[];
+    measurements?: Record<string, number>;
+  },
 ) {
   return apiFetch<{ listingId: string; moderationStatus: string; managedIntakeAt: string }>(
     `/api/admin/managed/${encodeURIComponent(listingId)}/intake`,
@@ -137,10 +145,10 @@ export function fetchAdminMerchants() {
   }>('/api/admin/merchants');
 }
 
-export function decideMerchant(userId: string, decision: 'approve' | 'reject') {
+export function decideMerchant(userId: string, decision: 'approve' | 'reject', note?: string) {
   return apiFetch<{ isApprovedMerchant: boolean }>(
     `/api/admin/merchants/${encodeURIComponent(userId)}/decision`,
-    { method: 'POST', body: JSON.stringify({ decision }) },
+    { method: 'POST', body: JSON.stringify({ decision, ...(note?.trim() ? { note: note.trim() } : {}) }) },
   );
 }
 
@@ -154,6 +162,7 @@ export function fetchAdminReports() {
       details: string;
       status: string;
       createdAt: string;
+      thumbUrl?: string | null;
     }>;
   }>('/api/admin/reports');
 }
@@ -186,6 +195,9 @@ export function fetchAdminOrders(state: 'open' | 'finished', offset: number) {
         disputeReason: string | null;
         hasBlockingDisputeCase?: boolean;
         buyerAlias: string;
+        sellerDisplayName?: string;
+        buyerPhone?: string | null;
+        isParcelIncomplete?: boolean;
         /** The buyer may collect the item until this moment. Null while it is not at the shop. */
         collectionExpiresAt: string | null;
         /** Only for a delivery that has not arrived yet. */

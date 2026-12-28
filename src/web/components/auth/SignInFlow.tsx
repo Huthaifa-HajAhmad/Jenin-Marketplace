@@ -33,6 +33,7 @@ export function SignInFlow() {
   const s = useSignIn({ linkPendingGoogle: Boolean(pendingGoogle) });
   const { otp } = s;
   const userChosePhoneRef = useRef(false);
+  const storyReturnRef = useRef<'intro' | 'phone'>('phone');
   const phoneValueRef = useRef(s.phone);
   phoneValueRef.current = s.phone;
   const [view, setView] = useState<'intro' | 'story' | 'google-profile' | 'phone'>(() => {
@@ -75,13 +76,24 @@ export function SignInFlow() {
     }
   }, [meData, otp]);
 
-  const openStory = () => setView('story');
+  const openStory = (from: 'intro' | 'phone') => {
+    storyReturnRef.current = from === 'intro' && Boolean(meData?.googleClientId) ? 'intro' : 'phone';
+    setView('story');
+  };
   const continueByPhone = () => {
     userChosePhoneRef.current = true;
     s.request.reset();
     markStorySeen();
     setView('phone');
     document.getElementById('page-content')?.focus({ preventScroll: true });
+  };
+  const finishStory = () => {
+    markStorySeen();
+    if (storyReturnRef.current === 'intro') {
+      setView('intro');
+      return;
+    }
+    continueByPhone();
   };
   const backToGoogle = () => {
     userChosePhoneRef.current = false;
@@ -128,7 +140,7 @@ export function SignInFlow() {
     }
     window.setTimeout(() => s.phoneInput.current?.focus());
   };
-  if (!otp && view === 'story') return <StoryFlow onDone={continueByPhone} />;
+  if (!otp && view === 'story') return <StoryFlow onDone={finishStory} />;
   if (!otp && view === 'google-profile' && pendingGoogle) {
     return (
       <GoogleProfileStep
@@ -143,8 +155,9 @@ export function SignInFlow() {
     return (
       <MarketIntro
         onPhone={continueByPhone}
-        onStory={openStory}
+        onStory={() => openStory('intro')}
         onPendingGoogle={handlePendingGoogle}
+        closable={canClose}
       />
     );
   }
@@ -153,7 +166,7 @@ export function SignInFlow() {
       <OnboardingFrame hero={<BrandHero />} step={1} stepKey="phone" closable={canClose}>
         <PhoneStep
           s={s}
-          onOpenStory={openStory}
+          onOpenStory={() => openStory('phone')}
           pendingGoogle={pendingGoogle}
           onCancelPendingGoogle={handleCancelPendingGoogle}
           onBackToGoogle={backToGoogle}

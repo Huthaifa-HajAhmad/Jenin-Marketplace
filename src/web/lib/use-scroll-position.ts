@@ -5,27 +5,56 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 const positions = new Map<string, number>();
 /** A page may still be loading its list when Back returns to it, so restoring keeps trying for this long. */
 const RESTORE_LIMIT_MS = 1_500;
+const DEEP_LINK_PARAMS = ['orderId', 'offerId', 'inspectionId', 'disputeId', 'applyMerchant', 'request', 'listingId'];
+let activeStop: (() => void) | null = null;
 
-/** Scrolls to `top` now, or as soon as the page has grown tall enough. Returns a function that gives up. */
+/** Stops any running scroll restoration when a notification deep-link or target takes over. */
+export function cancelScrollRestore(): void {
+  activeStop?.();
+  activeStop = null;
+}
+
+/** Cancels general scroll restoration and scrolls a deep-link element into view. */
+export function scrollToDeepLink(el: HTMLElement | null): void {
+  cancelScrollRestore();
+  el?.scrollIntoView?.({ block: 'center' });
+}
+
+function hasDeepLinkTarget(search: string, hash: string): boolean {
+  if (hash) return true;
+  const params = new URLSearchParams(search);
+  return DEEP_LINK_PARAMS.some((key) => params.has(key));
+}
+
+/** Scrolls to `top` now, and guards against post-commit layout shifts and CSS scroll anchoring. Returns a function that gives up. */
 function restoreScroll(top: number): () => void {
+  cancelScrollRestore();
   const page = document.documentElement;
+  page.style.overflowAnchor = 'none';
   page.scrollTop = top;
-  if (page.scrollTop >= top - 1) return () => undefined;
+  if (typeof ResizeObserver === 'undefined') {
+    page.style.overflowAnchor = '';
+    return () => undefined;
+  }
 
-  const observer = new ResizeObserver(() => {
-    page.scrollTop = top;
-    if (page.scrollTop >= top - 1) stop();
-  });
   const stop = () => {
     observer.disconnect();
     window.clearTimeout(timer);
+    page.style.overflowAnchor = '';
+    if (activeStop === stop) activeStop = null;
     // A visitor who starts scrolling has taken over, so the page must not jump under their finger.
     window.removeEventListener('wheel', stop);
     window.removeEventListener('touchstart', stop);
+    window.removeEventListener('keydown', stop);
   };
+  const observer = new ResizeObserver(() => {
+    if (Math.abs(page.scrollTop - top) > 1) page.scrollTop = top;
+  });
   const timer = window.setTimeout(stop, RESTORE_LIMIT_MS);
+  activeStop = stop;
   window.addEventListener('wheel', stop, { passive: true });
   window.addEventListener('touchstart', stop, { passive: true });
+  window.addEventListener('keydown', stop, { passive: true });
   observer.observe(document.body);
   return stop;
 }
@@ -35,7 +64,7 @@ function restoreScroll(top: number): () => void {
  * Going forward inside one page (filters, "#section" links) leaves the scroll position alone.
  */
 export function useScrollPosition() {
-  const { key, pathname } = useLocation();
+  const { key, pathname, search, hash } = useLocation();
   const navigationType = useNavigationType();
   const visit = `${key} ${pathname}`;
   const previous = useRef({ visit, pathname });
@@ -61,6 +90,12 @@ export function useScrollPosition() {
     previous.current = { visit, pathname };
     const isFirstPage = from.visit === visit;
     if (navigationType === 'POP') return isFirstPage ? undefined : restoreScroll(positions.get(visit) ?? 0);
-    return from.pathname === pathname ? undefined : restoreScroll(0);
-  }, [visit, pathname, navigationType]);
+    if (from.pathname === pathname) return undefined;
+    if (hasDeepLinkTarget(search, hash)) {
+      cancelScrollRestore();
+      document.documentElement.scrollTop = 0;
+      return undefined;
+    }
+    return restoreScroll(0);
+  }, [visit, pathname, search, hash, navigationType]);
 }

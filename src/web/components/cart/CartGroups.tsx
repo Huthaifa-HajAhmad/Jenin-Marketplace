@@ -9,7 +9,7 @@ import { removeCartItem, type CartSellerGroup } from '@web/lib/api';
 import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
 
 type CartItem = CartSellerGroup['items'][number];
-type RemovedResult = { cancelledCheckoutSessionIds?: string[] };
+type RemovedResult = { cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] };
 
 function GroupHeading({ group }: { group: CartSellerGroup }) {
   return (
@@ -56,7 +56,7 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
       <div className="flex items-center gap-3">
         <ItemPhoto item={item} />
         <div className="min-w-0 flex-1 space-y-0.5">
-          <Link to={`/items/${item.listingId}`} className="text-subhead font-semibold text-ink no-underline hover:underline">
+          <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
             {item.titleAr}
           </Link>
           <p className="text-caption text-ink-muted">
@@ -64,17 +64,24 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
             {item.quantity > 1 && <> · الكمية <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi></>}
           </p>
           <p className="text-subhead font-semibold text-ink"><Money agorot={item.unitPriceAgorot * item.quantity} /></p>
+          {(item.offerNoticeAr || item.offerExpired) && (
+            <p className="text-caption font-medium text-accent">
+              {item.offerNoticeAr ?? 'انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.'}
+            </p>
+          )}
           {isMissing && <p className="text-caption font-medium text-danger">غير متوفرة حالياً</p>}
         </div>
-        <button
-          type="button"
-          disabled={remove.isPending}
-          aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
-          onClick={() => remove.mutate(item.cartItemId)}
-          className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
-        >
-          <Trash2 className="size-5" aria-hidden="true" />
-        </button>
+        {item.removable !== false && (
+          <button
+            type="button"
+            disabled={remove.isPending}
+            aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
+            onClick={() => remove.mutate(item.cartItemId)}
+            className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
+          >
+            <Trash2 className="size-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
       {remove.variables === item.cartItemId && (
         <ErrorBanner message={remove.error ? `تعذّرت إزالة القطعة. ${remove.error.message}` : undefined} />

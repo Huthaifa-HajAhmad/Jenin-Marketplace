@@ -47,16 +47,18 @@ function DigitsField({ label, length, value, error, onChange }: {
  * the visitor's screen, which picks the request. `linked` is the request whose link staff opened
  * from the message, so its code is already known.
  */
-export function PhoneRequestRow({ requests, linked, isBusy, isLeaving, onConfirm }: {
+export function PhoneRequestRow({ requests, linked, isAdminViewer = true, isBusy, isLeaving, onConfirm }: {
   requests: readonly [PendingPhoneRequest, ...PendingPhoneRequest[]];
   linked: PendingPhoneRequest | undefined;
+  isAdminViewer?: boolean;
   isBusy: boolean;
   isLeaving: boolean;
   onConfirm: (request: PendingPhoneRequest, proof: PhoneProof) => void;
 }) {
   const [sender, setSender] = useState('');
   const [code, setCode] = useState('');
-  const { phoneE164, name, isMember } = requests[0];
+  const { phoneE164, name, isMember, isAdmin } = requests[0];
+  const requiresAdmin = Boolean(isAdmin && !isAdminViewer);
   const isSender = sender === phoneE164.slice(-SENDER_DIGITS);
   const chosen = linked ?? requests.find((request) => phoneRequestCode(request.reference) === code);
   const confirm = (proof: PhoneProof) => chosen && onConfirm(chosen, proof);
@@ -78,6 +80,9 @@ export function PhoneRequestRow({ requests, linked, isBusy, isLeaving, onConfirm
         </>
       }
       actions={
+        requiresAdmin ? (
+          <Badge tone="accent">يتطلب صلاحية مدير</Badge>
+        ) : (
         <div className="grid w-full gap-3 sm:w-72">
           <DigitsField
             label="آخر 4 أرقام من رقم المرسل"
@@ -100,6 +105,7 @@ export function PhoneRequestRow({ requests, linked, isBusy, isLeaving, onConfirm
             {!linked && <Button variant="secondary" {...buttonProps} onClick={() => confirm('مكالمة واردة')}>اتصل من رقمه</Button>}
           </div>
         </div>
+        )
       }
     />
   );

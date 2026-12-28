@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-export type CheckoutNotice = { text: string; focus?: boolean };
+export type CheckoutNotice = {
+  text: string;
+  focus?: boolean;
+  tone?: 'success' | 'warning';
+  action?: 'cart';
+};
 
 /** The page's status message. A notice marked "focus" also moves keyboard and screen reader focus to it. */
 export function useCheckoutNotice() {

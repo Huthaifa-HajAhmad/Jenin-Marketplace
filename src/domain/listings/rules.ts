@@ -373,7 +373,7 @@ export function validateListingCreation(
     }
   }
 
-  if (input.photoIds.length < 1) {
+  if (!(input.serviceMode === 'managed' && input.listingType === 'sale') && input.photoIds.length < 1) {
     errors.push('يجب رفع صورة حقيقية واحدة على الأقل للقطعة.');
   }
 
@@ -407,7 +407,7 @@ export function validateListingCreation(
     errors.push('يرجى تحديد العيوب الظاهرة أو اختيار "لا توجد عيوب".');
   }
 
-  if (isAllowedCategory(input.category)) {
+  if (input.serviceMode !== 'managed' && isAllowedCategory(input.category)) {
     const spec = CATEGORY_SPECS[input.category];
     for (const key of spec.requiredMeasurements) {
       const value = input.measurements[key];

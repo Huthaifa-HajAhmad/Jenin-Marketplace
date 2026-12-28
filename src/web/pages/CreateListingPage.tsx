@@ -1,15 +1,39 @@
-import { Lock } from 'lucide-react';
+import { CheckCircle2, Lock } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CreateListingForm } from '@web/components/listings/create/CreateListingForm';
 import { PayoutSummary } from '@web/components/listings/create/PayoutSummary';
 import { useCreateListing } from '@web/components/listings/create/use-create-listing';
-import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { ShopContact, ShopInfo } from '@web/components/shop/ShopInfo';
+import { Button, buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { isAccountVerified, type AuthUser } from '@web/lib/api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
+import { useShop } from '@web/lib/shop-api';
 import { useMe } from '@web/lib/use-shell';
+
+function ManagedDropoffCard({ onReset }: { onReset: () => void }) {
+  const { shop, contact } = useShop();
+  return (
+    <Card className="mx-auto max-w-2xl space-y-4">
+      <PageTitle icon={CheckCircle2}>تم تسجيل طلب «خلّيها علينا»</PageTitle>
+      <p className="text-body text-ink">
+        سلّم القطعة في محلنا ليقوم فريقنا بتصويرها وأخذ قياساتها وتفعيل الإعلان. لا تُفرض العمولة إلا عند البيع.
+      </p>
+      {shop && <ShopInfo shop={shop} />}
+      {(contact.phone || contact.whatsapp) && <ShopContact contact={contact} />}
+      <div className="flex flex-wrap gap-2">
+        <Link to="/my-listings" className={buttonClass({ fullWidthOnMobile: true })}>متابعة إعلاناتي</Link>
+        <Button variant="secondary" onClick={onReset} fullWidthOnMobile>إضافة قطعة أخرى</Button>
+      </div>
+    </Card>
+  );
+}
 
 /** Mounted only once the account is known, so the form can start from the member's town and saved draft. */
 function CreateListingContent({ user }: { user: AuthUser }) {
   const form = useCreateListing(user);
+  if (form.managedSubmittedId) {
+    return <ManagedDropoffCard onReset={form.startOver} />;
+  }
   return (
     <div className="grid grid-cols-1 gap-6 max-lg:pb-28 lg:grid-cols-12">
       <CreateListingForm form={form} isShop={user.isApprovedMerchant} />
@@ -40,8 +64,8 @@ export function CreateListingPage() {
         <EmptyState
           headingLevel={1}
           icon={Lock}
-          title="أكّد رقم هاتفك لإضافة قطعة"
-          action={<Link to="/auth" className={buttonClass({ fullWidthOnMobile: true })}>دخول وتوثيق الهاتف</Link>}
+          title="سجّل الدخول لإضافة قطعة"
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass({ fullWidthOnMobile: true })}>سجّل الدخول للمتابعة</Link>}
         />
       </Card>
     );

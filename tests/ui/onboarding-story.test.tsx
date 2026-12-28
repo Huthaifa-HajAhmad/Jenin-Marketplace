@@ -75,9 +75,10 @@ afterEach(() => {
 });
 
 it('introduces the market before offering four optional scenes', async () => {
-  openAuth();
+  openAuth('/auth', null, undefined, { inviteOnly: true });
   expect(await screen.findByRole('heading', { name: 'بيع، اشتري، وتبرّع' }, { timeout: 5000 })).toBeVisible();
-  expect(screen.getByText(/الدعوة/)).toBeVisible();
+  expect(await screen.findByText(/الدعوة/)).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'رجوع للتصفح' })).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: FIRST })).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'كيف يعمل السوق؟' }));
   expect(screen.getByRole('heading', { name: FIRST })).toHaveFocus();
@@ -338,7 +339,7 @@ it('guides a phone collision on Google signup to PhoneStep with phone pre-filled
   expect(screen.getByText('تم التحقق من حساب Google')).toBeVisible();
 });
 
-it('labels Google-only phone honestly and hides unlink in AccountHub', async () => {
+it('labels Google-only phone honestly, offers in-account verification, and hides unlink in AccountHub', async () => {
   openAuth(
     '/auth',
     { ...MEMBER, phoneVerified: false, googleLinked: true, accountVerified: true },
@@ -348,7 +349,90 @@ it('labels Google-only phone honestly and hides unlink in AccountHub', async () 
   expect(screen.getByText('رقم الهاتف')).toBeVisible();
   expect(screen.queryByText('رقم الهاتف الموثّق')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'فك الربط' })).not.toBeInTheDocument();
-  expect(screen.getByText(/واتساب أولاً/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'تأكيد رقم الهاتف' })).toBeVisible();
+  expect(screen.queryByText(/سجّل الدخول مرة واحدة/)).not.toBeInTheDocument();
+});
+
+it('shows open registration copy and a close button on MarketIntro when inviteOnly is false, and returns from StoryFlow to Google entry', async () => {
+  openAuth('/auth', null, 'pilot.apps.googleusercontent.com', { inviteOnly: false });
+  expect(await screen.findByRole('heading', { name: 'بيع، اشتري، وتبرّع' })).toBeVisible();
+  expect(screen.queryByText(/افتح رابط الدعوة للتسجيل/)).not.toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'رجوع للتصفح' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'المساعدة' })).toHaveAttribute('href', '/help');
+  press('كيف يعمل السوق؟');
+  expect(screen.getByRole('heading', { name: FIRST })).toBeVisible();
+  press('تخطٍّ');
+  expect(await screen.findByText('الدخول بحساب Google')).toBeVisible();
+});
+
+it('keeps submit active on GoogleProfileStep and focuses the first missing field with inline errors', async () => {
+  savePendingGoogleState({
+    label: 'sara@gmail.com',
+    suggestedName: '',
+    mode: 'signup',
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+  });
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({
+        user: null,
+        googleClientId: 'pilot.apps.googleusercontent.com',
+        pendingGoogle: {
+          label: 'sara@gmail.com',
+          suggestedName: '',
+          mode: 'signup',
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        },
+      });
+    }
+    return Response.json({ items: [] });
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/auth']}><AppRoutes /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const submit = await screen.findByRole('button', { name: 'ابدأ التسوق' });
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  const nameInput = screen.getByLabelText('الاسم الظاهر للمشترين');
+  expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+  await waitFor(() => expect(nameInput).toHaveFocus());
+  expect(screen.getByLabelText('رقم الهاتف')).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByLabelText('عمري 18 عاماً أو أكثر')).toHaveAttribute('aria-invalid', 'true');
+});
+
+it('redirects returning members back to the saved return path from /auth?return', async () => {
+  window.sessionStorage.setItem('jenin:return-path', '/items/lst_123');
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: MEMBER });
+    if (url.startsWith('/api/listings/lst_123')) return Response.json({ error: 'not found' }, { status: 404 });
+    return Response.json({ items: [] });
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/auth?return']}><AppRoutes /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('not found')).toBeVisible();
+});
+
+it('renders invite-only sign-in prompt when a shared product link returns 403', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: null, inviteOnly: true });
+    if (url.startsWith('/api/listings/lst_shared')) return Response.json({ error: 'الدخول بدعوة فقط.' }, { status: 403 });
+    return Response.json({ items: [] });
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/items/lst_shared']}><AppRoutes /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('heading', { name: 'الدخول بدعوة للمشتركين' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute('href', '/auth?return');
 });
 
 it('clears a 409 phone collision error when editing the phone and lets GoogleProfileStep retry', async () => {

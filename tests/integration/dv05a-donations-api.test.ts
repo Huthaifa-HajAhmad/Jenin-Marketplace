@@ -212,6 +212,8 @@ describe('DV-05A Integration: Private Donations Domain, Discovery, Reservation &
       body: JSON.stringify({
         fulfillmentMethod: 'recipient_paid_delivery',
         deliveryArea: 'يعبد',
+        deliveryLandmark: 'قرب البلدية القديمة',
+        deliveryPhone: '0599223344',
         noteAr: 'يمكنني الاستلام مساءً',
       }),
     });

@@ -8,6 +8,7 @@ import { useDisputePage } from '@web/components/disputes/use-dispute-page';
 import { Badge, buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { isAccountVerified } from '@web/lib/auth-api';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 /** Shown instead of the page until the user has a confirmed phone number. */
 function PhoneRequired() {
@@ -17,10 +18,10 @@ function PhoneRequired() {
       <Card>
         <EmptyState
           icon={Lock}
-          title="تأكيد رقم الهاتف مطلوب"
+          title="سجّل الدخول لفتح شكوى"
           action={
-            <Link to="/auth" className={buttonClass({ variant: 'primary' })}>
-              دخول وتوثيق الهاتف
+            <Link to={SIGN_IN_AND_RETURN} className={buttonClass({ variant: 'primary' })}>
+              سجّل الدخول للمتابعة
             </Link>
           }
         />

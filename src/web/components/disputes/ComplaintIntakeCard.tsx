@@ -168,7 +168,7 @@ function IntakeBody({ page }: { page: DisputePageState }) {
         title="لا توجد طلبات مؤهلة لفتح شكوى"
         headingLevel={3}
         action={
-          <Link to="/cart" className={buttonClass({ variant: 'secondary' })}>
+          <Link to="/orders" className={buttonClass({ variant: 'secondary' })}>
             عرض الطلبات
           </Link>
         }

@@ -12,8 +12,11 @@ export type AdminSystemStatusDto = AdminSystemStatus;
 
 export interface NavCountsDto {
   cart: number;
+  orders: number;
   notifications: number;
   messages: number;
+  /** Open disputes waiting for staff; always 0 for ordinary users. */
+  disputes?: number;
   /** Items waiting for staff; always 0 for ordinary users. */
   admin: number;
   adminQueues: NavCountsResponse['admin'];
@@ -23,8 +26,10 @@ export async function fetchNavCounts(): Promise<NavCountsDto> {
   const res = await apiFetch<NavCountsResponse>('/api/nav-counts');
   return {
     cart: res.cartItems ?? 0,
+    orders: res.buyerActionable ?? 0,
     notifications: res.unreadNotifications ?? 0,
     messages: res.unreadMessages ?? 0,
+    disputes: res.admin?.openDisputes ?? 0,
     admin: res.admin?.totalActionable ?? 0,
     adminQueues: res.admin ?? null,
   };

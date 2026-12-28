@@ -6,13 +6,14 @@ export interface SegmentedOption<T extends string> {
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
+  tabId?: string;
   panelId?: string;
 }
 
 const APPEARANCE = {
   track: {
     frame: 'gap-1 rounded-tile bg-sunken p-1',
-    segmentShape: 'rounded-control px-3.5',
+    segmentShape: 'rounded-control px-2 sm:px-3.5',
     selectedLook: 'bg-surface font-semibold text-ink shadow-segment',
     restingLook: 'font-medium text-ink-muted hover:text-ink',
   },
@@ -69,6 +70,7 @@ function SegmentButton<T extends string>({
   return (
     <button
       type="button"
+      id={isTabs ? option.tabId : undefined}
       data-value={option.value}
       role={isTabs ? 'tab' : undefined}
       aria-selected={isTabs ? selected : undefined}

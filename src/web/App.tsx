@@ -16,6 +16,10 @@ const CartCheckoutPage = lazyRoute('cart', () =>
   import('@web/pages/CartCheckoutPage').then((m) => ({ default: m.CartCheckoutPage })),
 );
 
+const OrdersPage = lazyRoute('orders', () =>
+  import('@web/pages/OrdersPage').then((m) => ({ default: m.OrdersPage })),
+);
+
 const CreateListingPage = lazyRoute('sell', () =>
   import('@web/pages/CreateListingPage').then((m) => ({ default: m.CreateListingPage })),
 );
@@ -102,6 +106,7 @@ export function AppRoutes() {
         <Route path="/disputes" element={<DisputesPage />} />
         <Route path="/reviews" element={<ReviewsPage />} />
         <Route path="/cart" element={<CartCheckoutPage />} />
+        <Route path="/orders" element={<OrdersPage />} />
         <Route path="/statement" element={<SellerStatementPage />} />
         <Route path="/admin" element={<AdminModerationPage />} />
         <Route path="/messages" element={<MessagesPage />} />

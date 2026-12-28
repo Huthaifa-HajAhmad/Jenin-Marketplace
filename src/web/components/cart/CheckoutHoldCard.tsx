@@ -7,7 +7,7 @@ import { DeliveryFields } from '@web/components/cart/DeliveryFields';
 import { deliveryErrors } from '@web/components/cart/delivery-form';
 import { focusFirstInvalid } from '@web/components/listings/create/draft-errors';
 import { Button, Card } from '@web/components/ui';
-import { submitCheckout } from '@web/lib/api';
+import { cancelCheckout, submitCheckout } from '@web/lib/api';
 import { formatDeadlineCountdown } from '@web/lib/formatters';
 import type { PilotPaymentsMode } from '@web/lib/api';
 import { ApiError } from '@web/lib/http';
@@ -54,6 +54,8 @@ export function CheckoutHoldCard({
   fulfillmentMethod,
   defaultTown,
   onSubmitted,
+  onCancelled,
+  onAlreadySubmitted,
 }: {
   sessionId: string;
   expiresAt: string;
@@ -64,15 +66,26 @@ export function CheckoutHoldCard({
   /** The buyer's own town, the usual place to deliver to. */
   defaultTown: string;
   onSubmitted: (result: Submitted) => void;
+  onCancelled?: (result: { status: string; restoredInspectionIds: string[] }) => void;
+  onAlreadySubmitted?: () => void;
 }) {
   const { delivery, setDelivery, formRef, submit, isDelivery, errors, send } = useHoldSubmit(sessionId, fulfillmentMethod, defaultTown, onSubmitted);
+  const cancel = useMutation({
+    mutationFn: () => cancelCheckout(sessionId),
+    onSuccess: (res) => onCancelled?.(res),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        onAlreadySubmitted?.();
+      }
+    },
+  });
 
   return (
     <Card tier="raised" aria-labelledby="hold-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="hold-title" className="flex items-center gap-2 text-heading font-semibold text-accent">
           <Clock className="size-5" aria-hidden="true" />
-          حجز الدفع النشط
+          القطع محجوزة لإتمام الطلب
         </h2>
         <span className="rounded-full bg-accent-soft px-3 py-1 text-subhead font-semibold text-accent">
           <bdi dir="ltr" className="tabular-nums">{formatDeadlineCountdown(expiresAt, nowMs)}</bdi>
@@ -85,10 +98,17 @@ export function CheckoutHoldCard({
           <DeliveryFields value={delivery} errors={errors} focusLandmark={focusSubmit || !fulfillmentMethod} onChange={setDelivery} />
         </div>
       )}
-      <ErrorBanner message={submit.error?.message} />
-      <Button autoFocus={focusSubmit && !isDelivery} disabled={submit.isPending} onClick={send} fullWidthOnMobile>
-        {submit.isPending ? 'جاري الإرسال...' : 'تأكيد وإرسال الطلبات'}
-      </Button>
+      <ErrorBanner message={submit.error?.message ?? cancel.error?.message} />
+      <div className="grid gap-2 sm:flex sm:flex-wrap">
+        <Button autoFocus={focusSubmit && !isDelivery} disabled={submit.isPending || cancel.isPending} onClick={send} fullWidthOnMobile>
+          {submit.isPending ? 'جاري الإرسال...' : 'تأكيد وإرسال الطلبات'}
+        </Button>
+        {onCancelled && (
+          <Button variant="secondary" disabled={submit.isPending || cancel.isPending} onClick={() => cancel.mutate()} fullWidthOnMobile>
+            {cancel.isPending ? 'جارٍ الإلغاء…' : 'تعديل طريقة الاستلام / إلغاء الحجز'}
+          </Button>
+        )}
+      </div>
     </Card>
   );
 }

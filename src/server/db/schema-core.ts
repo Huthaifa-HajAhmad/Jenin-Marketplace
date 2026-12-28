@@ -19,12 +19,16 @@ export const users = sqliteTable('users', {
     .default('none'),
   shopName: text('shop_name'),
   merchantProofNote: text('merchant_proof_note'),
+  merchantDecisionNote: text('merchant_decision_note'),
   isFlagged: integer('is_flagged', { mode: 'boolean' }).notNull().default(false),
   completedSalesCount: integer('completed_sales_count').notNull().default(0),
   payoutMethod: text('payout_method', { enum: ['cash_shop', 'bank_transfer'] })
     .notNull()
     .default('cash_shop'),
   bankTransferFeeAgorot: integer('bank_transfer_fee_agorot').notNull().default(0),
+  bankName: text('bank_name'),
+  bankIban: text('bank_iban'),
+  bankHolderName: text('bank_holder_name'),
   createdAt: text('created_at').notNull(),
 });
 

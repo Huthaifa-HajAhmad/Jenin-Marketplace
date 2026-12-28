@@ -53,7 +53,7 @@ for (const width of [360, 390]) {
 
 test('mixed phone and code digits unlock private donation browsing without offline storage', async ({ page }) => {
   await page.goto(origin + '/donations');
-  await page.locator('main').getByRole('link', { name: 'دخول وتوثيق الهاتف' }).click();
+  await page.locator('main').getByRole('link', { name: 'سجّل الدخول للمتابعة' }).click();
   await skipStory(page);
   await page.getByLabel('رقم هاتفك').fill('٠59٩88٧٧66');
   await page.getByRole('button', { name: 'متابعة' }).click();
@@ -149,7 +149,7 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         ['/my-listings', 'إعلاناتي'], ['/statement', 'كشف الحساب'],
         ['/auth', 'حسابك موثّق وجاهز'], ['/sell', 'إضافة قطعة جديدة'], ['/reports', 'تقارير التشغيل'],
         ['/disputes', 'الإرجاع والشكاوى'], ['/reviews', 'التقييمات'],
-        ['/notifications', 'الإشعارات'], ['/cart', 'سلة المشتريات'], ['/admin', 'التسويات الأسبوعية'], ['/donations', 'عباية سوداء'],
+        ['/notifications', 'الإشعارات'], ['/cart', 'سلة المشتريات'], ['/admin', 'الإعلانات'], ['/admin?tab=finance', 'التسويات الأسبوعية'], ['/admin?tab=team', 'إعدادات المحل والفريق'], ['/donations', 'عباية سوداء'],
       ] as const) {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('lang', /^ar/);
@@ -174,7 +174,7 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
           await expect.soft(page.getByRole('heading', { name: /فستان سهرة/ })).toBeInViewport({ timeout: 800 });
           await expect.soft(page.getByText('₪170', { exact: true }).first()).toBeInViewport({ timeout: 800 });
         }
-        const file = (route.slice(1) || 'home').replace('/', '-') + '-' + width + '.png';
+        const file = (route.slice(1) || 'home').replace(/[/?=&]/g, '-') + '-' + width + '.png';
         await page.screenshot({ path: info.outputPath(file) });
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), file).toBeLessThanOrEqual(width);
         const small = await page.locator('header a:visible, nav a:visible, main a:visible, main button:visible, main select:visible, main input:visible').evaluateAll(nodes =>
@@ -221,14 +221,35 @@ test('keyboard shortcut skips navigation at phone and desktop widths', async ({ 
 
 test('opening a checkout link keeps the skip link first and announces submission errors', async ({ page }) => {
   await signIn(page, '+970599000001', origin);
-  const expiresAt = new Date(Date.now() + 600000).toISOString();
-  await page.goto(origin + '/cart?session=missing&expiresAt=' + expiresAt);
+  await page.goto(origin + '/');
+  const hold = await page.evaluate(async () => {
+    const itemRes = await fetch('/api/listings/lst_seed_jacket_personal_of_merchant');
+    const item = (await itemRes.json()) as { listing: { id: string; variants: Array<{ id: string }> } };
+    const variantId = item.listing.variants[0]!.id;
+    await fetch('/api/cart/items', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ listingId: item.listing.id, variantId, quantity: 1 }),
+    });
+    const startRes = await fetch('/api/checkout/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ fulfillmentMethod: 'shop_pickup' }),
+    });
+    const started = (await startRes.json()) as { checkoutSessionId: string; expiresAt: string };
+    window.sessionStorage.clear();
+    return started;
+  });
+  await page.goto(origin + '/cart?session=' + encodeURIComponent(hold.checkoutSessionId) + '&expiresAt=' + encodeURIComponent(hold.expiresAt));
   const submit = page.getByRole('button', { name: /تأكيد وإرسال الطلبات/ });
   await expect(submit).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'انتقل إلى محتوى الصفحة' })).toBeFocused();
   await page.keyboard.press('Enter');
   await tabTo(page, submit);
+  await page.evaluate(async (id) => {
+    await fetch('/api/checkout/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
+  }, hold.checkoutSessionId);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
   await checkAccessibility(page);
@@ -247,7 +268,7 @@ test('skip link works while the donations page loads', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#page-content')).toBeFocused();
   resume();
-  await expect(page.locator('#page-content').getByRole('link', { name: 'دخول وتوثيق الهاتف' })).toBeVisible();
+  await expect(page.locator('#page-content').getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toBeVisible();
 });
 
 test.describe('simulated API responses', () => {

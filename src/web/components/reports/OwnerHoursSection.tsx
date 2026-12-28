@@ -15,6 +15,7 @@ import { Card, Money } from '@web/components/ui';
 interface OwnerHoursSectionProps {
   report: OwnerTimeCapacityReport;
   entries: OwnerHourEntryDto[];
+  canManageHours?: boolean;
   isSubmitting: boolean;
   isDeletingId: string | null;
   onCreateEntry: (payload: OwnerHourPayload) => Promise<unknown>;
@@ -88,7 +89,7 @@ function CategoryBreakdown({ byCategory }: { byCategory: OwnerTimeCapacityReport
 }
 
 /** Report 8: the owner's working time, what it earns per hour, and the form and log to record it. */
-export function OwnerHoursSection({ report, entries, isSubmitting, isDeletingId, onCreateEntry, onDeleteEntry }: OwnerHoursSectionProps) {
+export function OwnerHoursSection({ report, entries, canManageHours = true, isSubmitting, isDeletingId, onCreateEntry, onDeleteEntry }: OwnerHoursSectionProps) {
   return (
     <Card className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -100,8 +101,12 @@ export function OwnerHoursSection({ report, entries, isSubmitting, isDeletingId,
       </div>
       <CapacitySummary report={report} />
       <CategoryBreakdown byCategory={report.byCategory} />
-      <OwnerHourForm isSubmitting={isSubmitting} onCreateEntry={onCreateEntry} />
-      <OwnerHourLog entries={entries} isDeletingId={isDeletingId} onDeleteEntry={onDeleteEntry} />
+      {canManageHours && (
+        <>
+          <OwnerHourForm isSubmitting={isSubmitting} onCreateEntry={onCreateEntry} />
+          <OwnerHourLog entries={entries} isDeletingId={isDeletingId} onDeleteEntry={onDeleteEntry} />
+        </>
+      )}
     </Card>
   );
 }

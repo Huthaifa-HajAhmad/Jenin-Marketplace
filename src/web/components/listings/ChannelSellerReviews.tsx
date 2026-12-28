@@ -14,7 +14,7 @@ export function ChannelSellerReviews({ sellerId, channel }: { sellerId: string; 
     queryKey: queryKeys.sellerReviews(sellerId, channel),
     queryFn: () => fetchPublicSellerReviews(sellerId, channel),
   });
-  if (!data?.reviews.length) return null;
+  if (!data?.reviews?.length) return null;
   return (
     <div className="lg:col-span-12">
       <PublicSellerReviewsSection sellerReviewsData={data} />

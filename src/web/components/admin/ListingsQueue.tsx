@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
+import { ManagedIntakeForm } from '@web/components/admin/ManagedIntakeForm';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueList, QueueRow, QueueSection } from '@web/components/admin/QueueSection';
-import { Badge, Button, Money, Segmented } from '@web/components/ui';
-import { decideModerationListing, recordManagedIntake, type fetchAdminModerationListings } from '@web/lib/api';
+import { Badge, Button, Input, Money, Segmented } from '@web/components/ui';
+import { decideModerationListing, type fetchAdminModerationListings } from '@web/lib/api';
 import { ARCHIVE_REASON_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
 
 export type ModerationStatus = 'pending_review' | 'active' | 'rejected' | 'archived';
@@ -18,28 +21,39 @@ const STATUS_OPTIONS: ReadonlyArray<{ value: ModerationStatus; label: string }> 
 
 function ListingSummary({ item, isPending }: { item: ModerationListing; isPending: boolean }) {
   return (
-    <>
-      <p className="text-subhead font-semibold text-ink">{item.titleAr}</p>
-      <p>
-        {item.sellerChannel === 'merchant' ? `محل (${item.shopName ?? item.sellerAlias})` : `شخصي (${item.sellerAlias})`}
-        {' · '}
-        {item.listingType === 'donation' ? 'تبرع' : <Money agorot={item.priceAgorot} />}
-        {item.discountPct !== null && <> · خصم <bdi dir="ltr" className="tabular-nums">{item.discountPct}%</bdi></>}
-      </p>
-      {!isPending && item.archiveReason && (
-        <Badge tone="neutral">{labelOrFallback(ARCHIVE_REASON_LABELS_AR, item.archiveReason)}</Badge>
+    <div className="flex gap-3">
+      {item.thumbUrl && (
+        <img src={item.thumbUrl} alt="" className="size-14 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
       )}
-    </>
+      <div className="min-w-0 space-y-1">
+        <p className="text-subhead font-semibold text-ink">
+          <Link to={`/items/${item.id}`} className="text-inherit no-underline hover:underline">{item.titleAr}</Link>
+        </p>
+        <p>
+          {item.sellerChannel === 'merchant' ? `محل (${item.shopName ?? item.sellerAlias})` : `شخصي (${item.sellerAlias})`}
+          {' · '}
+          {item.listingType === 'donation' ? 'تبرع' : <Money agorot={item.priceAgorot} />}
+          {item.discountPct !== null && <> · خصم <bdi dir="ltr" className="tabular-nums">{item.discountPct}%</bdi></>}
+        </p>
+        {!isPending && item.archiveReason && (
+          <Badge tone="neutral">{labelOrFallback(ARCHIVE_REASON_LABELS_AR, item.archiveReason)}</Badge>
+        )}
+      </div>
+    </div>
   );
 }
 
 function ListingRow({ item, isPending }: { item: ModerationListing; isPending: boolean }) {
-  const decide = useStaffAction((p: { decision: 'approve' | 'reject'; markInspected?: boolean }) =>
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectNote, setRejectNote] = useState('');
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const decide = useStaffAction((p: { decision: 'approve' | 'reject'; note?: string; markInspected?: boolean }) =>
     decideModerationListing(item.id, p),
   );
-  const intake = useStaffAction(() => recordManagedIntake(item.id));
-  const busy = decide.isPending || intake.isPending;
-  const needsIntake = item.serviceMode === 'managed' && !item.managedIntakeAt;
+  const busy = decide.isPending;
+  const photoCount = item.photoCount ?? (item.thumbUrl ? 1 : 0);
+  const missingMeasurements = item.missingMeasurements ?? [];
+  const needsIntake = item.serviceMode === 'managed' && (!item.managedIntakeAt || photoCount < 1 || missingMeasurements.length > 0);
 
   return (
     <QueueRow
@@ -48,7 +62,7 @@ function ListingRow({ item, isPending }: { item: ModerationListing; isPending: b
         isPending && (
           <>
             {needsIntake ? (
-              <Button size="sm" disabled={busy} onClick={() => intake.mutate()}>
+              <Button size="sm" disabled={busy} aria-expanded={intakeOpen} onClick={() => setIntakeOpen((v) => !v)}>
                 استلام وفحص خلّيها علينا وتفعيل
               </Button>
             ) : (
@@ -67,14 +81,46 @@ function ListingRow({ item, isPending }: { item: ModerationListing; isPending: b
                 </Button>
               </>
             )}
-            <Button variant="danger" size="sm" disabled={busy} onClick={() => decide.mutate({ decision: 'reject' })}>
+            <Button variant="danger" size="sm" disabled={busy} aria-expanded={rejectOpen} onClick={() => setRejectOpen((v) => !v)}>
               <X className="size-4" aria-hidden="true" />
               رفض
             </Button>
           </>
         )
       }
-      footer={<ErrorBanner message={(decide.error ?? intake.error)?.message} />}
+      footer={
+        <>
+          {intakeOpen && needsIntake && (
+            <ManagedIntakeForm
+              listingId={item.id}
+              existingPhotoCount={photoCount}
+              missingMeasurements={missingMeasurements}
+              onCancel={() => setIntakeOpen(false)}
+            />
+          )}
+          {rejectOpen && isPending && (
+            <div className="flex w-full flex-col gap-2 rounded-tile bg-sunken p-3 sm:flex-row sm:items-center">
+              <Input
+                aria-label="سبب رفض الإعلان"
+                placeholder="سبب الرفض (اختياري)..."
+                value={rejectNote}
+                onChange={(e) => setRejectNote(e.target.value)}
+                className="flex-1"
+              />
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={busy}
+                onClick={() => decide.mutate({ decision: 'reject', ...(rejectNote.trim() ? { note: rejectNote.trim() } : {}) })}
+              >
+                تأكيد الرفض
+              </Button>
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => setRejectOpen(false)}>تراجع</Button>
+            </div>
+          )}
+          <ErrorBanner message={decide.error?.message} />
+        </>
+      }
     />
   );
 }

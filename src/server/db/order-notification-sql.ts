@@ -19,7 +19,7 @@ BEGIN
       WHEN NEW.status = 'cancelled' THEN 'أُلغي الطلب ولم تدفع عنه شيئاً. افتح صفحة الطلبات للاطلاع على التفاصيل.'
       ELSE 'تم تحديث حالة الطلب والتسليم. افتح صفحة الطلبات للاطلاع على التفاصيل.'
     END,
-    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/cart',
+    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/orders?orderId=' || NEW.id,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '","custodyStatus":"' || NEW.custody_status || '"}',
     'queued', NEW.updated_at
   );
@@ -49,7 +49,7 @@ BEGIN
     'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين',
     CASE
       WHEN NEW.status = 'completed' OR NEW.custody_status = 'handed_over' THEN '/statement'
-      ELSE '/my-listings'
+      ELSE '/my-listings?orderId=' || NEW.id
     END,
     '{"orderId":"' || NEW.id || '","status":"' || NEW.status || '","custodyStatus":"' || NEW.custody_status || '"}',
     'queued', NEW.updated_at

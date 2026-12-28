@@ -1,11 +1,13 @@
 import { Gift, Lock, PlusCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ErrorBanner } from '@web/components/admin/Banners';
 import { InlineError, InlineNotice } from '@web/components/InlineMessages';
 import { DonationDiscoverySection } from '@web/components/donations/DonationDiscoverySection';
 import { MyDonationsSection } from '@web/components/donations/MyDonationsSection';
 import { useDonationsPage, type DonationsPageState } from '@web/components/donations/use-donations-page';
-import { buttonClass, Card, EmptyState, Money, Segmented } from '@web/components/ui';
+import { Button, buttonClass, Card, EmptyState, Money, Segmented } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 function DonationsHeader({ isVerified }: { isVerified: boolean }) {
   return (
@@ -34,10 +36,10 @@ function PhoneRequired() {
     <Card>
       <EmptyState
         icon={Lock}
-        title="تأكيد رقم الهاتف مطلوب"
+        title="سجّل الدخول لعرض التبرعات الخاصة"
         action={
-          <Link to="/auth" className={buttonClass({ variant: 'primary' })}>
-            دخول وتوثيق الهاتف
+          <Link to={SIGN_IN_AND_RETURN} className={buttonClass({ variant: 'primary' })}>
+            سجّل الدخول للمتابعة
           </Link>
         }
       />
@@ -49,31 +51,47 @@ function TabContent({ page }: { page: DonationsPageState }) {
   const { mutations } = page;
   if (page.tab === 'discover') {
     return (
-      <DonationDiscoverySection
-        items={page.items}
-        focusedItem={page.focusedItem}
-        searchQuery={page.searchQuery}
-        selectedCategory={page.selectedCategory}
-        isLoading={page.discovery.isLoading}
-        isSubmitting={mutations.createRequest.isPending}
-        onSearchChange={page.setSearchQuery}
-        onCategoryChange={page.setSelectedCategory}
-        onSelectListing={page.selectListing}
-        onSubmitRequest={(listingId, payload) => mutations.createRequest.mutateAsync({ listingId, payload })}
-      />
+      <div className="space-y-4">
+        {page.discovery.isError && (
+          <Card className="space-y-3">
+            <ErrorBanner message={page.discovery.error.message} />
+            <Button size="sm" variant="secondary" onClick={() => void page.discovery.refetch()}>إعادة المحاولة</Button>
+          </Card>
+        )}
+        <DonationDiscoverySection
+          items={page.items}
+          focusedItem={page.focusedItem}
+          searchQuery={page.searchQuery}
+          selectedCategory={page.selectedCategory}
+          isLoading={page.discovery.isLoading}
+          isSubmitting={mutations.createRequest.isPending}
+          onSearchChange={page.setSearchQuery}
+          onCategoryChange={page.setSelectedCategory}
+          onSelectListing={page.selectListing}
+          onSubmitRequest={(listingId, payload) => mutations.createRequest.mutateAsync({ listingId, payload })}
+        />
+      </div>
     );
   }
   return (
-    <MyDonationsSection
-      myDonationListings={page.myActivity.data?.myDonationListings ?? []}
-      myRequests={page.myActivity.data?.myRequests ?? []}
-      isMutating={mutations.isMutating}
-      onSelectRecipient={(requestId, donorNoteAr) => mutations.selectRecipient.mutateAsync({ requestId, donorNoteAr })}
-      onDeclineRequest={(requestId) => mutations.decline.mutate(requestId)}
-      onReleaseReservation={(requestId) => mutations.release.mutate(requestId)}
-      onCancelRequest={(requestId) => mutations.cancel.mutate(requestId)}
-      onCompleteHandover={(requestId, handoverNoteAr) => mutations.complete.mutateAsync({ requestId, handoverNoteAr })}
-    />
+    <div className="space-y-4">
+      {page.myActivity.isError && (
+        <Card className="space-y-3">
+          <ErrorBanner message={page.myActivity.error.message} />
+          <Button size="sm" variant="secondary" onClick={() => void page.myActivity.refetch()}>إعادة المحاولة</Button>
+        </Card>
+      )}
+      <MyDonationsSection
+        myDonationListings={page.myActivity.data?.myDonationListings ?? []}
+        myRequests={page.myActivity.data?.myRequests ?? []}
+        isMutating={mutations.isMutating}
+        onSelectRecipient={(requestId, donorNoteAr) => mutations.selectRecipient.mutateAsync({ requestId, donorNoteAr })}
+        onDeclineRequest={(requestId) => mutations.decline.mutate(requestId)}
+        onReleaseReservation={(requestId) => mutations.release.mutate(requestId)}
+        onCancelRequest={(requestId) => mutations.cancel.mutate(requestId)}
+        onCompleteHandover={(requestId, handoverNoteAr) => mutations.complete.mutateAsync({ requestId, handoverNoteAr })}
+      />
+    </div>
   );
 }
 

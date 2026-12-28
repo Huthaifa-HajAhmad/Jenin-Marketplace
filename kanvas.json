@@ -45,6 +45,10 @@
     {
       "id": "AF",
       "name": "Audit fixes"
+    },
+    {
+      "id": "UX",
+      "name": "UX Flow Overhaul"
     }
   ],
   "tasks": [
@@ -2895,11 +2899,32 @@
     {
       "id": "OE-03",
       "title": "Ask for an address when a donation is delivered",
-      "state": "todo",
+      "state": "review",
       "group": "OE",
       "at": "2026-12-24T13:14:24Z",
       "by": "claude-code",
-      "desc": "GitHub issue #11. Staff also need a screen that lists donation deliveries."
+      "desc": "GitHub issue #11. Staff also need a screen that lists donation deliveries.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:09:03Z",
+          "by": "gemini",
+          "text": "Added delivery_landmark and delivery_phone columns (migration 024), required validation on recipient_paid_delivery requests, privacy omission from donor views, requester display, and staff GET /api/admin/donations/deliveries endpoint. Verified in integration and UI tests."
+        },
+        {
+          "at": "2026-12-28T22:00:52Z",
+          "by": "gemini",
+          "text": "Plan: donation delivery address/phone + staff deliveries queue"
+        },
+        {
+          "at": "2026-12-28T22:00:53Z",
+          "by": "gemini",
+          "text": "Added required delivery landmark and Palestinian mobile phone on recipient-paid donation deliveries (migration 024), hid private delivery details from donors, and added the staff DonationDeliveriesQueue on /admin (Operations tab). Verified across Vitest and 3-browser Playwright."
+        }
+      ],
+      "started": {
+        "at": "2026-12-28T22:00:52Z",
+        "by": "gemini"
+      }
     },
     {
       "id": "OE-04",
@@ -3294,6 +3319,115 @@
         "at": "2026-12-27T17:38:14Z",
         "by": "codex"
       }
+    },
+    {
+      "id": "UX-01",
+      "title": "Auth continuity, in-account Google phone verification, return paths, and invite clarity",
+      "state": "proposed",
+      "group": "UX",
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Allow Google-only members (phone_verified=0) to verify or correct their phone in-account without signing out or splitting accounts, preserve anti-hijack safety, route all protected gates via SIGN_IN_AND_RETURN with neutral sign-in copy, fix MarketIntro/StoryFlow/GoogleProfileStep onboarding issues, and validate #invite tokens upfront.",
+      "notes": [
+        {
+          "at": "2026-12-28T20:04:26Z",
+          "by": "gemini",
+          "text": "Wave 1 implemented on branch feat/ux-flow-overhaul: in-account phone verification & correction for Google-only users (STAFF_WHATSAPP + dev OTP + 409 ownership guard + anti-hijack preserved), SIGN_IN_AND_RETURN + neutral sign-in copy across all gates, 403 invite lock on /items/:id, MarketIntro close button & open-mode copy, StoryFlow returns to Google entry, GoogleProfileStep active submit validation, upfront inviteStatus + pendingGoogle upgrade. Verified 105/105 Vitest files (676 tests), typecheck, and lint."
+        },
+        {
+          "at": "2026-12-28T20:36:10Z",
+          "by": "gemini",
+          "text": "Resolved Stage 1 review findings: restricted authenticated invite bypass to invited Google-linked unverified users (H1), scoped welcomePending to user ID and cleared on sign-out/navigation (L1), moved phone-verified focus & notice to AccountHub (L2), trimmed GoogleAccess.tsx to <=300 lines."
+        }
+      ]
+    },
+    {
+      "id": "UX-02",
+      "title": "Dedicated My Orders (/orders), shell navigation realignment, exclusive cash checkout, and P0 offer/inspection fixes",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-01"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Move buyer orders, inspections, and offers to /orders (طلباتي) with nav badges, update BottomDock and AppHeader navigation, expose guest variants and /help link, enforce inspection fulfillment before consuming holds, expire accepted offers consistently, allow cancelling active checkout holds, and add direct dispute/review links on orders.",
+      "notes": [
+        {
+          "at": "2026-12-28T20:23:19Z",
+          "by": "gemini",
+          "text": "Implemented /orders buyer hub, realigned 5-tab mobile dock + header Cart/Notifications, checkout hold cancel/restore, inspection fulfillment validation, offer expiry cleanup, saved-search deep links, multi-qty/guest variant picker, and welcomePending race fix. Verified: 107/107 Vitest suites, build, 22/22 Chromium mobile specs."
+        },
+        {
+          "at": "2026-12-28T20:36:10Z",
+          "by": "gemini",
+          "text": "Resolved Stage 1 review findings: shared cancelActiveSessionInTx with cart item removal to restore inspection holds (H2), preserved checkout-locked accepted offers across expiry and enforced session.createdAt on submit (H3), made GET /api/cart non-destructive with exact offerNoticeAr and skipped cart fetch on /orders (M1), live offer timer & consumedAt handling (M2/M3), migration 023 updating order/dispute notification paths to /orders and /disputes (M4), distinct cancel responses + 409 handling (M5), distinct delayed group badge count (M6). Verified: 109/109 Vitest, build, 22/22 Chromium mobile specs."
+        },
+        {
+          "at": "2026-12-28T20:43:52Z",
+          "by": "gemini",
+          "text": "Resolved final Stage 1 re-check findings: expectedItemsAgorot confirmation blocking silent checkout price increases, CartSummary visible during active hold, held session snapshot pricing on GET /api/cart after offer expiry, WhatsApp expiry/410 handling in VerifyAccountPhone, and ?disputeId= deep-link selection on /disputes. Verified: 109/109 Vitest (698 tests), build, 22/22 Chromium mobile specs."
+        },
+        {
+          "at": "2026-12-28T20:50:11Z",
+          "by": "gemini",
+          "text": "Rendered held checkout totals from active session heldSession snapshot (including when cart is empty or modified) and cancelled stale variant holds in addToCart on quantity/offer replacement. Verified: 109/109 Vitest, build, 22/22 Chromium mobile specs."
+        }
+      ]
+    },
+    {
+      "id": "UX-03",
+      "title": "Distinct selling channels, seller order items/instructions, donations, and disputes/reviews",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-02"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Simplify managed selling intake with shop drop-off instructions, move merchant application discovery to /sell, render ordered items/sizes/instructions on SellerOrdersSection, warn before stripping inspection badges on edit, fix donation pending/completed badges and private delivery addresses, render dispute evidence, and clear 5/5 review defaults.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:09:02Z",
+          "by": "gemini",
+          "text": "Implemented managed resale short intake (optional photos/cm, drop-off ShopInfo), merchant apply link and rejection note, seller order items/deadlines/drop-off instructions, listing edit defects/measurements with inspection-badge warning, donated status badge, donor manage link, dispute evidence list, payout ShopInfo/bank details, explicit review ratings, and updated Help/Terms copy. Verified with Vitest (full suite), typecheck, lint, and build."
+        }
+      ]
+    },
+    {
+      "id": "UX-04",
+      "title": "Complete time-sensitive notifications, exact deep-links, and query error/retry resilience",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-02", "UX-03"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Emit notifications for listing moderation, price offers/counter-offers/acceptances, inspection requests/reports, merchant decisions, and follow-up dispute replies (no self-notifications), deep-link every notification to its exact actionable record, and replace silent empty arrays with error/retry banners.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:09:03Z",
+          "by": "gemini",
+          "text": "Added migration 024 (no self-notify dispute reply trigger), lifecycle notifications for listing moderation, merchant decisions, offers, inspections (incl. material_mismatch seller alert), and dispute replies, exact deep-links (?applyMerchant=1, ?orderId=, ?offerId=), and retry buttons on /my-listings, /donations, /messages, and /notifications. Verified with Vitest integration/UI tests."
+        }
+      ]
+    },
+    {
+      "id": "UX-05",
+      "title": "3-tab Admin & Staff workspace, informed 2-step moderation/inspections, counter-ready OrdersQueue, and staff onboarding",
+      "state": "proposed",
+      "group": "UX",
+      "deps": ["UX-04"],
+      "at": "2026-12-28T19:59:34Z",
+      "by": "gemini",
+      "desc": "Split /admin into Operations, Money, and Settings tabs, fix staff 403 on SystemStatusCard, add listing photos/links and 2-step reason confirmation in moderation/inspections, upgrade OrdersQueue with search/filters/seller/phone/parcel readiness, fix dispute badge and staff /disputes default tab, and bypass consumer onboarding for new admins.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:31:23Z",
+          "by": "gemini",
+          "text": "Implemented 3-tab /admin workspace (?tab=ops|finance|team), admin-only SystemStatusCard & owner-hours, 30s auto-refresh + manual refresh + QueueSummary sticky offset fix, inline managed intake completion form, DonationDeliveriesQueue, thumbnails + /items/:id + 2-step confirmations, counter-ready OrdersQueue, batch CourierCashQueue, collapsed StaffReceipt + fee breakdown in SettlementsQueue, admin-only PhoneRequestRow badge, separated disputes badge count, staff default /disputes tab, admin WelcomeStep CTA, addAdmin is_adult_confirmed=1, and URL-synced /reports."
+        },
+        {
+          "at": "2026-12-28T22:00:53Z",
+          "by": "gemini",
+          "text": "Final Codex 6.3 Astra sign-off approved (d3d7453): kept addAdmin is_adult_confirmed=0 with pre-filled name + /admin welcome CTA, hardened managed intake/edit/approval completeness and transaction rollback, added URL validation on /reports, fixed OrdersQueue filtering/pagination/group controls and 30s queue polling/refresh, added strict Arabic decimal parser, and linked /admin tabpanels. Verified 717/717 Vitest and 114/114 Playwright (Chromium, Firefox, WebKit)."
+        }
+      ]
     }
   ]
 }

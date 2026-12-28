@@ -1,10 +1,15 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BuyerInspectionFee } from '@web/components/BuyerInspectionFee';
-import { Badge, Button, Card } from '@web/components/ui';
-import { decideInspection, type InspectionRecordDto } from '@web/lib/api';
+import { computeFulfillmentSupport, pickEffectiveMethod } from '@web/components/cart/fulfillment-support';
+import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
+import { Badge, Button, Card, Field, Select } from '@web/components/ui';
+import { decideInspection, type BuyerFulfillmentRestriction, type InspectionRecordDto } from '@web/lib/api';
 import {
+  FULFILLMENT_LABELS_AR,
   INSPECTION_FINDING_LABELS_AR,
   INSPECTION_STATUS_LABELS_AR,
   formatDeadlineCountdown,
@@ -12,19 +17,30 @@ import {
   labelOrFallback,
   shortReference,
 } from '@web/lib/formatters';
-import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
 import type { CheckoutHold } from '@web/lib/checkout-hold';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
 
 type Decision = Awaited<ReturnType<typeof decideInspection>>;
+const METHODS: readonly FulfillmentMethod[] = ['shop_pickup', 'hub_delivery', 'direct_courier'];
 
-/** Once the report is ready, the buyer sees the time left and chooses to pay or to release the item. */
-function InspectionDecision({ inspection, nowMs, busy, onDecide }: {
+/** Once the report is ready, the buyer chooses a supported fulfillment method and proceeds or declines. */
+function InspectionDecision({
+  inspection,
+  nowMs,
+  busy,
+  buyerRestriction,
+  onDecide,
+}: {
   inspection: InspectionRecordDto;
   nowMs: number;
   busy: boolean;
-  onDecide: (action: 'proceed_to_checkout' | 'decline') => void;
+  buyerRestriction?: BuyerFulfillmentRestriction | null;
+  onDecide: (action: 'proceed_to_checkout' | 'decline', method: FulfillmentMethod) => void;
 }) {
+  const support = computeFulfillmentSupport([inspection.fulfillmentOptions ?? null], buyerRestriction);
+  const [selected, setSelected] = useState<FulfillmentMethod>(() => pickEffectiveMethod('shop_pickup', support));
+  const method = pickEffectiveMethod(selected, support);
+  const supportedMethods = METHODS.filter((m) => support[m].supported);
   if (inspection.status !== 'report_ready') return null;
   return (
     <>
@@ -37,11 +53,22 @@ function InspectionDecision({ inspection, nowMs, busy, onDecide }: {
           </span>
         </p>
       )}
+      {supportedMethods.length > 0 && (
+        <Field label="طريقة الاستلام أو التوصيل" className="max-w-sm">
+          {(control) => (
+            <Select {...control} value={method} onChange={(e) => setSelected(e.target.value as FulfillmentMethod)}>
+              {supportedMethods.map((m) => (
+                <option key={m} value={m}>{FULFILLMENT_LABELS_AR[m]}</option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
       <div className="grid gap-2 sm:flex">
-        <Button disabled={busy} onClick={() => onDecide('proceed_to_checkout')} fullWidthOnMobile>
-          المتابعة للدفع (10 دقائق)
+        <Button disabled={busy || supportedMethods.length === 0} onClick={() => onDecide('proceed_to_checkout', method)} fullWidthOnMobile>
+          المتابعة لإتمام الطلب (10 دقائق)
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => onDecide('decline')} fullWidthOnMobile>
+        <Button variant="secondary" disabled={busy} onClick={() => onDecide('decline', method)} fullWidthOnMobile>
           تراجع وتحرير القطعة
         </Button>
       </div>
@@ -53,21 +80,28 @@ function InspectionItem({
   inspection,
   nowMs,
   busy,
+  buyerRestriction,
+  highlighted,
   onDecide,
   error,
 }: {
   inspection: InspectionRecordDto;
   nowMs: number;
   busy: boolean;
-  onDecide: (action: 'proceed_to_checkout' | 'decline') => void;
+  buyerRestriction?: BuyerFulfillmentRestriction | null;
+  highlighted: boolean;
+  onDecide: (action: 'proceed_to_checkout' | 'decline', method: FulfillmentMethod) => void;
   error: string | undefined;
 }) {
   return (
-    <li className="space-y-2 py-4 first:pt-0 last:pb-0">
+    <li
+      id={`buyer-item-${inspection.id}`}
+      className={`space-y-2 py-4 first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-3' : ''}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-subhead font-semibold text-ink">
+        <Link to={`/items/${inspection.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
           {inspection.listingTitle} — <bdi dir="ltr">{inspection.sizeLabel}</bdi>
-        </span>
+        </Link>
         <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
       </div>
       <p className="text-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -80,7 +114,7 @@ function InspectionItem({
           نتيجة الفحص: {labelOrFallback(INSPECTION_FINDING_LABELS_AR, inspection.finding)}. {inspection.reportNotes}
         </p>
       )}
-      <InspectionDecision inspection={inspection} nowMs={nowMs} busy={busy} onDecide={onDecide} />
+      <InspectionDecision inspection={inspection} nowMs={nowMs} busy={busy} buyerRestriction={buyerRestriction} onDecide={onDecide} />
     </li>
   );
 }
@@ -91,24 +125,31 @@ export function InspectionsCard({
   nowMs,
   userId,
   fulfillmentMethod,
+  buyerRestriction,
+  highlightId,
   onProceed,
   onDeclined,
 }: {
   inspections: readonly InspectionRecordDto[];
   nowMs: number;
   userId: string | null;
-  fulfillmentMethod: FulfillmentMethod;
+  fulfillmentMethod?: FulfillmentMethod;
+  buyerRestriction?: BuyerFulfillmentRestriction | null;
+  highlightId?: string | null;
   onProceed: (session: CheckoutHold) => void;
   onDeclined: () => void;
 }) {
   const qc = useQueryClient();
   const decide = useMutation({
-    mutationFn: (p: { id: string; action: 'proceed_to_checkout' | 'decline' }): Promise<Decision> =>
-      decideInspection(p.id, { action: p.action, fulfillmentMethod }),
+    mutationFn: (p: { id: string; action: 'proceed_to_checkout' | 'decline'; method: FulfillmentMethod }): Promise<Decision> =>
+      decideInspection(p.id, { action: p.action, fulfillmentMethod: p.method ?? fulfillmentMethod ?? 'shop_pickup' }),
     onError: () => qc.invalidateQueries({ queryKey: queryKeys.buyerInspections(userId) }),
-    onSuccess: (res) => {
-      if (res.checkoutSessionId && res.expiresAt) onProceed({ checkoutSessionId: res.checkoutSessionId, expiresAt: res.expiresAt, fulfillmentMethod });
-      else onDeclined();
+    onSuccess: (res, vars) => {
+      if (res.checkoutSessionId && res.expiresAt) {
+        onProceed({ checkoutSessionId: res.checkoutSessionId, expiresAt: res.expiresAt, fulfillmentMethod: vars.method });
+      } else {
+        onDeclined();
+      }
       return invalidateAfterOrderMutation(qc);
     },
   });
@@ -123,8 +164,10 @@ export function InspectionsCard({
             inspection={inspection}
             nowMs={nowMs}
             busy={decide.isPending}
+            buyerRestriction={buyerRestriction}
+            highlighted={highlightId === inspection.id}
             error={decide.variables?.id === inspection.id ? decide.error?.message : undefined}
-            onDecide={(action) => decide.mutate({ id: inspection.id, action })}
+            onDecide={(action, method) => decide.mutate({ id: inspection.id, action, method })}
           />
         ))}
       </ul>

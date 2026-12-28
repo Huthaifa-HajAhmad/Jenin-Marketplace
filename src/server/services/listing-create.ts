@@ -57,11 +57,13 @@ export function createSellerListing(
       throw new RollbackListingError(400, validation.errors);
     }
 
-    const uploadedPhotos = deps.db
-      .select()
-      .from(listingPhotos)
-      .where(inArray(listingPhotos.id, uniquePhotoIds))
-      .all();
+    const uploadedPhotos = uniquePhotoIds.length > 0
+      ? deps.db
+          .select()
+          .from(listingPhotos)
+          .where(inArray(listingPhotos.id, uniquePhotoIds))
+          .all()
+      : [];
 
     if (uploadedPhotos.length !== uniquePhotoIds.length) {
       throw new RollbackListingError(400, ['إحدى الصور المحددة غير موجودة.']);
