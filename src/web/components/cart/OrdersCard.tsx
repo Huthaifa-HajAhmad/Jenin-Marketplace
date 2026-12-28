@@ -62,12 +62,14 @@ export function OrdersCard({
   orders,
   userId,
   defaultParcelFeeAgorot,
+  highlightOrderId,
   onChoiceSaved,
   onCancelled,
 }: {
   orders: readonly OrderDto[];
   userId: string | null;
   defaultParcelFeeAgorot: number;
+  highlightOrderId?: string | null;
   onChoiceSaved: () => void;
   onCancelled: () => void;
 }) {
@@ -101,7 +103,9 @@ export function OrdersCard({
               />
             )}
             <ul className="list-none divide-y divide-line p-0">
-              {groupOrders.map((order) => <BuyerOrderItem key={order.id} order={order} onCancelled={onCancelled} />)}
+              {groupOrders.map((order) => (
+                <BuyerOrderItem key={order.id} order={order} highlighted={highlightOrderId === order.id} onCancelled={onCancelled} />
+              ))}
             </ul>
           </div>
         );

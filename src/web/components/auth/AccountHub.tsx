@@ -1,7 +1,7 @@
 import { GoogleAccess, GoogleLinkedCard } from '@web/components/auth/GoogleAccess';
 import { VerifyAccountPhone } from '@web/components/auth/VerifyAccountPhone';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, Layers, Package, PlusCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { ChangePassword } from '@web/components/auth/ChangePassword';
@@ -61,6 +61,7 @@ function AccountRows({ user }: { user: AuthUser }) {
   const sidebarRoutes = new Set(accountNav.map((item) => item.to));
   const rows = [
     ...(isStaff && adminRow ? [adminRow] : []),
+    { to: '/orders', label: 'طلباتي', icon: Package, count: 'orders' as const },
     { to: '/sell', label: 'أضف قطعة جديدة', icon: PlusCircle, count: undefined },
     { to: '/my-listings', label: 'إعلاناتي', icon: Layers, count: undefined },
     ...otherAccountNav,

@@ -12,6 +12,8 @@ import { useShop } from '@web/lib/shop-api';
 export function CartCard({ page }: { page: CartCheckoutState }) {
   const { groups, activeMethod, support, start, parcelFeeAgorot } = page;
   const { shop } = useShop();
+  const isHeld = page.session.activeSession !== null;
+  const hasActivity = page.orders.length > 0 || page.inspections.length > 0 || page.offers.length > 0;
   if (groups.length === 0) {
     return (
       <Card aria-labelledby="cart-title" className="space-y-5">
@@ -19,8 +21,21 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
         <EmptyState
           icon={ShoppingBag}
           title="سلتك فارغة"
-          action={<Link to="/" className={buttonClass()}>تصفّح القطع</Link>}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link to="/" className={buttonClass()}>تصفّح القطع</Link>
+              {hasActivity && <Link to="/orders" className={buttonClass({ variant: 'secondary' })}>عرض طلباتي</Link>}
+            </div>
+          }
         />
+      </Card>
+    );
+  }
+  if (isHeld) {
+    return (
+      <Card aria-labelledby="cart-title" className="space-y-5">
+        <PageTitle id="cart-title" icon={ShoppingBag}>سلة المشتريات</PageTitle>
+        <CartGroups groups={groups} isHeld onRemoved={page.onItemRemoved} />
       </Card>
     );
   }
@@ -28,7 +43,7 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6">
       <Card aria-labelledby="cart-title" className="space-y-5">
         <PageTitle id="cart-title" icon={ShoppingBag}>سلة المشتريات</PageTitle>
-        <CartGroups groups={groups} isHeld={page.session.activeSession !== null} onRemoved={page.onItemRemoved} />
+        <CartGroups groups={groups} isHeld={false} onRemoved={page.onItemRemoved} />
       </Card>
       <Card className="lg:sticky lg:top-24">
         <FulfillmentChooser

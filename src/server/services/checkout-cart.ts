@@ -151,6 +151,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
         unitPriceAgorot: number;
         availableStock: number;
         offerId: string | null;
+        offerExpired?: boolean;
         thumbUrl: string | null;
       }>;
     }
@@ -159,6 +160,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
   for (const r of rows) {
     let unitPrice = r.variantPriceAgorot ?? r.listingPriceAgorot;
     let validOfferId: string | null = null;
+    let offerExpired = false;
     if (r.offerId) {
       const offerCheck = resolveValidOffer(deps.db, {
         offerId: r.offerId,
@@ -170,6 +172,9 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       if (offerCheck.ok) {
         unitPrice = offerCheck.agreedPriceAgorot;
         validOfferId = r.offerId;
+      } else {
+        deps.db.update(cartItems).set({ offerId: null }).where(eq(cartItems.id, r.cartItemId)).run();
+        offerExpired = true;
       }
     }
 
@@ -201,6 +206,7 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
       unitPriceAgorot: unitPrice,
       availableStock: avail?.availableStock ?? 0,
       offerId: validOfferId,
+      ...(offerExpired ? { offerExpired: true } : {}),
       thumbUrl: r.coverThumbKey ? `/uploads/${r.coverThumbKey}` : null,
     });
   }

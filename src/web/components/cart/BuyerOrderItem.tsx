@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { canOpenComplaint } from '@domain/disputes/rules';
 import { canBuyerCancelOrder, type ClosingGuardInput } from '@domain/orders/closing';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { Badge, Button, Money, OrderStepper, buttonClass, orderStepIndex } from '@web/components/ui';
@@ -35,9 +37,32 @@ function CancelOrder({ orderId, onCancelled }: { orderId: string; onCancelled: (
 function OrderHelp({ order, onCancelled }: { order: OrderDto; onCancelled: () => void }) {
   const { whatsapp } = useShop().contact;
   const canCancel = canBuyerCancelOrder(order as ClosingGuardInput).ok;
-  if (order.status === 'cancelled' || (!canCancel && !whatsapp)) return null;
+  const complaintAllowed =
+    Boolean(order.isDisputed) ||
+    canOpenComplaint(
+      {
+        status: order.status,
+        paymentStatus: order.paymentStatus ?? 'outstanding',
+        custodyStatus: order.custodyStatus ?? 'with_seller',
+        handedOverAt: order.handedOverAt ?? null,
+        returnWindowHours: order.returnWindowHours ?? 24,
+      },
+      { isStaff: false, earlierComplaintsAt: [], nowIso: new Date().toISOString() },
+    ).ok;
+  const canReview = order.status === 'completed';
+  if (order.status === 'cancelled' || (!canCancel && !whatsapp && !complaintAllowed && !canReview)) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {complaintAllowed && (
+        <Link to={`/disputes?orderId=${encodeURIComponent(order.id)}`} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+          {order.isDisputed ? 'متابعة الشكوى' : 'فتح شكوى / إرجاع'}
+        </Link>
+      )}
+      {canReview && (
+        <Link to={`/reviews?orderId=${encodeURIComponent(order.id)}`} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+          تقييم التجربة
+        </Link>
+      )}
       {whatsapp && (
         <a
           href={whatsappLink(whatsapp, `مرحباً، عندي سؤال عن الطلب ${shortReference(order.id)}`)}
@@ -55,10 +80,13 @@ function OrderHelp({ order, onCancelled }: { order: OrderDto; onCancelled: () =>
 }
 
 /** One order as the buyer sees it: its progress, its items, and what they can still do. */
-export function BuyerOrderItem({ order, onCancelled }: { order: OrderDto; onCancelled: () => void }) {
+export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { order: OrderDto; highlighted?: boolean; onCancelled: () => void }) {
   const step = orderStepIndex(order.status);
   return (
-    <li className="space-y-3 py-4 first:pt-0 last:pb-0">
+    <li
+      id={`buyer-item-${order.id}`}
+      className={`space-y-3 py-4 first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-3' : ''}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="min-w-0 text-subhead font-semibold text-ink">{order.items.map((item) => item.titleArSnapshot).join('، ')}</h3>
         <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
@@ -73,7 +101,14 @@ export function BuyerOrderItem({ order, onCancelled }: { order: OrderDto; onCanc
       <ul className="list-disc space-y-0.5 ps-5 text-caption text-ink">
         {order.items.map((item) => (
           <li key={item.id}>
-            {item.titleArSnapshot} (<bdi dir="ltr">{item.sizeLabel} × {item.quantity}</bdi>) — <Money agorot={item.lineTotalAgorot} />
+            {item.listingId ? (
+              <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:underline">
+                {item.titleArSnapshot}
+              </Link>
+            ) : (
+              item.titleArSnapshot
+            )}{' '}
+            (<bdi dir="ltr">{item.sizeLabel} × {item.quantity}</bdi>) — <Money agorot={item.lineTotalAgorot} />
           </li>
         ))}
       </ul>

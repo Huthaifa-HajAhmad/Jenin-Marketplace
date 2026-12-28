@@ -1,0 +1,179 @@
+import { useEffect, useRef } from 'react';
+import { AlertCircle, CheckCircle2, Package } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ErrorBanner } from '@web/components/admin/Banners';
+import { InspectionsCard } from '@web/components/cart/InspectionsCard';
+import { OffersCard } from '@web/components/cart/OffersCard';
+import { OrdersCard } from '@web/components/cart/OrdersCard';
+import { useCartData } from '@web/components/cart/use-cart-data';
+import { useCheckoutNotice } from '@web/components/cart/use-checkout-notice';
+import { useDecisionDeadlines } from '@web/components/cart/use-decision-deadlines';
+import { useState } from 'react';
+import { Button, Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
+import { PageLoading } from '@web/components/ui/PageLoading';
+import { registerCheckoutHold } from '@web/lib/checkout-hold';
+import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
+import { useAccount } from '@web/lib/use-account';
+
+const DEFAULT_PARCEL_FEE_AGOROT = 2000;
+
+function OrdersStatusBanner({
+  notice,
+  statusRef,
+}: {
+  notice: { text: string; tone?: 'success' | 'warning'; action?: 'cart' } | null;
+  statusRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const isWarning = notice?.tone === 'warning';
+  const Icon = isWarning ? AlertCircle : CheckCircle2;
+  return (
+    <div ref={statusRef} role="status" tabIndex={-1} className={notice ? 'scroll-mt-24' : 'sr-only'}>
+      {notice && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-control px-3 py-2.5 text-subhead font-medium ${
+            isWarning ? 'bg-accent-soft text-accent' : 'bg-brand-soft text-brand'
+          }`}
+        >
+          <span className="flex items-start gap-2">
+            <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <span>{notice.text}</span>
+          </span>
+          {notice.action === 'cart' && (
+            <Link to="/cart" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+              عرض السلة
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Dedicated buyer hub: inspections, price offers, active orders, and order history. */
+export function OrdersPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { me, user, userId, verified } = useAccount();
+  const data = useCartData(userId, verified);
+  const { notice, setNotice, statusRef } = useCheckoutNotice();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const initialNoticeApplied = useRef(false);
+
+  const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, nowMs, userId);
+
+  useEffect(() => {
+    if (!hasDecisionTimer) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasDecisionTimer]);
+
+  useEffect(() => {
+    if (initialNoticeApplied.current) return;
+    const incoming = (location.state as { checkoutNotice?: string } | null)?.checkoutNotice;
+    if (incoming) {
+      initialNoticeApplied.current = true;
+      setNotice({ text: incoming, focus: true });
+    }
+  }, [location.state, setNotice]);
+
+  useEffect(() => {
+    const targetId = searchParams.get('orderId') ?? searchParams.get('inspectionId') ?? searchParams.get('offerId');
+    if (!targetId) return;
+    const el = document.getElementById(`buyer-item-${targetId}`);
+    el?.scrollIntoView?.({ block: 'center' });
+  }, [searchParams, data.orders.length, inspections.length, data.offers.length]);
+
+  if (me.isLoading) return <PageLoading />;
+  if (!user || !verified) {
+    return (
+      <Card className="mx-auto max-w-lg">
+        <EmptyState
+          headingLevel={1}
+          icon={Package}
+          title="طلباتي"
+          action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>}
+        />
+      </Card>
+    );
+  }
+
+  const hasError = data.ordersQuery.isError || data.inspectionsQuery.isError || data.offersQuery.isError;
+  const errorMessage =
+    data.ordersQuery.error?.message ??
+    data.inspectionsQuery.error?.message ??
+    data.offersQuery.error?.message;
+  const retryAll = () => {
+    void data.ordersQuery.refetch();
+    void data.inspectionsQuery.refetch();
+    void data.offersQuery.refetch();
+  };
+  const isEmpty = !hasError && inspections.length === 0 && data.offers.length === 0 && data.orders.length === 0;
+  const isLoading =
+    (data.ordersQuery.isLoading || data.inspectionsQuery.isLoading || data.offersQuery.isLoading) &&
+    inspections.length === 0 && data.offers.length === 0 && data.orders.length === 0;
+  const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
+  const restriction = data.cart?.buyerFulfillmentRestriction;
+
+  return (
+    <div className="space-y-4">
+      <PageTitle icon={Package}>طلباتي</PageTitle>
+      <OrdersStatusBanner notice={notice} statusRef={statusRef} />
+
+      {hasError && (
+        <Card className="space-y-3">
+          <ErrorBanner message={errorMessage ?? 'تعذّر تحميل بيانات طلباتك.'} />
+          <Button variant="secondary" onClick={retryAll}>إعادة المحاولة</Button>
+        </Card>
+      )}
+
+      {isLoading && <PageLoading />}
+
+      {!isLoading && isEmpty && (
+        <Card>
+          <EmptyState
+            icon={Package}
+            title="لا توجد طلبات أو عروض حالياً"
+            action={<Link to="/" className={buttonClass()}>تصفّح القطع</Link>}
+          />
+        </Card>
+      )}
+
+      {inspections.length > 0 && (
+        <InspectionsCard
+          inspections={inspections}
+          nowMs={nowMs}
+          userId={userId}
+          buyerRestriction={restriction}
+          highlightId={searchParams.get('inspectionId')}
+          onProceed={(hold) => {
+            registerCheckoutHold(hold);
+            navigate('/cart');
+          }}
+          onDeclined={() => setNotice({ text: 'تم إلغاء طلب الفحص وتحرير القطعة.', focus: true })}
+        />
+      )}
+
+      {data.offers.length > 0 && (
+        <OffersCard
+          offers={data.offers}
+          userId={userId}
+          nowMs={nowMs}
+          highlightId={searchParams.get('offerId')}
+          onAddedToCart={() => setNotice({ text: 'تمت إضافة العرض المقبول إلى السلة.', action: 'cart', focus: true })}
+        />
+      )}
+
+      {data.orders.length > 0 && (
+        <OrdersCard
+          orders={data.orders}
+          userId={userId}
+          defaultParcelFeeAgorot={parcelFeeAgorot}
+          highlightOrderId={searchParams.get('orderId')}
+          onCancelled={() => setNotice({ text: 'تم إلغاء الطلب.', tone: 'warning', focus: true })}
+          onChoiceSaved={() => setNotice({ text: 'تم تحديث قرار التجميع.', focus: true })}
+        />
+      )}
+    </div>
+  );
+}

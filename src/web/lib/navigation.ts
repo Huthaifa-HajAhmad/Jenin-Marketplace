@@ -7,10 +7,10 @@ import {
   Layers,
   LineChart,
   MessageCircle,
+  Package,
   PlusCircle,
   Scale,
   Search,
-  ShoppingBag,
   Star,
   UserRound,
   Wallet,
@@ -19,7 +19,7 @@ import {
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
 
 /** Which live counter (from GET /api/nav-counts) a navigation item shows. */
-export type NavCountKey = 'cart' | 'notifications' | 'messages' | 'admin' | 'account';
+export type NavCountKey = 'cart' | 'orders' | 'notifications' | 'messages' | 'admin' | 'account';
 
 export interface NavItem {
   to: string;
@@ -38,28 +38,29 @@ export const APP_SHORT_NAME_AR = 'سوق جنين';
 /** Desktop header links (shown from 1024px up). */
 export const HEADER_NAV: readonly NavItem[] = [
   { to: '/', label: 'تصفح', icon: Search, end: true },
+  { to: '/orders', label: 'طلباتي', icon: Package, count: 'orders' },
   { to: '/sell', label: 'أضف قطعة', icon: PlusCircle },
   { to: '/my-listings', label: 'إعلاناتي', icon: Layers },
-  { to: '/cart', label: 'السلة', icon: ShoppingBag, count: 'cart' },
   { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
+  { to: '/admin', label: 'لوحة الإدارة', icon: ClipboardCheck, count: 'admin', staffOnly: true },
 ];
 
 /** Bottom dock below 1024px: always the same five items for every role. */
 export const DOCK_NAV: readonly NavItem[] = [
   { to: '/', label: 'تصفح', icon: Search, end: true },
+  { to: '/orders', label: 'طلباتي', icon: Package, count: 'orders' },
   { to: '/sell', label: 'أضف', icon: PlusCircle },
-  { to: '/my-listings', label: 'إعلاناتي', icon: Layers },
-  { to: '/cart', label: 'السلة', icon: ShoppingBag, count: 'cart' },
+  { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
   { to: '/auth', label: 'حسابي', icon: UserRound, count: 'account' },
 ];
 
 /**
  * Account services, shown as a scrolling rail on phones and a sidebar on desktop.
- * "كشف الحساب" and "تبرعاتي" come first so they are visible without scrolling at 320px.
+ * "كشف الحساب" and "التبرعات" come first so they are visible without scrolling at 320px.
  */
 export const ACCOUNT_NAV: readonly NavItem[] = [
   { to: '/statement', label: 'كشف الحساب', icon: Wallet },
-  { to: '/donations', label: 'تبرعاتي', icon: HeartHandshake },
+  { to: '/donations', label: 'التبرعات', icon: HeartHandshake },
   { to: '/favorites', label: 'المفضلة', icon: Heart },
   { to: '/notifications', label: 'الإشعارات', icon: Bell, count: 'notifications' },
   { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
@@ -92,6 +93,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/sell': 'أضف قطعة',
   '/my-listings': 'إعلاناتي',
   '/cart': 'سلة المشتريات',
+  '/orders': 'طلباتي',
   '/auth': 'حسابي',
   '/messages': 'الرسائل',
   '/statement': 'كشف الحساب',

@@ -5,7 +5,7 @@ import { BuyerInspectionFee } from '@web/components/BuyerInspectionFee';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { CartCheckoutPage } from '@web/pages/CartCheckoutPage';
+import { OrdersPage } from '@web/pages/OrdersPage';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -46,7 +46,7 @@ it('reports a rejected decision, refreshes history and retires expired actions',
     }
     return Response.json({ items: [], groups: [] });
   });
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><CartCheckoutPage /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><OrdersPage /></MemoryRouter></QueryClientProvider>);
   fireEvent.click(await screen.findByText('تراجع وتحرير القطعة'));
   expect((await screen.findByRole('alert')).textContent).toContain('انتهت مهلة اتخاذ القرار');
   await waitFor(() => expect(screen.queryByText('تراجع وتحرير القطعة')).toBeNull());
@@ -69,7 +69,7 @@ it('refreshes a report when its decision timer runs out without a click', async 
     }
     return Response.json({ items: [], groups: [] });
   });
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><CartCheckoutPage /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><OrdersPage /></MemoryRouter></QueryClientProvider>);
   await screen.findByText('تراجع وتحرير القطعة');
   clock.mockReturnValue(start + 61000);
   await screen.findByText('انتهت المهلة', {}, { timeout: 3000 });

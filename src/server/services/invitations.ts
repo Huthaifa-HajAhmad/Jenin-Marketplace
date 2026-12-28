@@ -144,6 +144,13 @@ export function invitationAccess(
   now = new Date(),
   authenticatedUserId?: string,
 ) {
+  if (authenticatedUserId) {
+    const ownAccess = sqlite.prepare(`SELECT 1 FROM users u
+      WHERE u.id = ? AND (u.role <> 'user' OR EXISTS (
+        SELECT 1 FROM pilot_invitations i WHERE i.user_id = u.id AND i.revoked_at IS NULL
+      ))`).get(authenticatedUserId);
+    if (ownAccess) return { allowed: true as const };
+  }
   const cleanToken = token.trim();
   const row = cleanToken
     ? sqlite.prepare<[string], { id: string; expires_at: string | null; revoked_at: string | null }>(
@@ -152,13 +159,6 @@ export function invitationAccess(
     : undefined;
   if (row && !row.revoked_at && row.expires_at && row.expires_at <= now.toISOString()) {
     return { allowed: false as const, expired: true as const };
-  }
-  if (authenticatedUserId) {
-    const ownAccess = sqlite.prepare(`SELECT 1 FROM users u
-      WHERE u.id = ? AND (u.role <> 'user' OR EXISTS (
-        SELECT 1 FROM pilot_invitations i WHERE i.user_id = u.id AND i.revoked_at IS NULL
-      ))`).get(authenticatedUserId);
-    if (ownAccess) return { allowed: true as const };
   }
   const variants = palestinePhoneVariants(phone);
   const placeholders = variants.map(() => '?').join(', ');

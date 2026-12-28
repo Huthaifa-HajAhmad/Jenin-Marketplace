@@ -18,6 +18,7 @@ export interface CartSellerGroup {
     unitPriceAgorot: number;
     availableStock: number;
     offerId: string | null;
+    offerExpired?: boolean;
     thumbUrl: string | null;
   }>;
 }
@@ -64,6 +65,13 @@ export function startCheckout(payload: {
   }>('/api/checkout/start', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export function cancelCheckout(checkoutSessionId: string) {
+  return apiFetch<{ ok: boolean; status: string; restoredInspectionIds: string[] }>(
+    `/api/checkout/${encodeURIComponent(checkoutSessionId)}/cancel`,
+    { method: 'POST' },
+  );
+}
+
 /** Deliveries need an address; shop pickups send none. */
 export function submitCheckout(checkoutSessionId: string, delivery?: DeliveryDetailsInput) {
   return apiFetch<{
@@ -92,11 +100,16 @@ export interface OrderDto {
   returnWindowHours?: number;
   isDisputed?: boolean;
   confirmedLate?: boolean;
+  confirmedAt?: string | null;
+  arrivedAtHubAt?: string | null;
+  handedOverAt?: string | null;
+  refundedAt?: string | null;
   confirmByAt: string;
   readyByAt: string;
   createdAt: string;
   items: Array<{
     id: string;
+    listingId?: string;
     titleArSnapshot: string;
     sizeLabel: string;
     colorAr: string;

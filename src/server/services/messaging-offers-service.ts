@@ -417,9 +417,11 @@ export function listUserOffers(deps: MessagingOffersDeps, userId: string) {
   deps.sqlite
     .prepare(
       `UPDATE offers SET status = 'expired', updated_at = ?
-       WHERE status IN ('pending', 'countered') AND expires_at <= ?`,
+       WHERE (status IN ('pending', 'countered') AND expires_at <= ?)
+          OR (status = 'accepted' AND consumed_at IS NULL
+              AND accepted_checkout_expires_at IS NOT NULL AND accepted_checkout_expires_at <= ?)`,
     )
-    .run(nowIso, nowIso);
+    .run(nowIso, nowIso, nowIso);
 
   return deps.db
     .select({

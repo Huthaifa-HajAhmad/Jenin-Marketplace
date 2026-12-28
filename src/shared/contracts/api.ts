@@ -289,6 +289,7 @@ export interface NavCountsResponse {
   unreadNotifications: number;
   cartItems: number;
   unreadMessages: number;
+  buyerActionable?: number;
   admin: {
     pendingListings: number;
     pendingMerchants: number;

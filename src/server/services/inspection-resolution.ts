@@ -8,7 +8,20 @@ import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 import { expireStaleHolds } from './inventory-service';
 
+import { checkDeliveryEligibility, supportsFulfillment } from './checkout-helpers';
 import { type InspectionServiceDeps } from './inspection-workflow';
+
+function parseFulfillmentOptions(json: string | null | undefined): Array<'shop_pickup' | 'courier_delivery'> {
+  try {
+    const parsed = JSON.parse(json ?? '[]');
+    if (Array.isArray(parsed)) {
+      return parsed.filter((v): v is 'shop_pickup' | 'courier_delivery' => v === 'shop_pickup' || v === 'courier_delivery');
+    }
+  } catch {
+    // Default safely below.
+  }
+  return ['shop_pickup'];
+}
 
 export async function collectRequesterInspectionFee(
   deps: InspectionServiceDeps & { cashProvider: CashCollectionProvider },
@@ -217,6 +230,15 @@ export function decideInspection(
     if (variant.physicalStock < 1) {
       return { ok: false as const, status: 409 as const, error: 'القطعة لم تعد متوفرة في المخزون.' };
     }
+    if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod)) {
+      return {
+        ok: false as const,
+        status: 400 as const,
+        error: 'طريقة الاستلام أو التوصيل المختارة غير مدعومة لهذه القطعة.',
+      };
+    }
+    const deliveryCheck = checkDeliveryEligibility(deps, buyerId, params.fulfillmentMethod);
+    if (!deliveryCheck.ok) return deliveryCheck;
 
     const convertRes = deps.sqlite
       .prepare(
@@ -332,6 +354,7 @@ export function listUserInspections(
       listingId: inspectionRequests.listingId,
       variantId: inspectionRequests.variantId,
       listingTitle: listings.titleAr,
+      fulfillmentOptionsJson: listings.fulfillmentOptionsJson,
       sizeLabel: listingVariants.sizeLabel,
       colorAr: listingVariants.colorAr,
       status: inspectionRequests.status,
@@ -354,7 +377,11 @@ export function listUserInspections(
         : eq(inspectionRequests.sellerId, userId),
     )
     .orderBy(desc(inspectionRequests.createdAt))
-    .all();
+    .all()
+    .map(({ fulfillmentOptionsJson, ...rest }) => ({
+      ...rest,
+      fulfillmentOptions: parseFulfillmentOptions(fulfillmentOptionsJson),
+    }));
 }
 
 export function listAdminInspections(deps: InspectionServiceDeps) {

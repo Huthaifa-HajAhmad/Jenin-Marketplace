@@ -5,6 +5,7 @@ import { parsePalestinePhone } from '@shared/arabic/normalize';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { GoogleMark } from '@web/components/auth/GoogleAccess';
 import { AvatarHero } from '@web/components/auth/onboarding/hero-glyphs';
+import { markWelcomePending } from '@web/components/auth/onboarding/is-onboarding';
 import {
   BIG_BUTTON, OnboardingFrame, StepActions, StepHeading,
 } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -62,6 +63,7 @@ export function GoogleProfileStep({
       }),
     onSuccess: (res) => {
       clearPendingGoogleState();
+      markWelcomePending();
       enterAccount(res);
       navigate('/auth', { replace: true, state: { welcome: true } });
     },

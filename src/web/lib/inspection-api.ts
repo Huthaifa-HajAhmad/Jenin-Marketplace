@@ -12,6 +12,7 @@ export interface InspectionRecordDto {
   listingId: string;
   variantId: string;
   listingTitle: string;
+  fulfillmentOptions?: Array<'shop_pickup' | 'courier_delivery'>;
   sizeLabel: string;
   colorAr: string;
   status: string;

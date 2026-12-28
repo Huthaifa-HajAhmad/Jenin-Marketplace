@@ -22,7 +22,7 @@ export function useFulfillmentSupport(
   });
   return computeFulfillmentSupport(
     listingQueries.map((query) => {
-      const options: unknown = query.data?.listing.fulfillmentOptions;
+      const options: unknown = query.data?.listing?.fulfillmentOptions;
       return Array.isArray(options) ? options : null;
     }),
     restriction,

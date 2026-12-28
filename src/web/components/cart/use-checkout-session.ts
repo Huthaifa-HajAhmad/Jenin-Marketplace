@@ -70,7 +70,7 @@ export function useCheckoutClock({ session, hasDecisionTimer, setNotice }: {
   useEffect(() => {
     if (!activeSession || Date.parse(activeSession.expiresAt) > nowMs) return;
     endSession();
-    setNotice({ text: 'انتهت مهلة حجز القطع. ابدأ الدفع من جديد.' });
+    setNotice({ text: 'انتهت مهلة حجز القطع. ابدأ إتمام الطلب من جديد.', tone: 'warning', focus: true });
     void invalidateAfterOrderMutation(qc);
   }, [activeSession, nowMs, qc, endSession, setNotice]);
 }

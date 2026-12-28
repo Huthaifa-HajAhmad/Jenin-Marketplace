@@ -4,10 +4,30 @@ import type { SavedSearches } from '@web/components/notifications/use-saved-sear
 import { Button, Money } from '@web/components/ui';
 import type { SavedSearchDto } from '@web/lib/notification-api';
 
+function savedSearchHref(s: SavedSearchDto): string {
+  const sp = new URLSearchParams();
+  if (s.queryText) sp.set('q', s.queryText);
+  if (s.category) sp.set('category', s.category);
+  if (s.sellerChannel) sp.set('channel', s.sellerChannel);
+  if (s.condition) sp.set('condition', s.condition);
+  if (s.area) sp.set('area', s.area);
+  if (s.minPriceAgorot !== null) sp.set('min', String(s.minPriceAgorot / 100));
+  if (s.maxPriceAgorot !== null) sp.set('max', String(s.maxPriceAgorot / 100));
+  if (s.inspectedOnly) sp.set('inspected', '1');
+  if (s.negotiableOnly) sp.set('negotiable', '1');
+  const qs = sp.toString();
+  return qs ? `/?${qs}` : '/';
+}
+
 function SearchSummary({ s }: { s: SavedSearchDto }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-subhead font-semibold text-ink">{s.labelAr}</p>
+      <Link
+        to={savedSearchHref(s)}
+        className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:text-brand hover:underline"
+      >
+        {s.labelAr}
+      </Link>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-ink-muted">
         {s.queryText && <span>الكلمات: {s.queryText}</span>}
         {s.area && <span>المنطقة: {s.area}</span>}

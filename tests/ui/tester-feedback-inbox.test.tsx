@@ -77,7 +77,7 @@ it('keeps English text and names in their own direction', async () => {
 });
 
 it('counts a new message once on the account badge', () => {
-  const counts = { cart: 0, notifications: 5, messages: 2, admin: 1, adminQueues: null };
+  const counts = { cart: 0, orders: 0, notifications: 5, messages: 2, admin: 1, adminQueues: null };
   expect(navCount('account', counts, false)).toBe(5);
   expect(navCount('account', counts, true)).toBe(6);
 });

@@ -3323,7 +3323,14 @@
       "deps": ["UX-01"],
       "at": "2026-12-28T19:59:34Z",
       "by": "gemini",
-      "desc": "Move buyer orders, inspections, and offers to /orders (طلباتي) with nav badges, update BottomDock and AppHeader navigation, expose guest variants and /help link, enforce inspection fulfillment before consuming holds, expire accepted offers consistently, allow cancelling active checkout holds, and add direct dispute/review links on orders."
+      "desc": "Move buyer orders, inspections, and offers to /orders (طلباتي) with nav badges, update BottomDock and AppHeader navigation, expose guest variants and /help link, enforce inspection fulfillment before consuming holds, expire accepted offers consistently, allow cancelling active checkout holds, and add direct dispute/review links on orders.",
+      "notes": [
+        {
+          "at": "2026-12-28T20:23:19Z",
+          "by": "gemini",
+          "text": "Implemented /orders buyer hub, realigned 5-tab mobile dock + header Cart/Notifications, checkout hold cancel/restore, inspection fulfillment validation, offer expiry cleanup, saved-search deep links, multi-qty/guest variant picker, and welcomePending race fix. Verified: 107/107 Vitest suites, build, 22/22 Chromium mobile specs."
+        }
+      ]
     },
     {
       "id": "UX-03",

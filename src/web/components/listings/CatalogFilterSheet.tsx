@@ -34,9 +34,9 @@ type FilterChange = (patch: Partial<CatalogFilters>) => void;
 
 function FilterTrigger({ active }: { active: number }) {
   return (
-    <SheetTrigger className={buttonClass({ variant: 'secondary', className: 'relative shrink-0 rounded-full max-sm:w-11 max-sm:px-0' })}>
+    <SheetTrigger className={buttonClass({ variant: 'secondary', className: 'relative shrink-0 rounded-full px-3.5' })}>
       <SlidersHorizontal className="size-4" aria-hidden="true" />
-      <span className="max-sm:sr-only">تصفية</span>
+      <span>تصفية</span>
       {active > 0 && (
         <>
           <span className="sr-only">، {active} مفعّلة</span>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { SealHero } from '@web/components/auth/onboarding/hero-glyphs';
+import { clearWelcomePending } from '@web/components/auth/onboarding/is-onboarding';
 import { BIG_BUTTON, OnboardingFrame, useFocusOnMount } from '@web/components/auth/onboarding/OnboardingFrame';
 import { Button } from '@web/components/ui';
 import type { AuthUser } from '@web/lib/api';
@@ -11,11 +12,16 @@ import { readReturnPath } from '@web/lib/return-path';
 /** The closing moment for a new account, then back to the page the visitor came from. */
 export function WelcomeStep({ user }: { user: AuthUser }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const [googleOutcome] = useState(() => readGoogleLinkOutcome());
+  const hasWelcomeState = Boolean((state as { welcome?: boolean } | null)?.welcome);
   useEffect(() => {
     clearGoogleLinkOutcome();
   }, []);
+  useEffect(() => {
+    if (hasWelcomeState) clearWelcomePending();
+  }, [hasWelcomeState]);
   const showLinked = user.role === 'user' && (googleOutcome === 'linked' || user.googleLinked);
   const showConflict = user.role === 'user' && googleOutcome === 'conflict';
   return (
@@ -36,7 +42,13 @@ export function WelcomeStep({ user }: { user: AuthUser }) {
         </>
       }
     >
-      <Button onClick={() => navigate(readReturnPath())} className={cn(BIG_BUTTON, 'bg-white text-ink hover:bg-white/90')}>
+      <Button
+        onClick={() => {
+          clearWelcomePending();
+          navigate(readReturnPath());
+        }}
+        className={cn(BIG_BUTTON, 'bg-white text-ink hover:bg-white/90')}
+      >
         متابعة التسوق
       </Button>
     </OnboardingFrame>

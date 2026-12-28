@@ -44,11 +44,11 @@ export function useCartCheckout() {
       return;
     }
     session.endSession();
-    setNotice({ text: 'تمت إزالة القطعة وأُلغي حجز الدفع السابق لتحديث السلة.', focus: true });
+    setNotice({ text: 'تمت إزالة القطعة وأُلغي الحجز المؤقت لتحديث السلة.', tone: 'warning', focus: true });
   }
 
   const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
-  const paymentNote = me.data?.staffReceipts ? (me.data.pilotPayments ?? 'cash_and_bank') : null;
+  const paymentNote = me.data?.pilotPayments ?? 'cash_only';
   return {
     me, user, userId, notice, setNotice, statusRef, session, ...data, inspections,
     support, activeMethod, setFulfillmentMethod, start, onItemRemoved, parcelFeeAgorot, paymentNote,

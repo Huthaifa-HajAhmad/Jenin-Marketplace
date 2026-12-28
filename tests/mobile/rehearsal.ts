@@ -147,7 +147,7 @@ async function inspection(buyer: Page, shop: Page, admin: Page) {
   expect(await stock()).toBe(0);
   await admin.goto('/admin');
   await act(admin, /^مطابقة للوصف$/, inspection.id + '/report');
-  await buyer.goto('/cart');
+  await buyer.goto('/orders');
   await expect(buyer.getByText(/رسوم الفحص المستحقة عليك/)).toBeVisible();
   await act(buyer, /تراجع وتحرير القطعة/, inspection.id + '/decide');
   await expect(buyer.getByRole('status').filter({ hasText: /تم إلغاء طلب الفحص/ })).toBeFocused();

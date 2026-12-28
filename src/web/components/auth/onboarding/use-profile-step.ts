@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
+import { markWelcomePending } from '@web/components/auth/onboarding/is-onboarding';
 import { saveProfile, type AuthUser, type fetchMe } from '@web/lib/api';
 import { clearPendingGoogleState, readPendingGoogleState, saveGoogleLinkOutcome } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
@@ -38,6 +39,7 @@ export function useProfileStep(user: AuthUser) {
       if (res.googleLinkOutcome) {
         saveGoogleLinkOutcome(res.googleLinkOutcome);
       }
+      markWelcomePending();
       qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (old) => {
         if (!old) return { user: res.user };
         const next = { ...old, user: res.user };

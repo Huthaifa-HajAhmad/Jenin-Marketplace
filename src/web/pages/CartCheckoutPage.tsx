@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ShoppingBag } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { BuyerActivityCards } from '@web/components/cart/BuyerActivityCards';
+import { AlertCircle, CheckCircle2, ShoppingBag } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { CartCard } from '@web/components/cart/CartCard';
 import { CheckoutHoldCard } from '@web/components/cart/CheckoutHoldCard';
 import { useCartCheckout, type CartCheckoutState } from '@web/components/cart/use-cart-checkout';
@@ -13,11 +12,17 @@ import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 /** A live region that stays in the page, so new messages are announced. Some messages also take focus. */
 function CheckoutStatus({ page: { notice, statusRef } }: { page: CartCheckoutState }) {
+  const isWarning = notice?.tone === 'warning';
+  const Icon = isWarning ? AlertCircle : CheckCircle2;
   return (
     <div ref={statusRef} role="status" tabIndex={-1} className={notice ? 'scroll-mt-24' : 'sr-only'}>
       {notice && (
-        <div className="flex items-start gap-2 rounded-control bg-brand-soft px-3 py-2.5 text-subhead font-medium text-brand">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <div
+          className={`flex items-start gap-2 rounded-control px-3 py-2.5 text-subhead font-medium ${
+            isWarning ? 'bg-accent-soft text-accent' : 'bg-brand-soft text-brand'
+          }`}
+        >
+          <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <span>{notice.text}</span>
         </div>
       )}
@@ -27,6 +32,7 @@ function CheckoutStatus({ page: { notice, statusRef } }: { page: CartCheckoutSta
 
 function ActiveHold({ page }: { page: CartCheckoutState }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { session } = page;
   if (!session.activeSession) return null;
   return (
@@ -41,7 +47,14 @@ function ActiveHold({ page }: { page: CartCheckoutState }) {
       defaultTown={page.user?.area ?? ''}
       onSubmitted={(res) => {
         session.endSession();
-        page.setNotice({ text: `تم إرسال ${res.orders.length} طلب بنجاح. وصل كل بائع طلب مستقل.`, focus: true });
+        void invalidateAfterOrderMutation(qc);
+        navigate('/orders', {
+          state: { checkoutNotice: `تم إرسال ${res.orders.length} طلب بنجاح. وصل كل بائع طلب مستقل.` },
+        });
+      }}
+      onCancelled={() => {
+        session.endSession();
+        page.setNotice({ text: 'تم إلغاء الحجز المؤقت. يمكنك تعديل طريقة الاستلام الآن.', tone: 'warning', focus: true });
         void invalidateAfterOrderMutation(qc);
       }}
     />
@@ -70,7 +83,6 @@ export function CartCheckoutPage() {
       <CheckoutStatus page={page} />
       <ActiveHold page={page} />
       <CartCard page={page} />
-      <BuyerActivityCards page={page} />
     </div>
   );
 }

@@ -56,7 +56,7 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
       <div className="flex items-center gap-3">
         <ItemPhoto item={item} />
         <div className="min-w-0 flex-1 space-y-0.5">
-          <Link to={`/items/${item.listingId}`} className="text-subhead font-semibold text-ink no-underline hover:underline">
+          <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
             {item.titleAr}
           </Link>
           <p className="text-caption text-ink-muted">
@@ -64,6 +64,9 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
             {item.quantity > 1 && <> · الكمية <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi></>}
           </p>
           <p className="text-subhead font-semibold text-ink"><Money agorot={item.unitPriceAgorot * item.quantity} /></p>
+          {item.offerExpired && (
+            <p className="text-caption font-medium text-accent">انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.</p>
+          )}
           {isMissing && <p className="text-caption font-medium text-danger">غير متوفرة حالياً</p>}
         </div>
         <button

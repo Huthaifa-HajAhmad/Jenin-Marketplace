@@ -12,6 +12,7 @@ import {
 import { submitCheckoutSchema } from '../../../shared/contracts/shop';
 import {
   addToCart,
+  cancelCheckoutSession,
   cancelOrder,
   type CancelActor,
   confirmSellerOrder,
@@ -121,7 +122,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     }
 
     const res = decideInspection(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
       userOrRes.id,
       c.req.param('id'),
       parsed.data,
@@ -317,6 +318,19 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     );
     if (!res.ok) return c.json({ error: res.error }, res.status);
     return c.json(res, 201);
+  });
+
+  app.post('/api/checkout/:id/cancel', (c) => {
+    const userOrRes = requireVerifiedPhone(c, deps);
+    if (userOrRes instanceof Response) return userOrRes;
+
+    const res = cancelCheckoutSession(
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      userOrRes.id,
+      c.req.param('id'),
+    );
+    if (!res.ok) return c.json({ error: res.error }, res.status);
+    return c.json(res);
   });
 
   app.post('/api/checkout/:id/submit', async (c) => {

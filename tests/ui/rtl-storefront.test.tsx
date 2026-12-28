@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
+import { clearCheckoutHold } from '../../src/web/lib/checkout-hold';
 import { formatPalestineDateTime } from '../../src/web/lib/formatters';
 
 function renderWithRoute(route: string) {
@@ -23,6 +24,8 @@ function renderWithRoute(route: string) {
 describe('Arabic RTL Storefront UI', () => {
   afterEach(() => {
     cleanup();
+    clearCheckoutHold();
+    window.sessionStorage.clear();
     vi.unstubAllGlobals();
   });
 
@@ -316,7 +319,7 @@ describe('Arabic RTL Storefront UI', () => {
     expect(screen.getByText(terms)).toBeInTheDocument();
     expect(screen.getByText(/العيب غير المعلن/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /حجز القطع لمدة 10 دقائق/ }));
-    expect(await screen.findByText(/حجز الدفع النشط/)).toBeInTheDocument();
+    expect(await screen.findByText(/القطع محجوزة لإتمام الطلب/)).toBeInTheDocument();
   });
 
   it('renders all 6 required Arabic seller statement blocks on SellerStatementPage', async () => {
@@ -728,13 +731,13 @@ describe('Arabic RTL Storefront UI', () => {
       }),
     );
 
-    renderWithRoute('/cart');
+    renderWithRoute('/orders');
     expect(await screen.findByText('تقرير الفحص جاهز لقرارك')).toBeInTheDocument();
     expect(screen.getByText(/مطابق للوصف والقياسات/)).toBeInTheDocument();
     expect(screen.getByText(new RegExp(expectedFormattedDate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(await screen.findByText(/تأخر أحد البائعين — يرجى اختيار الإجراء/)).toBeInTheDocument();
     expect(screen.getByText('مؤكد — قيد التجهيز')).toBeInTheDocument();
-    expect(screen.getByText(/توصيل مُجمّع من المركز/)).toBeInTheDocument();
+    expect(screen.getAllByText(/توصيل مُجمّع من المركز/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/₪20/)).toBeInTheDocument();
     expect(screen.getByText(/₪25/)).toBeInTheDocument();
     expect(await screen.findByText(/آخر عرض مقابل/)).toHaveTextContent('₪85');

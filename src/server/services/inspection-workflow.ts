@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { DEFAULT_INSPECTION_DECISION_HOURS, determineInspectionFeePayer, type InspectionFinding } from '../../domain/inventory/rules';
 import { OPTIONAL_INSPECTION_FEE_AGOROT } from '../../domain/pricing/fees';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
+import type { PilotPaymentsMode } from '../settings';
 import type { AppDb } from '../db/connection';
 import { inspectionRequests, inventoryReservations, ledgerEntries, listingVariants, listings } from '../db/schema';
 import { expireStaleHolds, getVariantAvailability } from './inventory-service';
@@ -19,6 +20,7 @@ export interface InspectionServiceDeps {
   now?: () => Date;
   decisionWindowHours?: number;
   inspectionCompletionHours?: number;
+  pilotPayments?: PilotPaymentsMode;
 }
 
 /**
