@@ -217,9 +217,10 @@ function ListingActions({
     );
   }
   if (item.listingType === 'donation') {
+    const dest = isOwnListing ? '/donations?tab=mine' : `/donations?listingId=${encodeURIComponent(item.id)}`;
     return (
       <StickyActionBar>
-        <Link to={`/donations?listingId=${encodeURIComponent(item.id)}`} className={buttonClass({ className: 'h-12' })}>
+        <Link to={dest} className={buttonClass({ className: 'h-12' })}>
           {isOwnListing ? 'إدارة طلبات التبرع' : 'طلب القطعة بخصوصية'}
         </Link>
       </StickyActionBar>

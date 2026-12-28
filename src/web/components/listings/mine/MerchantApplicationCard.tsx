@@ -82,9 +82,14 @@ function MerchantApplicationForm({
 }
 
 /** Lets a regular seller ask the team to verify their shop. Collapsed until opened. */
-export function MerchantApplicationCard({ user }: { user: AuthUser }) {
+export function MerchantApplicationCard({ user, defaultOpen = false }: { user: AuthUser; defaultOpen?: boolean }) {
   const formId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const isRejected = user.merchantApplicationStatus === 'rejected';
+
+  useEffect(() => {
+    if (defaultOpen) setOpen(true);
+  }, [defaultOpen]);
 
   if (user.merchantApplicationStatus === 'pending') {
     return (
@@ -107,9 +112,15 @@ export function MerchantApplicationCard({ user }: { user: AuthUser }) {
           onClick={() => setOpen((prev) => !prev)}
           fullWidthOnMobile
         >
-          {open ? 'إخفاء النموذج' : 'تقديم طلب توثيق محل'}
+          {open ? 'إخفاء النموذج' : isRejected ? 'إعادة تقديم طلب التوثيق' : 'تقديم طلب توثيق محل'}
         </Button>
       </div>
+      {isRejected && (
+        <Notice tone="error">
+          تم رفض طلب توثيق محلك{user.shopName ? ` (${user.shopName})` : ''}.
+          {user.merchantDecisionNote ? ` السبب: ${user.merchantDecisionNote}` : ' يمكنك تعديل التفاصيل وإعادة التقديم.'}
+        </Notice>
+      )}
       {open && (
         <MerchantApplicationForm
           formId={formId}

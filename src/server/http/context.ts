@@ -80,6 +80,7 @@ export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
     isAdultConfirmed: user.isAdultConfirmed,
     isApprovedMerchant: user.isApprovedMerchant,
     merchantApplicationStatus: user.merchantApplicationStatus,
+    merchantDecisionNote: user.merchantDecisionNote,
     shopName: user.shopName,
     isFlagged: user.isFlagged,
     /** Local development signs admins in with a code on the screen, so nobody has to choose a password there. */

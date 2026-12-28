@@ -76,7 +76,7 @@ export interface DonorOwnListingDto {
   expiresAt: string;
   createdAt: string;
   thumbUrl: string | null;
-  reservationState: 'open' | 'reserved' | 'completed' | 'closed';
+  reservationState: 'pending_review' | 'open' | 'reserved' | 'completed' | 'closed';
   requests: DonorIncomingRequestDto[];
 }
 
@@ -96,6 +96,8 @@ export interface RequesterOwnRequestDto {
   platformCommissionAgorot: 0;
   deliveryFeeAgorot: number;
   deliveryArea: string | null;
+  deliveryLandmark?: string | null;
+  deliveryPhone?: string | null;
   noteAr: string | null;
   donorNoteAr: string | null;
   handoverNoteAr: string | null;
@@ -132,6 +134,8 @@ export function createDonationRequestApi(
   payload: {
     fulfillmentMethod: DonationFulfillmentMethod;
     deliveryArea?: string;
+    deliveryLandmark?: string;
+    deliveryPhone?: string;
     noteAr?: string;
   },
 ) {

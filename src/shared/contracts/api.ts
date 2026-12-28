@@ -91,9 +91,17 @@ export const createListingSchema = z.object({
   isNegotiable: z.boolean().default(false),
   fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).max(FULFILLMENT_OPTIONS.length),
   area: z.string().trim().min(2).max(40).default('جنين'),
-  photoIds: z.array(z.string().min(1)).min(1, 'أضف صورة واحدة حقيقية على الأقل').max(8),
+  photoIds: z.array(z.string().min(1)).max(8).default([]),
   hasCatalogPhoto: z.boolean().optional(),
   variants: z.array(listingVariantInputSchema).max(30).optional(),
+}).superRefine((data, ctx) => {
+  if (!(data.serviceMode === 'managed' && data.listingType === 'sale') && data.photoIds.length < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['photoIds'],
+      message: 'أضف صورة واحدة حقيقية على الأقل',
+    });
+  }
 });
 
 export const updateListingSchema = z.object({
@@ -106,6 +114,9 @@ export const updateListingSchema = z.object({
   colorAr: z.string().trim().min(2, 'يرجى كتابة اللون').max(40).optional(),
   sizeLabel: z.string().trim().min(1, 'يرجى كتابة المقاس').max(30).optional(),
   condition: z.enum(CONDITION_GRADES).optional(),
+  noKnownDefects: z.boolean().optional(),
+  defects: z.array(z.enum(DEFECT_CODES)).max(DEFECT_CODES.length).optional(),
+  measurements: measurementsSchema.optional(),
   flawSummaryAr: z.string().trim().max(400).nullable().optional(),
   fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).min(1).max(FULFILLMENT_OPTIONS.length).optional(),
 });
@@ -274,6 +285,9 @@ export const fullRefundSchema = z.object({
 
 export const payoutMethodSchema = z.object({
   payoutMethod: z.enum(['cash_shop', 'bank_transfer']),
+  bankName: z.string().trim().max(80).nullable().optional(),
+  bankIban: z.string().trim().max(40).nullable().optional(),
+  bankHolderName: z.string().trim().max(80).nullable().optional(),
 });
 
 export const runWeeklySettlementSchema = z.object({

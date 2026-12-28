@@ -335,7 +335,6 @@ exports[`input contracts > new listing 1`] = `
     "noKnownDefects: Required",
     "priceAgorot: Required",
     "fulfillmentOptions: Required",
-    "photoIds: Required",
   ],
   [
     "titleAr: العنوان قصير جداً",

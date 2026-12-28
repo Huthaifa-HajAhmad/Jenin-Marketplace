@@ -8,6 +8,7 @@ import type { PilotPaymentsMode } from '../settings';
 import type { AppDb } from '../db/connection';
 import { inspectionRequests, inventoryReservations, ledgerEntries, listingVariants, listings } from '../db/schema';
 import { expireStaleHolds, getVariantAvailability } from './inventory-service';
+import { enqueueNotificationEvent } from './notification-queue-service';
 import { invalidateUnpaidSettlementsForSeller } from './settlement-service';
 
 
@@ -84,6 +85,17 @@ export function requestInspection(
     .run();
 
   const created = deps.db.select().from(inspectionRequests).where(eq(inspectionRequests.id, id)).get()!;
+  enqueueNotificationEvent(deps.sqlite, {
+    recipientUserId: listing.sellerId,
+    category: 'orders',
+    eventType: 'inspection_update',
+    entityType: 'inspection',
+    entityId: id,
+    dedupeKey: `insp_req:${id}`,
+    titleAr: 'طلب فحص مسبق جديد',
+    bodyAr: `طلب مشترٍ فحص "${listing.titleAr}" قبل الشراء. أكّد الطلب لحجز القطعة.`,
+    actionPath: '/my-listings',
+  }, now);
   return { ok: true as const, inspection: created };
 }
 
@@ -168,6 +180,17 @@ export function confirmInspectionRequest(
       .from(inspectionRequests)
       .where(eq(inspectionRequests.id, insp.id))
       .get()!;
+    enqueueNotificationEvent(deps.sqlite, {
+      recipientUserId: insp.requesterId,
+      category: 'orders',
+      eventType: 'inspection_update',
+      entityType: 'inspection',
+      entityId: insp.id,
+      dedupeKey: `insp_conf:${insp.id}`,
+      titleAr: 'أكّد البائع طلب الفحص',
+      bodyAr: 'تم حجز القطعة لإجراء الفحص في المحل. سنرسل لك التقرير فور الانتهاء.',
+      actionPath: `/orders?inspectionId=${insp.id}`,
+    }, now);
     return { ok: true as const, inspection: updated };
   });
 
@@ -322,6 +345,30 @@ export function submitInspectionReport(
       .from(inspectionRequests)
       .where(eq(inspectionRequests.id, insp.id))
       .get()!;
+    enqueueNotificationEvent(deps.sqlite, {
+      recipientUserId: insp.requesterId,
+      category: 'orders',
+      eventType: 'inspection_update',
+      entityType: 'inspection',
+      entityId: insp.id,
+      dedupeKey: `insp_rep:${insp.id}:buyer`,
+      titleAr: 'تقرير الفحص جاهز لقرارك',
+      bodyAr: 'افتح صفحة طلباتي للاطلاع على نتيجة الفحص واختيار المتابعة أو التراجع.',
+      actionPath: `/orders?inspectionId=${insp.id}`,
+    }, now);
+    if (params.finding === 'material_mismatch') {
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: insp.sellerId,
+        category: 'orders',
+        eventType: 'inspection_update',
+        entityType: 'inspection',
+        entityId: insp.id,
+        dedupeKey: `insp_rep:${insp.id}:seller`,
+        titleAr: 'ملاحظة عدم مطابقة في تقرير الفحص',
+        bodyAr: 'أظهر الفحص اختلافاً جوهرياً عن الوصف، وأُحيل الإعلان للمراجعة.',
+        actionPath: '/my-listings',
+      }, now);
+    }
     return { ok: true as const, inspection: updated };
   });
 

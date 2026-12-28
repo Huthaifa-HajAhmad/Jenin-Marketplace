@@ -18,6 +18,7 @@ import {
   threads,
   users,
 } from '../db/schema';
+import { notifyOfferCreated, notifyOfferResponded } from './offer-notifications';
 
 export interface MessagingOffersDeps {
   db: AppDb;
@@ -320,6 +321,7 @@ export function createOffer(
     .run();
 
   const offer = deps.db.select().from(offers).where(eq(offers.id, offerId)).get()!;
+  notifyOfferCreated(deps.sqlite, offer, listing.titleAr, now);
   return {
     ok: true as const,
     offer,
@@ -367,7 +369,8 @@ export function respondToOffer(
       .set({ status: 'rejected', updatedAt: nowIso })
       .where(eq(offers.id, offer.id))
       .run();
-    return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
+    notifyOfferResponded(deps.sqlite, { offer, actorId, action: params.action, now });
+  return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
   }
 
   if (params.action === 'counter') {
@@ -386,7 +389,8 @@ export function respondToOffer(
       })
       .where(eq(offers.id, offer.id))
       .run();
-    return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
+    notifyOfferResponded(deps.sqlite, { offer, actorId, action: params.action, now });
+  return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
   }
 
   // accept
@@ -409,6 +413,7 @@ export function respondToOffer(
     .where(eq(offers.id, offer.id))
     .run();
 
+  notifyOfferResponded(deps.sqlite, { offer, actorId, action: params.action, now });
   return { ok: true as const, offer: deps.db.select().from(offers).where(eq(offers.id, offer.id)).get()! };
 }
 

@@ -83,7 +83,7 @@ function ListingActions({ listing, hasStock, actions: { panel, toggle, renew } }
           <RefreshCw className="size-4" aria-hidden="true" />تجديد مجاني
         </Button>
       )}
-      {isLive && <MoreActions title={listing.titleAr} hasStock={hasStock} toggle={toggle} />}
+      {isLive && <MoreActions title={listing.titleAr} hasStock={hasStock && listing.listingType !== 'donation'} toggle={toggle} />}
     </div>
   );
 }

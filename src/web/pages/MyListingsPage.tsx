@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { Shirt } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MerchantApplicationCard } from '@web/components/listings/mine/MerchantApplicationCard';
 import {
   IncomingOffers,
@@ -15,10 +16,26 @@ import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useMe } from '@web/lib/use-shell';
 
 export function MyListingsPage() {
+  const [searchParams] = useSearchParams();
   const { data: meData } = useMe();
   const user = meData?.user ?? null;
   const verified = isAccountVerified(user);
   const { listings, inspections, offers, orders } = useSellerDashboard(user?.id ?? null, verified);
+  const applyMerchant = searchParams.get('applyMerchant') === '1';
+  const orderId = searchParams.get('orderId');
+  const offerId = searchParams.get('offerId');
+
+  useEffect(() => {
+    const targetId = orderId
+      ? `seller-order-${orderId}`
+      : offerId
+        ? `seller-offer-${offerId}`
+        : applyMerchant
+          ? 'merchant-application-title'
+          : null;
+    if (!targetId) return;
+    document.getElementById(targetId)?.scrollIntoView?.({ block: 'center' });
+  }, [applyMerchant, orderId, offerId, orders.data?.items.length, offers.data?.items.length]);
 
   if (!user || !verified) {
     return (
@@ -38,11 +55,11 @@ export function MyListingsPage() {
       <MyListingsHeader />
       <MyListingsList listings={listings} />
 
-      {!user.isApprovedMerchant && <MerchantApplicationCard user={user} />}
+      {!user.isApprovedMerchant && <MerchantApplicationCard user={user} defaultOpen={applyMerchant} />}
 
       <SellerInspections inspections={inspections} />
-      <IncomingOffers offers={offers} userId={user.id} />
-      <SellerOrders orders={orders} />
+      <IncomingOffers offers={offers} userId={user.id} highlightOfferId={offerId} />
+      <SellerOrders orders={orders} highlightOrderId={orderId} />
     </div>
   );
 }

@@ -47,7 +47,7 @@ function CounterOfferForm({ price, onPriceChange, pending, onCounter }: {
 }
 
 /** One buyer offer on the seller's side: accept, reject, or send a counter price. */
-export function SellerOffer({ offer }: { offer: OfferDto }) {
+export function SellerOffer({ offer, highlighted = false }: { offer: OfferDto; highlighted?: boolean }) {
   const client = useQueryClient();
   const [price, setPrice] = useState('');
   const reply = useMutation({
@@ -60,7 +60,7 @@ export function SellerOffer({ offer }: { offer: OfferDto }) {
   const canReply = offer.turn === 'seller' && (offer.status === 'pending' || offer.status === 'countered');
 
   return (
-    <div className="space-y-3 rounded-tile bg-sunken p-3">
+    <div id={`seller-offer-${offer.id}`} className={`space-y-3 rounded-tile bg-sunken p-3 ${highlighted ? 'ring-2 ring-brand' : ''}`}>
       <OfferSummary offer={offer} />
       {canReply && (
         <div className="space-y-3">

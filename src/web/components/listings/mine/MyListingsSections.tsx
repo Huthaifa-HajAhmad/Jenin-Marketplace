@@ -56,35 +56,44 @@ export function MyListingsList({ listings }: { listings: SellerDashboard['listin
   );
 }
 
+function SectionRetry({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return (
+    <Card className="space-y-3">
+      <ErrorBanner message={error} />
+      <Button size="sm" variant="secondary" onClick={onRetry}>إعادة المحاولة</Button>
+    </Card>
+  );
+}
+
 export function SellerInspections({ inspections }: { inspections: SellerDashboard['inspections'] }) {
   return (
     <>
-      <ErrorBanner message={inspections.isError ? inspections.error.message : undefined} />
+      {inspections.isError && <SectionRetry error={inspections.error.message} onRetry={() => void inspections.refetch()} />}
       <SellerInspectionsSection inspections={inspections.data?.items ?? []} />
     </>
   );
 }
 
-export function SellerOrders({ orders }: { orders: SellerDashboard['orders'] }) {
+export function SellerOrders({ orders, highlightOrderId }: { orders: SellerDashboard['orders']; highlightOrderId?: string | null }) {
   return (
     <>
-      <ErrorBanner message={orders.isError ? orders.error.message : undefined} />
-      <SellerOrdersSection orders={orders.data?.items ?? []} />
+      {orders.isError && <SectionRetry error={orders.error.message} onRetry={() => void orders.refetch()} />}
+      <SellerOrdersSection orders={orders.data?.items ?? []} highlightOrderId={highlightOrderId} />
     </>
   );
 }
 
 /** Offers buyers made on this seller's listings. The same request also returns the user's own offers as a buyer. */
-export function IncomingOffers({ offers, userId }: { offers: SellerDashboard['offers']; userId: string }) {
+export function IncomingOffers({ offers, userId, highlightOfferId }: { offers: SellerDashboard['offers']; userId: string; highlightOfferId?: string | null }) {
   const incomingOffers = (offers.data?.items ?? []).filter((offer) => offer.sellerId === userId);
   return (
     <>
-      <ErrorBanner message={offers.isError ? offers.error.message : undefined} />
+      {offers.isError && <SectionRetry error={offers.error.message} onRetry={() => void offers.refetch()} />}
       {incomingOffers.length > 0 && (
         <Card aria-labelledby="seller-offers-title" className="space-y-3">
           <h2 id="seller-offers-title" className="text-heading font-bold text-ink">عروض المشترين الواردة</h2>
           <div className="space-y-2">
-            {incomingOffers.map((offer) => <SellerOffer key={offer.id} offer={offer} />)}
+            {incomingOffers.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
           </div>
         </Card>
       )}

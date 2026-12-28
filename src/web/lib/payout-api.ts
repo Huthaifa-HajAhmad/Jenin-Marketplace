@@ -4,6 +4,9 @@ export interface SellerStatementResponse {
   payoutMethod: 'cash_shop' | 'bank_transfer';
   bankTransferFeeAgorot: number;
   disclosedBankTransferFeeAgorot?: number;
+  bankName?: string | null;
+  bankIban?: string | null;
+  bankHolderName?: string | null;
   summary: {
     cutoffIso: string;
     grossRecordedAgorot: number;
@@ -59,11 +62,17 @@ export function fetchSellerStatement() {
 export function updatePayoutMethod(payload: {
   payoutMethod: 'cash_shop' | 'bank_transfer';
   bankTransferFeeAgorot?: number;
+  bankName?: string | null;
+  bankIban?: string | null;
+  bankHolderName?: string | null;
 }) {
   return apiFetch<{
     payoutMethod: string;
     bankTransferFeeAgorot: number;
     disclosedBankTransferFeeAgorot: number;
+    bankName?: string | null;
+    bankIban?: string | null;
+    bankHolderName?: string | null;
   }>('/api/seller/payout-method', {
     method: 'POST',
     body: JSON.stringify(payload),

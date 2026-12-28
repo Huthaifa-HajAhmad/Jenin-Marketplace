@@ -12,6 +12,7 @@ import { reviewSql } from './review-migration';
 import { integrityGuardsSql } from './integrity-guards-sql';
 import { orderNotificationSql, payoutNotificationSql } from './order-notification-sql';
 import { orderDisputePathsSql } from './order-dispute-paths-sql';
+import { wave3DisputeTriggerSql } from './wave3-migration-sql';
 import { performanceIndexesSql } from './performance-indexes-sql';
 import { shopSql } from './shop-migration';
 
@@ -276,6 +277,19 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
     name: '023_orders_and_disputes_notification_paths',
     apply(sqlite) {
       sqlite.exec(orderDisputePathsSql);
+    },
+  },
+  {
+    version: 24,
+    name: '024_wave3_seller_donations_payout_details',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'users', 'merchant_decision_note', 'TEXT');
+      ensureColumn(sqlite, 'users', 'bank_name', 'TEXT');
+      ensureColumn(sqlite, 'users', 'bank_iban', 'TEXT');
+      ensureColumn(sqlite, 'users', 'bank_holder_name', 'TEXT');
+      ensureColumn(sqlite, 'donation_requests', 'delivery_landmark', 'TEXT');
+      ensureColumn(sqlite, 'donation_requests', 'delivery_phone', 'TEXT');
+      sqlite.exec(wave3DisputeTriggerSql);
     },
   },
 ];

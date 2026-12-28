@@ -70,10 +70,12 @@ export function PhotoDropzone({
   photos,
   error: missingPhoto,
   onChange,
+  optional = false,
 }: {
   photos: UploadedPhoto[];
   error?: string;
   onChange: (update: (prev: UploadedPhoto[]) => UploadedPhoto[]) => void;
+  optional?: boolean;
 }) {
   const { isUploading, error, remaining, addFiles, move } = usePhotoUploads(photos, onChange);
 
@@ -87,10 +89,13 @@ export function PhotoDropzone({
     <div onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} className="space-y-3">
       <div className={`flex flex-col items-center gap-3 rounded-[22px] border-2 border-dashed p-6 text-center ${missingPhoto ? 'border-danger' : 'border-line-strong'}`}>
         <Camera className="size-8 text-brand" aria-hidden="true" />
-        <p id={PHOTO_HINT_ID} className="required-mark text-subhead font-medium text-ink">
+        <p id={PHOTO_HINT_ID} className={`${optional ? '' : 'required-mark '}text-subhead font-medium text-ink`}>
           <span className="pointer-coarse:hidden">اسحب الصور هنا أو اخترها</span>
           <span className="pointer-fine:hidden">أضف صور القطعة</span> · <bdi dir="ltr" className="tabular-nums">{photos.length}/{MAX_PHOTOS}</bdi>
         </p>
+        {optional && (
+          <p className="text-caption text-ink-muted">اختياري مع «خلّيها علينا» — يصوّر فريقنا القطعة ويقيسها في المحل عند الاستلام.</p>
+        )}
         <PhotoPicker disabled={remaining <= 0 || isUploading} isUploading={isUploading} hasError={Boolean(missingPhoto)} onFiles={(files) => void addFiles(files)} />
       </div>
       {missingPhoto && <p id={PHOTO_ERROR_ID} className="text-caption font-medium text-danger">{missingPhoto}</p>}

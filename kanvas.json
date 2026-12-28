@@ -2903,7 +2903,14 @@
       "group": "OE",
       "at": "2026-12-24T13:14:24Z",
       "by": "claude-code",
-      "desc": "GitHub issue #11. Staff also need a screen that lists donation deliveries."
+      "desc": "GitHub issue #11. Staff also need a screen that lists donation deliveries.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:09:03Z",
+          "by": "gemini",
+          "text": "Added delivery_landmark and delivery_phone columns (migration 024), required validation on recipient_paid_delivery requests, privacy omission from donor views, requester display, and staff GET /api/admin/donations/deliveries endpoint. Verified in integration and UI tests."
+        }
+      ]
     },
     {
       "id": "OE-04",
@@ -3360,7 +3367,14 @@
       "deps": ["UX-02"],
       "at": "2026-12-28T19:59:34Z",
       "by": "gemini",
-      "desc": "Simplify managed selling intake with shop drop-off instructions, move merchant application discovery to /sell, render ordered items/sizes/instructions on SellerOrdersSection, warn before stripping inspection badges on edit, fix donation pending/completed badges and private delivery addresses, render dispute evidence, and clear 5/5 review defaults."
+      "desc": "Simplify managed selling intake with shop drop-off instructions, move merchant application discovery to /sell, render ordered items/sizes/instructions on SellerOrdersSection, warn before stripping inspection badges on edit, fix donation pending/completed badges and private delivery addresses, render dispute evidence, and clear 5/5 review defaults.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:09:02Z",
+          "by": "gemini",
+          "text": "Implemented managed resale short intake (optional photos/cm, drop-off ShopInfo), merchant apply link and rejection note, seller order items/deadlines/drop-off instructions, listing edit defects/measurements with inspection-badge warning, donated status badge, donor manage link, dispute evidence list, payout ShopInfo/bank details, explicit review ratings, and updated Help/Terms copy. Verified with Vitest (full suite), typecheck, lint, and build."
+        }
+      ]
     },
     {
       "id": "UX-04",
@@ -3370,7 +3384,14 @@
       "deps": ["UX-02", "UX-03"],
       "at": "2026-12-28T19:59:34Z",
       "by": "gemini",
-      "desc": "Emit notifications for listing moderation, price offers/counter-offers/acceptances, inspection requests/reports, merchant decisions, and follow-up dispute replies (no self-notifications), deep-link every notification to its exact actionable record, and replace silent empty arrays with error/retry banners."
+      "desc": "Emit notifications for listing moderation, price offers/counter-offers/acceptances, inspection requests/reports, merchant decisions, and follow-up dispute replies (no self-notifications), deep-link every notification to its exact actionable record, and replace silent empty arrays with error/retry banners.",
+      "notes": [
+        {
+          "at": "2026-12-28T21:09:03Z",
+          "by": "gemini",
+          "text": "Added migration 024 (no self-notify dispute reply trigger), lifecycle notifications for listing moderation, merchant decisions, offers, inspections (incl. material_mismatch seller alert), and dispute replies, exact deep-links (?applyMerchant=1, ?orderId=, ?offerId=), and retry buttons on /my-listings, /donations, /messages, and /notifications. Verified with Vitest integration/UI tests."
+        }
+      ]
     },
     {
       "id": "UX-05",

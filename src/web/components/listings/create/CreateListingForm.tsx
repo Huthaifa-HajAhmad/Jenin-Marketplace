@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { PlusCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { EditorMode } from '@domain/listings/rules';
 import { DeliveryOptionCards } from '@web/components/listings/create/DeliveryOptionCards';
 import { DefectFields, MeasurementFields, VariantRows } from '@web/components/listings/create/GarmentDetailFields';
@@ -51,6 +52,7 @@ function OptionalQuestions({ isSale, ...fields }: FieldsProps & { isSale: boolea
     >
       <BrandField draft={draft} patch={patch} />
       {isSale && draft.serviceMode === 'managed' && <EstimatedValueField draft={draft} patch={patch} error={errors.estimatedValue} />}
+      {isSale && draft.serviceMode === 'managed' && <MeasurementFields {...fields} isRequired={false} group="primary" />}
       {isSale && <NegotiationFields draft={draft} patch={patch} />}
       {isAdvanced && <MeasurementFields {...fields} />}
       {isAdvanced && <VariantRows draft={draft} patch={patch} />}
@@ -62,6 +64,7 @@ function OptionalQuestions({ isSale, ...fields }: FieldsProps & { isSale: boolea
 export function CreateListingForm({ form, isShop }: { form: FormState; isShop: boolean }) {
   const { draft, patch, submit, errors } = form;
   const fields = { draft, patch, errors };
+  const isManaged = form.isSale && draft.serviceMode === 'managed';
 
   return (
     <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-6 rounded-card bg-surface p-5 shadow-card sm:p-6 lg:col-span-8">
@@ -77,12 +80,20 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
       )}
 
       <FormSection title="مطلوب للنشر" note={<>كل سؤال بجانبه <span className="font-bold text-danger">*</span> يحتاج إجابة.</>}>
-        <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} />
         <ListingTypeFields draft={draft} patch={patch} isShop={isShop} />
+        {!isShop && form.isSale && (
+          <p className="text-caption text-ink-muted">
+            تملك محلاً في جنين؟{' '}
+            <Link to="/my-listings?applyMerchant=1" className="font-semibold text-ink underline underline-offset-4">
+              قدّم طلب توثيق محل
+            </Link>
+          </p>
+        )}
+        <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} optional={isManaged} />
         <CategoryAndCondition {...fields} />
         <TitleAndDescription {...fields} />
         <ColorAndSize {...fields} />
-        <MeasurementFields {...fields} isRequired />
+        {!isManaged && <MeasurementFields {...fields} isRequired />}
         <DefectFields {...fields} />
         {form.isSale && <PricingFields {...fields} onPriceTouched={form.markPriceTouched} />}
         <TownField key={form.resets} area={draft.area} error={errors.area} onChange={(area) => patch({ area })} />

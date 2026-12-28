@@ -13,6 +13,7 @@ export interface AuthUser {
   isAdultConfirmed: boolean;
   isApprovedMerchant: boolean;
   merchantApplicationStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  merchantDecisionNote?: string | null;
   shopName: string | null;
   isFlagged: boolean;
   /** An admin who has not chosen a password yet. */

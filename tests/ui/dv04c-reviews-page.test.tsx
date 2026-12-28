@@ -163,6 +163,9 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     expect(await screen.findByText('تغليف ممتاز وتعامل راقٍ.')).toBeInTheDocument();
     expect(screen.queryByText(/سجل التزام المشتري/)).not.toBeInTheDocument();
 
+    for (const label of ['التجربة العامة', 'دقة الوصف', 'حالة القطعة', 'التواصل', 'التجهيز والالتزام']) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: '5' } });
+    }
     fireEvent.change(screen.getByPlaceholderText(/القطعة مطابقة للقياسات/), {
       target: { value: 'قطعة رائعة ومطابقة للوصف.' },
     });
@@ -614,7 +617,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /طلب ثانٍ/ }));
     await waitFor(() => {
       expect((screen.getByPlaceholderText(/القطعة مطابقة للقياسات/) as HTMLTextAreaElement).value).toBe('');
-      expect((screen.getByLabelText('التجربة العامة') as HTMLSelectElement).value).toBe('5');
+      expect((screen.getByLabelText('التجربة العامة') as HTMLSelectElement).value).toBe('0');
     });
     expect(screen.queryByRole('button', { name: 'إبقاء التقييم' })).not.toBeInTheDocument();
   });

@@ -117,6 +117,8 @@ describe('DV-05A Arabic RTL DonationsPage UI', () => {
 
     const deliveryRadio = screen.getByLabelText(/توصيل على حساب المستلم/);
     fireEvent.click(deliveryRadio);
+    fireEvent.change(screen.getByLabelText(/العنوان أو أقرب معلم/), { target: { value: 'قرب البلدية' } });
+    fireEvent.change(screen.getByLabelText(/رقم الهاتف للتوصيل/), { target: { value: '0599123456' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'إرسال طلب تبرع خاص' }));
 

@@ -8,6 +8,7 @@ import { formatPalestineDateTime } from '@web/lib/formatters';
 type IncomingRequest = DonorOwnListingDto['requests'][number];
 
 const RESERVATION_STATE_AR: Record<DonorOwnListingDto['reservationState'], string> = {
+  pending_review: 'قيد المراجعة',
   open: 'متاح للطلبات',
   reserved: 'محجوز لمستفيد واحد',
   completed: 'تم التسليم',

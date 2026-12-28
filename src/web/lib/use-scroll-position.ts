@@ -6,26 +6,28 @@ const positions = new Map<string, number>();
 /** A page may still be loading its list when Back returns to it, so restoring keeps trying for this long. */
 const RESTORE_LIMIT_MS = 1_500;
 
-/** Scrolls to `top` now, or as soon as the page has grown tall enough. Returns a function that gives up. */
+/** Scrolls to `top` now, and guards against post-commit layout shifts and CSS scroll anchoring. Returns a function that gives up. */
 function restoreScroll(top: number): () => void {
   const page = document.documentElement;
+  page.style.overflowAnchor = 'none';
   page.scrollTop = top;
-  if (page.scrollTop >= top - 1) return () => undefined;
 
-  const observer = new ResizeObserver(() => {
-    page.scrollTop = top;
-    if (page.scrollTop >= top - 1) stop();
-  });
   const stop = () => {
     observer.disconnect();
     window.clearTimeout(timer);
+    page.style.overflowAnchor = '';
     // A visitor who starts scrolling has taken over, so the page must not jump under their finger.
     window.removeEventListener('wheel', stop);
     window.removeEventListener('touchstart', stop);
+    window.removeEventListener('keydown', stop);
   };
+  const observer = new ResizeObserver(() => {
+    if (Math.abs(page.scrollTop - top) > 1) page.scrollTop = top;
+  });
   const timer = window.setTimeout(stop, RESTORE_LIMIT_MS);
   window.addEventListener('wheel', stop, { passive: true });
   window.addEventListener('touchstart', stop, { passive: true });
+  window.addEventListener('keydown', stop, { passive: true });
   observer.observe(document.body);
   return stop;
 }

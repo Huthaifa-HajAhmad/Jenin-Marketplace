@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS donation_requests (
   fulfillment_method TEXT NOT NULL DEFAULT 'shop_pickup',
   delivery_fee_agorot INTEGER NOT NULL DEFAULT 0,
   delivery_area TEXT,
+  delivery_landmark TEXT,
+  delivery_phone TEXT,
   note_ar TEXT,
   donor_note_ar TEXT,
   handover_note_ar TEXT,

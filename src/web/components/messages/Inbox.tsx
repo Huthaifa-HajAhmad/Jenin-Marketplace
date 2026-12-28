@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Notice } from '@web/components/listings/Notice';
 import { ThreadList } from '@web/components/messages/ThreadList';
 import { ThreadView } from '@web/components/messages/ThreadView';
-import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { Button, buttonClass, Card, EmptyState } from '@web/components/ui';
 import { fetchThreads, type ThreadSummary } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
 
@@ -36,7 +36,14 @@ export function Inbox({ userId, activeId }: { userId: string; activeId: string |
   const items = threads.data?.items ?? [];
 
   if (threads.isLoading) return <p className="text-body text-ink-muted">جاري تحميل المحادثات...</p>;
-  if (threads.isError) return <Notice tone="error">{threads.error.message}</Notice>;
+  if (threads.isError) {
+    return (
+      <Card className="space-y-3">
+        <Notice tone="error">{threads.error.message}</Notice>
+        <Button size="sm" variant="secondary" onClick={() => void threads.refetch()}>إعادة المحاولة</Button>
+      </Card>
+    );
+  }
   if (items.length === 0) {
     return (
       <Card>

@@ -28,11 +28,11 @@ function HeaderIconLink({ to, label, count, active, className = '', icon: Icon }
   return (
     <Link
       to={to}
-      aria-label={label}
       aria-current={active ? 'page' : undefined}
       aria-describedby={count > 0 ? descriptionId : undefined}
       className={`${ICON_BTN_CLASS} ${className}`.trim()}
     >
+      <span className="sr-only">{label}</span>
       <Icon className="size-5" aria-hidden="true" />
       <CountBadge count={count} descriptionId={descriptionId} className="absolute -top-0.5 -end-0.5" />
     </Link>

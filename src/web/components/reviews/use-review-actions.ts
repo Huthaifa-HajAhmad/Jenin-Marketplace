@@ -26,11 +26,11 @@ export interface ReviewFormState {
 export type ReviewFormChange = <K extends keyof ReviewFormState>(key: K, value: ReviewFormState[K]) => void;
 
 const INITIAL_FORM_STATE: ReviewFormState = {
-  overallRating: 5,
-  accuracyRating: 5,
-  conditionRating: 5,
-  communicationRating: 5,
-  preparationRating: 5,
+  overallRating: 0,
+  accuracyRating: 0,
+  conditionRating: 0,
+  communicationRating: 0,
+  preparationRating: 0,
   commentAr: '',
   buyerReliabilityTag: 'reliable_pickup',
   subjectiveNoteAr: '',

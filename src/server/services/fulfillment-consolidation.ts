@@ -7,6 +7,7 @@ import type { CashCollectionProvider } from '../adapters/cash-collection';
 import type { AppDb } from '../db/connection';
 import { consolidationGroups, listingVariants, listings, orders } from '../db/schema';
 import { chargeParcelOnce } from './parcel-fee';
+import { enqueueNotificationEvent } from './notification-queue-service';
 
 
 export interface FulfillmentServiceDeps {
@@ -226,6 +227,19 @@ export function recordManagedIntake(
       .set({ isInspected: true })
       .where(eq(listingVariants.listingId, listing.id))
       .run();
+
+    enqueueNotificationEvent(deps.sqlite, {
+      recipientUserId: listing.sellerId,
+      category: 'orders',
+      eventType: 'listing_moderated',
+      entityType: 'listing',
+      entityId: listing.id,
+      dedupeKey: `managed_intake:${listing.id}:${nowIso}`,
+      titleAr: 'تم استلام ونشر قطعتك في «خلّيها علينا»',
+      bodyAr: `تم فحص ونشر "${listing.titleAr}" وهي متاحة الآن للمشترين.`,
+      actionPath: `/items/${listing.id}`,
+      payload: { listingId: listing.id, status: 'active' },
+    }, new Date(nowIso));
 
     return {
       ok: true as const,

@@ -19,6 +19,8 @@ import { requireStaff, requireVerifiedPhone, type AppDependencies } from '../con
 const createRequestSchema = z.object({
   fulfillmentMethod: z.enum(['shop_pickup', 'recipient_paid_delivery']),
   deliveryArea: z.string().trim().max(120, 'اسم المنطقة طويل جداً').optional(),
+  deliveryLandmark: z.string().trim().max(200, 'العنوان طويل جداً').optional(),
+  deliveryPhone: z.string().trim().max(64, 'رقم الهاتف غير صالح').optional(),
   noteAr: z.string().trim().max(500, 'الملاحظة طويلة جداً').optional(),
 });
 
@@ -199,5 +201,26 @@ export function registerDonationRoutes(app: Hono, deps: AppDependencies): void {
     if (staffOrRes instanceof Response) return staffOrRes;
 
     return c.json({ summary: getAdminDonationSummary(serviceDeps(deps)) });
+  });
+
+  app.get('/api/admin/donations/deliveries', (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+    const rows = deps.sqlite
+      .prepare(
+        `SELECT dr.id, dr.listing_id AS listingId, l.title_ar AS listingTitleAr,
+                dr.status, dr.delivery_fee_agorot AS deliveryFeeAgorot,
+                dr.delivery_area AS deliveryArea, dr.delivery_landmark AS deliveryLandmark,
+                dr.delivery_phone AS deliveryPhone, r.alias_name AS requesterAlias,
+                d.alias_name AS donorAlias, dr.reserved_at AS reservedAt, dr.completed_at AS completedAt
+         FROM donation_requests dr
+         JOIN listings l ON l.id = dr.listing_id
+         JOIN users r ON r.id = dr.requester_id
+         JOIN users d ON d.id = dr.donor_id
+         WHERE dr.fulfillment_method = 'recipient_paid_delivery' AND dr.status IN ('selected', 'completed')
+         ORDER BY dr.updated_at DESC`,
+      )
+      .all();
+    return c.json({ items: rows });
   });
 }

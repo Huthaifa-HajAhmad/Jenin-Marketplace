@@ -221,14 +221,35 @@ test('keyboard shortcut skips navigation at phone and desktop widths', async ({ 
 
 test('opening a checkout link keeps the skip link first and announces submission errors', async ({ page }) => {
   await signIn(page, '+970599000001', origin);
-  const expiresAt = new Date(Date.now() + 600000).toISOString();
-  await page.goto(origin + '/cart?session=missing&expiresAt=' + expiresAt);
+  await page.goto(origin + '/');
+  const hold = await page.evaluate(async () => {
+    const itemRes = await fetch('/api/listings/lst_seed_jacket_personal_of_merchant');
+    const item = (await itemRes.json()) as { listing: { id: string; variants: Array<{ id: string }> } };
+    const variantId = item.listing.variants[0]!.id;
+    await fetch('/api/cart/items', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ listingId: item.listing.id, variantId, quantity: 1 }),
+    });
+    const startRes = await fetch('/api/checkout/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ fulfillmentMethod: 'shop_pickup' }),
+    });
+    const started = (await startRes.json()) as { checkoutSessionId: string; expiresAt: string };
+    window.sessionStorage.clear();
+    return started;
+  });
+  await page.goto(origin + '/cart?session=' + encodeURIComponent(hold.checkoutSessionId) + '&expiresAt=' + encodeURIComponent(hold.expiresAt));
   const submit = page.getByRole('button', { name: /تأكيد وإرسال الطلبات/ });
   await expect(submit).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'انتقل إلى محتوى الصفحة' })).toBeFocused();
   await page.keyboard.press('Enter');
   await tabTo(page, submit);
+  await page.evaluate(async (id) => {
+    await fetch('/api/checkout/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
+  }, hold.checkoutSessionId);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveText(/\p{Script=Arabic}/u);
   await checkAccessibility(page);

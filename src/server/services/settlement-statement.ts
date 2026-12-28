@@ -46,6 +46,9 @@ export function getSellerStatementView(
     bankTransferFeeAgorot:
       seller.payoutMethod === 'bank_transfer' ? disclosedBankTransferFeeAgorot : 0,
     disclosedBankTransferFeeAgorot,
+    bankName: seller.bankName,
+    bankIban: seller.bankIban,
+    bankHolderName: seller.bankHolderName,
     summary,
     reconciliationIssues: reconciliation.issues,
     nextPayout,
@@ -57,20 +60,38 @@ export function getSellerStatementView(
 export function updateSellerPayoutMethod(
   deps: Omit<SettlementServiceDeps, 'cashProvider'>,
   sellerId: string,
-  params: { payoutMethod: PayoutMethod },
+  params: {
+    payoutMethod: PayoutMethod;
+    bankName?: string | null;
+    bankIban?: string | null;
+    bankHolderName?: string | null;
+  },
 ) {
   const disclosedBankFee = deps.defaultBankTransferFeeAgorot ?? DEFAULT_BANK_TRANSFER_FEE_AGOROT;
   const fee = params.payoutMethod === 'cash_shop' ? 0 : disclosedBankFee;
+  const bankPatch = params.payoutMethod === 'bank_transfer'
+    ? {
+        ...(params.bankName !== undefined ? { bankName: params.bankName?.trim() || null } : {}),
+        ...(params.bankIban !== undefined ? { bankIban: params.bankIban?.trim().replace(/\s+/g, '').toUpperCase() || null } : {}),
+        ...(params.bankHolderName !== undefined ? { bankHolderName: params.bankHolderName?.trim() || null } : {}),
+      }
+    : {};
   deps.db
     .update(users)
-    .set({ payoutMethod: params.payoutMethod, bankTransferFeeAgorot: fee })
+    .set({ payoutMethod: params.payoutMethod, bankTransferFeeAgorot: fee, ...bankPatch })
     .where(eq(users.id, sellerId))
     .run();
+  const updated = deps.db
+    .select({ bankName: users.bankName, bankIban: users.bankIban, bankHolderName: users.bankHolderName })
+    .from(users).where(eq(users.id, sellerId)).get();
   return {
     ok: true as const,
     payoutMethod: params.payoutMethod,
     bankTransferFeeAgorot: fee,
     disclosedBankTransferFeeAgorot: disclosedBankFee,
+    bankName: updated?.bankName ?? null,
+    bankIban: updated?.bankIban ?? null,
+    bankHolderName: updated?.bankHolderName ?? null,
   };
 }
 

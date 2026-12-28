@@ -5,6 +5,7 @@ import { inspectChatMessage } from '../../domain/messaging/contact-filter';
 import { listingReports, listingVariants, listings, moderationLogs, users } from '../db/schema';
 
 import type { ListingServiceDeps } from './listing-create';
+import { enqueueNotificationEvent } from './notification-queue-service';
 
 export function submitMerchantApplication(
   deps: ListingServiceDeps,
@@ -101,6 +102,23 @@ export function moderateListing(
       })
       .run();
 
+    if (row.sellerId !== params.reviewerId) {
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: row.sellerId,
+        category: 'orders',
+        eventType: 'listing_moderated',
+        entityType: 'listing',
+        entityId: row.id,
+        dedupeKey: `listing_mod:${row.id}:${nextStatus}:${nowIso}`,
+        titleAr: nextStatus === 'active' ? 'تمت الموافقة على إعلانك' : 'تم رفض إعلانك',
+        bodyAr: nextStatus === 'active'
+          ? `أصبح إعلان "${row.titleAr}" منشوراً ومتاحاً للمشترين.`
+          : `لم يُنشر إعلان "${row.titleAr}".${params.note ? ` السبب: ${params.note}` : ''}`,
+        actionPath: nextStatus === 'active' ? `/items/${row.id}` : '/my-listings',
+        payload: { listingId: row.id, status: nextStatus },
+      }, new Date(nowIso));
+    }
+
     return { ok: true as const, moderationStatus: nextStatus };
   });
 
@@ -109,23 +127,41 @@ export function moderateListing(
 
 export function decideMerchantApplication(
   deps: ListingServiceDeps,
-  params: { targetUserId: string; decision: 'approve' | 'reject' },
+  params: { targetUserId: string; decision: 'approve' | 'reject'; note?: string },
 ) {
   const user = deps.db.select().from(users).where(eq(users.id, params.targetUserId)).get();
   if (!user) {
     return { ok: false as const, status: 404 as const, error: 'المستخدم غير موجود.' };
   }
 
+  const approved = params.decision === 'approve';
+  const note = params.note?.trim() || null;
   deps.db
     .update(users)
     .set({
-      isApprovedMerchant: params.decision === 'approve',
-      merchantApplicationStatus: params.decision === 'approve' ? 'approved' : 'rejected',
+      isApprovedMerchant: approved,
+      merchantApplicationStatus: approved ? 'approved' : 'rejected',
+      merchantDecisionNote: approved ? null : note,
     })
     .where(eq(users.id, user.id))
     .run();
 
-  return { ok: true as const, isApprovedMerchant: params.decision === 'approve' };
+  const now = (deps.now ?? (() => new Date()))();
+  enqueueNotificationEvent(deps.sqlite, {
+    recipientUserId: user.id,
+    category: 'security',
+    eventType: 'merchant_decision',
+    entityType: 'merchant_application',
+    entityId: user.id,
+    dedupeKey: `merchant_dec:${user.id}:${approved ? 'approved' : 'rejected'}:${now.toISOString()}`,
+    titleAr: approved ? 'تمت الموافقة على توثيق محلك' : 'لم يُعتمد طلب توثيق المحل',
+    bodyAr: approved
+      ? 'يمكنك الآن نشر مخزون المحل بخصم 15% فأكثر من صفحة إضافة قطعة.'
+      : `يمكنك تعديل البيانات وإعادة التقديم.${note ? ` السبب: ${note}` : ''}`,
+    actionPath: approved ? '/sell' : '/my-listings?applyMerchant=1',
+  }, now);
+
+  return { ok: true as const, isApprovedMerchant: approved };
 }
 
 export function createListingReport(

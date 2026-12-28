@@ -60,11 +60,26 @@ function RequestForm({ form, item, isSubmitting }: FormProps & { item: DonationD
     <form onSubmit={form.handleRequestSubmit} className="space-y-4 border-t border-line pt-4">
       <MethodChoice form={form} deliveryFeeAgorot={item.quotedDeliveryFeeAgorot} />
       {form.effectiveMethod === 'recipient_paid_delivery' && (
-        <Field label="منطقة التوصيل (جنين أو القرى المجاورة)">
-          {(control) => (
-            <Input {...control} type="text" value={form.deliveryArea} onChange={(e) => form.setDeliveryArea(e.target.value)} />
-          )}
-        </Field>
+        <div className="space-y-3 rounded-tile bg-sunken p-3.5">
+          <p className="text-caption text-ink-muted">
+            تبقى تفاصيل العنوان ورقم الهاتف سرية لموظفي التوصيل ولا تظهر للمتبرع.
+          </p>
+          <Field label="منطقة التوصيل (جنين أو القرى المجاورة)">
+            {(control) => (
+              <Input {...control} type="text" required value={form.deliveryArea} onChange={(e) => form.setDeliveryArea(e.target.value)} />
+            )}
+          </Field>
+          <Field label="العنوان أو أقرب معلم" hint="مثال: قرب المسجد الكبير أو دوار الداخلية">
+            {(control) => (
+              <Input {...control} type="text" required value={form.deliveryLandmark} onChange={(e) => form.setDeliveryLandmark(e.target.value)} />
+            )}
+          </Field>
+          <Field label="رقم الهاتف للتوصيل">
+            {(control) => (
+              <Input {...control} type="tel" dir="ltr" required value={form.deliveryPhone} onChange={(e) => form.setDeliveryPhone(e.target.value)} placeholder="0599123456" />
+            )}
+          </Field>
+        </div>
       )}
       <Field label="ملاحظة للتنسيق (اختياري)">
         {(control) => (

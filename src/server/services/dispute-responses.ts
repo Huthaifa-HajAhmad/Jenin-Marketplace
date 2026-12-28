@@ -17,6 +17,7 @@ import {
   getParticipantRole,
 } from './dispute-context';
 import { refundDecision } from './dispute-decisions';
+import { enqueueNotificationEvent } from './notification-queue-service';
 
 export function addDisputeResponse(
   deps: DisputeServiceDeps,
@@ -84,8 +85,9 @@ export function addDisputeResponse(
 
   let nextStatus = row.status as DisputeStatus;
   let respondedAt = row.respondedAt;
+  const triggerAlreadyNotifiesOpener = row.status === 'open_awaiting_response' && isCounterparty;
 
-  if (row.status === 'open_awaiting_response' && isCounterparty) {
+  if (triggerAlreadyNotifiesOpener) {
     nextStatus = 'responded_under_review';
     respondedAt = nowIso;
     deps.db
@@ -103,6 +105,25 @@ export function addDisputeResponse(
       .set({ updatedAt: nowIso })
       .where(eq(disputeCases.id, row.id))
       .run();
+  }
+
+  if (kind !== 'admin_note') {
+    const recipients = [...new Set([row.buyerId, row.sellerId])].filter(
+      (id) => id !== actor.id && !(triggerAlreadyNotifiesOpener && id === row.openedById),
+    );
+    for (const recipientUserId of recipients) {
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId,
+        category: 'disputes',
+        eventType: 'dispute_replied',
+        entityType: 'dispute',
+        entityId: row.id,
+        dedupeKey: `dispute_reply:${responseId}:${recipientUserId}`,
+        titleAr: 'رد جديد على الشكوى',
+        bodyAr: 'أُضيف رد جديد على الشكوى. افتح صفحة الإرجاع والشكاوى للمراجعة.',
+        actionPath: `/disputes?disputeId=${row.id}`,
+      }, new Date(nowIso));
+    }
   }
 
   return {

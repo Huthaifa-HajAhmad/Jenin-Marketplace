@@ -43,6 +43,12 @@ export function MyRequestCard({ req, isMutating, onCancel }: { req: RequesterOwn
           )}
         </div>
         {req.deliveryArea && <div className="text-ink-muted">منطقة التوصيل: {req.deliveryArea}</div>}
+        {req.deliveryLandmark && <div className="text-ink-muted">العنوان / المعلم (سري): {req.deliveryLandmark}</div>}
+        {req.deliveryPhone && (
+          <div className="text-ink-muted">
+            هاتف التوصيل (سري): <bdi dir="ltr" className="tabular-nums">{req.deliveryPhone}</bdi>
+          </div>
+        )}
         <DonationDates reservedAt={req.reservedAt} completedAt={req.completedAt} />
       </div>
       {req.donorNoteAr && (

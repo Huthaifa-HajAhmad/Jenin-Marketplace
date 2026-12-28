@@ -292,7 +292,12 @@ export function registerFulfillmentRoutes(
           defaultBankTransferFeeAgorot: deps.config?.defaultBankTransferFeeAgorot,
         },
         userOrRes.id,
-        { payoutMethod: parsed.data.payoutMethod },
+        {
+          payoutMethod: parsed.data.payoutMethod,
+          bankName: parsed.data.bankName,
+          bankIban: parsed.data.bankIban,
+          bankHolderName: parsed.data.bankHolderName,
+        },
       ),
     );
   });

@@ -120,9 +120,11 @@ export function listMyDonationActivity(
       ? 'completed'
       : hasSelected
         ? 'reserved'
-        : l.moderation_status === 'active' && l.expires_at > nowIso
-          ? 'open'
-          : 'closed';
+        : l.moderation_status === 'pending_review'
+          ? 'pending_review'
+          : l.moderation_status === 'active' && l.expires_at > nowIso
+            ? 'open'
+            : 'closed';
 
     return {
       id: l.id,
@@ -147,7 +149,8 @@ export function listMyDonationActivity(
   const reqRows = deps.sqlite
     .prepare(
       `SELECT dr.id, dr.listing_id, dr.status, dr.fulfillment_method, dr.delivery_fee_agorot,
-              dr.delivery_area, dr.note_ar, dr.donor_note_ar, dr.handover_note_ar,
+              dr.delivery_area, dr.delivery_landmark, dr.delivery_phone,
+              dr.note_ar, dr.donor_note_ar, dr.handover_note_ar,
               dr.reserved_at, dr.completed_at, dr.created_at,
               l.title_ar AS listing_title_ar, l.category AS listing_category,
               l.size_label AS listing_size_label, l.color_ar AS listing_color_ar,
@@ -165,6 +168,8 @@ export function listMyDonationActivity(
     fulfillment_method: DonationFulfillmentMethod;
     delivery_fee_agorot: number;
     delivery_area: string | null;
+    delivery_landmark: string | null;
+    delivery_phone: string | null;
     note_ar: string | null;
     donor_note_ar: string | null;
     handover_note_ar: string | null;
@@ -200,6 +205,8 @@ export function listMyDonationActivity(
     platformCommissionAgorot: 0,
     deliveryFeeAgorot: r.delivery_fee_agorot,
     deliveryArea: r.delivery_area,
+    deliveryLandmark: r.delivery_landmark,
+    deliveryPhone: r.delivery_phone,
     noteAr: r.note_ar,
     donorNoteAr: r.status === 'selected' || r.status === 'completed' ? r.donor_note_ar : null,
     handoverNoteAr: r.status === 'completed' ? r.handover_note_ar : null,

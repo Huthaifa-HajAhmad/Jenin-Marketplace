@@ -84,6 +84,20 @@ export function CaseClaim({ dispute, order }: DisputeProps & { order: DisputeDet
         {DISPUTE_REMEDY_LABELS_AR[dispute.requestedRemedy]}
       </div>
       <p className="text-body text-ink">{dispute.detailsAr}</p>
+      {(dispute.evidence ?? []).length > 0 && (
+        <ul className="list-none space-y-1 border-t border-line pt-2.5 p-0 text-caption text-ink">
+          {(dispute.evidence ?? []).map((ev, i) => (
+            <li key={`${ev.kind}-${i}`}>
+              <span className="font-semibold">{ev.labelAr}:</span>{' '}
+              {ev.kind === 'photo_url' ? (
+                <a href={ev.value} target="_blank" rel="noreferrer" className="underline">عرض المرفق</a>
+              ) : (
+                <bdi>{ev.value}</bdi>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {order ? (
         <div className="border-t border-line pt-2.5">
           <ReturnTerms
