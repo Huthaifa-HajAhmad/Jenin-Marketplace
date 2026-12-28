@@ -29,7 +29,13 @@ for (const size of SIZES) {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, locale: 'ar-PS', reducedMotion: 'reduce' });
     const page = await context.newPage();
     const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), animations: 'disabled' });
-    await page.goto(origin + '/auth');
+    await page.goto(origin + '/auth#invite=sample');
+    await expect(page.getByRole('button', { name: 'المتابعة برقم الهاتف' })).toBeInViewport();
+    await expect(page.getByText(/وصلنا رابط الدعوة/)).toBeVisible();
+    await expectFillsWindow(page, size);
+    await shot('intro');
+    await checkAccessibility(page);
+    await page.getByRole('button', { name: 'كيف يعمل السوق؟' }).click();
     for (let i = 0; i < 4; i++) {
       const next = page.getByRole('button', { name: i === 3 ? 'ابدأ' : 'التالي' });
       await expect(next).toBeInViewport({ ratio: 1 });

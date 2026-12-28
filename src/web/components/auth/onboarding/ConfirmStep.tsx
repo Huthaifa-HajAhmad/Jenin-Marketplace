@@ -56,6 +56,14 @@ function staffMessage(reference: string): string {
 
 /** Step 2 with WhatsApp: open the ready-made message; staff confirm it and we sign in by ourselves. */
 export function WhatsappConfirm({ s, otp }: StepProps) {
+  if (s.isExpired) return (
+    <div className="flex flex-1 flex-col">
+      <StepHeading key="expired" title="انتهى طلب الدخول">{s.visibleVerifyError}</StepHeading>
+      <StepActions>
+        <Button className={BIG_BUTTON} onClick={s.changeNumber}>ابدأ من جديد</Button>
+      </StepActions>
+    </div>
+  );
   const staff = otp.staffWhatsapp;
   const reference = otp.reference ?? '';
   return (
@@ -67,9 +75,7 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
         <div className="mt-4 space-y-3">
           <ErrorBanner message={s.visibleVerifyError} />
           <div className="flex flex-wrap gap-2">
-            {!s.isExpired && (
-              <Button variant="secondary" onClick={s.retryCheck} disabled={s.verify.isPending}>إعادة المحاولة</Button>
-            )}
+            <Button variant="secondary" onClick={s.retryCheck} disabled={s.verify.isPending}>إعادة المحاولة</Button>
             <Button variant="ghost" onClick={s.changeNumber}>ابدأ من جديد</Button>
           </div>
         </div>

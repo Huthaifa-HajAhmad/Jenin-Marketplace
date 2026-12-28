@@ -37,6 +37,14 @@
     {
       "id": "GC",
       "name": "Google Cloud hosting"
+    },
+    {
+      "id": "OE",
+      "name": "Order essentials"
+    },
+    {
+      "id": "AF",
+      "name": "Audit fixes"
     }
   ],
   "tasks": [
@@ -2751,7 +2759,7 @@
     {
       "id": "GC-01",
       "title": "Configure trial-only guardrails, credit check, and free domain",
-      "state": "doing",
+      "state": "done",
       "group": "GC",
       "at": "2026-12-24T10:50:46Z",
       "by": "gemini",
@@ -2853,6 +2861,394 @@
           "text": "Approved by you in chat. Data copied to the new server (2 users, 3 listings, 1 order, 6 photo files; counts match) with a fresh notification key. Railway is still on: copy once more at the final switch, check on your phone, then turn Railway off. Testers must turn device notifications on again."
         }
       ]
+    },
+    {
+      "id": "OE-01",
+      "title": "Delivery address, shop details, help, legal pages and buyer cancellation",
+      "state": "done",
+      "group": "OE",
+      "at": "2026-12-24T13:14:24Z",
+      "by": "claude-code",
+      "desc": "Built and tested on branch feat/order-essentials, not committed yet. Buyers give an address for paid deliveries and staff see it with a number to call; the admin enters the shop's address and hours; buyers can cancel before the item reaches the shop; /help, /terms and /privacy are open to everyone. Also moves a combined parcel's delivery fee when its order is cancelled. Covers GitHub issue #9.",
+      "notes": [
+        {
+          "at": "2026-12-24T17:51:35Z",
+          "by": "claude-code",
+          "text": "PR #12 is merged. PR #15 is open and holds the fixes from three more review rounds: one delivery fee per parcel, safe delay choices, protected payments, and shop details open to visitors. All GitHub checks pass on 9c59a56. Merge #15 before real orders. Older gaps found on the way: issues #17 and #18."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:18:54Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "OE-02",
+      "title": "Review the terms and privacy wording with a local lawyer",
+      "state": "todo",
+      "group": "OE",
+      "deps": ["OE-01"],
+      "at": "2026-12-24T13:14:24Z",
+      "by": "claude-code",
+      "desc": "The pages describe what the app does today. The wording is a draft."
+    },
+    {
+      "id": "OE-03",
+      "title": "Ask for an address when a donation is delivered",
+      "state": "todo",
+      "group": "OE",
+      "at": "2026-12-24T13:14:24Z",
+      "by": "claude-code",
+      "desc": "GitHub issue #11. Staff also need a screen that lists donation deliveries."
+    },
+    {
+      "id": "OE-04",
+      "title": "Animated onboarding story in cut-paper style",
+      "state": "done",
+      "group": "OE",
+      "at": "2026-12-24T13:14:24Z",
+      "by": "claude-code",
+      "desc": "Four skippable scenes before the phone step: selling, shop deals, pickup and donation. People have no faces and wear embroidered clothes. Mockup: https://claude.ai/artifact/N6zXWUQvrcBRmpV8L39MLp",
+      "notes": [
+        {
+          "at": "2026-12-24T17:51:35Z",
+          "by": "claude-code",
+          "text": "PR #13 is merged: four skippable cut-paper scenes before the phone step, shown once per device. The review fixes (readable skip button, change number, swipe, large text) are in PR #15, with all GitHub checks passing."
+        }
+      ],
+      "started": {
+        "at": "2026-12-24T13:18:54Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "OE-05",
+      "title": "Manage admins from the dashboard, and replace the setup secret",
+      "state": "done",
+      "group": "OE",
+      "at": "2026-12-24T19:21:13Z",
+      "by": "claude-code",
+      "desc": "An admin adds and removes other admins by phone number (built on branch feat/manage-admins, not committed). Open decision: how the first admin signs in without the long setup secret.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:41:00Z",
+          "by": "claude-code",
+          "text": "The user chose phone number + own password for admins. Admin list is in PR #21; password sign-in is on feat/admin-password (stacked on #21). After both merge: set ADMIN_PHONE to the new SIM on the Google server and set its password. Migration number 19 leaves 16-18 to fix/audit-findings, which contains the same isAdminPhone rule."
+        },
+        {
+          "at": "2026-12-25T14:25:10Z",
+          "by": "claude-code",
+          "text": "PR #21 and PR #22 merged and live (bcecb9d). ADMIN_PHONE is the new SIM, its password is set, and sign-in and sign-out were tested on the live site. Issue #20 closed. Left for the human: remove the old admin number in the dashboard, and approve this task."
+        },
+        {
+          "at": "2026-12-27T17:22:50Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-27T17:22:50Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "AF-01",
+      "title": "Staff can close an order nobody collected",
+      "state": "done",
+      "group": "AF",
+      "at": "2026-12-25T07:10:50Z",
+      "by": "claude-code",
+      "desc": "Today an unpaid order that reached the shop can never be cancelled, and its item stays locked. Staff get a clear action that closes the order and puts the item back on sale. Buyers can cancel an unpaid order for an item the shop already holds.\n\nFinished when: a no-show order can be closed without recording false cash.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:19:07Z",
+          "by": "claude-code",
+          "text": "Written and tested on local branch fix/audit-findings; not committed, waiting for your approval. Staff close unpaid orders with a reason; a missed collection counts only after its deadline. Migration 16."
+        },
+        {
+          "at": "2026-12-25T14:29:51Z",
+          "by": "agent",
+          "text": "Committed and combined with the latest main. Pull request #24 is open; not merged."
+        },
+        {
+          "at": "2026-12-25T17:48:56Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T17:48:56Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "AF-02",
+      "title": "Sign-in needs the visitor's code",
+      "state": "done",
+      "group": "AF",
+      "at": "2026-12-25T07:10:50Z",
+      "by": "claude-code",
+      "desc": "Staff type the code from the visitor's message or call, so a wrong click cannot give somebody else a member's account. Strangers can no longer test which phone numbers belong to members.\n\nFinished when: confirming without the right code is refused.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:19:07Z",
+          "by": "claude-code",
+          "text": "Written and tested on local branch fix/audit-findings; not committed, waiting for your approval. Staff need the sender's last 4 digits and the visitor's 5-digit code. Also fixes GitHub issue #20."
+        },
+        {
+          "at": "2026-12-25T14:29:51Z",
+          "by": "agent",
+          "text": "Committed and combined with the latest main. Pull request #24 is open; not merged."
+        },
+        {
+          "at": "2026-12-25T17:49:10Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T17:49:10Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "AF-03",
+      "title": "Listings are reviewed when they should be",
+      "state": "done",
+      "group": "AF",
+      "at": "2026-12-25T07:10:50Z",
+      "by": "claude-code",
+      "desc": "A new seller becomes trusted only after real approvals by staff. Changing what an item is sends it back to review and removes the inspected badge. Price changes stay instant. A removed member's items leave the shop.\n\nFinished when: archiving no longer counts as approval.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:19:08Z",
+          "by": "claude-code",
+          "text": "Written and tested on local branch fix/audit-findings; not committed, waiting for your approval. New words in a listing follow the new-listing review rule; revoking a member archives their listings."
+        },
+        {
+          "at": "2026-12-25T14:29:52Z",
+          "by": "agent",
+          "text": "Committed and combined with the latest main. Pull request #24 is open; not merged."
+        }
+      ]
+    },
+    {
+      "id": "AF-04",
+      "title": "Disputes end, and only the disputed money waits",
+      "state": "done",
+      "group": "AF",
+      "at": "2026-12-25T07:10:50Z",
+      "by": "claude-code",
+      "desc": "Buyers can open a dispute only during the return window promised on their order, and cannot reopen a dismissed one. Other orders of the same seller keep being paid. A fully refunded sale can close at zero.\n\nFinished when: one buyer can no longer block a seller's weekly payout.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:19:08Z",
+          "by": "claude-code",
+          "text": "Written and tested on local branch fix/audit-findings; not committed, waiting for your approval. Complaints end with the return window saved on the order, with no extra days, as you decided."
+        },
+        {
+          "at": "2026-12-25T08:34:28Z",
+          "by": "claude-code",
+          "text": "Independent review done. A complaint on an order that was already paid out cancels the seller's prepared payout; the next settlement subtracts the held amount. Settlements that sum to zero no longer announce a payout."
+        },
+        {
+          "at": "2026-12-25T14:29:52Z",
+          "by": "agent",
+          "text": "Committed and combined with the latest main. Pull request #24 is open; not merged."
+        }
+      ]
+    },
+    {
+      "id": "AF-05",
+      "title": "Pages stay fast as orders and messages grow",
+      "state": "done",
+      "group": "AF",
+      "at": "2026-12-25T07:10:50Z",
+      "by": "claude-code",
+      "desc": "Adds the missing database indexes, loads the staff order list in pages, and reads only one seller's rows for a statement.\n\nFinished when: the slow requests from the audit are measured again and are fast.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:19:08Z",
+          "by": "claude-code",
+          "text": "Written and tested on local branch fix/audit-findings; not committed, waiting for your approval. With 5,000 orders the staff list went from 5,054 ms to 54 ms. Migration 17 adds the indexes."
+        },
+        {
+          "at": "2026-12-25T14:29:52Z",
+          "by": "agent",
+          "text": "Committed and combined with the latest main. Pull request #24 is open; not merged."
+        }
+      ]
+    },
+    {
+      "id": "AF-06",
+      "title": "Safer releases, clear error logs and automatic reminders",
+      "state": "done",
+      "group": "AF",
+      "at": "2026-12-25T07:10:50Z",
+      "by": "claude-code",
+      "desc": "A release takes a backup first and can go back fully. Server errors are logged with enough detail to fix them. Collection reminders are sent on time without staff opening a page. The database itself refuses wrong states and changed money records. Courier cash is tracked until it reaches the shop.\n\nFinished when: each of these is tested.",
+      "notes": [
+        {
+          "at": "2026-12-25T08:19:09Z",
+          "by": "claude-code",
+          "text": "Written and tested on local branch fix/audit-findings; not committed, waiting for your approval. Release copies the database and restores it on a failed update; reminders are automatic; courier cash is tracked. Also fixes issues #17 and #18. Migration 18."
+        },
+        {
+          "at": "2026-12-25T08:34:28Z",
+          "by": "claude-code",
+          "text": "Independent review done. A failed release now always starts the old version again, even when stopping the app fails."
+        },
+        {
+          "at": "2026-12-25T14:29:53Z",
+          "by": "agent",
+          "text": "Committed and combined with the latest main. Pull request #24 is open; not merged."
+        }
+      ]
+    },
+    {
+      "id": "TF-05",
+      "title": "Stop offering expired WhatsApp verification links",
+      "state": "review",
+      "group": "TF",
+      "at": "2026-12-27T17:25:20Z",
+      "by": "codex",
+      "desc": "When a sign-in request expires, hide the WhatsApp and call actions for the old reference. Offer a fresh start. Verify expiry while the page is open and after reloading.",
+      "notes": [
+        {
+          "at": "2026-12-27T17:38:14Z",
+          "by": "codex",
+          "text": "Plan: reproduce with tests, implement the approved flow, review with AGY and verify."
+        },
+        {
+          "at": "2026-12-27T17:47:48Z",
+          "by": "codex",
+          "text": "Expired requests now clear on the timer, on return from WhatsApp and on terminal verification errors. AGY review found the server error and suspended tab cases."
+        },
+        {
+          "at": "2026-12-27T17:54:29Z",
+          "by": "codex",
+          "text": "Expired and invalid requests now show a fresh start without old contact links. Tested client expiry, server expiry, reload and return from WhatsApp. Check the restart action on a phone."
+        },
+        {
+          "at": "2026-12-27T19:45:25Z",
+          "by": "claude-code",
+          "text": "Released to the Google Cloud site (souqjenin.dpdns.org) on 2026-12-27. Typecheck, lint, build and all 635 tests passed, and the site's health check passes. Railway unchanged. The release is from uncommitted local code: commit and merge it, or the next push to main will replace it with the old version."
+        }
+      ],
+      "started": {
+        "at": "2026-12-27T17:38:14Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "TF-06",
+      "title": "Introduce the market before showing optional stories",
+      "state": "review",
+      "group": "TF",
+      "at": "2026-12-27T17:25:44Z",
+      "by": "codex",
+      "desc": "Explain the offer and invitation requirement before requesting a phone number. Make sign-in primary and the examples optional. Preserve pending requests and returning member access. Test direct and invitation links on mobile and desktop.",
+      "notes": [
+        {
+          "at": "2026-12-27T17:28:13Z",
+          "by": "codex",
+          "text": "Both sites showed the same entry bundle. New visitors go straight to four examples. Without an invite, a new visitor can wait for a request staff cannot see. Keep responses private and explain eligibility before sign-in. Google Cloud now uses the dedicated contact. Railway unchanged."
+        },
+        {
+          "at": "2026-12-27T17:34:12Z",
+          "by": "codex",
+          "text": "Verified Google Cloud health, sign-in page and new verification destination after restart. Chromium story checks passed 3/3. Full test runs passed 627/628 and 626/628. All three inconsistent checks passed in focused runs."
+        },
+        {
+          "at": "2026-12-27T17:38:14Z",
+          "by": "codex",
+          "text": "Plan: reproduce with tests, implement the approved flow, review with AGY and verify."
+        },
+        {
+          "at": "2026-12-27T17:47:48Z",
+          "by": "codex",
+          "text": "Added Arabic market introduction, invitation-specific text and optional tour. Initial browser verification passed all 27 checks across three engines. Added desktop invitation checks after review."
+        },
+        {
+          "at": "2026-12-27T17:54:29Z",
+          "by": "codex",
+          "text": "The market introduction opens first, confirms the presence of an invitation and keeps the illustrated tour optional. All 27 onboarding checks and 15 sign-in and invitation checks passed across Chromium, Firefox and WebKit. Check the Arabic copy and optional tour."
+        },
+        {
+          "at": "2026-12-27T19:45:25Z",
+          "by": "claude-code",
+          "text": "Released to the Google Cloud site (souqjenin.dpdns.org) on 2026-12-27. Typecheck, lint, build and all 635 tests passed, and the site's health check passes. Railway unchanged. The release is from uncommitted local code: commit and merge it, or the next push to main will replace it with the old version."
+        }
+      ],
+      "started": {
+        "at": "2026-12-27T17:38:14Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "TF-07",
+      "title": "Link Google sign-in to verified marketplace accounts",
+      "state": "review",
+      "group": "TF",
+      "at": "2026-12-27T17:28:14Z",
+      "by": "codex",
+      "desc": "Use a domain on Google Cloud. Keep invitations and one-time phone verification, let members link Google after proving ownership, and allow direct Google sign-in on later visits. Keep phone access and admin password controls. Test returns, revoked invitations and duplicate accounts.",
+      "notes": [
+        {
+          "at": "2026-12-27T17:38:14Z",
+          "by": "codex",
+          "text": "Plan: reproduce with tests, implement the approved flow, review with AGY and verify."
+        },
+        {
+          "at": "2026-12-27T17:47:49Z",
+          "by": "codex",
+          "text": "Added optional Google Identity Services with server verification and a unique link for verified users. Requested hostname jenin-market.dpdns.org has no DNS record. DigitalPlat dashboard requires human verification. Google remains disabled until configured."
+        },
+        {
+          "at": "2026-12-27T17:53:59Z",
+          "by": "codex",
+          "text": "AGY reviewed the implemented Google flow. Updated cached link status, cleaned up failed script loads and checked account eligibility before Google verification. Added regression coverage. Local DNS and Google Public DNS both returned no record for the requested domain."
+        },
+        {
+          "at": "2026-12-27T17:55:46Z",
+          "by": "codex",
+          "text": "Optional Google sign-in and account linking are ready for code review. All 635 tests, typecheck, lint and build passed after AGY review fixes. Google responses were simulated. Live activation still needs DigitalPlat registration, DNS, HTTPS and a Google web client. No production changes."
+        },
+        {
+          "at": "2026-12-27T18:22:54Z",
+          "by": "codex",
+          "text": "The owner created the DigitalPlat account only. The requested name still needs registration. All four DigitalPlat nameservers returned no record and the connected Cloudflare account has no matching zone. The Google Cloud health check passed."
+        },
+        {
+          "at": "2026-12-27T18:38:31Z",
+          "by": "codex",
+          "text": "Owner registered souqjenin.dpdns.org with DigitalPlat. Use this hostname for Google sign-in setup. Public DNS does not resolve yet. No matching domain in the connected Cloudflare account. Existing Google Cloud health check passed."
+        },
+        {
+          "at": "2026-12-27T18:44:07Z",
+          "by": "codex",
+          "text": "Owner chose Google Cloud DNS for souqjenin.dpdns.org. Confirmed Google Cloud project and server address. Cloud DNS is disabled and the VM account lacks permission to enable it. Create the public DNS zone and root A record in the owner’s Cloud Shell, then delegate the name in DigitalPlat. Existing site health passed."
+        },
+        {
+          "at": "2026-12-27T19:03:14Z",
+          "by": "codex",
+          "text": "Google Cloud DNS zone souqjenin created. All four assigned nameservers ns-cloud-b1 through ns-cloud-b4.googledomains.com return 34.139.53.39. DigitalPlat has no registered domain in the signed-in workspace. Registration form prepared for souqjenin.dpdns.org. Owner policy acknowledgement required before availability check. Public DNS still returns NXDOMAIN, existing IP health check passed."
+        },
+        {
+          "at": "2026-12-27T19:18:27Z",
+          "by": "codex",
+          "text": "DigitalPlat registration confirmed. Changed delegation to Google Cloud DNS after verifying all four nameservers. Google and Cloudflare DNS resolved souqjenin.dpdns.org to the VM. Deployed Caddy and trusted origins for both addresses, updated GitHub SITE_ADDRESS. Valid HTTPS and health checks on both addresses, HTTP redirects to HTTPS. Google sign-in remains disabled pending a web client and application release."
+        },
+        {
+          "at": "2026-12-27T19:45:25Z",
+          "by": "claude-code",
+          "text": "Code released on 2026-12-27, but Google sign-in is still switched off. Left to do: create the support group (waiting for the owner to pass Google's robot check), set up the Google consent screen and web client, put the client ID on the server, and test a real sign-in."
+        }
+      ],
+      "started": {
+        "at": "2026-12-27T17:38:14Z",
+        "by": "codex"
+      }
     }
   ]
 }

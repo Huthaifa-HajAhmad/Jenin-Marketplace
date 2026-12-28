@@ -147,7 +147,8 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
 
   app.get('/api/auth/me', (c) => {
     const user = getAuthenticatedUser(c, deps);
-    if (!user) return c.json({ user: null });
+    c.header('Cache-Control', 'private, no-store');
+    if (!user) return c.json({ user: null, googleClientId: deps.config?.googleClientId });
     return c.json({ user: toAuthUserDto(user, deps), ...authConfigMeta(deps) });
   });
 

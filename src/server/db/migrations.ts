@@ -239,6 +239,16 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       ensureColumn(sqlite, 'users', 'admin_password_hash', 'TEXT');
     },
   },
+  {
+    version: 20,
+    name: '020_google_accounts',
+    apply(sqlite) {
+      sqlite.exec(`CREATE TABLE google_accounts (
+        subject TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE
+      )`);
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

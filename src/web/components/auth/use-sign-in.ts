@@ -4,6 +4,7 @@ import { useEnterAccount } from '@web/components/auth/use-enter-account';
 import { useStaffConfirmationPoll } from '@web/components/auth/use-staff-confirmation-poll';
 import { requestOtp, verifyOtp } from '@web/lib/api';
 import {
+  ApiError,
   clearPendingPhoneState,
   readPendingPhoneState,
   savePendingPhoneState,
@@ -50,7 +51,16 @@ function useOtpExpiryTimer(
     const expiresMs = Date.parse(expiresAt);
     if (!Number.isFinite(expiresMs)) return;
     const timer = window.setTimeout(() => onExpireRef.current(), Math.max(0, expiresMs - Date.now()));
-    return () => window.clearTimeout(timer);
+    const onReturn = () => {
+      if (Date.now() >= expiresMs) onExpireRef.current();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
   }, [waitsForStaff, stopped, expiresAt]);
 }
 
@@ -60,13 +70,14 @@ interface VerifyInput {
   setAutoPollStopped: (stopped: boolean) => void;
   codeInput: RefObject<HTMLInputElement | null>;
   attemptIdRef: RefObject<number>;
+  setExpiredMessage: (message: string) => void;
 }
 
 /**
  * Signs in with the code, or checks whether staff confirmed the number. "Still waiting for
  * staff" is not an error, so it stays silent; any other failure stops the automatic checks.
  */
-function useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef }: VerifyInput) {
+function useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef, setExpiredMessage }: VerifyInput) {
   const qc = useQueryClient();
   const enterAccount = useEnterAccount();
   return useMutation({
@@ -74,6 +85,10 @@ function useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput
     onError: (err, vars) => {
       if (vars.attemptId !== undefined && vars.attemptId !== attemptIdRef.current) return;
       if (waitsForStaff && err.message.includes(WAITING_FOR_STAFF)) return;
+      if (waitsForStaff && err instanceof ApiError && [400, 403, 410].includes(err.status)) {
+        clearPendingPhoneState();
+        setExpiredMessage(err.message);
+      }
       setAutoPollStopped(true);
       codeInput.current?.select();
     },
@@ -128,7 +143,7 @@ export function useSignIn() {
   const [expiredMessage, setExpiredMessage] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const waitsForStaff = Boolean(otp?.reference);
-  const verify = useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef });
+  const verify = useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef, setExpiredMessage });
 
   /** Starts a fresh confirm step (or none) and forgets the previous attempt. */
   const resetStep = (step: OtpStep | null) => {
@@ -147,7 +162,7 @@ export function useSignIn() {
     isChecking: verify.isPending,
     check: (opts) => verify.mutate({ ...opts, attemptId: attemptIdRef.current }),
   });
-  useOtpExpiryTimer(waitsForStaff, autoPollStopped, otp?.expiresAt, () => {
+  useOtpExpiryTimer(waitsForStaff, Boolean(expiredMessage), otp?.expiresAt, () => {
     clearPendingPhoneState();
     setAutoPollStopped(true);
     setExpiredMessage(OTP_EXPIRED_MESSAGE);

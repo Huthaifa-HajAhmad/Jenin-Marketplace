@@ -1,3 +1,4 @@
+import { GoogleAccess } from '@web/components/auth/GoogleAccess';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -160,6 +161,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
             تعديل البيانات
           </Button>
         )}
+        {user.role === 'user' && (user.googleLinked ? <p role="status">حساب Google مرتبط.</p> : <GoogleAccess link />)}
         <AccountRows user={user} />
         {user.role === 'admin' && <ChangePassword />}
         <Button

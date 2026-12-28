@@ -22,6 +22,7 @@ export interface AppDependencies {
   webDistDir?: string;
   now?: () => Date;
   config?: {
+    googleClientId?: string;
     inviteOnly?: boolean;
     staffWhatsapp?: string;
     staffReceipts?: boolean;
@@ -51,6 +52,9 @@ export type DbUser = typeof users.$inferSelect;
 
 export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
   return {
+    ...(deps.config?.googleClientId && {
+      googleLinked: Boolean(deps.sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id=?').get(user.id)),
+    }),
     id: user.id,
     aliasName: user.aliasName,
     area: user.area,
@@ -70,6 +74,7 @@ export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
 /** The server settings that the web app needs, sent together with the account. */
 export function authConfigMeta(deps: AppDependencies) {
   return {
+    ...(deps.config?.googleClientId && { googleClientId: deps.config.googleClientId }),
     ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
     ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
     ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),

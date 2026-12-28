@@ -15,10 +15,10 @@ async function expectFocusNamed(page: Page, name: string | RegExp) {
   await expect(page.locator(':focus')).toHaveAccessibleName(name);
 }
 
-/** Signs a new account in with the keyboard alone: skip the story, phone, code (with one wrong try), profile, welcome. */
+/** Signs a new account in with the keyboard alone: open phone sign-in, phone, code (with one wrong try), profile, welcome. */
 export async function keyboardSignIn(page: Page) {
   const keys = page.keyboard;
-  await tabTo(page, page.getByRole('button', { name: 'تخطٍّ' }));
+  await tabTo(page, page.getByRole('button', { name: 'المتابعة برقم الهاتف' }));
   await keys.press('Enter');
   const phone = page.getByRole('textbox', { name: 'رقم هاتفك' });
   await tabTo(page, phone);

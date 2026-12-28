@@ -1,6 +1,6 @@
 {
 	# Browsers do not name the site when they open a bare IP address.
-	default_sni {$SITE_ADDRESS}
+	default_sni 34.139.53.39
 	servers {
 		# Cloudflare's published addresses (https://www.cloudflare.com/ips).
 		# Only requests from them may say who the real visitor is.
@@ -9,15 +9,23 @@
 	}
 }
 
+(marketplace) {
+	reverse_proxy app:3001 {
+		# The app limits sign-in attempts per visitor using this address.
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
 {$SITE_ADDRESS} {
+	import marketplace
+}
+
+34.139.53.39 {
 	# Let's Encrypt certifies an IP address only with short-lived certificates (renewed by Caddy).
 	tls {
 		issuer acme {
 			profile shortlived
 		}
 	}
-	reverse_proxy app:3001 {
-		# The app limits sign-in attempts per visitor using this address.
-		header_up X-Forwarded-For {client_ip}
-	}
+	import marketplace
 }

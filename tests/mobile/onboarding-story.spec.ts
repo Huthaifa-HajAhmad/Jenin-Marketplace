@@ -14,6 +14,9 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     const page = await context.newPage();
     const running = () => page.evaluate(() => document.getAnimations().filter((motion) => motion instanceof CSSAnimation).length);
     await page.goto(origin + '/auth');
+    await expect(page.getByRole('button', { name: 'المتابعة برقم الهاتف' })).toBeInViewport();
+    await checkAccessibility(page);
+    await page.getByRole('button', { name: 'كيف يعمل السوق؟' }).click();
     for (const [i, title] of TITLES.entries()) {
       await expect(page.getByRole('heading', { name: title })).toBeFocused();
       if (reducedMotion === 'reduce') expect(await running()).toBe(0);
@@ -33,8 +36,12 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 }
 
 test('the story fits a very small phone and 200% text size', async ({ browser }, info) => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 568 }, locale: 'ar-PS', reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width: 320, height: 568 }, locale: 'ar-PS', reducedMotion: 'reduce' });
+  const page = await context.newPage();
   await page.goto(origin + '/auth');
+  await expect(page.getByRole('button', { name: 'المتابعة برقم الهاتف' })).toBeInViewport();
+  await checkAccessibility(page);
+  await page.getByRole('button', { name: 'كيف يعمل السوق؟' }).click();
   await expect(page.getByRole('button', { name: 'التالي' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath('small.png') });
   await page.setViewportSize({ width: 360, height: 640 });
@@ -48,5 +55,5 @@ test('the story fits a very small phone and 200% text size', async ({ browser },
     await page.getByRole('button', { name: i === 3 ? 'ابدأ' : 'التالي' }).click();
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.close();
+  await context.close();
 });

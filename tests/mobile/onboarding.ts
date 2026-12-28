@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-/** A first visit opens with the story; one tap leads to the phone number. */
+/** Continue from the introduction to the phone number. */
 export async function skipStory(page: Page) {
-  await page.getByRole('button', { name: 'تخطٍّ' }).click();
+  await page.getByRole('button', { name: 'المتابعة برقم الهاتف' }).click();
 }
 
 /** Fills the onboarding's "tell us about yourself" step for a new account and waits for the welcome. */
