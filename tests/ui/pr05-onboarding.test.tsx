@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { WhatsappConfirm } from '../../src/web/components/auth/onboarding/ConfirmStep';
 import { markStorySeen } from '../../src/web/components/auth/story/story-seen';
+import type { SignInState } from '../../src/web/components/auth/use-sign-in';
 import { clearPendingPhoneState, readPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
 import { readReturnPath, rememberReturnPath } from '../../src/web/lib/return-path';
 import { AppRoutes } from '../../src/web/App';
@@ -332,4 +334,70 @@ it('returns staff to the request they opened once they have signed in', async ()
   fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
   fireEvent.change(await screen.findByLabelText('رمز التحقق'), { target: { value: '654321' } });
   await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('/admin?request=otp_1'));
+});
+
+it('offers sign-out on ProfileStep and rejects literal أخرى as the town name', async () => {
+  let me: unknown = USER;
+  const calls = stubApi({
+    '/api/auth/me': () => [200, { user: me }],
+    '/api/auth/logout': () => { me = null; return [200, { ok: true }]; },
+  });
+  renderAuth();
+  fireEvent.change(await screen.findByLabelText('الاسم الظاهر للمشترين'), { target: { value: 'سارة' } });
+  fireEvent.click(screen.getByRole('radio', { name: 'أخرى' }));
+  fireEvent.change(screen.getByLabelText('اسم البلدة'), { target: { value: 'أخرى' } });
+  expect(screen.getByText('اكتب اسم بلدتك الفعلي.')).toBeVisible();
+  fireEvent.click(screen.getByRole('checkbox', { name: /18 عاماً/ }));
+  expect(screen.getByRole('button', { name: 'ابدأ التسوق' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
+  expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
+  expect(calls.mock.calls.some(([url]) => String(url) === '/api/auth/logout')).toBe(true);
+});
+
+it('shows a non-expiry heading on HTTP 403 wrong-browser errors', async () => {
+  savePendingPhoneState({
+    phone: '0598051380', reference: 'otp_wrong_browser', staffWhatsapp: '970599000111',
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+  });
+  stubApi({
+    '/api/auth/me': () => [200, { user: null }],
+    '/api/auth/verify-otp': () => [403, { error: 'ارجع للمتصفح الذي طلب التحقق.' }],
+  });
+  renderAuth();
+  expect(await screen.findByRole('heading', { name: 'تعذّر إكمال الطلب' }, { timeout: 8000 })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'انتهى طلب الدخول' })).not.toBeInTheDocument();
+  expect(screen.getByText('ارجع للمتصفح الذي طلب التحقق.')).toBeVisible();
+});
+
+it('shows admin-approval guidance without a self-WhatsApp link for unpassworded admins', () => {
+  const stub = {
+    phone: '0599000111',
+    changeNumber: vi.fn(),
+    autoPollStopped: false,
+    terminalKind: null,
+    visibleVerifyError: undefined,
+    retryCheck: vi.fn(),
+    verify: { isPending: false },
+  } as unknown as SignInState;
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/auth']}>
+        <WhatsappConfirm s={stub} otp={{ reference: 'otp_adm', staffWhatsapp: '970599000111', adminApprovalRequired: true }} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('heading', { name: 'بانتظار تأكيد مدير' })).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('بانتظار تأكيد المدير');
+  expect(screen.queryByText('بانتظار رسالتك')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /واتساب|اتصل/ })).not.toBeInTheDocument();
+
+  cleanup();
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/auth']}>
+        <WhatsappConfirm s={stub} otp={{ reference: 'otp_adm', staffWhatsapp: '970599999888', adminApprovalRequired: true }} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('link', { name: /إرسال رابط الطلب للمدير عبر واتساب/ })).toBeVisible();
 });

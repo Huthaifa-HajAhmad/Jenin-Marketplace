@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
-import { savePendingPhoneState } from '../../src/web/lib/http';
+import { saveGoogleLinkOutcome, savePendingPhoneState } from '../../src/web/lib/http';
 
 const MEMBER = {
   id: 'usr_1', aliasName: 'سلمى', area: 'جنين', role: 'user', phoneMasked: '+9705***222', phoneVerified: true,
@@ -14,14 +15,30 @@ const MEMBER = {
 const FIRST = 'أم محمد تبيع فستاناً لبسته مرة واحدة';
 const SECOND = 'أبو خليل يخفّض جاكيتات الموسم الماضي';
 
-function openAuth(path = '/auth', user: typeof MEMBER | null = null, googleClientId?: string) {
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-    Response.json(String(input) === '/api/auth/google' ? { user: { ...MEMBER, googleLinked: true }, googleClientId } :
-      String(input).startsWith('/api/auth/me') ? { user, googleClientId } : { items: [] })));
+function openAuth(
+  path = '/auth',
+  user: typeof MEMBER | null = null,
+  googleClientId?: string,
+  extra?: { inviteOnly?: boolean; googleResponse?: unknown },
+) {
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === '/api/auth/google' && init?.method !== 'DELETE') {
+      return Response.json(extra?.googleResponse ?? { user: { ...MEMBER, googleLinked: true }, googleClientId });
+    }
+    if (url === '/api/auth/google/link' && init?.method === 'DELETE') return Response.json({ linked: false });
+  if (url === '/api/auth/google/pending') return Response.json({ ok: true });
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({ user, googleClientId, ...(extra?.inviteOnly ? { inviteOnly: true } : {}) });
+    }
+    return Response.json({ items: [] });
+  }));
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>
-    </QueryClientProvider>,
+    <StrictMode>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>
+      </QueryClientProvider>
+    </StrictMode>,
   );
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
@@ -37,7 +54,8 @@ afterEach(() => {
 
 it('introduces the market before offering four optional scenes', async () => {
   openAuth();
-  expect(await screen.findByText(/الدعوة/, {}, { timeout: 5000 })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'بيع، اشتري، وتبرّع' }, { timeout: 5000 })).toBeVisible();
+  expect(screen.getByText(/الدعوة/)).toBeVisible();
   expect(screen.queryByRole('heading', { name: FIRST })).toBeNull();
   press('كيف يعمل السوق؟');
   expect(screen.getByRole('heading', { name: FIRST })).toHaveFocus();
@@ -178,4 +196,46 @@ it('opens a linked account when Google returns a credential', async () => {
   expect(fetch).toHaveBeenCalledWith('/api/auth/google', expect.objectContaining({
     body: JSON.stringify({ credential: 'signed-token' }),
   }));
+});
+
+it('moves smoothly to phone input with a calm notice when Google needs linking, and allows cancelling', async () => {
+  const initialize = vi.fn();
+  const renderButton = vi.fn();
+  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  openAuth('/auth', null, 'pilot.apps.googleusercontent.com', {
+    googleResponse: { pendingLink: true, googleLabel: 'huthaifa@gmail.com', expiresAt: new Date(Date.now() + 600_000).toISOString() },
+  });
+  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
+  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
+  await waitFor(() => expect(renderButton).toHaveBeenCalled());
+  initialize.mock.calls[0]![0].callback({ credential: 'unlinked-token' });
+
+  expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('تم التحقق من حساب Google')).toBeVisible();
+  expect(screen.getByText('huthaifa@gmail.com')).toBeVisible();
+
+  press('إلغاء');
+  await waitFor(() => expect(screen.queryByText('تم التحقق من حساب Google')).not.toBeInTheDocument());
+  expect(fetch).toHaveBeenCalledWith('/api/auth/google/pending', expect.objectContaining({ method: 'DELETE' }));
+});
+
+it('hides the close link to browsing when invite-only mode is active', async () => {
+  openAuth('/auth', null, undefined, { inviteOnly: true });
+  fireEvent.click(await screen.findByRole('button', { name: 'المتابعة برقم الهاتف' }));
+  await screen.findByLabelText('رقم هاتفك');
+  expect(screen.queryByRole('link', { name: 'رجوع للتصفح' })).not.toBeInTheDocument();
+});
+
+it('shows Google link outcome notices under StrictMode and supports two-tap unlink', async () => {
+  saveGoogleLinkOutcome('linked');
+  openAuth('/auth', { ...MEMBER, googleLinked: true } as typeof MEMBER, 'pilot.apps.googleusercontent.com');
+  expect(await screen.findByText('تم ربط حساب Google بحسابك تلقائياً.')).toBeVisible();
+  expect(screen.getByText('حساب Google مرتبط.')).toBeVisible();
+
+  press('فك الربط');
+  press('تأكيد فك الربط');
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/auth/google/link', expect.objectContaining({ method: 'DELETE' })));
+  await waitFor(() => expect(screen.queryByText('حساب Google مرتبط.')).not.toBeInTheDocument());
+  window.sessionStorage.clear();
 });

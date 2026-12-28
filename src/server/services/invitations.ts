@@ -167,6 +167,7 @@ export function ensureBootstrapAdmin(sqlite: Database.Database, rawAdminPhone: s
       userId = existing.id;
       sqlite.prepare('UPDATE users SET role = ?, phone_verified = 1, is_adult_confirmed = 1 WHERE id = ?')
         .run('admin', userId);
+      sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run(userId);
       if (existing.role !== 'admin') endSignIns(sqlite, userId);
     } else {
       userId = `usr_${randomUUID()}`;

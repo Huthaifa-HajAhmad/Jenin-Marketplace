@@ -1,5 +1,5 @@
 import type { ChoosePasswordInput } from '@shared/contracts/password';
-import { apiFetch, clearInviteToken } from '@web/lib/http';
+import { apiFetch, clearInviteToken, type GoogleLinkOutcome, type PendingGoogleState } from '@web/lib/http';
 
 export interface AuthUser {
   id: string;
@@ -24,6 +24,7 @@ export function fetchMe() {
   return apiFetch<{
     user: AuthUser | null;
     googleClientId?: string;
+    pendingGoogle?: PendingGoogleState;
     staffReceipts?: boolean;
     pilotPayments?: PilotPaymentsMode;
     inviteOnly?: boolean;
@@ -40,6 +41,7 @@ export function requestOtp(phone: string) {
     reference?: string;
     staffWhatsapp?: string;
     whatsappAutoVerify?: boolean;
+    adminApprovalRequired?: boolean;
     provider?: string;
     expiresAt: string;
     devCode?: string;
@@ -50,8 +52,21 @@ export function requestOtp(phone: string) {
 }
 
 /** An admin's sign-in. The answer is the account, as with a one-time code. */
-export function passwordSignIn(payload: { phone: string; password: string }) {
-  return apiFetch<Awaited<ReturnType<typeof fetchMe>>>('/api/auth/password-sign-in', { method: 'POST', body: JSON.stringify(payload) });
+export async function passwordSignIn(payload: { phone: string; password: string }) {
+  const result = await apiFetch<Awaited<ReturnType<typeof fetchMe>> & { googleLinkOutcome?: GoogleLinkOutcome }>(
+    '/api/auth/password-sign-in',
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+  clearInviteToken();
+  return result;
+}
+
+export function cancelPendingGoogleLink() {
+  return apiFetch<{ ok: boolean }>('/api/auth/google/pending', { method: 'DELETE' });
+}
+
+export function unlinkGoogleAccount() {
+  return apiFetch<{ linked: false }>('/api/auth/google/link', { method: 'DELETE' });
 }
 
 /** Sets an admin's password. Changing an existing one also needs the current one. */
@@ -66,9 +81,12 @@ export async function verifyOtp(payload: {
   aliasName?: string;
   area?: string;
   isAdultConfirmed?: boolean;
+  linkPendingGoogle?: boolean;
 }) {
   const result = await apiFetch<{
     user: AuthUser;
+    googleClientId?: string;
+    googleLinkOutcome?: GoogleLinkOutcome;
     staffReceipts?: boolean;
     pilotPayments?: PilotPaymentsMode;
     inviteOnly?: boolean;
@@ -82,8 +100,16 @@ export async function verifyOtp(payload: {
 }
 
 /** Saves the onboarding's "tell us about yourself" step for the signed-in visitor. */
-export function saveProfile(payload: { aliasName: string; area: string; isAdultConfirmed: true }) {
-  return apiFetch<{ user: AuthUser }>('/api/auth/profile', { method: 'POST', body: JSON.stringify(payload) });
+export function saveProfile(payload: {
+  aliasName: string;
+  area: string;
+  isAdultConfirmed: true;
+  linkPendingGoogle?: boolean;
+}) {
+  return apiFetch<{ user: AuthUser; googleLinkOutcome?: GoogleLinkOutcome }>('/api/auth/profile', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 /** Updates a verified account's public name and town after onboarding. */

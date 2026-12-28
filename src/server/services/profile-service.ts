@@ -11,6 +11,9 @@ export function profileTextError({ aliasName, area }: { aliasName?: string; area
   if (aliasName?.trim() && !inspectChatMessage(aliasName).allowed) {
     return 'لا يُسمح بوضع أرقام هاتف أو روابط أو وسائل تواصل خارجي في الاسم المستعار.';
   }
+  if (area?.trim() === 'أخرى') {
+    return 'اكتب اسم بلدتك الفعلي.';
+  }
   if (area?.trim() && !inspectChatMessage(area).allowed) {
     return 'لا يُسمح بوضع أرقام هاتف أو روابط أو وسائل تواصل خارجي في اسم المنطقة.';
   }

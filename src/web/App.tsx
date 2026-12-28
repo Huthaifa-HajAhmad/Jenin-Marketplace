@@ -1,4 +1,4 @@
-import { Component, Suspense, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SearchX } from 'lucide-react';
 import { Direction } from 'radix-ui';
@@ -7,13 +7,10 @@ import { Layout } from '@web/components/Layout';
 import { buttonClass, EmptyState } from '@web/components/ui';
 import { isRetryableError } from '@web/lib/http';
 import { lazyRoute } from '@web/lib/lazy-route';
+import { AuthPage } from '@web/pages/AuthPage';
 import { HomePage } from '@web/pages/HomePage';
 // Not lazy: a card's photo grows into this page, which only works when the page is ready at once.
 import { ListingDetailPage } from '@web/pages/ListingDetailPage';
-
-const AuthPage = lazyRoute('auth', () =>
-  import('@web/pages/AuthPage').then((m) => ({ default: m.AuthPage })),
-);
 
 const CartCheckoutPage = lazyRoute('cart', () =>
   import('@web/pages/CartCheckoutPage').then((m) => ({ default: m.CartCheckoutPage })),
@@ -95,14 +92,7 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/items/:id" element={<ListingDetailPage />} />
-        <Route
-          path="/auth"
-          element={
-            <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
-              <AuthPage />
-            </Suspense>
-          }
-        />
+        <Route path="/auth" element={<AuthPage />} />
         <Route path="/sell" element={<CreateListingPage />} />
         <Route path="/my-listings" element={<MyListingsPage />} />
         <Route path="/favorites" element={<FavoritesPage />} />

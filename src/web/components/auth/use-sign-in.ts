@@ -22,8 +22,14 @@ export type OtpStep = {
   staffWhatsapp?: string;
   passwordRequired?: boolean;
   whatsappAutoVerify?: boolean;
+  adminApprovalRequired?: boolean;
   expiresAt?: string;
   devCode?: string;
+};
+
+type TerminalState = {
+  kind: 'expired' | 'invalid';
+  message: string;
 };
 
 function restoredOtpStep(restored: PendingPhoneState | null): OtpStep | null {
@@ -32,6 +38,7 @@ function restoredOtpStep(restored: PendingPhoneState | null): OtpStep | null {
     reference: restored.reference,
     staffWhatsapp: restored.staffWhatsapp,
     whatsappAutoVerify: restored.whatsappAutoVerify,
+    adminApprovalRequired: restored.adminApprovalRequired,
     expiresAt: restored.expiresAt,
   };
 }
@@ -70,24 +77,39 @@ interface VerifyInput {
   setAutoPollStopped: (stopped: boolean) => void;
   codeInput: RefObject<HTMLInputElement | null>;
   attemptIdRef: RefObject<number>;
-  setExpiredMessage: (message: string) => void;
+  linkPendingGoogleRef: RefObject<boolean>;
+  setTerminalState: (state: TerminalState) => void;
 }
 
 /**
  * Signs in with the code, or checks whether staff confirmed the number. "Still waiting for
  * staff" is not an error, so it stays silent; any other failure stops the automatic checks.
  */
-function useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef, setExpiredMessage }: VerifyInput) {
+function useVerifyMutation({
+  phone,
+  waitsForStaff,
+  setAutoPollStopped,
+  codeInput,
+  attemptIdRef,
+  linkPendingGoogleRef,
+  setTerminalState,
+}: VerifyInput) {
   const qc = useQueryClient();
   const enterAccount = useEnterAccount();
   return useMutation({
-    mutationFn: (vars: { code?: string; auto?: boolean; attemptId?: number }) => verifyOtp({ phone, code: vars.code ?? '' }),
+    mutationFn: (vars: { code?: string; auto?: boolean; attemptId?: number }) =>
+      verifyOtp({
+        phone,
+        code: vars.code ?? '',
+        ...(linkPendingGoogleRef.current ? { linkPendingGoogle: true } : {}),
+      }),
     onError: (err, vars) => {
       if (vars.attemptId !== undefined && vars.attemptId !== attemptIdRef.current) return;
       if (waitsForStaff && err.message.includes(WAITING_FOR_STAFF)) return;
       if (waitsForStaff && err instanceof ApiError && [400, 403, 410].includes(err.status)) {
         clearPendingPhoneState();
-        setExpiredMessage(err.message);
+        const kind = err.status === 410 || err.message.includes('انتهت') ? 'expired' : 'invalid';
+        setTerminalState({ kind, message: err.message });
       }
       setAutoPollStopped(true);
       codeInput.current?.select();
@@ -116,6 +138,7 @@ function useRequestMutation(phone: string, phoneInput: RefObject<HTMLInputElemen
         reference: res.reference,
         staffWhatsapp: res.staffWhatsapp,
         whatsappAutoVerify: res.whatsappAutoVerify,
+        adminApprovalRequired: res.adminApprovalRequired,
         expiresAt: res.expiresAt,
         devCode: res.devCode,
       });
@@ -126,31 +149,44 @@ function useRequestMutation(phone: string, phoneInput: RefObject<HTMLInputElemen
         staffWhatsapp: res.staffWhatsapp,
         maskedDestination: res.maskedDestination,
         whatsappAutoVerify: res.whatsappAutoVerify,
+        adminApprovalRequired: res.adminApprovalRequired,
       });
     },
   });
 }
 
 /** All state of sign-in: the phone number, the confirm step and the automatic staff check. */
-export function useSignIn() {
+export function useSignIn({ linkPendingGoogle = false }: { linkPendingGoogle?: boolean } = {}) {
   const phoneInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const attemptIdRef = useRef(0);
+  const linkPendingGoogleRef = useRef(linkPendingGoogle);
+  useEffect(() => {
+    linkPendingGoogleRef.current = linkPendingGoogle;
+  }, [linkPendingGoogle]);
   const [restored] = useState(() => readPendingPhoneState());
   const [phone, setPhone] = useState(restored?.phone ?? '');
   const [otp, setOtp] = useState<OtpStep | null>(() => restoredOtpStep(restored));
   const [autoPollStopped, setAutoPollStopped] = useState(false);
-  const [expiredMessage, setExpiredMessage] = useState<string | null>(null);
+  const [terminalState, setTerminalState] = useState<TerminalState | null>(null);
   const [code, setCode] = useState('');
   const waitsForStaff = Boolean(otp?.reference);
-  const verify = useVerifyMutation({ phone, waitsForStaff, setAutoPollStopped, codeInput, attemptIdRef, setExpiredMessage });
+  const verify = useVerifyMutation({
+    phone,
+    waitsForStaff,
+    setAutoPollStopped,
+    codeInput,
+    attemptIdRef,
+    linkPendingGoogleRef,
+    setTerminalState,
+  });
 
   /** Starts a fresh confirm step (or none) and forgets the previous attempt. */
   const resetStep = (step: OtpStep | null) => {
     attemptIdRef.current += 1;
     setCode('');
     setAutoPollStopped(false);
-    setExpiredMessage(null);
+    setTerminalState(null);
     verify.reset();
     setOtp(step);
   };
@@ -162,10 +198,10 @@ export function useSignIn() {
     isChecking: verify.isPending,
     check: (opts) => verify.mutate({ ...opts, attemptId: attemptIdRef.current }),
   });
-  useOtpExpiryTimer(waitsForStaff, Boolean(expiredMessage), otp?.expiresAt, () => {
+  useOtpExpiryTimer(waitsForStaff, Boolean(terminalState), otp?.expiresAt, () => {
     clearPendingPhoneState();
     setAutoPollStopped(true);
-    setExpiredMessage(OTP_EXPIRED_MESSAGE);
+    setTerminalState({ kind: 'expired', message: OTP_EXPIRED_MESSAGE });
   });
   useEffect(() => {
     if (otp && !otp.reference) codeInput.current?.focus();
@@ -174,15 +210,16 @@ export function useSignIn() {
   const isWaitingConflict = waitsForStaff && Boolean(verify.error?.message.includes(WAITING_FOR_STAFF));
   return {
     phoneInput, codeInput, phone, setPhone, otp, code, setCode, waitsForStaff, autoPollStopped,
-    isExpired: Boolean(expiredMessage),
+    isExpired: terminalState?.kind === 'expired',
+    terminalKind: terminalState?.kind ?? null,
     verify, request,
-    visibleVerifyError: expiredMessage ?? (isWaitingConflict ? undefined : verify.error?.message),
+    visibleVerifyError: terminalState?.message ?? (isWaitingConflict ? undefined : verify.error?.message),
     /** Sends only the digits, so a pasted "123 456" or "١٢٣-٤٥٦" works. */
     submitCode: (value: string) =>
       verify.mutate({ code: normalizeDigits(value).replace(/\D/g, ''), attemptId: attemptIdRef.current }),
     /** After a failure, checks once more and restarts the automatic checks. */
     retryCheck: () => {
-      setExpiredMessage(null);
+      setTerminalState(null);
       setAutoPollStopped(false);
       verify.mutate({ attemptId: attemptIdRef.current });
     },

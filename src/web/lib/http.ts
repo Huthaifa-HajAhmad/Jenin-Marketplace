@@ -9,6 +9,39 @@ export const WAKE_UP_MESSAGE_AR = 'الخادم يستيقظ الآن، حاول
 const NETWORK_ERROR_MESSAGE_AR = 'تعذّر الاتصال بالخادم. تحقّق من الإنترنت وحاول مرة أخرى.';
 const INVITE_STORAGE_KEY = 'jenin_invite_token';
 const PENDING_PHONE_STORAGE_KEY = 'jenin_pending_phone';
+const PENDING_GOOGLE_STORAGE_KEY = 'jenin:pending-google';
+const GOOGLE_LINK_OUTCOME_KEY = 'jenin:google-link-outcome';
+
+export type GoogleLinkOutcome = 'linked' | 'conflict' | 'admin_not_allowed';
+
+export interface PendingGoogleState {
+  label: string | null;
+  expiresAt: string;
+}
+
+function safeSessionGet(key: string): string | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSessionSet(key: string, value: string): void {
+  try {
+    if (typeof window !== 'undefined') window.sessionStorage.setItem(key, value);
+  } catch {
+    // Storage may be blocked in restricted in-app browsers.
+  }
+}
+
+function safeSessionRemove(key: string): void {
+  try {
+    if (typeof window !== 'undefined') window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore blocked storage.
+  }
+}
 
 export function safeStorageGet(key: string): string | null {
   try {
@@ -105,6 +138,7 @@ export interface PendingPhoneState {
   staffWhatsapp?: string;
   maskedDestination?: string;
   whatsappAutoVerify?: boolean;
+  adminApprovalRequired?: boolean;
 }
 
 export function savePendingPhoneState(state: PendingPhoneState): void {
@@ -130,6 +164,45 @@ export function readPendingPhoneState(nowMs = Date.now()): PendingPhoneState | n
 
 export function clearPendingPhoneState(): void {
   safeStorageRemove(PENDING_PHONE_STORAGE_KEY);
+}
+
+export function savePendingGoogleState(state: PendingGoogleState): void {
+  safeSessionSet(PENDING_GOOGLE_STORAGE_KEY, JSON.stringify(state));
+}
+
+export function readPendingGoogleState(nowMs = Date.now()): PendingGoogleState | null {
+  const raw = safeSessionGet(PENDING_GOOGLE_STORAGE_KEY);
+  if (!raw) return null;
+  let state: Partial<PendingGoogleState>;
+  try {
+    state = JSON.parse(raw) as Partial<PendingGoogleState>;
+  } catch {
+    clearPendingGoogleState();
+    return null;
+  }
+  if (!state || typeof state.expiresAt !== 'string' || !(Date.parse(state.expiresAt) > nowMs)) {
+    clearPendingGoogleState();
+    return null;
+  }
+  return { label: typeof state.label === 'string' ? state.label : null, expiresAt: state.expiresAt };
+}
+
+export function clearPendingGoogleState(): void {
+  safeSessionRemove(PENDING_GOOGLE_STORAGE_KEY);
+}
+
+export function saveGoogleLinkOutcome(outcome: GoogleLinkOutcome): void {
+  safeSessionSet(GOOGLE_LINK_OUTCOME_KEY, outcome);
+}
+
+export function readGoogleLinkOutcome(): GoogleLinkOutcome | null {
+  const value = safeSessionGet(GOOGLE_LINK_OUTCOME_KEY);
+  if (value === 'linked' || value === 'conflict' || value === 'admin_not_allowed') return value;
+  return null;
+}
+
+export function clearGoogleLinkOutcome(): void {
+  safeSessionRemove(GOOGLE_LINK_OUTCOME_KEY);
 }
 
 function toApiError(status: number, payload: unknown): ApiError {

@@ -46,6 +46,7 @@ async function signOutFromMenu(client: QueryClient) {
         <AccountMenu user={USER} counts={undefined} isStaff={false} />
         <Routes>
           <Route path="/" element={<p>الصفحة الرئيسية</p>} />
+          <Route path="/auth" element={<p>صفحة الدخول</p>} />
           <Route path="*" element={null} />
         </Routes>
       </MemoryRouter>
@@ -98,4 +99,14 @@ it('a browser push failure does not block sign-out', async () => {
 
   await waitFor(() => expect(screen.getByText('الصفحة الرئيسية')).toBeInTheDocument());
   expect(sent()).toEqual([['POST', '/api/auth/logout', JSON.stringify({})]]);
+});
+
+it('navigates to /auth after desktop sign-out when invite-only mode is active', async () => {
+  const { client } = signedInDevice();
+  client.setQueryData(queryKeys.me(), { user: USER, inviteOnly: true });
+
+  await signOutFromMenu(client);
+
+  await waitFor(() => expect(screen.getByText('صفحة الدخول')).toBeInTheDocument());
+  expect(client.getQueryData(queryKeys.me())).toEqual({ user: null, inviteOnly: true });
 });

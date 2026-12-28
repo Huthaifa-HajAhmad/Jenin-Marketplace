@@ -1,4 +1,4 @@
-import { GoogleAccess } from '@web/components/auth/GoogleAccess';
+import { GoogleAccess, GoogleLinkedCard } from '@web/components/auth/GoogleAccess';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, Layers, PlusCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -9,8 +9,19 @@ import { useEndSession } from '@web/components/auth/use-end-session';
 import { Badge, Button, Card } from '@web/components/ui';
 import { CountBadge } from '@web/components/ui/shell/CountBadge';
 import type { AuthUser } from '@web/lib/api';
+import {
+  clearGoogleLinkOutcome,
+  readGoogleLinkOutcome,
+  type GoogleLinkOutcome,
+} from '@web/lib/http';
 import { ACCOUNT_NAV, navCount } from '@web/lib/navigation';
 import { useNavCounts } from '@web/lib/use-shell';
+
+const GOOGLE_OUTCOME_NOTICES: Record<GoogleLinkOutcome, string> = {
+  linked: 'تم ربط حساب Google بحسابك تلقائياً.',
+  admin_not_allowed: 'حسابات الإدارة لا تدعم الربط مع Google.',
+  conflict: 'تم الدخول بنجاح، لكن تعذّر ربط Google لأن أحد الحسابين مرتبط بحساب آخر.',
+};
 
 function ProfileSummary({ user }: { user: AuthUser }) {
   const accountTypeLabel =
@@ -119,7 +130,11 @@ export function AccountHub({ user }: { user: AuthUser }) {
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
-  useEffect(() => heading.current?.focus(), []);
+  const [googleOutcome] = useState(() => readGoogleLinkOutcome());
+  useEffect(() => {
+    heading.current?.focus();
+    clearGoogleLinkOutcome();
+  }, []);
   const end = useEndSession();
   const closeEdit = (saved: boolean) => {
     setEditing(false);
@@ -140,6 +155,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
           حسابك موثّق وجاهز
         </h2>
         <ProfileSummary user={user} />
+        {googleOutcome && <NoticeBanner>{GOOGLE_OUTCOME_NOTICES[googleOutcome]}</NoticeBanner>}
         {profileSaved && !editing && <NoticeBanner>تم تحديث بيانات حسابك.</NoticeBanner>}
         {editing ? (
           <EditProfileForm
@@ -161,7 +177,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
             تعديل البيانات
           </Button>
         )}
-        {user.role === 'user' && (user.googleLinked ? <p role="status">حساب Google مرتبط.</p> : <GoogleAccess link />)}
+        {user.role === 'user' && (user.googleLinked ? <GoogleLinkedCard /> : <GoogleAccess link />)}
         <AccountRows user={user} />
         {user.role === 'admin' && <ChangePassword />}
         <Button

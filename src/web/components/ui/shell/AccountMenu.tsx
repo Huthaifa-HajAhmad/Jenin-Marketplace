@@ -13,6 +13,7 @@ import { CountBadge } from '@web/components/ui/shell/CountBadge';
 import type { AuthUser } from '@web/lib/api';
 import { ACCOUNT_NAV, navCount, type NavItem } from '@web/lib/navigation';
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
+import { useMe } from '@web/lib/use-shell';
 
 /** The first letter of the alias, shown in a round avatar. The dot says something is waiting in the account. */
 export function AvatarInitial({ name, hasNews = false }: { name: string; hasNews?: boolean }) {
@@ -69,6 +70,7 @@ function MenuLink({ item, count }: { item: NavItem; count: number }) {
 /** Sign-out stays inside the open menu, so a failed sign-out can show its reason there. */
 function SignOutItem() {
   const navigate = useNavigate();
+  const { data } = useMe();
   const signOut = useEndSession();
   return (
     <>
@@ -77,7 +79,7 @@ function SignOutItem() {
         disabled={signOut.isPending}
         onSelect={(event) => {
           event.preventDefault();
-          signOut.mutate(false, { onSuccess: () => navigate('/') });
+          signOut.mutate(false, { onSuccess: () => navigate(data?.inviteOnly ? '/auth' : '/') });
         }}
       >
         <LogOut aria-hidden="true" />

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
-import { saveProfile, type AuthUser } from '@web/lib/api';
+import { saveProfile, type AuthUser, type fetchMe } from '@web/lib/api';
+import { clearPendingGoogleState, readPendingGoogleState, saveGoogleLinkOutcome } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
+import { useMe } from '@web/lib/use-shell';
 
 export { OTHER_TOWN, TOWNS };
 
@@ -14,6 +16,7 @@ const PLACEHOLDER_ALIAS = /^مستخدم \d{4}$/;
 export function useProfileStep(user: AuthUser) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { data: meData } = useMe();
   const [aliasName, setAliasName] = useState(PLACEHOLDER_ALIAS.test(user.aliasName) ? '' : user.aliasName);
   const [town, setTown] = useState('');
   const [otherTown, setOtherTown] = useState('');
@@ -21,15 +24,32 @@ export function useProfileStep(user: AuthUser) {
   const area = (town === OTHER_TOWN ? otherTown : town).trim();
 
   const save = useMutation({
-    mutationFn: () => saveProfile({ aliasName: aliasName.trim(), area, isAdultConfirmed: true }),
+    mutationFn: () => {
+      const linkPendingGoogle = Boolean(meData?.pendingGoogle ?? readPendingGoogleState());
+      return saveProfile({
+        aliasName: aliasName.trim(),
+        area,
+        isAdultConfirmed: true,
+        ...(linkPendingGoogle ? { linkPendingGoogle: true } : {}),
+      });
+    },
     onSuccess: (res) => {
-      qc.setQueryData(queryKeys.me(), (old: object | undefined) => ({ ...old, user: res.user }));
+      clearPendingGoogleState();
+      if (res.googleLinkOutcome) {
+        saveGoogleLinkOutcome(res.googleLinkOutcome);
+      }
+      qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (old) => {
+        if (!old) return { user: res.user };
+        const next = { ...old, user: res.user };
+        delete next.pendingGoogle;
+        return next;
+      });
       navigate('/auth', { replace: true, state: { welcome: true } });
     },
   });
 
   return {
     aliasName, setAliasName, town, setTown, otherTown, setOtherTown, isAdult, setIsAdult, area, save,
-    canSave: aliasName.trim().length >= 2 && area.length >= 2 && isAdult && !save.isPending,
+    canSave: aliasName.trim().length >= 2 && area.length >= 2 && area !== OTHER_TOWN && isAdult && !save.isPending,
   };
 }
