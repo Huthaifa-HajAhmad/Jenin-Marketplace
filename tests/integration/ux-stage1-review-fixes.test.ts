@@ -310,3 +310,65 @@ it('M5 & M6: cancel returns 409 on submitted and distinct states; nav-counts cou
   const counts = await (await app.request('/api/nav-counts', { headers: { cookie: buyerCookie } })).json() as { buyerActionable?: number };
   expect(counts.buyerActionable).toBe(1);
 });
+
+it('blocks silent checkout price increases when offer expires and requires expectedItemsAgorot confirmation', async () => {
+  const { app, db, mkUser, mkListing, now, postJson } = setup();
+  mkUser('sel', '+970599000050');
+  const buyerCookie = mkUser('buy', '+970599000051');
+  mkListing('lst_p', 'sel', { negotiable: true });
+  const past = new Date(now().getTime() - 60_000).toISOString();
+  const future = new Date(now().getTime() + 60 * 60_000).toISOString();
+  db.db.insert(offers).values({
+    id: 'off_p', listingId: 'lst_p', variantId: 'var_lst_p', buyerId: 'buy', sellerId: 'sel',
+    offeredPriceAgorot: 7000, counterPriceAgorot: null, agreedPriceAgorot: 7000, turn: 'buyer',
+    status: 'accepted', maxQuantity: 1, expiresAt: future, acceptedCheckoutExpiresAt: past,
+    createdAt: now().toISOString(), updatedAt: now().toISOString(),
+  }).run();
+  db.db.insert(cartItems).values({
+    id: 'ci_p', userId: 'buy', listingId: 'lst_p', variantId: 'var_lst_p', quantity: 1, offerId: 'off_p', createdAt: now().toISOString(),
+  }).run();
+
+  // Omitted expectedItemsAgorot must reject without creating hold or clearing offer
+  const omitted = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'shop_pickup' });
+  expect([409, 410]).toContain(omitted.status);
+  expect(db.db.select().from(checkoutSessions).all()).toHaveLength(0);
+  expect(db.db.select().from(cartItems).where(eq(cartItems.id, 'ci_p')).get()?.offerId).toBe('off_p');
+
+  // Stale expectedItemsAgorot (7000) must reject with 409 CART_PRICE_CHANGED
+  const stale = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'shop_pickup', expectedItemsAgorot: 7000 });
+  expect(stale.status).toBe(409);
+  expect(((await stale.json()) as { code?: string }).code).toBe('CART_PRICE_CHANGED');
+  expect(db.db.select().from(checkoutSessions).all()).toHaveLength(0);
+  expect(db.db.select().from(cartItems).where(eq(cartItems.id, 'ci_p')).get()?.offerId).toBe('off_p');
+
+  // Confirmed expectedItemsAgorot (10000) succeeds, clears stale offer_id, and holds at regular price
+  const confirmed = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'shop_pickup', expectedItemsAgorot: 10000 });
+  expect(confirmed.status).toBe(201);
+  expect(db.db.select().from(cartItems).where(eq(cartItems.id, 'ci_p')).get()?.offerId).toBeNull();
+  expect(app).toBeDefined();
+});
+
+it('shows the locked held offer price on GET /api/cart after the offer deadline passes', async () => {
+  const { app, db, mkUser, mkListing, now, advanceMinutes, postJson } = setup();
+  mkUser('sel', '+970599000060');
+  const buyerCookie = mkUser('buy', '+970599000061');
+  mkListing('lst_hold', 'sel', { negotiable: true });
+  const soonIso = new Date(now().getTime() + 2 * 60_000).toISOString();
+  db.db.insert(offers).values({
+    id: 'off_hold', listingId: 'lst_hold', variantId: 'var_lst_hold', buyerId: 'buy', sellerId: 'sel',
+    offeredPriceAgorot: 7000, counterPriceAgorot: null, agreedPriceAgorot: 7000, turn: 'buyer',
+    status: 'accepted', maxQuantity: 1, expiresAt: soonIso, acceptedCheckoutExpiresAt: soonIso,
+    createdAt: now().toISOString(), updatedAt: now().toISOString(),
+  }).run();
+  await postJson('/api/cart/items', buyerCookie, { listingId: 'lst_hold', variantId: 'var_lst_hold', quantity: 1, offerId: 'off_hold' });
+  const startRes = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'shop_pickup', expectedItemsAgorot: 7000 });
+  expect(startRes.status).toBe(201);
+
+  advanceMinutes(5);
+  const cart = await (await app.request('/api/cart', { headers: { cookie: buyerCookie } })).json() as {
+    groups: Array<{ items: Array<{ unitPriceAgorot: number; offerId: string | null; offerExpired?: boolean; offerNoticeAr?: string }> }>;
+  };
+  expect(cart.groups[0]?.items[0]).toMatchObject({ unitPriceAgorot: 7000, offerId: 'off_hold' });
+  expect(cart.groups[0]?.items[0]?.offerExpired).toBeFalsy();
+  expect(cart.groups[0]?.items[0]?.offerNoticeAr).toBeUndefined();
+});

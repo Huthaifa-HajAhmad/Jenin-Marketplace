@@ -322,7 +322,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
       userOrRes.id,
       parsed.data,
     );
-    if (!res.ok) return c.json({ error: res.error }, res.status);
+    if (!res.ok) return c.json({ error: res.error, ...('code' in res ? { code: res.code } : {}) }, res.status);
     return c.json(res, 201);
   });
 

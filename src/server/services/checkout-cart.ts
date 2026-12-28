@@ -6,7 +6,7 @@ import { cartItems, checkoutSessions, listingVariants, listings, users } from '.
 import { expireStaleHolds, getVariantAvailability } from './inventory-service';
 
 import { cancelActiveSessionInTx } from './checkout-cancel';
-import { getBuyerFulfillmentRestriction, resolveValidOffer, type CheckoutLineRequest, type CheckoutServiceDeps } from './checkout-helpers';
+import { getBuyerFulfillmentRestriction, resolveValidOffer, type CheckoutLineRequest, type CheckoutServiceDeps, type SnapshotItem } from './checkout-helpers';
 
 export function addToCart(
   deps: CheckoutServiceDeps,
@@ -159,12 +159,37 @@ export function getCartGroupedBySeller(deps: CheckoutServiceDeps, userId: string
     }
   >();
 
+  const heldRow = deps.sqlite
+    .prepare<[string, string], { items_snapshot_json: string }>(
+      `SELECT items_snapshot_json FROM checkout_sessions
+       WHERE buyer_id = ? AND status = 'active' AND expires_at > ?
+       ORDER BY created_at DESC LIMIT 1`,
+    )
+    .get(userId, nowIso);
+  const heldByVariant = new Map<string, SnapshotItem>();
+  if (heldRow) {
+    try {
+      const snaps = JSON.parse(heldRow.items_snapshot_json) as SnapshotItem[];
+      if (Array.isArray(snaps)) {
+        for (const snap of snaps) {
+          if (snap?.variantId) heldByVariant.set(snap.variantId, snap);
+        }
+      }
+    } catch {
+      // Ignore malformed historical snapshots.
+    }
+  }
+
   for (const r of rows) {
     let unitPrice = r.variantPriceAgorot ?? r.listingPriceAgorot;
     let validOfferId: string | null = null;
     let offerExpired = false;
     let offerNoticeAr: string | undefined;
-    if (r.offerId) {
+    const heldSnap = heldByVariant.get(r.variantId);
+    if (r.offerId && heldSnap && heldSnap.offerId === r.offerId && r.quantity <= heldSnap.quantity) {
+      unitPrice = heldSnap.unitPriceAgorot;
+      validOfferId = r.offerId;
+    } else if (r.offerId) {
       const offerCheck = resolveValidOffer(deps.db, {
         offerId: r.offerId,
         buyerId: userId,

@@ -56,6 +56,7 @@ export function removeCartItem(cartItemId: string) {
 
 export function startCheckout(payload: {
   fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
+  expectedItemsAgorot?: number;
   items?: Array<{ listingId: string; variantId: string; quantity: number; offerId?: string }>;
 }) {
   return apiFetch<{

@@ -11,6 +11,7 @@ export function startCheckout(
   buyerId: string,
   params: {
     fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
+    expectedItemsAgorot?: number;
     items?: CheckoutLineRequest[];
   },
 ) {
@@ -58,6 +59,7 @@ export function startCheckout(
 
     const snapshots: SnapshotItem[] = [];
     const inspectionIdsToConvert: string[] = [];
+    const staleCartOffersToClear: Array<{ cartItemId: string; offerId: string }> = [];
 
     for (const req of lineRequests) {
       const listing = deps.db.select().from(listings).where(eq(listings.id, req.listingId)).get();
@@ -138,10 +140,8 @@ export function startCheckout(
           nowIso,
         });
         if (!offerCheck.ok) {
-          if (fromDbCart && req.cartItemId) {
-            deps.sqlite
-              .prepare('UPDATE cart_items SET offer_id = NULL WHERE id = ? AND offer_id = ?')
-              .run(req.cartItemId, req.offerId);
+          if (fromDbCart && req.cartItemId && params.expectedItemsAgorot !== undefined) {
+            staleCartOffersToClear.push({ cartItemId: req.cartItemId, offerId: req.offerId });
           } else {
             return offerCheck;
           }
@@ -179,6 +179,22 @@ export function startCheckout(
         offerId: usedOfferId,
         inspectionId: myInspectionHold?.inspection_id ?? null,
       });
+    }
+
+    const actualItemsAgorot = snapshots.reduce((sum, s) => sum + s.unitPriceAgorot * s.quantity, 0);
+    if (params.expectedItemsAgorot !== undefined && actualItemsAgorot !== params.expectedItemsAgorot) {
+      return {
+        ok: false as const,
+        status: 409 as const,
+        code: 'CART_PRICE_CHANGED' as const,
+        error: 'تغيّر إجمالي السلة بعد انتهاء السعر المتفق عليه أو تحديث السعر. راجع الإجمالي المحدّث ثم اضغط للمتابعة.',
+      };
+    }
+
+    for (const stale of staleCartOffersToClear) {
+      deps.sqlite
+        .prepare('UPDATE cart_items SET offer_id = NULL WHERE id = ? AND offer_id = ?')
+        .run(stale.cartItemId, stale.offerId);
     }
 
     const checkoutSessionId = `chk_${crypto.randomUUID()}`;

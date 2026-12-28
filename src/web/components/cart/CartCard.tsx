@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { cartTotals } from '@web/components/cart/cart-totals';
 import { CartGroups } from '@web/components/cart/CartGroups';
 import { CartSummary } from '@web/components/cart/CartSummary';
-import { FulfillmentChooser } from '@web/components/cart/FulfillmentChooser';
+import { FulfillmentChooser, type FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
 import type { CartCheckoutState } from '@web/components/cart/use-cart-checkout';
 import { Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
 import { useShop } from '@web/lib/shop-api';
@@ -32,10 +32,14 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
     );
   }
   if (isHeld) {
+    const heldMethod = (page.session.activeSession?.fulfillmentMethod as FulfillmentMethod | undefined) ?? activeMethod;
     return (
       <Card aria-labelledby="cart-title" className="space-y-5">
         <PageTitle id="cart-title" icon={ShoppingBag}>سلة المشتريات</PageTitle>
         <CartGroups groups={groups} isHeld onRemoved={page.onItemRemoved} />
+        <div className="border-t border-line pt-4">
+          <CartSummary totals={cartTotals(groups, heldMethod, parcelFeeAgorot)} />
+        </div>
       </Card>
     );
   }

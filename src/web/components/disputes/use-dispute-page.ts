@@ -80,10 +80,12 @@ export function useDisputePage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
   const orderIdParam = searchParams.get('orderId')?.trim() || null;
+  const disputeIdParam = searchParams.get('disputeId')?.trim() || null;
   const [hasManualSelection, setHasManualSelection] = useState(false);
-  const [seenOrderParam, setSeenOrderParam] = useState(orderIdParam);
-  if (seenOrderParam !== orderIdParam) {
-    setSeenOrderParam(orderIdParam);
+  const [seenLinkParam, setSeenLinkParam] = useState(`${orderIdParam ?? ''}|${disputeIdParam ?? ''}`);
+  const linkKey = `${orderIdParam ?? ''}|${disputeIdParam ?? ''}`;
+  if (seenLinkParam !== linkKey) {
+    setSeenLinkParam(linkKey);
     setHasManualSelection(false);
   }
   const feedback = useActionFeedback();
@@ -96,6 +98,7 @@ export function useDisputePage() {
   const intake = useComplaintIntake(feedback, refresh);
   useOrderIdParam({
     orderIdParam,
+    disputeIdParam,
     orders: lists.orders.data?.items,
     mine: lists.mine.data?.items,
     staff: lists.staff.data?.items,

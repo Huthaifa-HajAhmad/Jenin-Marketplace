@@ -14,7 +14,7 @@ import { normalizeDigits } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
 
 const WAITING_FOR_STAFF = 'بانتظار تأكيد الموظف';
-const OTP_EXPIRED_MESSAGE = 'انتهت مهلة تأكيد الرقم (30 دقيقة). ابدأ من جديد أو تواصل مع الإدارة.';
+export const OTP_EXPIRED_MESSAGE = 'انتهت مهلة تأكيد الرقم (30 دقيقة). ابدأ من جديد أو تواصل مع الإدارة.';
 
 /** What the server sent after "continue": a request for an admin's password, a WhatsApp reference, or (in local development) the code itself. */
 export type OtpStep = {
@@ -43,7 +43,7 @@ function restoredOtpStep(restored: PendingPhoneState | null): OtpStep | null {
   };
 }
 
-function useOtpExpiryTimer(
+export function useOtpExpiryTimer(
   waitsForStaff: boolean,
   stopped: boolean,
   expiresAt: string | undefined,

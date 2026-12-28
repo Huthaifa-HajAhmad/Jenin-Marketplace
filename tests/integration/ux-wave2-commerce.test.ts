@@ -191,7 +191,7 @@ it('expires stale accepted offers, clears expired cart offer refs, and lets buye
   const s1 = await app.request('/api/checkout/start', {
     method: 'POST',
     headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: buyerCookie },
-    body: JSON.stringify({ fulfillmentMethod: 'shop_pickup' }),
+    body: JSON.stringify({ fulfillmentMethod: 'shop_pickup', expectedItemsAgorot: 10000 }),
   });
   expect(s1.status).toBe(201);
   expect(db.db.select().from(cartItems).all()[0]?.offerId).toBeNull();

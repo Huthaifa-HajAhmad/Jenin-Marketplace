@@ -162,3 +162,104 @@ it('L2: focuses WhatsApp waiting status and keeps phone-verified notice mounted 
   clearWelcomePending();
   expect(isOnboardingView({ id: 'usr_a', isAdultConfirmed: true }, null)).toBe(false);
 });
+
+it('shows CartSummary total during active hold and refreshes cart on 409 price change', async () => {
+  registerCheckoutHold({
+    checkoutSessionId: 'chk_tot',
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    fulfillmentMethod: 'shop_pickup',
+  });
+  renderRoute('/cart', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: BUYER, pilotPayments: 'cash_only' });
+    if (url.startsWith('/api/cart')) {
+      return Response.json({
+        groups: [{
+          sellerId: 's1', sellerDisplayName: 'سارة', sellerChannel: 'personal', serviceMode: 'self',
+          items: [{
+            cartItemId: 'c1', listingId: 'l1', variantId: 'v1', titleAr: 'معطف', sizeLabel: 'M', colorAr: 'أسود',
+            quantity: 1, unitPriceAgorot: 7000, availableStock: 0, offerId: 'off_1', thumbUrl: null,
+          }],
+        }],
+      });
+    }
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByText('الإجمالي')).toBeVisible();
+  expect(screen.getAllByText('₪70').length).toBeGreaterThanOrEqual(2);
+  cleanup();
+  clearCheckoutHold();
+
+  let cartFetches = 0;
+  renderRoute('/cart', (url, init) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: BUYER, pilotPayments: 'cash_only' });
+    if (url.startsWith('/api/cart')) {
+      cartFetches += 1;
+      const expired = cartFetches > 1;
+      return Response.json({
+        groups: [{
+          sellerId: 's1', sellerDisplayName: 'سارة', sellerChannel: 'personal', serviceMode: 'self',
+          items: [{
+            cartItemId: 'c1', listingId: 'l1', variantId: 'v1', titleAr: 'معطف', sizeLabel: 'M', colorAr: 'أسود',
+            quantity: 1, unitPriceAgorot: expired ? 10000 : 7000, availableStock: 1, offerId: expired ? null : 'off_1',
+            ...(expired ? { offerExpired: true, offerNoticeAr: 'انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.' } : {}),
+            thumbUrl: null,
+          }],
+        }],
+      });
+    }
+    if (url === '/api/checkout/start' && init?.method === 'POST') {
+      return Response.json({ error: 'تغيّر إجمالي السلة بعد انتهاء السعر المتفق عليه.', code: 'CART_PRICE_CHANGED' }, { status: 409 });
+    }
+    return Response.json({ items: [] });
+  });
+  fireEvent.click(await screen.findByRole('button', { name: /حجز القطع لمدة 10 دقائق/ }));
+  expect(await screen.findByText('انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.')).toBeVisible();
+  expect(screen.getByRole('alert')).toHaveTextContent('تغيّر إجمالي السلة');
+});
+
+it('hides obsolete WhatsApp link and retry button when in-account phone request expires (410)', async () => {
+  renderRoute('/auth', (url, init) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: { ...BUYER, phoneVerified: false, googleLinked: true } });
+    if (url === '/api/auth/request-otp' && init?.method === 'POST') {
+      return Response.json({ reference: 'ref_exp', staffWhatsapp: '970599000000', expiresAt: new Date(Date.now() + 600_000).toISOString() });
+    }
+    if (url === '/api/auth/verify-otp' && init?.method === 'POST') {
+      return Response.json({ error: 'انتهت مهلة تأكيد الرقم.' }, { status: 410 });
+    }
+    return Response.json({ items: [] });
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'تأكيد رقم الهاتف' }));
+  fireEvent.change(screen.getByLabelText('رقم هاتفك الحالي أو الصحيح'), { target: { value: '0599111222' } });
+  fireEvent.click(screen.getByRole('button', { name: 'إرسال طلب التأكيد' }));
+  expect(await screen.findByRole('button', { name: 'طلب تأكيد جديد' })).toBeVisible();
+  expect(screen.queryByRole('link', { name: /افتح واتساب للتأكيد/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'إعادة الفحص' })).not.toBeInTheDocument();
+});
+
+it('selects the linked complaint on /disputes?disputeId=dsp_2 and switches staff tab when needed', async () => {
+  const STAFF = { ...BUYER, id: 'usr_st', role: 'staff' as const };
+  const makeCase = (id: string, orderId: string, summary: string) => ({
+    id, orderId, openedById: 'usr_x', buyerId: 'usr_x', sellerId: 'usr_y',
+    reason: 'not_as_described', requestedRemedy: 'full_refund',
+    primaryTitleAr: `طلب ${orderId}`, detailsAr: summary, disputedAmountAgorot: 9000,
+    status: 'open', holdActive: true, refundProcessingStatus: 'none',
+    responseDueAt: new Date(Date.now() + 86_400_000).toISOString(),
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  });
+  renderRoute('/disputes?disputeId=dsp_2', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: STAFF });
+    if (url.startsWith('/api/disputes/orders')) return Response.json({ items: [] });
+    if (url.startsWith('/api/disputes/mine')) return Response.json({ items: [] });
+    if (url.startsWith('/api/admin/disputes')) {
+      return Response.json({ items: [makeCase('dsp_1', 'ord_1', 'الشكوى الأولى'), makeCase('dsp_2', 'ord_2', 'الشكوى المستهدفة')] });
+    }
+    if (url.startsWith('/api/disputes/dsp_2')) {
+      return Response.json({ dispute: makeCase('dsp_2', 'ord_2', 'تفاصيل الشكوى الثانية'), messages: [], order: null, buyerReliability: null });
+    }
+    if (url.startsWith('/api/disputes/dsp_1')) {
+      return Response.json({ dispute: makeCase('dsp_1', 'ord_1', 'تفاصيل الشكوى الأولى'), messages: [], order: null, buyerReliability: null });
+    }
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByText('تفاصيل الشكوى الثانية')).toBeVisible();
+});

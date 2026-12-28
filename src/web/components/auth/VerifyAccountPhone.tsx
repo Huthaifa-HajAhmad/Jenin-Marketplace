@@ -7,9 +7,11 @@ import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { CODE_LENGTH, CodeInput } from '@web/components/auth/onboarding/CodeInput';
 import { WhatsappGlyph } from '@web/components/auth/onboarding/hero-glyphs';
 import { useStaffConfirmationPoll } from '@web/components/auth/use-staff-confirmation-poll';
+import { OTP_EXPIRED_MESSAGE, useOtpExpiryTimer } from '@web/components/auth/use-sign-in';
 import { Button, CONTROL_CLASS, buttonClass } from '@web/components/ui';
 import { requestOtp, verifyOtp, type fetchMe } from '@web/lib/api';
 import { normalizeDigits } from '@web/lib/formatters';
+import { ApiError } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
 
 const WAITING_FOR_STAFF = 'بانتظار تأكيد الموظف';
@@ -18,6 +20,7 @@ interface ActiveRequest {
   phone: string;
   reference?: string;
   staffWhatsapp?: string;
+  expiresAt?: string;
   devCode?: string;
 }
 
@@ -38,6 +41,7 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
   const [code, setCode] = useState('');
   const [active, setActive] = useState<ActiveRequest | null>(null);
   const [pollStopped, setPollStopped] = useState(false);
+  const [terminalError, setTerminalError] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
 
   const phoneValid = parsePalestinePhone(phone) !== null;
@@ -48,10 +52,12 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
     onSuccess: (res) => {
       setCode('');
       setPollStopped(false);
+      setTerminalError(null);
       setActive({
         phone: phone.trim(),
         reference: res.reference,
         staffWhatsapp: res.staffWhatsapp,
+        expiresAt: res.expiresAt,
         devCode: res.devCode,
       });
     },
@@ -63,6 +69,7 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
       setVerified(true);
       setOpen(false);
       setActive(null);
+      setTerminalError(null);
       qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (current) =>
         current ? { ...current, user: res.user } : res);
       void qc.invalidateQueries({ queryKey: queryKeys.me() });
@@ -70,15 +77,24 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
     },
     onError: (err) => {
       if (waitsForStaff && err.message.includes(WAITING_FOR_STAFF)) return;
-      if (waitsForStaff) setPollStopped(true);
+      if (waitsForStaff) {
+        setPollStopped(true);
+        if (err instanceof ApiError && [400, 403, 410].includes(err.status)) {
+          setTerminalError(err.message);
+        }
+      }
     },
   });
 
   useStaffConfirmationPoll({
     waitsForStaff,
-    stopped: pollStopped || verified,
+    stopped: pollStopped || Boolean(terminalError) || verified,
     isChecking: verify.isPending,
     check: () => verify.mutate(''),
+  });
+  useOtpExpiryTimer(waitsForStaff, Boolean(terminalError) || verified, active?.expiresAt, () => {
+    setPollStopped(true);
+    setTerminalError(OTP_EXPIRED_MESSAGE);
   });
 
   useEffect(() => {
@@ -92,7 +108,8 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
   }
 
   const isWaitingError = waitsForStaff && Boolean(verify.error?.message.includes(WAITING_FOR_STAFF));
-  const visibleError = request.error?.message ?? (isWaitingError ? undefined : verify.error?.message);
+  const visibleError = terminalError ?? request.error?.message ?? (isWaitingError ? undefined : verify.error?.message);
+  const restart = () => { setActive(null); setTerminalError(null); setCode(''); verify.reset(); request.reset(); };
 
   if (!open) {
     return (
@@ -115,17 +132,7 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
     <div id="verify-account-phone" className="space-y-3 rounded-tile bg-sunken p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-subhead font-semibold text-ink">تأكيد رقم الهاتف</h3>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setOpen(false);
-            setActive(null);
-            request.reset();
-            verify.reset();
-          }}
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={() => { setOpen(false); restart(); }}>
           إغلاق
         </Button>
       </div>
@@ -164,31 +171,38 @@ export function VerifyAccountPhone({ onVerified }: { onVerified?: () => void }) 
         </form>
       ) : waitsForStaff ? (
         <div className="space-y-3">
-          <p ref={waitingRef} role="status" tabIndex={-1} className="flex items-center gap-2 text-caption font-semibold text-ink outline-none">
-            <CheckCircle2 className="size-4 text-brand" aria-hidden="true" />
-            <span>بانتظار تأكيد الإدارة للرقم <bdi dir="ltr">{active.phone}</bdi></span>
-          </p>
-          <a
-            href={`https://wa.me/${active.staffWhatsapp}?text=${encodeURIComponent(buildVerifyMessage(active.reference ?? ''))}`}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClass({ className: 'w-full bg-brand hover:bg-brand-hover' })}
-          >
-            <WhatsappGlyph className="size-4" />
-            افتح واتساب للتأكيد
-          </a>
-          <p className="text-caption text-ink-muted">
-            الرمز: <bdi dir="ltr" className="font-semibold text-ink tabular-nums">{phoneRequestCode(active.reference ?? '')}</bdi>
-          </p>
-          <ErrorBanner message={visibleError} />
-          {pollStopped && (
-            <Button type="button" variant="secondary" size="sm" onClick={() => { setPollStopped(false); verify.mutate(''); }}>
-              إعادة الفحص
-            </Button>
+          {terminalError ? (
+            <>
+              <ErrorBanner message={visibleError} />
+              <Button type="button" variant="secondary" size="sm" onClick={restart}>طلب تأكيد جديد</Button>
+            </>
+          ) : (
+            <>
+              <p ref={waitingRef} role="status" tabIndex={-1} className="flex items-center gap-2 text-caption font-semibold text-ink outline-none">
+                <CheckCircle2 className="size-4 text-brand" aria-hidden="true" />
+                <span>بانتظار تأكيد الإدارة للرقم <bdi dir="ltr">{active.phone}</bdi></span>
+              </p>
+              <a
+                href={`https://wa.me/${active.staffWhatsapp}?text=${encodeURIComponent(buildVerifyMessage(active.reference ?? ''))}`}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonClass({ className: 'w-full bg-brand hover:bg-brand-hover' })}
+              >
+                <WhatsappGlyph className="size-4" />
+                افتح واتساب للتأكيد
+              </a>
+              <p className="text-caption text-ink-muted">
+                الرمز: <bdi dir="ltr" className="font-semibold text-ink tabular-nums">{phoneRequestCode(active.reference ?? '')}</bdi>
+              </p>
+              <ErrorBanner message={visibleError} />
+              {pollStopped && (
+                <Button type="button" variant="secondary" size="sm" onClick={() => { setPollStopped(false); verify.mutate(''); }}>
+                  إعادة الفحص
+                </Button>
+              )}
+              <Button type="button" variant="ghost" size="sm" onClick={restart}>تغيير الرقم</Button>
+            </>
           )}
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setActive(null); verify.reset(); }}>
-            تغيير الرقم
-          </Button>
         </div>
       ) : (
         <form
