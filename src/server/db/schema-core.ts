@@ -28,6 +28,11 @@ export const users = sqliteTable('users', {
   createdAt: text('created_at').notNull(),
 });
 
+export const googleAccounts = sqliteTable('google_accounts', {
+  subject: text('subject').primaryKey(),
+  userId: text('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+});
+
 export const sessions = sqliteTable('sessions', {
   id: text('id').primaryKey(),
   tokenHash: text('token_hash').notNull().unique(),

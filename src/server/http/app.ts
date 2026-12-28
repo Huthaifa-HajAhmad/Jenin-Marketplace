@@ -19,6 +19,7 @@ import { getPublicListingById, type PublicListingDto } from '../services/listing
 import { getAuthenticatedUser, createCsrfOriginMiddleware, type AppDependencies } from './context';
 import { registerAdminRoutes } from './routes/admin-routes';
 import { registerAdminsRoutes } from './routes/admins-routes';
+import { registerGoogleRoutes } from './routes/google-routes';
 import { registerAuthRoutes } from './routes/auth-routes';
 import { registerWhatsappWebhookRoutes } from './routes/whatsapp-webhook-routes';
 import { registerCommerceRoutes } from './routes/commerce-routes';
@@ -129,7 +130,7 @@ export function createApp(deps: AppDependencies): Hono {
   app.use('/api/*', createCsrfOriginMiddleware(deps));
 
   if (deps.config?.inviteOnly) {
-    const signIn = new Set(['/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/password-sign-in', '/api/auth/logout', '/api/webhooks/whatsapp']);
+    const signIn = new Set(['/api/auth/google', '/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/password-sign-in', '/api/auth/logout', '/api/webhooks/whatsapp']);
     app.use('*', async (c, next) => {
       const route = c.req.path;
       if (signIn.has(route)) return next();
@@ -145,13 +146,14 @@ export function createApp(deps: AppDependencies): Hono {
       if (user && deps.sqlite.prepare('SELECT 1 FROM pilot_invitations WHERE user_id = ?').get(user.id)) {
         return next();
       }
-      if (route === '/api/auth/me') return c.json({ user: null });
+      if (route === '/api/auth/me') return c.json({ user: null, googleClientId: deps.config?.googleClientId });
       if (!api) return c.redirect('/auth');
       return c.json({ error: invitationRequired.error }, 403);
     });
   }
 
   registerAuthRoutes(app, deps);
+  registerGoogleRoutes(app, deps);
   registerPasswordRoutes(app, deps);
   registerListingRoutes(app, deps);
   registerCommerceRoutes(app, deps);

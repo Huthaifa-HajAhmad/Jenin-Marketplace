@@ -14,9 +14,10 @@ const MEMBER = {
 const FIRST = 'أم محمد تبيع فستاناً لبسته مرة واحدة';
 const SECOND = 'أبو خليل يخفّض جاكيتات الموسم الماضي';
 
-function openAuth(path = '/auth', user: typeof MEMBER | null = null) {
+function openAuth(path = '/auth', user: typeof MEMBER | null = null, googleClientId?: string) {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-    Response.json(String(input).startsWith('/api/auth/me') ? { user } : { items: [] })));
+    Response.json(String(input) === '/api/auth/google' ? { user: { ...MEMBER, googleLinked: true }, googleClientId } :
+      String(input).startsWith('/api/auth/me') ? { user, googleClientId } : { items: [] })));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter>
@@ -28,13 +29,18 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 beforeEach(() => window.localStorage.clear());
 afterEach(() => {
   cleanup();
+  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => script.remove());
+  window.location.hash = '';
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-it('tells a first-time visitor four scenes, then asks for the phone number', async () => {
+it('introduces the market before offering four optional scenes', async () => {
   openAuth();
-  expect(await screen.findByRole('heading', { name: FIRST })).toHaveFocus();
+  expect(await screen.findByText(/الدعوة/, {}, { timeout: 5000 })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: FIRST })).toBeNull();
+  press('كيف يعمل السوق؟');
+  expect(screen.getByRole('heading', { name: FIRST })).toHaveFocus();
   expect(screen.queryByRole('button', { name: 'المشهد السابق' })).not.toBeInTheDocument();
   press('التالي');
   expect(screen.getByRole('heading', { name: SECOND })).toHaveFocus();
@@ -48,8 +54,7 @@ it('tells a first-time visitor four scenes, then asks for the phone number', asy
 
 it('can be skipped at once, and does not come back on the next visit', async () => {
   openAuth();
-  await screen.findByRole('heading', { name: FIRST });
-  press('تخطٍّ');
+  fireEvent.click(await screen.findByRole('button', { name: 'المتابعة برقم الهاتف' }));
   expect(screen.getByLabelText('رقم هاتفك')).toBeInTheDocument();
   cleanup();
   openAuth();
@@ -59,8 +64,7 @@ it('can be skipped at once, and does not come back on the next visit', async () 
 
 it('can be replayed from the phone step without losing a typed number', async () => {
   openAuth();
-  await screen.findByRole('heading', { name: FIRST });
-  press('تخطٍّ');
+  fireEvent.click(await screen.findByRole('button', { name: 'المتابعة برقم الهاتف' }));
   fireEvent.change(screen.getByLabelText('رقم هاتفك'), { target: { value: '0591234567' } });
   press('كيف يعمل السوق؟');
   expect(screen.getByRole('heading', { name: FIRST })).toBeInTheDocument();
@@ -69,7 +73,7 @@ it('can be replayed from the phone step without losing a typed number', async ()
 });
 
 it('never stands between a visitor and a sign-in that has already started', async () => {
-  savePendingPhoneState({ phone: '0591234567', expiresAt: '2099-01-01T00:00:00.000Z', reference: 'ref', staffWhatsapp: '970591111111' });
+  savePendingPhoneState({ phone: '0591234567', expiresAt: new Date(Date.now() + 60000).toISOString(), reference: 'ref', staffWhatsapp: '970591111111' });
   openAuth();
   expect(await screen.findByRole('link', { name: /افتح واتساب/ })).toBeInTheDocument();
   // Changing the number returns to the phone step, not to a story that was never opened.
@@ -77,10 +81,11 @@ it('never stands between a visitor and a sign-in that has already started', asyn
   expect(screen.getByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
-it('is told to an invited visitor, whose invitation still works afterwards', async () => {
+it('preserves an invitation through the optional tour', async () => {
   window.location.hash = '#invite=invite_abc';
   openAuth('/auth#invite=invite_abc');
-  await screen.findByRole('heading', { name: FIRST });
+  expect(await screen.findByText(/وصلنا رابط الدعوة/)).toBeVisible();
+  press('كيف يعمل السوق؟');
   press('تخطٍّ');
   fireEvent.change(screen.getByLabelText('رقم هاتفك'), { target: { value: '0591234567' } });
   press('متابعة');
@@ -93,8 +98,7 @@ it('does not block sign-in when the browser refuses to store anything', async ()
   vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
   openAuth();
-  await screen.findByRole('heading', { name: FIRST });
-  press('تخطٍّ');
+  fireEvent.click(await screen.findByRole('button', { name: 'المتابعة برقم الهاتف' }));
   expect(screen.getByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
@@ -117,7 +121,7 @@ function swipe(pictureName: RegExp, from: number, to: number, { down = 0, button
 
 it('turns with a swipe, the way Arabic pages turn', async () => {
   openAuth();
-  await screen.findByRole('heading', { name: FIRST });
+  fireEvent.click(await screen.findByRole('button', { name: 'كيف يعمل السوق؟' }));
   // Mostly downwards, with the right mouse button, or with a second finger: none of these turns the page.
   swipe(/أم محمد تصوّر/, 100, 220, { down: 200 });
   swipe(/أم محمد تصوّر/, 100, 220, { button: 2 });
@@ -134,4 +138,44 @@ it('turns with a swipe, the way Arabic pages turn', async () => {
   expect(screen.getByRole('heading', { name: SECOND })).toBeInTheDocument();
   swipe(/أبو خليل/, 220, 100);
   expect(screen.getByRole('heading', { name: FIRST })).toBeInTheDocument();
+});
+
+it('removes both contact links on expiry and discards the request on reload', async () => {
+  savePendingPhoneState({ phone: '0591234567', expiresAt: new Date(Date.now() + 600).toISOString(), reference: 'ref', staffWhatsapp: '970591111111' });
+  openAuth();
+  await screen.findByRole('link', { name: /افتح واتساب/ });
+  await screen.findByText('ابدأ من جديد', {}, { timeout: 2500 });
+  expect(screen.queryByRole('link', { name: /افتح واتساب|اتصل بالمحل/ })).toBeNull();
+  cleanup();
+  openAuth();
+  expect(await screen.findByText('المتابعة برقم الهاتف')).toBeVisible();
+});
+
+it('only loads Google when configured and keeps phone sign-in available', async () => {
+  const script = () => document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+  openAuth();
+  await screen.findByText('المتابعة برقم الهاتف');
+  expect(script()).toBeNull();
+  cleanup();
+  openAuth('/auth', null, 'pilot.apps.googleusercontent.com');
+  await waitFor(() => expect(script()).not.toBeNull());
+  fireEvent.load(script()!);
+  expect(script()).toBeNull();
+  expect(await screen.findByText(/تعذّر تحميل Google/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'المتابعة برقم الهاتف' })).toBeEnabled();
+});
+
+it('opens a linked account when Google returns a credential', async () => {
+  const initialize = vi.fn();
+  const renderButton = vi.fn();
+  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  openAuth('/auth', null, 'pilot.apps.googleusercontent.com');
+  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
+  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
+  await waitFor(() => expect(renderButton).toHaveBeenCalled());
+  initialize.mock.calls[0]![0].callback({ credential: 'signed-token' });
+  expect(await screen.findByText('حساب Google مرتبط.')).toBeVisible();
+  expect(fetch).toHaveBeenCalledWith('/api/auth/google', expect.objectContaining({
+    body: JSON.stringify({ credential: 'signed-token' }),
+  }));
 });

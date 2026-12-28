@@ -38,6 +38,7 @@
     "better-sqlite3": "^11.8.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "0.45.4",
+    "google-auth-library": "^10.9.1",
     "hono": "^4.7.4",
     "lucide-react": "^0.475.0",
     "radix-ui": "^1.9.1",

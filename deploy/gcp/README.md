@@ -5,12 +5,26 @@ The database and photos live in `/srv/jenin/data` on the server's disk.
 
 ## Web address
 
-The server is reachable at its IP address with a short-lived Let's Encrypt certificate. This is a
-test address. Some web filters block free "dynamic DNS" names (DuckDNS, `dpdns.org`, `sslip.io`,
-`nip.io`), so use a normal domain for real users. To switch: point the domain at the server, set
-`SITE_ADDRESS` on GitHub and `TRUSTED_ORIGINS` in `app.env`. In `deploy/gcp/Caddyfile` in the
-repository (not on the server, where a deploy overwrites it), delete the `default_sni` line and the
-whole `tls { ... }` block. Then deploy.
+Use `souqjenin.dpdns.org` for `SITE_ADDRESS`. DigitalPlat delegates the domain to the
+`souqjenin` public zone in Google Cloud DNS. Its root A record points to `34.139.53.39`.
+Caddy also serves the IP address for existing links. Keep both HTTPS origins in
+`TRUSTED_ORIGINS`, separated by a comma. If the server IP changes, update the DNS
+record, both IP entries in the Caddyfile, the trusted origins and `GCP_HOST`.
+
+## Optional Google sign-in
+
+1. Confirm the domain in the registrar dashboard. For DigitalPlat, assign the nameservers
+   provided by your DNS host. Create an A record for the root name pointing at the server IP.
+   Check the address from a phone and follow the HTTPS steps above.
+2. Create a [Google web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
+   Add the exact HTTPS origin, without a path, to Authorized JavaScript origins.
+3. Put the public client ID in `GOOGLE_CLIENT_ID` in `app.env`. No client secret is needed.
+   Recreate the app with `docker compose up -d --no-deps --wait app` in `/srv/jenin`.
+4. Use an invitation to verify a member by phone. Link Google in حسابي, sign out,
+   and sign in with the same Google account. Check that phone sign-in still works.
+   Admins and staff continue to use their existing sign-in methods.
+
+Omit the setting and recreate the app to disable Google. Existing links remain stored.
 
 ## Free Trial limits
 

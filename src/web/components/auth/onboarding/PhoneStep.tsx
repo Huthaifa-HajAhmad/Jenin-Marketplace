@@ -1,3 +1,4 @@
+import { GoogleAccess } from '@web/components/auth/GoogleAccess';
 import { useId } from 'react';
 import { Check } from 'lucide-react';
 import { parsePalestinePhone } from '@shared/arabic/normalize';
@@ -45,6 +46,7 @@ export function PhoneStep({ s, onOpenStory }: { s: SignInState; onOpenStory: () 
         if (complete && !s.request.isPending) s.request.mutate();
       }}
     >
+      <GoogleAccess />
       <h1 className="text-display font-bold text-ink">
         <label htmlFor={inputId}>رقم هاتفك</label>
       </h1>

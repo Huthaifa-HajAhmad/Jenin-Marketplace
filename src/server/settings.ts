@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ const environment = storageSettings.extend({
   PORT: z.string().regex(/^\d+$/).default('3001').transform(Number).pipe(z.number().max(65535)),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   INVITE_ONLY: z.enum(['true', 'false']).default('false'),
+  GOOGLE_CLIENT_ID: z.string().regex(/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/).optional(),
   STAFF_WHATSAPP: z.string().regex(/^97[02]5[69][0-9]{7}$/).optional(),
   PILOT_PAYMENTS: z.enum(['cash_only', 'cash_and_bank', 'rehearsal']).optional(),
   ADMIN_PHONE: z.string().trim().min(1).optional(),
@@ -89,6 +91,7 @@ export function serverSettings(env: NodeJS.ProcessEnv) {
     throw new Error('Local invitation tests require DEV_OTP_VISIBLE=true. Use test numbers only.');
   }
   return {
+    googleClientId: settings.GOOGLE_CLIENT_ID,
     staffWhatsapp: settings.STAFF_WHATSAPP,
     pilotPayments: settings.PILOT_PAYMENTS ?? (settings.STAFF_WHATSAPP ? 'cash_and_bank' as const : undefined),
     adminPhone,
@@ -134,6 +137,12 @@ function checkProduction(settings: z.infer<typeof environment>, adminPhone?: str
   if (!path.isAbsolute(settings.DATA_DIR)) blockers.push('Set an absolute DATA_DIR.');
   if (!settings.TRUSTED_ORIGINS?.length || !settings.TRUSTED_ORIGINS.every(value => value.startsWith('https://'))) {
     blockers.push('Set TRUSTED_ORIGINS to HTTPS origins.');
+  }
+  if (settings.GOOGLE_CLIENT_ID && !settings.TRUSTED_ORIGINS?.some(value => {
+    const { hostname } = new URL(value);
+    return hostname.includes('.') && !isIP(hostname);
+  })) {
+    blockers.push('Google sign-in requires a domain in TRUSTED_ORIGINS.');
   }
   if (settings.PORT === 0) blockers.push('Set PORT to a fixed port.');
   if (settings.ALLOW_DEV_SEED === 'true') blockers.push('Disable ALLOW_DEV_SEED.');

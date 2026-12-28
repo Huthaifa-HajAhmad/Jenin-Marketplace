@@ -49,6 +49,7 @@ export function deleteAccount(sqlite: Database.Database, id: string, now: string
     sqlite.prepare(`DELETE FROM otp_challenges WHERE phone_e164 IN (${ph})`).run(...phoneTargets);
     sqlite.prepare(`UPDATE phone_confirmation_audit SET phone_e164='deleted-' || ? WHERE phone_e164 IN (${ph})`).run(id, ...phoneTargets);
     sqlite.prepare("UPDATE listings SET moderation_status='archived', expires_at=? WHERE seller_id=?").run(now, id);
+    sqlite.prepare('DELETE FROM google_accounts WHERE user_id=?').run(id);
     sqlite.prepare(`UPDATE users SET phone_e164='deleted-' || id, phone_verified=0, is_adult_confirmed=0,
       alias_name='حساب محذوف', real_name=NULL, area='', shop_name=NULL, merchant_proof_note=NULL,
       is_approved_merchant=0, merchant_application_status='none', payout_method='cash_shop',

@@ -8,6 +8,7 @@ export interface AuthUser {
   role: 'user' | 'staff' | 'admin';
   phoneMasked: string;
   phoneVerified: boolean;
+  googleLinked?: boolean;
   isAdultConfirmed: boolean;
   isApprovedMerchant: boolean;
   merchantApplicationStatus: 'none' | 'pending' | 'approved' | 'rejected';
@@ -22,6 +23,7 @@ export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
 export function fetchMe() {
   return apiFetch<{
     user: AuthUser | null;
+    googleClientId?: string;
     staffReceipts?: boolean;
     pilotPayments?: PilotPaymentsMode;
     inviteOnly?: boolean;

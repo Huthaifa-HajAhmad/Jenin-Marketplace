@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { deleteAccount, logout } from '@web/lib/api';
+import { deleteAccount, type fetchMe, logout } from '@web/lib/api';
 import { clearListingDraft } from '@web/components/listings/create/draft-storage';
 import { clearCheckoutHold } from '@web/lib/checkout-hold';
 import { clearPendingPhoneState } from '@web/lib/http';
@@ -40,7 +40,8 @@ export function useEndSession() {
       clearListingDraft();
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
       qc.getMutationCache().clear();
-      qc.setQueryData(queryKeys.me(), { user: null });
+      const current = qc.getQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me());
+      qc.setQueryData(queryKeys.me(), { user: null, googleClientId: current?.googleClientId });
     },
   });
 }

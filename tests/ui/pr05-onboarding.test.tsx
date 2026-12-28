@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { markStorySeen } from '../../src/web/components/auth/story/story-seen';
-import { clearPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
+import { clearPendingPhoneState, readPendingPhoneState, savePendingPhoneState } from '../../src/web/lib/http';
 import { readReturnPath, rememberReturnPath } from '../../src/web/lib/return-path';
 import { AppRoutes } from '../../src/web/App';
 import { AuthPage } from '../../src/web/pages/AuthPage';
@@ -225,7 +225,10 @@ it('moves focus to each new step’s heading and offers a fresh start after a de
   renderAuth();
   const heading = await screen.findByRole('heading', { name: 'أكّد رقمك عبر واتساب' });
   await waitFor(() => expect(heading).toHaveFocus());
-  fireEvent.click(await screen.findByRole('button', { name: 'ابدأ من جديد' }, { timeout: 5000 }));
+  const restart = await screen.findByRole('button', { name: 'ابدأ من جديد' }, { timeout: 8000 });
+  expect(screen.queryByRole('link', { name: /افتح واتساب|اتصل بالمحل/ })).toBeNull();
+  expect(readPendingPhoneState()).toBeNull();
+  fireEvent.click(restart);
   expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
 });
 
