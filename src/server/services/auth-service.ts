@@ -54,7 +54,7 @@ export async function verifyPhoneOtp(
 
   const verifyTx = deps.sqlite.transaction(() => {
     const access = deps.invitation === undefined ? undefined :
-      invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now);
+      invitationAccess(deps.sqlite, parsed.e164, deps.invitation, now, deps.authenticatedUserId);
     if (access && !access.allowed) {
       if (access.expired) return invitationExpired;
       if (deps.staffWhatsapp) {
@@ -170,6 +170,10 @@ export async function verifyPhoneOtp(
     }
 
     let user = deps.db.select().from(users).where(inArray(users.phoneE164, phoneVariants)).get();
+    if (user && user.role === 'user' && !user.phoneVerified && deps.authenticatedUserId !== user.id) {
+      deps.sqlite.prepare("UPDATE users SET phone_e164 = 'unverified-' || id WHERE id = ?").run(user.id);
+      user = undefined;
+    }
     if (!user) {
       const userId = `usr_${crypto.randomUUID()}`;
       const defaultAlias = params.aliasName?.trim() || `مستخدم ${parsed.e164.slice(-4)}`;

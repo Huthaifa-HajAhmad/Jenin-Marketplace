@@ -9,6 +9,7 @@ export interface AuthUser {
   phoneMasked: string;
   phoneVerified: boolean;
   googleLinked?: boolean;
+  accountVerified?: boolean;
   isAdultConfirmed: boolean;
   isApprovedMerchant: boolean;
   merchantApplicationStatus: 'none' | 'pending' | 'approved' | 'rejected';
@@ -65,8 +66,28 @@ export function cancelPendingGoogleLink() {
   return apiFetch<{ ok: boolean }>('/api/auth/google/pending', { method: 'DELETE' });
 }
 
+export function isAccountVerified(
+  user: Pick<AuthUser, 'phoneVerified' | 'googleLinked' | 'accountVerified'> | null | undefined,
+): boolean {
+  return Boolean(user && (user.accountVerified ?? (user.phoneVerified || user.googleLinked)));
+}
+
 export function unlinkGoogleAccount() {
   return apiFetch<{ linked: false }>('/api/auth/google/link', { method: 'DELETE' });
+}
+
+export async function completeGoogleSignUp(payload: {
+  aliasName: string;
+  area: string;
+  phone: string;
+  isAdultConfirmed: true;
+}) {
+  const result = await apiFetch<Awaited<ReturnType<typeof fetchMe>>>('/api/auth/google/complete', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  clearInviteToken();
+  return result;
 }
 
 /** Sets an admin's password. Changing an existing one also needs the current one. */

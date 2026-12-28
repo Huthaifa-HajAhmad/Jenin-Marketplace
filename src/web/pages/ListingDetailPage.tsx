@@ -17,7 +17,7 @@ import { ListingChat } from '@web/components/messages/ListingChat';
 import { ReturnTerms } from '@web/components/ReturnTerms';
 import { Skeleton } from '@web/components/ui/shadcn/skeleton';
 import { buttonClass, EmptyState, Money } from '@web/components/ui';
-import { fetchListingById, type AuthUser, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
+import { fetchListingById, isAccountVerified, type AuthUser, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
 import { FULFILLMENT_LABELS_AR } from '@web/lib/formatters';
 import { queryKeys } from '@web/lib/query-keys';
 import { useMe } from '@web/lib/use-shell';
@@ -67,7 +67,7 @@ function ListingDetail({ id }: { id: string }) {
 
   const item = data.listing;
   const user = meData?.user ?? null;
-  const canBuy = user !== null && user.phoneVerified && user.id !== item.seller.id && item.listingType === 'sale';
+  const canBuy = user !== null && isAccountVerified(user) && user.id !== item.seller.id && item.listingType === 'sale';
   return (
     <div className="grid grid-cols-1 gap-6 max-lg:pb-20 lg:grid-cols-12 lg:gap-10">
       <div className="contents lg:col-span-7 lg:block lg:space-y-8">
@@ -86,7 +86,7 @@ function ListingDetail({ id }: { id: string }) {
       </div>
       <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
         <ListingSummary item={item} user={user} />
-        <ListingSellerCard item={item} canReport={Boolean(user?.phoneVerified)} />
+        <ListingSellerCard item={item} canReport={isAccountVerified(user)} />
         {canBuy && <ListingChat listingId={item.id} userId={user.id} />}
       </div>
       {item.listingType === 'sale' && <ChannelSellerReviews sellerId={item.seller.id} channel={item.sellerChannel} />}
@@ -189,7 +189,7 @@ function ListingActions({
   activeVariant: ListingVariantDto | undefined;
   onSelectVariant: (id: string) => void;
 }) {
-  if (!user?.phoneVerified) {
+  if (!user || !isAccountVerified(user)) {
     return (
       <StickyActionBar>
         <Link to="/auth" className={buttonClass({ className: 'h-12' })}>

@@ -34,7 +34,7 @@ function ProfileSummary({ user }: { user: AuthUser }) {
           : 'حساب شخصي';
   const tiles: Array<[string, ReactNode]> = [
     ['اسم المستخدم', user.aliasName],
-    ['رقم الهاتف الموثّق', <bdi key="phone" dir="ltr" className="whitespace-nowrap tabular-nums">{user.phoneMasked}</bdi>],
+    [user.phoneVerified ? 'رقم الهاتف الموثّق' : 'رقم الهاتف', <bdi key="phone" dir="ltr" className="whitespace-nowrap tabular-nums">{user.phoneMasked}</bdi>],
     ['المنطقة', user.area],
     ['حالة الحساب', accountTypeLabel],
   ];
@@ -177,7 +177,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
             تعديل البيانات
           </Button>
         )}
-        {user.role === 'user' && (user.googleLinked ? <GoogleLinkedCard /> : <GoogleAccess link />)}
+        {user.role === 'user' && (user.googleLinked ? <GoogleLinkedCard canUnlink={user.phoneVerified} /> : <GoogleAccess link />)}
         <AccountRows user={user} />
         {user.role === 'admin' && <ChangePassword />}
         <Button

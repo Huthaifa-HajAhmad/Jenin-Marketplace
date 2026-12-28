@@ -262,6 +262,14 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       )`);
     },
   },
+  {
+    version: 22,
+    name: '022_pending_google_signup_fields',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'pending_google_links', 'suggested_name', 'TEXT');
+      ensureColumn(sqlite, 'pending_google_links', 'mode', "TEXT NOT NULL DEFAULT 'link'");
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

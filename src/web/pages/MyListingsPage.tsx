@@ -10,14 +10,16 @@ import {
 } from '@web/components/listings/mine/MyListingsSections';
 import { useSellerDashboard } from '@web/components/listings/mine/use-seller-dashboard';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
+import { isAccountVerified } from '@web/lib/auth-api';
 import { useMe } from '@web/lib/use-shell';
 
 export function MyListingsPage() {
   const { data: meData } = useMe();
   const user = meData?.user ?? null;
-  const { listings, inspections, offers, orders } = useSellerDashboard(user?.id ?? null, Boolean(user?.phoneVerified));
+  const verified = isAccountVerified(user);
+  const { listings, inspections, offers, orders } = useSellerDashboard(user?.id ?? null, verified);
 
-  if (!user?.phoneVerified) {
+  if (!user || !verified) {
     return (
       <Card className="mx-auto max-w-lg">
         <EmptyState

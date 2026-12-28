@@ -4,7 +4,7 @@ import { CreateListingForm } from '@web/components/listings/create/CreateListing
 import { PayoutSummary } from '@web/components/listings/create/PayoutSummary';
 import { useCreateListing } from '@web/components/listings/create/use-create-listing';
 import { buttonClass, Card, EmptyState } from '@web/components/ui';
-import type { AuthUser } from '@web/lib/api';
+import { isAccountVerified, type AuthUser } from '@web/lib/api';
 import { useMe } from '@web/lib/use-shell';
 
 /** Mounted only once the account is known, so the form can start from the member's town and saved draft. */
@@ -34,7 +34,7 @@ export function CreateListingPage() {
 
   if (meLoading) return <p className="text-body text-ink-muted">جاري التحقق من الحساب...</p>;
 
-  if (!user?.phoneVerified) {
+  if (!user || !isAccountVerified(user)) {
     return (
       <Card className="mx-auto max-w-lg">
         <EmptyState

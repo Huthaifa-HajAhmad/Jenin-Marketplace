@@ -10,10 +10,10 @@ function NotificationsHeader() {
   return <PageTitle icon={Bell}>الإشعارات</PageTitle>;
 }
 
-/** The inbox and notification preferences, for adults with a confirmed phone. */
+/** The inbox and notification preferences, for adults with a verified account. */
 export function NotificationsPage() {
-  const { me, user } = useAccount();
-  const isVerified = Boolean(user && user.phoneVerified && user.isAdultConfirmed);
+  const { me, user, verified } = useAccount();
+  const isVerified = Boolean(user && verified && user.isAdultConfirmed);
 
   if (me.isLoading) {
     return <PageLoading />;

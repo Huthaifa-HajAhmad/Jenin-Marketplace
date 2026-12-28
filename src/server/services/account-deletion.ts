@@ -30,7 +30,8 @@ const pending = `
 export function deleteAccount(sqlite: Database.Database, id: string, now: string) {
   return sqlite.transaction(() => {
     const eligible = sqlite.prepare(`SELECT phone_e164 FROM users WHERE id=? AND role='user'
-      AND phone_verified=1 AND is_flagged=0 AND merchant_application_status!='pending'`).pluck().get(id);
+      AND (phone_verified=1 OR EXISTS (SELECT 1 FROM google_accounts WHERE user_id=users.id))
+      AND is_flagged=0 AND merchant_application_status!='pending'`).pluck().get(id);
     if (!eligible) return false;
     expireStaleHolds(sqlite, now);
     if (sqlite.prepare(pending).get({ id, now })) return false;

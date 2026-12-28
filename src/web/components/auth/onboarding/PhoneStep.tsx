@@ -1,36 +1,19 @@
 import { useId } from 'react';
-import { Check } from 'lucide-react';
 import { parsePalestinePhone } from '@shared/arabic/normalize';
 import { ErrorBanner } from '@web/components/admin/Banners';
-import { GoogleAccess, GoogleMark } from '@web/components/auth/GoogleAccess';
+import { GoogleMark } from '@web/components/auth/GoogleAccess';
 import { BIG_BUTTON } from '@web/components/auth/onboarding/OnboardingFrame';
+import { CompleteMark, LegalLink } from '@web/components/auth/onboarding/profile-fields';
 import type { SignInState } from '@web/components/auth/use-sign-in';
 import { Button, CONTROL_CLASS } from '@web/components/ui';
 import { cn } from '@web/lib/cn';
 import { normalizeDigits } from '@web/lib/formatters';
 import { readInviteToken, type PendingGoogleState } from '@web/lib/http';
+import { useMe } from '@web/lib/use-shell';
 
 const MIN_PHONE_DIGITS = 9;
 
 const phoneDigits = (phone: string) => normalizeDigits(phone).replace(/\D/g, '').length;
-
-/** Shows that the number is complete. The active button already tells screen readers, so this stays silent. */
-function CompleteMark() {
-  return (
-    <span
-      aria-hidden="true"
-      data-slot="number-complete"
-      className="pointer-events-none absolute inset-y-0 right-3.5 my-auto grid size-7 place-items-center rounded-full bg-brand text-white motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-200 motion-safe:ease-out-strong"
-    >
-      <Check className="size-4" strokeWidth={3} />
-    </span>
-  );
-}
-
-/** Opens in a new tab, so a number that is already typed is not lost. */
-function LegalLink({ to, children }: { to: string; children: string }) {
-  return <a href={to} target="_blank" rel="noreferrer" className="font-semibold text-ink underline">{children}</a>;
-}
 
 /** Step 1: the phone number. The heading is the field's label, so there is one line to read. */
 export function PhoneStep({
@@ -38,14 +21,16 @@ export function PhoneStep({
   onOpenStory,
   pendingGoogle = null,
   onCancelPendingGoogle,
-  onPendingGoogle,
+  onBackToGoogle,
 }: {
   s: SignInState;
   onOpenStory: () => void;
   pendingGoogle?: PendingGoogleState | null;
   onCancelPendingGoogle?: () => void;
-  onPendingGoogle?: (pending: PendingGoogleState) => void;
+  onBackToGoogle?: () => void;
 }) {
+  const { data: meData } = useMe();
+  const hasGoogle = Boolean(meData?.googleClientId);
   const inputId = useId();
   const hintId = useId();
   const digits = phoneDigits(s.phone);
@@ -89,7 +74,9 @@ export function PhoneStep({
             </p>
           )}
           <p className="text-caption text-ink-muted">
-            أدخل رقم هاتفك لإكمال الدخول وربطه تلقائياً.
+            {hasInvite
+              ? 'أدخل رقم هاتفك لإكمال الدخول وربط Google تلقائياً.'
+              : 'إذا كان لديك حساب سابق، أدخل رقم هاتفك لربط Google؛ وإن كانت هذه أول مرة، افتح رابط الدعوة أولاً.'}
           </p>
         </div>
       ) : hasInvite ? (
@@ -128,12 +115,12 @@ export function PhoneStep({
           {s.request.isPending ? 'جارٍ الإرسال…' : 'متابعة'}
         </Button>
         <Button variant="ghost" onClick={onOpenStory} className="w-full">كيف يعمل السوق؟</Button>
+        {!pendingGoogle && hasGoogle && onBackToGoogle && (
+          <Button variant="ghost" onClick={onBackToGoogle} className="w-full">
+            العودة للدخول بحساب Google
+          </Button>
+        )}
       </div>
-      {!pendingGoogle && (
-        <div className="mt-4">
-          <GoogleAccess onPendingLink={onPendingGoogle} />
-        </div>
-      )}
       <p className="mt-auto pt-6 text-center text-caption text-ink-muted">
         بالمتابعة توافق على <LegalLink to="/terms">شروط الاستخدام</LegalLink> و<LegalLink to="/privacy">سياسة الخصوصية</LegalLink>
       </p>

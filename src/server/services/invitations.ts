@@ -124,7 +124,26 @@ export function lookupInvite(sqlite: Database.Database, rawPhone: string): Invit
   return row ?? null;
 }
 
-export function invitationAccess(sqlite: Database.Database, phone: string, token: string, now = new Date()) {
+export function invitationTokenAccess(sqlite: Database.Database, token: string, now = new Date()) {
+  const cleanToken = token.trim();
+  if (!cleanToken) return { ok: false as const, reason: 'missing' as const };
+  const row = sqlite.prepare<[string], { id: string; expires_at: string | null; revoked_at: string | null }>(
+    'SELECT id, expires_at, revoked_at FROM pilot_invitations WHERE token_hash = ?',
+  ).get(digest(cleanToken));
+  if (row && !row.revoked_at && row.expires_at && row.expires_at <= now.toISOString()) {
+    return { ok: false as const, reason: 'expired' as const };
+  }
+  if (!row || row.revoked_at) return { ok: false as const, reason: 'invalid' as const };
+  return { ok: true as const, id: row.id };
+}
+
+export function invitationAccess(
+  sqlite: Database.Database,
+  phone: string,
+  token: string,
+  now = new Date(),
+  authenticatedUserId?: string,
+) {
   const cleanToken = token.trim();
   const row = cleanToken
     ? sqlite.prepare<[string], { id: string; expires_at: string | null; revoked_at: string | null }>(
@@ -138,7 +157,10 @@ export function invitationAccess(sqlite: Database.Database, phone: string, token
   const placeholders = variants.map(() => '?').join(', ');
   const member = variants.length > 0
     ? sqlite.prepare(`SELECT 1 FROM pilot_invitations i
-        JOIN users u ON u.id = i.user_id WHERE u.phone_e164 IN (${placeholders}) AND i.revoked_at IS NULL`).get(...variants)
+        JOIN users u ON u.id = i.user_id
+        WHERE u.phone_e164 IN (${placeholders})
+          AND (u.phone_verified = 1 OR u.role <> 'user' OR u.id = ?)
+          AND i.revoked_at IS NULL`).get(...variants, authenticatedUserId ?? '')
     : undefined;
   if (member) return { allowed: true as const };
   if (!row || row.revoked_at) return { allowed: false as const, expired: false as const };
@@ -146,7 +168,7 @@ export function invitationAccess(sqlite: Database.Database, phone: string, token
 }
 
 export const invitationRequired = {
-  ok: false, status: 403, error: 'الدخول بدعوة فقط. افتح رابط الدعوة ثم أكّد رقم هاتفك.',
+  ok: false, status: 403, error: 'الدخول بدعوة فقط. افتح رابط الدعوة للمتابعة.',
 } as const;
 
 export const invitationExpired = {

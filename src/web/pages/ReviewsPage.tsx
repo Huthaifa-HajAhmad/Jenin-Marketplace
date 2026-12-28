@@ -8,6 +8,7 @@ import { ReviewSubmissionPanel } from '@web/components/reviews/ReviewSubmissionP
 import { useReviewsPage, type ReviewsPageState } from '@web/components/reviews/use-reviews-page';
 import { buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
+import { isAccountVerified } from '@web/lib/auth-api';
 
 function PhoneRequired() {
   return (
@@ -63,7 +64,7 @@ export function ReviewsPage() {
   if (page.me.isLoading) {
     return <PageLoading />;
   }
-  if (!page.user?.phoneVerified) return <PhoneRequired />;
+  if (!isAccountVerified(page.user)) return <PhoneRequired />;
   return (
     <div className="space-y-6">
       <PageTitle icon={Star}>التقييمات</PageTitle>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
-import { fetchMe } from '@web/lib/api';
+import { fetchMe, isAccountVerified } from '@web/lib/api';
 import { readCheckoutHold, subscribeCheckoutHold, type CheckoutHold } from '@web/lib/checkout-hold';
 import { APP_NAME_AR, routeTitle } from '@web/lib/navigation';
 import { fetchNavCounts } from '@web/lib/pilot-ops-api';
@@ -44,7 +44,7 @@ export function useShellAccount() {
   const isLoadingAuth = me.isPending && !me.data;
   const isUnavailable = me.isError && !me.data;
   const isStaff = user?.role === 'staff' || user?.role === 'admin';
-  const navUserId = user?.phoneVerified && user?.isAdultConfirmed ? user.id : null;
+  const navUserId = isAccountVerified(user) && user?.isAdultConfirmed ? user.id : null;
   const { data: counts } = useNavCounts(navUserId);
   return { me, user, isLoadingAuth, isUnavailable, isStaff, counts };
 }

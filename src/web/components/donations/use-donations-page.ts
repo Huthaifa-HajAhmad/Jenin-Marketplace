@@ -63,10 +63,10 @@ function useDonationData(userId: string | null, isVerified: boolean, listingIdPa
   return { searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, discovery, focusedDetail, myActivity };
 }
 
-/** All state of the donations page. Only adults with a confirmed phone may take part. */
+/** All state of the donations page. Only adults with a verified account may take part. */
 export function useDonationsPage() {
-  const { me, user, userId } = useAccount();
-  const isVerified = Boolean(user?.phoneVerified && user?.isAdultConfirmed);
+  const { me, userId, verified } = useAccount();
+  const isVerified = Boolean(verified && me.data?.user?.isAdultConfirmed);
   const address = useDonationAddress();
   const data = useDonationData(userId, isVerified, address.listingIdParam);
   const mutations = useDonationMutations();

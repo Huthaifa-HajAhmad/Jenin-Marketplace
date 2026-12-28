@@ -9,6 +9,8 @@ export interface PhoneVerificationProvider {
 }
 
 export function maskPhoneE164(phoneE164: string): string {
+  if (phoneE164.startsWith('deleted-')) return 'حساب محذوف';
+  if (phoneE164.startsWith('unverified-')) return 'غير مؤكد';
   if (phoneE164.length <= 6) return '***';
   return `${phoneE164.slice(0, 5)}***${phoneE164.slice(-3)}`;
 }

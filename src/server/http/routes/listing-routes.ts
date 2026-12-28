@@ -27,6 +27,7 @@ import {
 import { recordRateLimitHit } from '../../services/rate-limit';
 import {
   getAuthenticatedUser,
+  isVerifiedAccount,
   requireVerifiedPhone,
   type AppDependencies,
 } from '../context';
@@ -64,7 +65,7 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
       if (user instanceof Response) return user;
     }
     const viewer = listingType === 'all' ? getAuthenticatedUser(c, deps) : null;
-    const isVerifiedViewer = Boolean(viewer?.phoneVerified && viewer.isAdultConfirmed);
+    const isVerifiedViewer = Boolean(viewer && isVerifiedAccount(deps.sqlite, viewer) && viewer.isAdultConfirmed);
     if (listingType === 'all' && isVerifiedViewer) {
       c.header('Cache-Control', 'private, no-store');
     }
@@ -104,7 +105,7 @@ export function registerListingRoutes(app: Hono, deps: AppDependencies): void {
     const listing = getPublicListingById(
       deps.sqlite,
       c.req.param('id'),
-      user?.phoneVerified && user.isAdultConfirmed ? { userId: user.id, role: user.role } : null,
+      user && isVerifiedAccount(deps.sqlite, user) && user.isAdultConfirmed ? { userId: user.id, role: user.role } : null,
       now,
     );
     if (!listing) {

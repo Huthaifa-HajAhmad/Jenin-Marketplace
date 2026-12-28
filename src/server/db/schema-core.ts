@@ -37,6 +37,8 @@ export const pendingGoogleLinks = sqliteTable('pending_google_links', {
   tokenHash: text('token_hash').primaryKey(),
   subject: text('subject').notNull(),
   label: text('label'),
+  suggestedName: text('suggested_name'),
+  mode: text('mode', { enum: ['link', 'signup'] }).notNull().default('link'),
   expiresAt: text('expires_at').notNull(),
   createdAt: text('created_at').notNull(),
 });

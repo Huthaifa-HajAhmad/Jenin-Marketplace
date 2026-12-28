@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addFavoriteApi, fetchFavorites, removeFavoriteApi } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
+import { isAccountVerified } from '@web/lib/auth-api';
 import { useMe } from '@web/lib/use-shell';
 
 /**
@@ -10,7 +11,7 @@ import { useMe } from '@web/lib/use-shell';
 export function useCardFavorite(listingId: string) {
   const client = useQueryClient();
   const { data: me } = useMe();
-  const userId = me?.user?.phoneVerified && me.user.isAdultConfirmed ? me.user.id : null;
+  const userId = isAccountVerified(me?.user) && me?.user?.isAdultConfirmed ? me.user.id : null;
 
   const favorites = useQuery({
     queryKey: queryKeys.favorites(userId),

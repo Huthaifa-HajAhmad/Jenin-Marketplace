@@ -2721,7 +2721,7 @@
     {
       "id": "TF-02",
       "title": "Admin orders: only the next possible step, folded finished orders",
-      "state": "doing",
+      "state": "done",
       "group": "TF",
       "at": "2026-12-23T20:49:44Z",
       "by": "claude-code",
@@ -3148,7 +3148,7 @@
     {
       "id": "TF-06",
       "title": "Introduce the market before showing optional stories",
-      "state": "review",
+      "state": "done",
       "group": "TF",
       "at": "2026-12-27T17:25:44Z",
       "by": "codex",
@@ -3203,7 +3203,7 @@
     {
       "id": "TF-07",
       "title": "Link Google sign-in to verified marketplace accounts",
-      "state": "review",
+      "state": "done",
       "group": "TF",
       "at": "2026-12-27T17:28:14Z",
       "by": "codex",
@@ -3278,6 +3278,16 @@
           "at": "2026-12-28T16:33:34Z",
           "by": "gemini",
           "text": "Addressed all 13 Gemini Neon (High) review findings: server-backed pendingGoogle on /api/auth/me, explicit linkPendingGoogle opt-in, session cookie + per-subject dedupe + rate limit, 2-tap Google unlink (DELETE /api/auth/google/link), StrictMode-safe outcome notices, loadGoogle() script reset, rightmost X-Forwarded-Host check, server-side literal أخرى rejection, isInvitedAdminPhone check, WaitingLine admin copy, canClose flicker guard, focus restoration, and clearing google_accounts on admin promotion. Verified: typecheck, lint, build, 651/651 Vitest, 26/26 Playwright (Firefox & WebKit)."
+        },
+        {
+          "at": "2026-12-28T17:51:07Z",
+          "by": "gemini",
+          "text": "Switched onboarding to Google-primary auth: Google card now leads MarketIntro with phone/WhatsApp below as the fallback (and admin password path). New invited Google sign-ups finish in one atomic GoogleProfileStep (name, phone, town, 18+ — no WhatsApp step) via POST /api/auth/google/complete (Migration 22 adds suggested_name and mode to pending_google_links). Phone collisions return 409 PHONE_ALREADY_REGISTERED and hand off to PhoneStep link mode. Google-only accounts keep phone_verified=0, label phone honestly in AccountHub, and block unlinking until phone is verified via WhatsApp."
+        },
+        {
+          "at": "2026-12-28T18:05:59Z",
+          "by": "gemini",
+          "text": "Addressed all 9 Gemini Neon (High) review findings: blocked unverified-phone hijacking/typo takeover on verifyPhoneOtp & invitationAccess (with authenticated in-session phone verify + unverified- sentinel masking + delivery guard), fell back invalid/stale X-Invitation tokens to link mode on POST /api/auth/google, kept signup mode on 409 PHONE_ALREADY_REGISTERED for typo retry with per-subject rate limiting (5/10m) and softer copy, added role='user' guard in selectDonationRecipient, switched Migration 22 to ensureColumn with v21 upgrade test, fixed SignInFlow expired-cookie desync & Google-auth-hint anti-flicker, cleared errors/banners on GoogleProfileStep retry/401, and removed rounded-tile pill override."
         }
       ],
       "started": {

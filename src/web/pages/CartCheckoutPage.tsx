@@ -7,6 +7,7 @@ import { CheckoutHoldCard } from '@web/components/cart/CheckoutHoldCard';
 import { useCartCheckout, type CartCheckoutState } from '@web/components/cart/use-cart-checkout';
 import { Card, EmptyState, buttonClass } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
+import { isAccountVerified } from '@web/lib/auth-api';
 import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
 
 /** A live region that stays in the page, so new messages are announced. Some messages also take focus. */
@@ -50,7 +51,7 @@ export function CartCheckoutPage() {
   const page = useCartCheckout();
 
   if (page.me.isLoading) return <PageLoading />;
-  if (!page.user?.phoneVerified) {
+  if (!isAccountVerified(page.user)) {
     return (
       <Card className="mx-auto max-w-lg">
         <EmptyState
