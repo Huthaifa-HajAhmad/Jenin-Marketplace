@@ -18,7 +18,7 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
     const heldSession = page.cart?.heldSession?.checkoutSessionId === page.session.activeSession?.checkoutSessionId
       ? page.cart?.heldSession
       : null;
-    const heldGroups = heldSession?.groups ?? groups;
+    const heldGroups = heldSession?.groups ?? [];
     const heldMethod = ((heldSession?.fulfillmentMethod ?? page.session.activeSession?.fulfillmentMethod) as FulfillmentMethod | undefined) ?? activeMethod;
     return (
       <Card aria-labelledby="cart-title" className="space-y-5">

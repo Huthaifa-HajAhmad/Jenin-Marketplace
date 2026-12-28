@@ -170,6 +170,7 @@ describe('Arabic RTL Storefront UI', () => {
 
   it.each(['personal', 'merchant'] as const)('shows %s terms on the listing and cart with restricted chat and checkout holds', async (sellerChannel) => {
     const terms = sellerChannel === 'personal' ? /بموافقة البائع/ : /48 ساعة من الاستلام/;
+    let heldExpiresAt: string | null = null;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -260,29 +261,33 @@ describe('Arabic RTL Storefront UI', () => {
           );
         }
         if (url.startsWith('/api/cart')) {
-          return new Response(
-            JSON.stringify({
-              groups: [
+          const groups = [
+            {
+              sellerId: 'usr_seller',
+              sellerDisplayName: 'أم سارة',
+              sellerChannel,
+              items: [
                 {
-                  sellerId: 'usr_seller',
-                  sellerDisplayName: 'أم سارة',
-                  sellerChannel,
-                  items: [
-                    {
-                      cartItemId: 'crt_1',
-                      listingId: 'lst_1',
-                      variantId: 'var_m',
-                      titleAr: 'جاكيت شتوي للعرض',
-                      sizeLabel: 'M',
-                      colorAr: 'أسود',
-                      quantity: 1,
-                      unitPriceAgorot: 9000,
-                      availableStock: 2,
-                      offerId: null,
-                    },
-                  ],
+                  cartItemId: 'crt_1',
+                  listingId: 'lst_1',
+                  variantId: 'var_m',
+                  titleAr: 'جاكيت شتوي للعرض',
+                  sizeLabel: 'M',
+                  colorAr: 'أسود',
+                  quantity: 1,
+                  unitPriceAgorot: 9000,
+                  availableStock: 2,
+                  offerId: null,
                 },
               ],
+            },
+          ];
+          return new Response(
+            JSON.stringify({
+              groups,
+              heldSession: heldExpiresAt
+                ? { checkoutSessionId: 'chk_1', expiresAt: heldExpiresAt, fulfillmentMethod: 'shop_pickup', groups }
+                : null,
             }),
             { status: 200 },
           );
@@ -291,10 +296,11 @@ describe('Arabic RTL Storefront UI', () => {
           return new Response(JSON.stringify({ items: [] }), { status: 200 });
         }
         if (url.startsWith('/api/checkout/start')) {
+          heldExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
           return new Response(
             JSON.stringify({
               checkoutSessionId: 'chk_1',
-              expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+              expiresAt: heldExpiresAt,
               items: [],
             }),
             { status: 201 },

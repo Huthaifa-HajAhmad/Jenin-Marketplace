@@ -1,5 +1,6 @@
 import type { SellerChannel, ServiceMode } from '@domain/pricing/fees';
 import type { DeliveryDetailsInput } from '@shared/contracts/shop';
+import { clearCheckoutHold, readCheckoutHold } from '@web/lib/checkout-hold';
 import { apiFetch } from '@web/lib/http';
 
 export interface CartSellerGroup {
@@ -48,11 +49,14 @@ export function fetchCart(sessionId?: string) {
   }>(`/api/cart${qs}`);
 }
 
-export function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {
-  return apiFetch<{ cartItemId: string; cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }>('/api/cart/items', {
+export async function addToCart(payload: { listingId: string; variantId: string; quantity?: number; offerId?: string }) {
+  const res = await apiFetch<{ cartItemId: string; cancelledCheckoutSessionIds?: string[]; restoredInspectionIds?: string[] }>('/api/cart/items', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  const heldId = readCheckoutHold()?.checkoutSessionId;
+  if (heldId && res.cancelledCheckoutSessionIds?.includes(heldId)) clearCheckoutHold();
+  return res;
 }
 
 export function removeCartItem(cartItemId: string) {

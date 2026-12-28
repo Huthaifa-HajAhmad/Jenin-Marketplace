@@ -8,7 +8,6 @@ import { OfferForm } from '@web/components/listings/OfferForm';
 import { StickyActionBar } from '@web/components/listings/StickyActionBar';
 import { Button, Money, Select, buttonClass } from '@web/components/ui';
 import { addToCart, createOffer, fetchCart, requestInspection, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
-import { clearCheckoutHold, readCheckoutHold } from '@web/lib/checkout-hold';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
 
 function stockLabel(variant: ListingVariantDto): string {
@@ -77,11 +76,7 @@ function CartAction({ item, variant, userId }: { item: ListingItemDto; variant: 
   const effectiveQty = Math.min(quantity, Math.max(1, maxQty));
   const add = useMutation({
     mutationFn: () => addToCart({ listingId: item.id, variantId: variant.id, quantity: effectiveQty }),
-    onSuccess: (res) => {
-      const heldId = readCheckoutHold()?.checkoutSessionId;
-      if (heldId && res.cancelledCheckoutSessionIds?.includes(heldId)) clearCheckoutHold();
-      return client.invalidateQueries({ queryKey: queryKeys.cart(userId) });
-    },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.cart(userId) }),
   });
   const isInCart = Boolean(cart?.groups.some((group) => group.items.some((line) => line.variantId === variant.id)));
 

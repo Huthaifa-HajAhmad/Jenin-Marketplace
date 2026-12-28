@@ -10,7 +10,7 @@ import {
   isOnboardingView,
   markWelcomePending,
 } from '../../src/web/components/auth/onboarding/is-onboarding';
-import { clearCheckoutHold, registerCheckoutHold } from '../../src/web/lib/checkout-hold';
+import { clearCheckoutHold, readCheckoutHold, registerCheckoutHold } from '../../src/web/lib/checkout-hold';
 
 const BUYER = {
   id: 'usr_b1',
@@ -296,4 +296,52 @@ it('renders held checkout summary from heldSession snapshot even when cart quant
   expect(screen.queryByText('سلتك فارغة')).not.toBeInTheDocument();
   expect(screen.getAllByText('₪200').length).toBeGreaterThanOrEqual(2);
   expect(screen.queryByRole('button', { name: /إزالة من السلة/ })).not.toBeInTheDocument();
+});
+
+it('clears cancelled checkout hold when adding an accepted offer from /orders and drops stale missing heldSession on /cart', async () => {
+  const futureIso = new Date(Date.now() + 600_000).toISOString();
+  registerCheckoutHold({ checkoutSessionId: 'chk_off', expiresAt: futureIso, fulfillmentMethod: 'shop_pickup' });
+  renderRoute('/orders', (url, init) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: BUYER });
+    if (url.startsWith('/api/orders/buyer')) return Response.json({ items: [] });
+    if (url.startsWith('/api/offers/mine')) {
+      return Response.json({
+        items: [{
+          id: 'off_ok', listingId: 'l1', listingTitle: 'قميص', variantId: 'v1', sizeLabel: 'M',
+          buyerId: BUYER.id, sellerId: 's1', offeredPriceAgorot: 7000, counterPriceAgorot: null,
+          agreedPriceAgorot: 7000, turn: 'buyer', status: 'accepted', expiresAt: futureIso,
+          acceptedCheckoutExpiresAt: futureIso, consumedAt: null,
+        }],
+      });
+    }
+    if (url === '/api/cart/items' && init?.method === 'POST') {
+      return Response.json({ cartItemId: 'c2', cancelledCheckoutSessionIds: ['chk_off'] }, { status: 201 });
+    }
+    return Response.json({ items: [] });
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'إضافة بالسعر المتفق عليه للسلة' }));
+  await waitFor(() => expect(readCheckoutHold()).toBeNull());
+  cleanup();
+
+  registerCheckoutHold({ checkoutSessionId: 'chk_gone', expiresAt: futureIso, fulfillmentMethod: 'shop_pickup' });
+  renderRoute('/cart', (url) => {
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: BUYER, pilotPayments: 'cash_only' });
+    if (url.startsWith('/api/cart')) {
+      return Response.json({
+        groups: [{
+          sellerId: 's1', sellerDisplayName: 'سارة', sellerChannel: 'personal', serviceMode: 'self',
+          items: [{
+            cartItemId: 'c1', listingId: 'l1', variantId: 'v1', titleAr: 'قطعة حية',
+            sizeLabel: 'M', colorAr: 'أسود', quantity: 1, unitPriceAgorot: 10000, availableStock: 2,
+            offerId: null, thumbUrl: null,
+          }],
+        }],
+        heldSession: null,
+      });
+    }
+    return Response.json({ items: [] });
+  });
+  expect(await screen.findByRole('button', { name: /حجز القطع لمدة 10 دقائق/ })).toBeVisible();
+  expect(readCheckoutHold()).toBeNull();
+  expect(screen.getByText(/أُلغي الحجز المؤقت السابق/)).toBeVisible();
 });

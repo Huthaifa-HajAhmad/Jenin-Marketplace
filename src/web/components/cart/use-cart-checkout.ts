@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cartTotals } from '@web/components/cart/cart-totals';
@@ -30,6 +30,17 @@ export function useCartCheckout() {
   const activeMethod = pickEffectiveMethod(fulfillmentMethod, support);
   const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, session.nowMs, userId);
   useCheckoutClock({ session, hasDecisionTimer, setNotice });
+
+  useEffect(() => {
+    if (!session.activeSession || !data.cartQuery.isSuccess || data.cartQuery.isFetching) return;
+    if (data.cart?.heldSession?.checkoutSessionId === session.activeSession.checkoutSessionId) return;
+    session.endSession();
+    setNotice({
+      text: 'أُلغي الحجز المؤقت السابق أو انتهت صلاحيته. راجع السلة المحدّثة وابدأ الحجز من جديد.',
+      tone: 'warning',
+      focus: true,
+    });
+  }, [session, data.cartQuery.isSuccess, data.cartQuery.isFetching, data.cart?.heldSession, setNotice]);
 
   const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
   const start = useMutation({
