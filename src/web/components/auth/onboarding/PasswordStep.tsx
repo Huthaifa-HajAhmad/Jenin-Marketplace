@@ -36,11 +36,10 @@ export function PasswordStep({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
-  const [confirmGoogleLink, setConfirmGoogleLink] = useState(false);
   const confirmationId = pendingGoogle?.confirmationId;
-  useEffect(() => {
-    setConfirmGoogleLink(false);
-  }, [confirmationId]);
+  const consentKey = confirmationId ? `${confirmationId}:${s.phone}:${s.attemptId}` : null;
+  const [consentedKey, setConsentedKey] = useState<string | null>(null);
+  const confirmGoogleLink = Boolean(consentKey && consentedKey === consentKey);
   const enterAccount = useEnterAccount();
   const signIn = useMutation({
     mutationFn: () =>
@@ -68,7 +67,7 @@ export function PasswordStep({
         <PendingGoogleConfirmCard
           pendingGoogle={pendingGoogle}
           checked={confirmGoogleLink}
-          onChange={setConfirmGoogleLink}
+          onChange={(checked) => setConsentedKey(checked ? consentKey : null)}
           onCancel={onCancelPendingGoogle}
           checkboxLabel="ربط حساب Google هذا بحساب الإدارة"
         />

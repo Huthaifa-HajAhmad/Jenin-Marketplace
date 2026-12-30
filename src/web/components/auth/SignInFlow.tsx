@@ -30,12 +30,8 @@ export function SignInFlow() {
   const canClose = meData !== undefined && !meData.inviteOnly;
   const [localPendingGoogle, setLocalPendingGoogle] = useState<PendingGoogleState | null>(() => readPendingGoogleState());
   const pendingGoogle = meData?.pendingGoogle ?? localPendingGoogle;
-  const [confirmGoogleLink, setConfirmGoogleLink] = useState(false);
   const pendingConfirmationId = pendingGoogle?.confirmationId;
-  useEffect(() => {
-    setConfirmGoogleLink(false);
-  }, [pendingConfirmationId]);
-  const s = useSignIn({ confirmedGoogleId: confirmGoogleLink ? pendingConfirmationId : undefined });
+  const s = useSignIn({ pendingConfirmationId });
   const { otp } = s;
   const userChosePhoneRef = useRef(false);
   const storyReturnRef = useRef<'intro' | 'phone'>('phone');
@@ -129,6 +125,7 @@ export function SignInFlow() {
   };
   const handleCancelPendingGoogle = () => {
     const wasSignup = view === 'google-profile';
+    s.setConfirmGoogleLink(false);
     clearPendingGoogleState();
     setLocalPendingGoogle(null);
     qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (current) => {
@@ -198,8 +195,8 @@ export function SignInFlow() {
           s={s}
           otp={otp}
           pendingGoogle={pendingGoogle}
-          confirmGoogleLink={confirmGoogleLink}
-          onConfirmGoogleLinkChange={setConfirmGoogleLink}
+          confirmGoogleLink={s.confirmGoogleLink}
+          onConfirmGoogleLinkChange={s.setConfirmGoogleLink}
           onCancelPendingGoogle={handleCancelPendingGoogle}
         />
       ) : (
@@ -207,8 +204,8 @@ export function SignInFlow() {
           s={s}
           otp={otp}
           pendingGoogle={pendingGoogle}
-          confirmGoogleLink={confirmGoogleLink}
-          onConfirmGoogleLinkChange={setConfirmGoogleLink}
+          confirmGoogleLink={s.confirmGoogleLink}
+          onConfirmGoogleLinkChange={s.setConfirmGoogleLink}
           onCancelPendingGoogle={handleCancelPendingGoogle}
         />
       )}

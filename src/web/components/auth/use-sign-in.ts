@@ -158,16 +158,19 @@ function useRequestMutation(phone: string, phoneInput: RefObject<HTMLInputElemen
 }
 
 /** All state of sign-in: the phone number, the confirm step and the automatic staff check. */
-export function useSignIn({ confirmedGoogleId }: { confirmedGoogleId?: string } = {}) {
+export function useSignIn({ pendingConfirmationId }: { pendingConfirmationId?: string } = {}) {
   const phoneInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const attemptIdRef = useRef(0);
-  const confirmedGoogleIdRef = useRef(confirmedGoogleId);
-  useEffect(() => {
-    confirmedGoogleIdRef.current = confirmedGoogleId;
-  }, [confirmedGoogleId]);
+  const [attemptId, setAttemptId] = useState(0);
+  const [consentedKey, setConsentedKey] = useState<string | null>(null);
   const [restored] = useState(() => readPendingPhoneState());
   const [phone, setPhone] = useState(restored?.phone ?? '');
+  const currentConsentKey = pendingConfirmationId ? `${pendingConfirmationId}:${phone}:${attemptId}` : null;
+  const confirmGoogleLink = Boolean(currentConsentKey && consentedKey === currentConsentKey);
+  const confirmedGoogleId = confirmGoogleLink ? pendingConfirmationId : undefined;
+  const confirmedGoogleIdRef = useRef(confirmedGoogleId);
+  confirmedGoogleIdRef.current = confirmedGoogleId;
   const [otp, setOtp] = useState<OtpStep | null>(() => restoredOtpStep(restored));
   const [autoPollStopped, setAutoPollStopped] = useState(false);
   const [terminalState, setTerminalState] = useState<TerminalState | null>(null);
@@ -186,6 +189,9 @@ export function useSignIn({ confirmedGoogleId }: { confirmedGoogleId?: string } 
   /** Starts a fresh confirm step (or none) and forgets the previous attempt. */
   const resetStep = (step: OtpStep | null) => {
     attemptIdRef.current += 1;
+    setAttemptId(attemptIdRef.current);
+    setConsentedKey(null);
+    confirmedGoogleIdRef.current = undefined;
     setCode('');
     setAutoPollStopped(false);
     setTerminalState(null);
@@ -212,6 +218,12 @@ export function useSignIn({ confirmedGoogleId }: { confirmedGoogleId?: string } 
   const isWaitingConflict = waitsForStaff && Boolean(verify.error?.message.includes(WAITING_FOR_STAFF));
   return {
     phoneInput, codeInput, phone, setPhone, otp, code, setCode, waitsForStaff, autoPollStopped,
+    attemptId,
+    confirmGoogleLink,
+    setConfirmGoogleLink: (checked: boolean) => {
+      setConsentedKey(checked ? currentConsentKey : null);
+      confirmedGoogleIdRef.current = checked && currentConsentKey ? pendingConfirmationId : undefined;
+    },
     isExpired: terminalState?.kind === 'expired',
     terminalKind: terminalState?.kind ?? null,
     verify, request,

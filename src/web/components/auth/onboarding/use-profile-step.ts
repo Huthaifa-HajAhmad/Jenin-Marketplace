@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
@@ -20,11 +20,11 @@ export function useProfileStep(user: AuthUser) {
   const { data: meData } = useMe();
   const [localPending, setLocalPending] = useState(() => readPendingGoogleState());
   const pendingGoogle = meData?.pendingGoogle ?? localPending;
-  const [confirmGoogleLink, setConfirmGoogleLink] = useState(false);
   const pendingConfirmationId = pendingGoogle?.confirmationId;
-  useEffect(() => {
-    setConfirmGoogleLink(false);
-  }, [pendingConfirmationId]);
+  const consentKey = pendingConfirmationId ? `${pendingConfirmationId}:${user.id}` : null;
+  const [consentedKey, setConsentedKey] = useState<string | null>(null);
+  const confirmGoogleLink = Boolean(consentKey && consentedKey === consentKey);
+  const setConfirmGoogleLink = (checked: boolean) => setConsentedKey(checked ? consentKey : null);
   const [aliasName, setAliasName] = useState(PLACEHOLDER_ALIAS.test(user.aliasName) ? '' : user.aliasName);
   const [town, setTown] = useState('');
   const [otherTown, setOtherTown] = useState('');

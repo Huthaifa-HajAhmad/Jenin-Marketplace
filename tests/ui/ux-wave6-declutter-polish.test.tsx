@@ -43,6 +43,7 @@ const wrap = (ui: React.ReactNode, path = '/') => (
 afterEach(() => {
   cleanup();
   window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -594,4 +595,76 @@ it('Select does not steal focus back after Tab or outside click, but restores fo
   fireEvent.keyDown(document.body, { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   expect(trigger).toHaveFocus();
+});
+
+it('resets pending Google link consent when changing phone number or starting a new verification attempt', async () => {
+  const verifyBodies: Array<Record<string, unknown>> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({
+        user: null,
+        googleClientId: 'cid.apps.googleusercontent.com',
+        pendingGoogle: {
+          label: 'staff-other@gmail.com',
+          mode: 'link',
+          expiresAt: '2099-01-01T00:00:00.000Z',
+          confirmationId: 'cid_reset_1',
+        },
+      });
+    }
+    if (url === '/api/auth/request-otp') {
+      const body = JSON.parse(String(init?.body)) as { phone?: string };
+      return Response.json({
+        phoneE164: body.phone === '0599333444' ? '+970599333444' : '+970599222111',
+        expiresAt: '2099-01-01T00:00:00.000Z',
+        devCode: '123456',
+      });
+    }
+    if (url === '/api/auth/verify-otp') {
+      verifyBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ error: 'رمز خاطئ.' }, { status: 400 });
+    }
+    return Response.json({});
+  }));
+
+  render(wrap(<AuthPage />, '/auth'));
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599222111' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+
+  const firstCheckbox = await screen.findByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(firstCheckbox).not.toBeChecked();
+  fireEvent.click(firstCheckbox);
+  expect(firstCheckbox).toBeChecked();
+
+  // Switch to a different phone number
+  fireEvent.click(screen.getByRole('button', { name: 'تغيير' }));
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599333444' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+
+  const secondCode = await screen.findByLabelText('رمز التحقق');
+  const secondCheckbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(secondCheckbox).not.toBeChecked();
+
+  fireEvent.change(secondCode, { target: { value: '123456' } });
+  await waitFor(() => expect(verifyBodies).toHaveLength(1));
+  expect(verifyBodies[0]?.phone).toBe('0599333444');
+  expect(verifyBodies[0]).not.toHaveProperty('linkPendingGoogle');
+  expect(verifyBodies[0]).not.toHaveProperty('linkPendingGoogleConfirmation');
+
+  // Re-consent on second attempt, then click تغيير and re-submit the exact same phone
+  fireEvent.click(secondCheckbox);
+  expect(secondCheckbox).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'تغيير' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'متابعة' }));
+
+  const thirdCode = await screen.findByLabelText('رمز التحقق');
+  const thirdCheckbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(thirdCheckbox).not.toBeChecked();
+
+  fireEvent.change(thirdCode, { target: { value: '123456' } });
+  await waitFor(() => expect(verifyBodies).toHaveLength(2));
+  expect(verifyBodies[1]?.phone).toBe('0599333444');
+  expect(verifyBodies[1]).not.toHaveProperty('linkPendingGoogle');
+  expect(verifyBodies[1]).not.toHaveProperty('linkPendingGoogleConfirmation');
 });
