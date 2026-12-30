@@ -177,7 +177,7 @@ export function SignInFlow() {
   if (otp.passwordRequired) {
     return (
       <OnboardingFrame hero={<KeyHero />} step={2} stepKey="password" closable={canClose}>
-        <PasswordStep s={s} />
+        <PasswordStep s={s} pendingGoogle={pendingGoogle} onCancelPendingGoogle={handleCancelPendingGoogle} />
       </OnboardingFrame>
     );
   }

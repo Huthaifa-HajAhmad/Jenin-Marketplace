@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReturnTerms } from '../../src/web/components/ReturnTerms';
 import { LEDGER_ENTRY_LABELS_AR, labelOrFallback } from '../../src/web/lib/formatters';
 import { DisputesPage } from '../../src/web/pages/DisputesPage';
+import { pickSelectOption } from './select-helper';
 
 function renderDisputesPage() {
   const queryClient = new QueryClient({
@@ -272,7 +273,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
 
     await screen.findByText(/فستان صوفي أخضر/);
     const orderSelect = screen.getByLabelText('اختر الطلب المتاح');
-    fireEvent.change(orderSelect, { target: { value: 'ord_101' } });
+    pickSelectOption(orderSelect, 'ord_101');
 
     // Merchant return policy is displayed for selected merchant order
     expect(await screen.findByText(/48 ساعة من الاستلام/)).toBeInTheDocument();
@@ -808,7 +809,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     });
 
     // Staff decide: partial_refund with invalid text must NOT default to full
-    fireEvent.change(screen.getByLabelText('قرار الإدارة'), { target: { value: 'partial_refund' } });
+    pickSelectOption(screen.getByLabelText('قرار الإدارة'), 'partial_refund');
     const decideAmountInput = screen.getByLabelText('مبلغ الاسترداد المقرر بالشيكل');
     expect(decideAmountInput).toHaveAttribute('type', 'text');
     expect(decideAmountInput).toHaveAttribute('inputmode', 'decimal');
@@ -985,10 +986,8 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
 
     fireEvent.click(await screen.findByRole('tab', { name: /قضايا الإدارة/ }));
 
-    fireEvent.change(await screen.findByLabelText('نتيجة الاستئناف'), { target: { value: 'modified' } });
-    fireEvent.change(screen.getByLabelText('الحل النهائي بعد الاستئناف'), {
-      target: { value: 'partial_refund' },
-    });
+    pickSelectOption(await screen.findByLabelText('نتيجة الاستئناف'), 'modified');
+    pickSelectOption(screen.getByLabelText('الحل النهائي بعد الاستئناف'), 'partial_refund');
 
     const appealAmountInput = screen.getByLabelText('مبلغ الاسترداد النهائي بالشيكل');
     expect(appealAmountInput).toHaveAttribute('type', 'text');
@@ -1210,7 +1209,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
         const reference = await screen.findByLabelText(/رقم الإيصال/);
         fireEvent.change(reference, { target: { value: order } });
         fireEvent.change(screen.getByLabelText(/المبلغ بالشيكل/), { target: { value } });
-        fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'bank' } });
+        pickSelectOption(screen.getByLabelText('طريقة الدفع'), 'bank');
         fireEvent.click(screen.getByLabelText(/سجل البنك/));
         fireEvent.click(screen.getByRole('button', { name: 'تسجيل استرداد النزاع' }));
         await waitFor(() => {

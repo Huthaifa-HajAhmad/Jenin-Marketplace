@@ -133,15 +133,21 @@ it('defers pending Google linking for a new invited member until profile complet
   expect(await profileRes.json()).toMatchObject({ user: { googleLinked: true, isAdultConfirmed: true }, googleLinkOutcome: 'linked' });
 });
 
-it('links a pending Google account when an admin signs in with a password', async () => {
+it('links a pending Google account when an admin signs in with a password and confirms it', async () => {
   const { app, account, send, sqlite } = fixture(true, true);
   account('adm', 'admin', '+970599000009');
   await setAdminPassword(sqlite, 'adm', 'زيتون-جنين-2026');
-  const pendingCookie = cookiePair(await send(), 'jenin_google_link');
+  const pendingRes = await send();
+  const pendingCookie = cookiePair(pendingRes, 'jenin_google_link');
+  const pendingJson = await pendingRes.json() as { confirmationId: string };
 
   const entered = await app.request('/api/auth/password-sign-in', {
     method: 'POST', headers: { 'content-type': 'application/json', cookie: pendingCookie },
-    body: JSON.stringify({ phone: '+970599000009', password: 'زيتون-جنين-2026' }),
+    body: JSON.stringify({
+      phone: '+970599000009',
+      password: 'زيتون-جنين-2026',
+      linkPendingGoogleConfirmation: pendingJson.confirmationId,
+    }),
   });
   expect(entered.status).toBe(200);
   expect(await entered.json()).toMatchObject({ user: { id: 'adm', googleLinked: true }, googleLinkOutcome: 'linked' });

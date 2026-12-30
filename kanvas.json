@@ -3403,7 +3403,7 @@
     {
       "id": "UX-03",
       "title": "Distinct selling channels, seller order items/instructions, donations, and disputes/reviews",
-      "state": "review",
+      "state": "done",
       "group": "UX",
       "deps": ["UX-02"],
       "at": "2026-12-28T19:59:34Z",
@@ -3429,7 +3429,7 @@
     {
       "id": "UX-04",
       "title": "Complete time-sensitive notifications, exact deep-links, and query error/retry resilience",
-      "state": "proposed",
+      "state": "review",
       "group": "UX",
       "deps": ["UX-02", "UX-03"],
       "at": "2026-12-28T19:59:34Z",
@@ -3446,7 +3446,7 @@
     {
       "id": "UX-05",
       "title": "3-tab Admin & Staff workspace, informed 2-step moderation/inspections, counter-ready OrdersQueue, and staff onboarding",
-      "state": "proposed",
+      "state": "done",
       "group": "UX",
       "deps": ["UX-04"],
       "at": "2026-12-28T19:59:34Z",
@@ -3468,7 +3468,7 @@
     {
       "id": "UX-06",
       "title": "De-clutter navigation/forms/lists, theme dropdowns, fix header/flicker/push, and enable admin Google auth",
-      "state": "proposed",
+      "state": "done",
       "group": "UX",
       "deps": ["UX-05"],
       "at": "2026-12-30T17:16:38Z",

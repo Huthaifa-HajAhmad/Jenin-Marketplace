@@ -67,7 +67,7 @@ function InvitationRowItem({
 export function InvitationList({ userId }: { userId: string | null }) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>('unclaimed');
-  const [limit, setLimit] = useState(5);
+  const [limit, setLimit] = useState(6);
   const { data } = useQuery({
     queryKey: [...queryKeys.adminInvitations(), userId],
     queryFn: fetchAdminInvitations,

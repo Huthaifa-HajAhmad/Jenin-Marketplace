@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReviewsPage } from '../../src/web/pages/ReviewsPage';
+import { pickSelectOption } from './select-helper';
 
 function renderReviewsPage() {
   const queryClient = new QueryClient({
@@ -164,7 +165,7 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     expect(screen.queryByText(/سجل التزام المشتري/)).not.toBeInTheDocument();
 
     for (const label of ['التجربة العامة', 'دقة الوصف', 'حالة القطعة', 'التواصل', 'التجهيز والالتزام']) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value: '5' } });
+      pickSelectOption(screen.getByLabelText(label), '5');
     }
     fireEvent.change(screen.getByPlaceholderText(/القطعة مطابقة للقياسات/), {
       target: { value: 'قطعة رائعة ومطابقة للوصف.' },
@@ -610,14 +611,14 @@ describe('DV-04C Arabic RTL ReviewsPage UI', () => {
     // Fill stale comment & rating on Order A
     const commentBox = screen.getByPlaceholderText(/القطعة مطابقة للقياسات/) as HTMLTextAreaElement;
     fireEvent.change(commentBox, { target: { value: 'تعليق خاص بالطلب الأول' } });
-    fireEvent.change(screen.getByLabelText('التجربة العامة'), { target: { value: '2' } });
+    pickSelectOption(screen.getByLabelText('التجربة العامة'), '2');
     expect(commentBox.value).toBe('تعليق خاص بالطلب الأول');
 
     // Switch to Order B -> form resets
     fireEvent.click(screen.getByRole('button', { name: /طلب ثانٍ/ }));
     await waitFor(() => {
       expect((screen.getByPlaceholderText(/القطعة مطابقة للقياسات/) as HTMLTextAreaElement).value).toBe('');
-      expect((screen.getByLabelText('التجربة العامة') as HTMLSelectElement).value).toBe('0');
+      expect(screen.getByLabelText('التجربة العامة')).toHaveValue('0');
     });
     expect(screen.queryByRole('button', { name: 'إبقاء التقييم' })).not.toBeInTheDocument();
   });

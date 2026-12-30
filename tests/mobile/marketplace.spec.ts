@@ -25,6 +25,16 @@ for (const width of [360, 390]) {
     await expect(page.getByText(/فستان سهرة مطرز/)).toBeVisible();
     await checkLayout(page);
     await page.getByRole('button', { name: 'تصفية' }).click();
+    if (width === 360) {
+      await page.getByLabel('الترتيب').click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: 'تصفية' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'تصفية' })).toHaveCount(0);
+      await page.getByRole('button', { name: 'تصفية' }).click();
+    }
     await page.getByLabel(/أعلى سعر/).fill('٩5');
     await expect(page.getByText(/فستان سهرة مطرز/)).toHaveCount(0);
     await page.getByRole('button', { name: /عرض النتائج/ }).click();

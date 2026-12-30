@@ -37,7 +37,11 @@ function ProfileHeader({ user, onEdit, editButtonRef }: { user: AuthUser; onEdit
     : user.role === 'staff'
       ? 'فريق الإدارة'
       : user.isApprovedMerchant
-        ? `محل موثّق${user.shopName ? ` (${user.shopName})` : ''}`
+        ? (
+          <>
+            محل موثّق{user.shopName ? <> (<bdi>{user.shopName}</bdi>)</> : null}
+          </>
+        )
         : null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -45,7 +49,7 @@ function ProfileHeader({ user, onEdit, editButtonRef }: { user: AuthUser; onEdit
         <AvatarInitial name={user.aliasName} />
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-heading font-bold text-ink">{user.aliasName}</span>
+            <span className="truncate text-heading font-bold text-ink"><bdi>{user.aliasName}</bdi></span>
             {roleLabel && (
               <Badge tone={user.role === 'staff' ? 'info' : 'brand'} icon={user.role !== 'user' ? ShieldCheck : undefined}>
                 {roleLabel}
@@ -54,7 +58,7 @@ function ProfileHeader({ user, onEdit, editButtonRef }: { user: AuthUser; onEdit
           </div>
           <p className="text-caption text-ink-muted">
             <span>{user.phoneVerified ? 'رقم الهاتف الموثّق' : 'رقم الهاتف'}</span>:{' '}
-            <bdi dir="ltr" className="tabular-nums">{user.phoneMasked}</bdi> · {user.area}
+            <bdi dir="ltr" className="tabular-nums">{user.phoneMasked}</bdi> · <bdi>{user.area}</bdi>
           </p>
         </div>
       </div>
@@ -153,7 +157,9 @@ export function AccountHub({ user }: { user: AuthUser }) {
     if (saved) setProfileSaved(true);
     window.setTimeout(() => editButtonRef.current?.focus());
   };
-  const canUnlinkGoogle = user.phoneVerified && (user.role !== 'admin' || user.hasPassword !== false);
+  const adminHasPassword = user.hasPassword ?? !user.needsPassword;
+  const requiresPasswordToUnlink = user.phoneVerified && user.role === 'admin' && !adminHasPassword;
+  const canUnlinkGoogle = user.phoneVerified && !requiresPasswordToUnlink;
 
   return (
     <div className="mx-auto max-w-lg">
@@ -195,8 +201,12 @@ export function AccountHub({ user }: { user: AuthUser }) {
         <AccountRows user={user} />
         <Disclosure label="الأمان وإعدادات الحساب">
           <div className="space-y-3 pt-2">
-            {user.googleLinked ? <GoogleLinkedCard canUnlink={canUnlinkGoogle} /> : <GoogleAccess link />}
-            {user.role === 'admin' && <ChangePassword />}
+            {user.googleLinked ? (
+              <GoogleLinkedCard canUnlink={canUnlinkGoogle} requiresPasswordToUnlink={requiresPasswordToUnlink} />
+            ) : (
+              <GoogleAccess link />
+            )}
+            {user.role === 'admin' && <ChangePassword hasPassword={adminHasPassword} />}
             {user.role === 'user' && (
               <AccountDeletion
                 isPending={end.isPending}

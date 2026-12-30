@@ -8,6 +8,7 @@ import type { AdminOrder } from '../../src/web/components/admin/OrderRow';
 import { OrdersQueue } from '../../src/web/components/admin/OrdersQueue';
 import type { OrderPages } from '../../src/web/components/admin/use-admin-orders';
 import { queryKeys } from '../../src/web/lib/query-keys';
+import { pickSelectOption } from './select-helper';
 
 const order = (changes: Partial<AdminOrder>): AdminOrder => ({
   id: 'ord_2a07_long_id', checkoutGroupId: 'grp_1', sellerId: 'usr_s', sellerChannel: 'personal', serviceMode: 'self',
@@ -109,7 +110,7 @@ it('closes an uncollected order, and blames the buyer only after the collection 
   expect(screen.getByText(/انتهت مهلة الاستلام/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'إغلاق الطلب' }));
   expect(requests).toHaveLength(0);
-  fireEvent.change(screen.getByLabelText('سبب الإغلاق'), { target: { value: 'no_show' } });
+  pickSelectOption(screen.getByLabelText('سبب الإغلاق'), 'no_show');
   fireEvent.click(screen.getByRole('button', { name: 'تأكيد الإغلاق' }));
   await waitFor(() => expect(requests[0]).toMatchObject({ url: '/api/admin/orders/ord_2a07_long_id/close', body: { cause: 'no_show' } }));
 });

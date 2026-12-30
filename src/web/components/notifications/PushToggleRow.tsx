@@ -35,7 +35,8 @@ function isPushSupported(): boolean {
 function isIosNeedsInstall(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
-  const isIos = /iPad|iPhone|iPod/.test(ua);
+  const isIpadDesktopMode = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const isIos = /iPad|iPhone|iPod/.test(ua) || isIpadDesktopMode;
   const standalone =
     window.matchMedia?.('(display-mode: standalone)').matches ||
     Boolean((navigator as { standalone?: boolean }).standalone);
@@ -115,7 +116,7 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
   const config = useQuery({
     queryKey: ['push-config', userId, browserEndpoint ?? null],
     queryFn: () => fetchPushConfig(browserEndpoint),
-    enabled: Boolean(userId) && supported && browserChecked,
+    enabled: Boolean(userId) && (supported ? browserChecked : iosNeedsInstall),
   });
 
   const toggle = useMutation({
@@ -135,6 +136,9 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
     },
   });
 
+  if (!config.data?.enabled || !config.data.publicKey) {
+    return null;
+  }
   if (iosNeedsInstall) {
     return (
       <p className="py-3 text-caption text-ink-muted">
@@ -142,7 +146,7 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
       </p>
     );
   }
-  if (!supported || !config.data?.enabled || !config.data.publicKey) {
+  if (!supported) {
     return null;
   }
 

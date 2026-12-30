@@ -20,6 +20,7 @@ export interface PendingGoogleState {
   suggestedName?: string | null;
   mode: 'link' | 'signup';
   expiresAt: string;
+  confirmationId?: string;
 }
 
 function safeSessionGet(key: string): string | null {

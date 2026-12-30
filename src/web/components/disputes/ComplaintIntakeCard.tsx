@@ -8,7 +8,7 @@ import {
 } from '@domain/disputes/rules';
 import { InlineError } from '@web/components/InlineMessages';
 import { ReturnTerms } from '@web/components/ReturnTerms';
-import { RemedyOptions } from '@web/components/disputes/RemedyFields';
+import { remedyOptions } from '@web/components/disputes/RemedyFields';
 import type { ComplaintIntake } from '@web/components/disputes/use-complaint-intake';
 import type { DisputePageState } from '@web/components/disputes/use-dispute-page';
 import { Button, buttonClass, Card, EmptyState, Field, Input, Select, Textarea } from '@web/components/ui';
@@ -87,7 +87,7 @@ function ReasonAndRemedyFields({ intake }: IntakeProps) {
             value={intake.requestedRemedy}
             onChange={(e) => intake.setRequestedRemedy(e.target.value as DisputeRemedy)}
           >
-            <RemedyOptions includeDismissed={false} />
+            {remedyOptions(false)}
           </Select>
         )}
       </Field>

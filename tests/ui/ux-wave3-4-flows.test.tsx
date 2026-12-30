@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
+import { pickSelectOption } from './select-helper';
 
 const MEMBER = {
   id: 'usr_m1', aliasName: 'سلمى', area: 'جنين', role: 'user' as const,
@@ -40,7 +41,7 @@ it('managed listing intake on /sell skips required photos/cm and shows drop-off 
   expect(screen.getByText(/اختياري مع «خلّيها علينا»/)).toBeVisible();
   expect(screen.getByRole('link', { name: /قدّم طلب توثيق محل/ })).toHaveAttribute('href', '/my-listings?applyMerchant=1');
 
-  fireEvent.change(screen.getByLabelText(/الحالة/), { target: { value: 'like_new' } });
+  pickSelectOption(screen.getByLabelText(/الحالة/), 'like_new');
   fireEvent.change(screen.getByLabelText(/عنوان القطعة/), { target: { value: 'معطف شتوي' } });
   fireEvent.change(screen.getByLabelText(/الوصف/), { target: { value: 'معطف نظيف جدا' } });
   fireEvent.change(screen.getByLabelText(/اللون/), { target: { value: 'أسود' } });

@@ -92,24 +92,93 @@ it('allows verified admins and staff to link and sign in with Google, waives nee
   expect(allowedUnlink.status).toBe(200);
 });
 
-it('auto-links pending Google cookie when an admin signs in via password-sign-in', async () => {
+it('requires matching confirmationId to link a pending Google cookie on admin password-sign-in', async () => {
   const { app, sqlite, mkUser, google } = setup();
   mkUser('adm', 'admin', '+970599100009');
   await setAdminPassword(sqlite, 'adm', 'زيتون-جنين-2026');
 
-  const pendingCookie = cookiePair(await google('adm-pending'), 'jenin_google_link');
-  expect(pendingCookie).not.toBe('');
+  // 1) Without confirmation: signs in, does NOT link, deletes pending record and clears cookie
+  const firstRes = await google('adm-pending-1');
+  const firstCookie = cookiePair(firstRes, 'jenin_google_link');
+  const firstBody = await firstRes.json() as { confirmationId?: string };
+  expect(firstCookie).not.toBe('');
+  expect(firstBody.confirmationId).toBeTruthy();
 
-  const entered = await app.request('/api/auth/password-sign-in', {
+  const noConfirm = await app.request('/api/auth/password-sign-in', {
     method: 'POST',
-    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: pendingCookie },
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: firstCookie },
     body: JSON.stringify({ phone: '+970599100009', password: 'زيتون-جنين-2026' }),
   });
-  expect(entered.status).toBe(200);
-  expect(await entered.json()).toMatchObject({
+  expect(noConfirm.status).toBe(200);
+  const noConfirmJson = await noConfirm.json() as { user: { id: string; googleLinked: boolean }; googleLinkOutcome?: string };
+  expect(noConfirmJson.user).toMatchObject({ id: 'adm', googleLinked: false });
+  expect(noConfirmJson.googleLinkOutcome).toBeUndefined();
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+  expect(noConfirm.headers.getSetCookie().some((c) => c.startsWith('jenin_google_link=;'))).toBe(true);
+
+  // 2) With mismatched confirmationId: signs in, does NOT link, deletes pending record
+  const secondRes = await google('adm-pending-2');
+  const secondCookie = cookiePair(secondRes, 'jenin_google_link');
+  const mismatch = await app.request('/api/auth/password-sign-in', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: secondCookie },
+    body: JSON.stringify({
+      phone: '+970599100009',
+      password: 'زيتون-جنين-2026',
+      linkPendingGoogleConfirmation: firstBody.confirmationId,
+    }),
+  });
+  expect(mismatch.status).toBe(200);
+  const mismatchJson = await mismatch.json() as { user: { id: string; googleLinked: boolean }; googleLinkOutcome?: string };
+  expect(mismatchJson.user).toMatchObject({ id: 'adm', googleLinked: false });
+  expect(mismatchJson.googleLinkOutcome).toBeUndefined();
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+
+  // 3) With matching confirmationId: links pending Google account
+  const thirdRes = await google('adm-pending-3');
+  const thirdCookie = cookiePair(thirdRes, 'jenin_google_link');
+  const thirdBody = await thirdRes.json() as { confirmationId: string };
+  const confirmed = await app.request('/api/auth/password-sign-in', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: thirdCookie },
+    body: JSON.stringify({
+      phone: '+970599100009',
+      password: 'زيتون-جنين-2026',
+      linkPendingGoogleConfirmation: thirdBody.confirmationId,
+    }),
+  });
+  expect(confirmed.status).toBe(200);
+  expect(await confirmed.json()).toMatchObject({
     user: { id: 'adm', googleLinked: true, needsPassword: false },
     googleLinkOutcome: 'linked',
   });
+});
+
+it('lets a Google-only admin set a first password without currentPassword, unlink Google, and sign in with password', async () => {
+  const { app, mkUser, google } = setup();
+  const admCookie = mkUser('adm_first_pw', 'admin', '+970599100019');
+  expect((await google('adm-first-tok', admCookie)).status).toBe(200);
+
+  const setPw = await app.request('/api/auth/password', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: admCookie },
+    body: JSON.stringify({ password: 'زيتون-جنين-2026' }),
+  });
+  expect(setPw.status).toBe(200);
+
+  const unlinkRes = await app.request('/api/auth/google/link', {
+    method: 'DELETE',
+    headers: { origin: 'http://localhost', host: 'souqjenin.dpdns.org', cookie: admCookie },
+  });
+  expect(unlinkRes.status).toBe(200);
+
+  const signIn = await app.request('/api/auth/password-sign-in', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json' },
+    body: JSON.stringify({ phone: '+970599100019', password: 'زيتون-جنين-2026' }),
+  });
+  expect(signIn.status).toBe(200);
+  expect(await signIn.json()).toMatchObject({ user: { id: 'adm_first_pw', googleLinked: false, hasPassword: true } });
 });
 
 it('preserves google_accounts on promotion of verified accounts but clears them for unverified accounts', async () => {

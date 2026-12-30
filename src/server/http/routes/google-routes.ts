@@ -250,14 +250,14 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
       deletePendingGoogleLink(sqlite, getCookie(c, PENDING_GOOGLE_COOKIE));
       const label = (payload?.email_verified && payload.email ? payload.email : payload?.name) ?? null;
       const suggestedName = sanitizeSuggestedName(payload?.name);
-      const { rawToken, expiresAt } = createPendingGoogleLink(sqlite, { subject, label, suggestedName, mode }, now);
+      const { rawToken, expiresAt, confirmationId } = createPendingGoogleLink(sqlite, { subject, label, suggestedName, mode }, now);
       setCookie(c, PENDING_GOOGLE_COOKIE, rawToken, {
         path: '/api/auth',
         httpOnly: true,
         sameSite: 'Strict',
         secure,
       });
-      return c.json({ pendingLink: true, pendingMode: mode, googleLabel: label, suggestedName, expiresAt });
+      return c.json({ pendingLink: true, pendingMode: mode, googleLabel: label, suggestedName, expiresAt, confirmationId });
     }
     const user = deps.db.select().from(users).where(eq(users.id, id)).get();
     if (!eligibleForGoogleSignIn(deps, user)) return c.json({ error: 'لا يمكن الدخول بهذا الحساب.' }, 403);

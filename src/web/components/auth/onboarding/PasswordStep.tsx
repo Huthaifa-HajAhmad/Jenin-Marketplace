@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { MIN_PASSWORD_LENGTH } from '@shared/contracts/password';
-import { GoogleAccess } from '@web/components/auth/GoogleAccess';
+import { GoogleAccess, GoogleMark } from '@web/components/auth/GoogleAccess';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { SentTo } from '@web/components/auth/onboarding/ConfirmStep';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -12,6 +12,7 @@ import { useEndSession } from '@web/components/auth/use-end-session';
 import type { SignInState } from '@web/components/auth/use-sign-in';
 import { Button, Field } from '@web/components/ui';
 import { choosePassword, passwordSignIn, type AuthUser } from '@web/lib/api';
+import type { PendingGoogleState } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
 
 export function KeyHero() {
@@ -22,13 +23,31 @@ export function KeyHero() {
   );
 }
 
-/** Step 2 for an admin: their own password, instead of a WhatsApp message. */
-export function PasswordStep({ s }: { s: SignInState }) {
+/** Step 2 for an admin: their own password, with explicit opt-in before linking any pending Google account. */
+export function PasswordStep({
+  s,
+  pendingGoogle = null,
+  onCancelPendingGoogle,
+}: {
+  s: SignInState;
+  pendingGoogle?: PendingGoogleState | null;
+  onCancelPendingGoogle?: () => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
+  const [confirmGoogleLink, setConfirmGoogleLink] = useState(false);
+  const confirmationId = pendingGoogle?.confirmationId;
+  useEffect(() => {
+    setConfirmGoogleLink(false);
+  }, [confirmationId]);
   const enterAccount = useEnterAccount();
   const signIn = useMutation({
-    mutationFn: () => passwordSignIn({ phone: s.phone, password }),
+    mutationFn: () =>
+      passwordSignIn({
+        phone: s.phone,
+        password,
+        ...(confirmGoogleLink && confirmationId ? { linkPendingGoogleConfirmation: confirmationId } : {}),
+      }),
     onSuccess: enterAccount,
     onError: () => input.current?.select(),
   });
@@ -44,6 +63,37 @@ export function PasswordStep({ s }: { s: SignInState }) {
       <StepHeading title={<label htmlFor="admin-password">كلمة السر</label>}>
         <SentTo s={s} />
       </StepHeading>
+      {pendingGoogle?.confirmationId && (
+        <div role="status" className="mt-4 space-y-2 rounded-tile bg-brand-soft/75 p-3.5 ring-1 ring-inset ring-brand-line">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-caption font-semibold text-brand">
+              <GoogleMark className="size-4 shrink-0" />
+              <span>حساب Google بانتظار التأكيد</span>
+            </div>
+            {onCancelPendingGoogle && (
+              <button
+                type="button"
+                onClick={onCancelPendingGoogle}
+                className="min-h-11 shrink-0 text-caption font-semibold text-ink underline underline-offset-4 lg:min-h-0"
+              >
+                إلغاء
+              </button>
+            )}
+          </div>
+          <p className="truncate text-caption font-medium text-ink">
+            <bdi dir="ltr">{pendingGoogle.label ?? 'حساب Google'}</bdi>
+          </p>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-caption text-ink">
+            <input
+              type="checkbox"
+              checked={confirmGoogleLink}
+              onChange={(e) => setConfirmGoogleLink(e.target.checked)}
+              className="size-5 shrink-0 accent-ink"
+            />
+            ربط حساب Google هذا بحساب الإدارة
+          </label>
+        </div>
+      )}
       {/* Password managers save the password together with this number. */}
       <input type="text" autoComplete="username" value={s.phone} readOnly hidden />
       <div className="mt-6">
@@ -74,7 +124,7 @@ export function ChoosePasswordStep({ user }: { user: AuthUser }) {
   const canSave = password.length >= MIN_PASSWORD_LENGTH;
   const save = useMutation({
     mutationFn: () => choosePassword({ password }),
-    onSuccess: () => qc.setQueryData(queryKeys.me(), (old: object | undefined) => ({ ...old, user: { ...user, needsPassword: false } })),
+    onSuccess: () => qc.setQueryData(queryKeys.me(), (old: object | undefined) => ({ ...old, user: { ...user, needsPassword: false, hasPassword: true } })),
   });
   const end = useEndSession();
   return (

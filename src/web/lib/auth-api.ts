@@ -57,7 +57,7 @@ export function requestOtp(phone: string) {
 }
 
 /** An admin's sign-in. The answer is the account, as with a one-time code. */
-export async function passwordSignIn(payload: { phone: string; password: string }) {
+export async function passwordSignIn(payload: { phone: string; password: string; linkPendingGoogleConfirmation?: string }) {
   const result = await apiFetch<Awaited<ReturnType<typeof fetchMe>> & { googleLinkOutcome?: GoogleLinkOutcome }>(
     '/api/auth/password-sign-in',
     { method: 'POST', body: JSON.stringify(payload) },

@@ -15,14 +15,19 @@ export type PendingGoogleUser = {
   isAdultConfirmed: boolean;
 };
 
+export function pendingGoogleConfirmationId(tokenHash: string, subject: string): string {
+  return sha256Hex(`confirm:${tokenHash}:${subject}`).slice(0, 32);
+}
+
 export function createPendingGoogleLink(
   sqlite: Database.Database,
   input: { subject: string; label: string | null; suggestedName?: string | null; mode?: PendingGoogleMode },
   now: Date,
-): { rawToken: string; expiresAt: string } {
+): { rawToken: string; expiresAt: string; confirmationId: string } {
   const nowIso = now.toISOString();
   const expiresAt = new Date(now.getTime() + PENDING_GOOGLE_TTL_MS).toISOString();
   const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = sha256Hex(rawToken);
   const suggestedName = input.suggestedName ?? null;
   const mode: PendingGoogleMode = input.mode ?? 'link';
   sqlite.transaction(() => {
@@ -30,9 +35,9 @@ export function createPendingGoogleLink(
     sqlite.prepare('DELETE FROM pending_google_links WHERE subject = ?').run(input.subject);
     sqlite.prepare(
       'INSERT INTO pending_google_links (token_hash, subject, label, suggested_name, mode, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).run(sha256Hex(rawToken), input.subject, input.label, suggestedName, mode, expiresAt, nowIso);
+    ).run(tokenHash, input.subject, input.label, suggestedName, mode, expiresAt, nowIso);
   }).immediate();
-  return { rawToken, expiresAt };
+  return { rawToken, expiresAt, confirmationId: pendingGoogleConfirmationId(tokenHash, input.subject) };
 }
 
 export function readPendingGoogleRecord(
@@ -74,10 +79,16 @@ export function readPendingGoogleLink(
   sqlite: Database.Database,
   rawToken: string | undefined,
   now: Date,
-): { label: string | null; suggestedName: string | null; mode: PendingGoogleMode; expiresAt: string } | null {
+): { label: string | null; suggestedName: string | null; mode: PendingGoogleMode; expiresAt: string; confirmationId: string } | null {
   const row = readPendingGoogleRecord(sqlite, rawToken, now);
   if (!row) return null;
-  return { label: row.label, suggestedName: row.suggestedName, mode: row.mode, expiresAt: row.expiresAt };
+  return {
+    label: row.label,
+    suggestedName: row.suggestedName,
+    mode: row.mode,
+    expiresAt: row.expiresAt,
+    confirmationId: pendingGoogleConfirmationId(row.tokenHash, row.subject),
+  };
 }
 
 export function upgradePendingGoogleToSignup(
@@ -103,6 +114,7 @@ export function consumeAndApplyPendingGoogleLink(
   user: PendingGoogleUser,
   isInviteOnly: boolean,
   now: Date,
+  options?: { expectedConfirmationId?: string },
 ): GoogleLinkOutcome {
   if (!rawToken) return 'none';
   const tokenHash = sha256Hex(rawToken);
@@ -112,6 +124,10 @@ export function consumeAndApplyPendingGoogleLink(
       'SELECT subject FROM pending_google_links WHERE token_hash = ? AND expires_at > ?',
     ).get(tokenHash, nowIso);
     if (!row) {
+      sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
+      return 'none';
+    }
+    if (options?.expectedConfirmationId !== undefined && pendingGoogleConfirmationId(tokenHash, row.subject) !== options.expectedConfirmationId) {
       sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
       return 'none';
     }

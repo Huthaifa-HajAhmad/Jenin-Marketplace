@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { StaffReceipt } from '@web/components/StaffReceipt';
+import { pickSelectOption } from './select-helper';
 
 afterEach(cleanup);
 
@@ -20,7 +21,7 @@ it('requires the exact amount and fresh confirmation after switching to bank pay
   fireEvent.change(amount, { target: { value: '١٠٫٥٠' } });
   fireEvent.click(screen.getByRole('checkbox'));
   expect(button.disabled).toBe(false);
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'bank' } });
+  pickSelectOption(screen.getByRole('combobox'), 'bank');
   expect(button.disabled).toBe(true);
   fireEvent.click(screen.getByLabelText(/سجل البنك/));
   fireEvent.click(button);
@@ -32,7 +33,7 @@ it('records the actual collector for a courier inspection fee', async () => {
   render(<QueryClientProvider client={new QueryClient()}>
     <StaffReceipt chooseCustodian label="رسوم الفحص" amount={500} record={record} />
   </QueryClientProvider>);
-  fireEvent.change(screen.getByLabelText(/مستلم المبلغ/), { target: { value: 'courier' } });
+  pickSelectOption(screen.getByLabelText(/مستلم المبلغ/), 'courier');
   fireEvent.change(screen.getByLabelText(/المبلغ بالشيكل/), { target: { value: '5' } });
   fireEvent.change(screen.getByLabelText(/رقم الإيصال/), { target: { value: 'R123' } });
   fireEvent.click(screen.getByRole('checkbox'));
@@ -47,10 +48,10 @@ it('defaults custodian to shop when switching an order handover to bank payment'
   render(<QueryClientProvider client={new QueryClient()}>
     <StaffReceipt chooseCustodian defaultCustodian="courier" label="تسجيل الدفع والتسليم" amount={500} record={record} />
   </QueryClientProvider>);
-  const holderSelect = screen.getByLabelText(/مستلم المبلغ/) as HTMLSelectElement;
-  expect(holderSelect.value).toBe('courier');
-  fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'bank' } });
-  expect(holderSelect.value).toBe('shop');
+  const holderSelect = screen.getByLabelText(/مستلم المبلغ/);
+  expect(holderSelect.getAttribute('data-value')).toBe('courier');
+  pickSelectOption(screen.getByLabelText('طريقة الدفع'), 'bank');
+  expect(holderSelect.getAttribute('data-value')).toBe('shop');
   fireEvent.change(screen.getByLabelText(/المبلغ بالشيكل/), { target: { value: '5' } });
   fireEvent.change(screen.getByLabelText(/رقم الإيصال/), { target: { value: 'B99' } });
   fireEvent.click(screen.getByLabelText(/سجل البنك/));
@@ -78,10 +79,10 @@ it('needs a receipt number for a bank payment but not for cash', async () => {
   </QueryClientProvider>);
   const button = screen.getByRole('button') as HTMLButtonElement;
   fireEvent.change(screen.getByLabelText('المبلغ بالشيكل'), { target: { value: '5' } });
-  fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'bank' } });
+  pickSelectOption(screen.getByLabelText('طريقة الدفع'), 'bank');
   fireEvent.click(screen.getByRole('checkbox'));
   expect(button.disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText('طريقة الدفع'), { target: { value: 'cash' } });
+  pickSelectOption(screen.getByLabelText('طريقة الدفع'), 'cash');
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(button);
   await waitFor(() => expect(record.mock.calls[0]?.[0]).toMatch(/^cash:[0-9A-F]{8}$/));

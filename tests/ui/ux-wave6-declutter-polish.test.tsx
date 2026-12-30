@@ -2,21 +2,28 @@
 import '@testing-library/jest-dom/vitest';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Direction } from 'radix-ui';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AccountHub } from '../../src/web/components/auth/AccountHub';
+import { GoogleAccess } from '../../src/web/components/auth/GoogleAccess';
 import { BrandHero } from '../../src/web/components/auth/onboarding/hero-glyphs';
 import { QueueSummary } from '../../src/web/components/admin/QueueSummary';
+import { OrdersCard } from '../../src/web/components/cart/OrdersCard';
 import { Layout } from '../../src/web/components/Layout';
+import { CatalogFilterSheet } from '../../src/web/components/listings/CatalogFilterSheet';
 import { PushToggleRow } from '../../src/web/components/notifications/PushToggleRow';
 import { PaymentReview } from '../../src/web/components/PaymentReview';
 import { Select } from '../../src/web/components/ui';
 import { AppHeader } from '../../src/web/components/ui/shell/AppHeader';
 import { ACCOUNT_ROUTES } from '../../src/web/lib/navigation';
+import { AuthPage } from '../../src/web/pages/AuthPage';
 import { ListingDetailPage } from '../../src/web/pages/ListingDetailPage';
 import { NotificationsPage } from '../../src/web/pages/NotificationsPage';
+import { CreateListingPage } from '../../src/web/pages/CreateListingPage';
 import { TermsPage } from '../../src/web/pages/TermsPage';
+import { pickSelectOption } from './select-helper';
 
 const ADMIN = {
   id: 'usr_adm', aliasName: 'تجربة 1', area: 'جنين', role: 'admin' as const,
@@ -50,7 +57,7 @@ it('AppHeader does not put unprefixed inline-flex alongside hidden on the tablet
   expect(classes).not.toContain('inline-flex');
 });
 
-it('Select renders a themed listbox popover with keyboard selection and preserves fireEvent.change', () => {
+it('Select renders a themed listbox popover with keyboard selection and suppresses no-op changes', () => {
   const seen: string[] = [];
   function Demo() {
     const [val, setVal] = useState('newest');
@@ -61,6 +68,7 @@ it('Select renders a themed listbox popover with keyboard selection and preserve
           <option value="newest">الأحدث أولاً</option>
           <option value="price_asc">السعر: من الأقل</option>
           <option value="price_desc">السعر: من الأعلى</option>
+          <option value="disabled_opt" disabled>معطّل</option>
         </Select>
       </label>
     );
@@ -74,17 +82,73 @@ it('Select renders a themed listbox popover with keyboard selection and preserve
   fireEvent.click(trigger);
   expect(trigger).toHaveAttribute('aria-expanded', 'true');
   const options = screen.getAllByRole('option');
-  expect(options).toHaveLength(3);
-  fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+  expect(options).toHaveLength(4);
+  // Reselecting already-selected option does not emit onChange
+  fireEvent.click(options[0]!);
+  expect(seen).toHaveLength(0);
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  // Keyboard skips disabled option on End
+  fireEvent.click(trigger);
+  fireEvent.keyDown(trigger, { key: 'End' });
+  expect(trigger.getAttribute('aria-activedescendant')).toMatch(/-opt-2$/);
+  fireEvent.keyDown(trigger, { key: 'ArrowUp' });
   fireEvent.keyDown(trigger, { key: 'Enter' });
-  expect(seen.at(-1)).toBe('price_asc');
+  expect(seen).toEqual(['price_asc']);
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
   expect(trigger).toHaveTextContent('السعر: من الأقل');
 
-  // Compatibility with existing fireEvent.change tests
-  fireEvent.change(trigger, { target: { value: 'price_desc' } });
-  expect(seen.at(-1)).toBe('price_desc');
-  expect(trigger).toHaveTextContent('السعر: من الأعلى');
+  // Clicking disabled option is ignored
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('option', { name: 'معطّل' }));
+  expect(seen).toEqual(['price_asc']);
+});
+
+it('Select supports native required validation, omits disabled values from FormData, and handles nested Escape inside Sheet', async () => {
+  const { container } = render(
+    <form>
+      <Select aria-label="السبب" name="reason" required defaultValue="">
+        <option value="">اختر</option>
+        <option value="damage">تلف</option>
+      </Select>
+      <Select aria-label="مقفول" name="locked" disabled value="fixed">
+        <option value="fixed">ثابت</option>
+      </Select>
+    </form>,
+  );
+  const form = container.querySelector('form')!;
+  expect(form.checkValidity()).toBe(false);
+  expect(new FormData(form).get('locked')).toBeNull();
+  pickSelectOption(screen.getByRole('combobox', { name: 'السبب' }), 'damage');
+  expect(form.checkValidity()).toBe(true);
+  expect(new FormData(form).get('reason')).toBe('damage');
+  cleanup();
+
+  render(wrap(
+    <Direction.Provider dir="rtl">
+      <CatalogFilterSheet
+        filters={{ q: '', category: 'all', sellerChannel: 'all', sellerId: '', condition: 'all', area: '', minPrice: '', maxPrice: '', minDiscountPct: 0, inspectedOnly: false, negotiableOnly: false, sort: 'newest' }}
+        onChange={vi.fn()}
+        preferred=""
+        onPreferredChange={vi.fn()}
+        priceRangeInvalid={false}
+        total={1}
+        onReset={vi.fn()}
+      />
+    </Direction.Provider>,
+  ));
+  fireEvent.click(screen.getByRole('button', { name: 'تصفية' }));
+  const dialog = await screen.findByRole('dialog', { name: 'تصفية' });
+  const sortTrigger = within(dialog).getByRole('combobox', { name: 'الترتيب' });
+  fireEvent.click(sortTrigger);
+  const listbox = await screen.findByRole('listbox');
+  expect(dialog.contains(listbox)).toBe(false);
+  // First Escape closes only the Select listbox; second closes the Sheet
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(screen.getByRole('dialog', { name: 'تصفية' })).toBeVisible();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'تصفية' })).toBeNull());
 });
 
 it('PushToggleRow calls requestPermission synchronously on click and explains denied permission clearly', async () => {
@@ -212,4 +276,204 @@ it('declutters navigation, AccountHub, /notifications, /items/:id, /admin, /term
   expect(desc.compareDocumentPosition(offerBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'القياسات والحالة' })).toBeNull();
   expect(screen.getByRole('heading', { name: 'الحالة والعيوب' })).toBeVisible();
+});
+
+it('requires explicit unchecked confirmation of pending Google account on admin PasswordStep', async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({
+        user: null,
+        googleClientId: 'cid.apps.googleusercontent.com',
+        pendingGoogle: { label: 'other@gmail.com', mode: 'link', expiresAt: '2099-01-01T00:00:00.000Z', confirmationId: 'cid_123' },
+      });
+    }
+    if (url === '/api/auth/request-otp') return Response.json({ phoneE164: '+970599000001', passwordRequired: true });
+    if (url === '/api/auth/password-sign-in') {
+      sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ error: 'كلمة السر غير صحيحة.' }, { status: 403 });
+    }
+    return Response.json({});
+  }));
+  render(wrap(<AuthPage />, '/auth'));
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599000001' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  const pw = await screen.findByLabelText('كلمة السر');
+  expect(screen.getByText('other@gmail.com')).toBeVisible();
+  const checkbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(checkbox).not.toBeChecked();
+
+  fireEvent.change(pw, { target: { value: 'زيتون-جنين-2026' } });
+  fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).not.toHaveProperty('linkPendingGoogleConfirmation');
+
+  fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toMatchObject({ linkPendingGoogleConfirmation: 'cid_123' });
+});
+
+it('supports first-password setup for Google-only admins and completes ChoosePasswordStep on Google link', async () => {
+  const pwBodies: Array<Record<string, unknown>> = [];
+  let adminUser = { ...ADMIN, googleLinked: true, hasPassword: false, needsPassword: false };
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: adminUser, googleClientId: 'cid.apps.googleusercontent.com' });
+    if (url === '/api/auth/password') {
+      pwBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      adminUser = { ...adminUser, hasPassword: true };
+      return Response.json({ ok: true });
+    }
+    return Response.json({ items: [] });
+  }));
+  render(wrap(<AuthPage />, '/auth'));
+  fireEvent.click(await screen.findByText('الأمان وإعدادات الحساب'));
+  expect(screen.getByText(/عيّن كلمة سر/)).toBeVisible();
+  expect(screen.queryByText(/تأكيد رقم الهاتف أعلاه/)).toBeNull();
+  fireEvent.click(screen.getByText('تعيين كلمة سر احتياطية'));
+  expect(screen.queryByLabelText('كلمة السر الحالية')).toBeNull();
+  fireEvent.change(screen.getByLabelText('كلمة السر الجديدة'), { target: { value: 'زيتون-جنين-2026' } });
+  fireEvent.click(screen.getByRole('button', { name: 'حفظ كلمة السر' }));
+  await waitFor(() => expect(pwBodies).toHaveLength(1));
+  expect(pwBodies[0]).toEqual({ password: 'زيتون-جنين-2026' });
+  expect(await screen.findByRole('button', { name: 'فك الربط' })).toBeVisible();
+  cleanup();
+
+  // Linking Google during mandatory ChoosePasswordStep clears needsPassword immediately
+  let setupUser = { ...ADMIN, googleLinked: false, hasPassword: false, needsPassword: true };
+  const initialize = vi.fn();
+  const renderButton = vi.fn();
+  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: setupUser, googleClientId: 'cid.apps.googleusercontent.com' });
+    if (url === '/api/auth/google/link') {
+      setupUser = { ...setupUser, googleLinked: true, needsPassword: false };
+      return Response.json({ linked: true });
+    }
+    return Response.json({});
+  }));
+  render(wrap(<AuthPage />, '/auth'));
+  await screen.findByLabelText('كلمة السر الجديدة');
+  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy());
+  document.querySelectorAll('script[src*="accounts.google.com"]').forEach((s) => fireEvent.load(s));
+  await waitFor(() => expect(renderButton).toHaveBeenCalled());
+  initialize.mock.calls[0]![0].callback({ credential: 'tok' });
+  expect(await screen.findByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible();
+});
+
+it('preserves measurements when reselecting the current category on /sell', async () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) return Response.json({ user: USER });
+    return Response.json({ items: [] });
+  }));
+  render(wrap(<CreateListingPage />, '/sell'));
+  const chest = await screen.findByLabelText('عرض الصدر (مفرود)');
+  fireEvent.change(chest, { target: { value: '52' } });
+  const category = screen.getByLabelText('التصنيف');
+  const currentVal = category.getAttribute('data-value')!;
+  pickSelectOption(category, currentVal);
+  expect(chest).toHaveValue('52');
+  fireEvent.click(category);
+  fireEvent.keyDown(category, { key: 'Enter' });
+  expect(chest).toHaveValue('52');
+  const other = currentVal === 'jackets' ? 'dresses' : 'jackets';
+  pickSelectOption(category, other);
+  expect(screen.queryByDisplayValue('52')).toBeNull();
+});
+
+it('caps OrdersCard groups at 6 while keeping highlighted notification order visible', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ group: null, defaultParcelDeliveryFeeAgorot: 2000 })));
+  const orders = Array.from({ length: 8 }, (_, i) => ({
+    id: `ord_${i + 1}`,
+    checkoutGroupId: `grp_${i + 1}`,
+    sellerId: 'sel_1',
+    sellerChannel: 'personal' as const,
+    serviceMode: 'self' as const,
+    fulfillmentMethod: 'shop_pickup' as const,
+    status: 'confirmed_preparing' as const,
+    subtotalAgorot: 5000,
+    sellerProceedsAgorot: 4750,
+    confirmByAt: new Date().toISOString(),
+    readyByAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    items: [{ id: `oi_${i + 1}`, titleArSnapshot: `قطعة طلب ${i + 1}`, sizeLabel: 'M', colorAr: 'أسود', quantity: 1, unitPriceAgorot: 5000, lineTotalAgorot: 5000 }],
+  }));
+  render(wrap(
+    <OrdersCard
+      orders={orders}
+      userId={USER.id}
+      defaultParcelFeeAgorot={2000}
+      highlightOrderId="ord_8"
+      onChoiceSaved={vi.fn()}
+      onCancelled={vi.fn()}
+    />,
+  ));
+  expect(screen.getByText('قطعة طلب 1')).toBeVisible();
+  expect(screen.getByText('قطعة طلب 8')).toBeVisible();
+  expect(screen.queryByText('قطعة طلب 7')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'عرض المزيد' }));
+  expect(screen.getByText('قطعة طلب 7')).toBeVisible();
+});
+
+it('checks server push config for desktop-mode iPadOS, keeps Google skeleton until iframe load, and isolates bidi text', async () => {
+  // Desktop-mode iPadOS without PushManager
+  vi.stubGlobal('PushManager', undefined);
+  Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' });
+  Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 });
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ enabled: false, publicKey: null, isCurrentDeviceSubscribed: false })));
+  const { container: offContainer } = render(wrap(<PushToggleRow userId={USER.id} />));
+  await waitFor(() => expect(fetch).toHaveBeenCalled());
+  expect(offContainer.textContent).toBe('');
+  cleanup();
+
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ enabled: true, publicKey: 'BEl6', isCurrentDeviceSubscribed: false })));
+  render(wrap(<PushToggleRow userId={USER.id} />));
+  expect(await screen.findByText(/إضافة إلى الشاشة الرئيسية/)).toBeVisible();
+  Object.defineProperty(navigator, 'platform', { configurable: true, value: 'Win32' });
+  Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 0 });
+  cleanup();
+
+  // Slow Google iframe stays behind skeleton past 500ms until load fires
+  vi.useFakeTimers();
+  try {
+    let injectedFrame: HTMLIFrameElement | null = null;
+    vi.stubGlobal('google', {
+      accounts: {
+        id: {
+          initialize: vi.fn(),
+          renderButton: (el: HTMLElement) => {
+            injectedFrame = document.createElement('iframe');
+            el.appendChild(injectedFrame);
+          },
+        },
+      },
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null, googleClientId: 'cid.apps.googleusercontent.com' })));
+    const { container } = render(wrap(<GoogleAccess variant="primary" />));
+    await vi.waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy());
+    document.querySelectorAll('script[src*="accounts.google.com"]').forEach((s) => fireEvent.load(s));
+    await vi.waitFor(() => expect(injectedFrame).toBeTruthy());
+    vi.advanceTimersByTime(500);
+    expect(container.querySelector('.opacity-0')).toBeTruthy();
+    fireEvent.load(injectedFrame!);
+    expect(container.querySelector('.opacity-100')).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+  cleanup();
+
+  // Bidi isolation on AccountHub alias/area and tabular-nums on TermsPage countdown
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: ADMIN, googleClientId: 'cid.apps.googleusercontent.com' })));
+  render(wrap(<AccountHub user={{ ...ADMIN, aliasName: 'Test اسم', area: 'Area جنين' }} />));
+  expect(screen.getByText('Test اسم').tagName.toLowerCase()).toBe('bdi');
+  expect(screen.getByText('Area جنين').tagName.toLowerCase()).toBe('bdi');
+  cleanup();
+
+  render(wrap(<TermsPage />));
+  expect(screen.getByText('10')).toHaveClass('tabular-nums');
 });

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
+import { pickSelectOption } from './select-helper';
 
 const USER = {
   id: 'usr_layan', aliasName: 'ليان', area: 'قباطية', role: 'user', phoneMasked: '+9705***321',
@@ -38,8 +39,11 @@ function open(route: string) {
   );
 }
 
-const type = (label: string | RegExp, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const type = (label: string | RegExp, value: string) => {
+  const el = screen.getByLabelText(label);
+  if (el.getAttribute('role') === 'combobox') pickSelectOption(el, value);
+  else fireEvent.change(el, { target: { value } });
+};
 const publish = () => fireEvent.click(screen.getByRole('button', { name: 'نشر القطعة' }));
 
 async function addPhoto(container: HTMLElement) {
