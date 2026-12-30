@@ -20,6 +20,8 @@ import { createSession } from '../../src/server/services/auth-service';
 import { evaluateConsolidationGroupStatus } from '../../src/server/services/fulfillment-consolidation';
 import { deliverQueuedNotifications } from '../../src/server/services/notification-delivery';
 import { enqueueNotificationEvent } from '../../src/server/services/notification-queue-service';
+import { processPartialOrderRefund, processRemainingFullOrderRefund } from '../../src/server/services/refund-execution';
+import { evaluateSavedSearchMatches } from '../../src/server/services/saved-search-matcher';
 import { processFullOrderRefund } from '../../src/server/services/settlement-service';
 import { eq } from 'drizzle-orm';
 
@@ -266,4 +268,77 @@ it('H5, H2, H6, M5 & M7: refunds, digest priority, lock-screen safety, donations
   db.sqlite.prepare("UPDATE listings SET price_agorot = 10000, updated_at = '2026-12-30T11:02:00.000Z' WHERE id = 'lst_ref'").run();
   db.sqlite.prepare("UPDATE listings SET price_agorot = 8000, updated_at = '2026-12-30T11:03:00.000Z' WHERE id = 'lst_ref'").run();
   expect(notifsFor('buy').filter((n) => n.event_type === 'favorite_price_drop')).toHaveLength(2);
+});
+
+it('Finding 4 & Finding 6: repeated partial refunds emit distinct notifications and saved-search lock-screen titles hide user labels', async () => {
+  const { db, cashProvider, now, advanceHours, makeUser, makeListing, req, notifsFor } = setup();
+  const adminCookie = makeUser('adm2', '+970599000021', 'admin');
+  const sellerCookie = makeUser('sel2', '+970599000022');
+  const buyerCookie = makeUser('buy2', '+970599000023');
+  makeListing('lst_multi', 'sel2', { priceAgorot: 10000 });
+  db.sqlite.prepare("UPDATE listings SET title_ar = 'قميص كتان', normalized_text = 'قميص كتان' WHERE id = 'lst_multi'").run();
+  db.sqlite.prepare("UPDATE listing_variants SET physical_stock = 3 WHERE id = 'var_lst_multi'").run();
+
+  const started = await (await req('POST', '/api/checkout/start', buyerCookie, {
+    fulfillmentMethod: 'shop_pickup',
+    items: [{ listingId: 'lst_multi', variantId: 'var_lst_multi', quantity: 3 }],
+  })).json() as { checkoutSessionId: string };
+  const sub = await (await req('POST', `/api/checkout/${started.checkoutSessionId}/submit`, buyerCookie))
+    .json() as { orders: Array<{ id: string }> };
+  const ordId = sub.orders[0]!.id;
+  await req('POST', `/api/seller/orders/${ordId}/confirm`, sellerCookie);
+  await req('POST', `/api/admin/orders/${ordId}/arrive-hub`, adminCookie);
+  expect((await req('POST', `/api/admin/orders/${ordId}/handover`, adminCookie, {
+    custodian: 'shop', actualCollectedAgorot: 30000, deliveryFeeAgorot: 0,
+  })).status).toBe(200);
+
+  const refundCount = () =>
+    [...notifsFor('buy2'), ...notifsFor('sel2')].filter((n) => n.entity_id === ordId && n.title_ar.includes('استرداد')).length;
+
+  advanceHours(1);
+  expect((await processPartialOrderRefund(
+    { db: db.db, sqlite: db.sqlite, cashProvider, now },
+    'adm2', ordId, { reason: 'استرداد أول', principalAgorot: 5000, idempotencyKey: 'ref-1' },
+  )).ok).toBe(true);
+  expect(refundCount()).toBe(2);
+
+  advanceHours(1);
+  expect((await processPartialOrderRefund(
+    { db: db.db, sqlite: db.sqlite, cashProvider, now },
+    'adm2', ordId, { reason: 'استرداد ثانٍ', principalAgorot: 5000, idempotencyKey: 'ref-2' },
+  )).ok).toBe(true);
+  expect(refundCount()).toBe(4);
+
+  advanceHours(1);
+  expect((await processRemainingFullOrderRefund(
+    { db: db.db, sqlite: db.sqlite, cashProvider, now },
+    'adm2', ordId, { reason: 'استرداد نهائي', idempotencyKey: 'ref-3' },
+  )).ok).toBe(true);
+  expect(refundCount()).toBe(6);
+
+  const deliveryAlerts = notifsFor('buy2').filter((n) => n.entity_id === ordId && n.title_ar === 'تم تسليم طلبك بنجاح');
+  expect(deliveryAlerts).toHaveLength(1);
+
+  // Finding 6: lockScreenPrivateMode = false must NOT leak user-defined saved-search label in title_ar or lock_screen_title_ar
+  makeListing('lst_ss', 'sel2', { priceAgorot: 9000 });
+  const t = now().toISOString();
+  db.sqlite.prepare(
+    `INSERT INTO notification_preferences (user_id, lock_screen_private_mode, updated_at)
+     VALUES ('buy2', 0, ?)
+     ON CONFLICT(user_id) DO UPDATE SET lock_screen_private_mode = 0`,
+  ).run(t);
+  db.sqlite.prepare(
+    `INSERT INTO saved_searches (id, user_id, label_ar, category, is_active, last_checked_at, created_at, updated_at)
+     VALUES ('ss_priv', 'buy2', 'هدية خاصة لزوجتي', 'jackets', 1, ?, ?, ?)`,
+  ).run(t, t, t);
+  evaluateSavedSearchMatches(db.sqlite, now(), { userId: 'buy2', savedSearchId: 'ss_priv' });
+  const row = db.sqlite.prepare(
+    `SELECT title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar
+     FROM notification_events WHERE recipient_user_id = 'buy2' AND entity_id = 'ss_priv' LIMIT 1`,
+  ).get() as { title_ar: string; body_ar: string; lock_screen_title_ar: string; lock_screen_body_ar: string } | undefined;
+  expect(row).toBeDefined();
+  expect(row!.title_ar).not.toContain('هدية خاصة لزوجتي');
+  expect(row!.lock_screen_title_ar).not.toContain('هدية خاصة لزوجتي');
+  expect(row!.body_ar).toContain('هدية خاصة لزوجتي');
+  expect(row!.lock_screen_body_ar).not.toContain('هدية خاصة لزوجتي');
 });

@@ -27,7 +27,7 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
           <>
             <CartGroups groups={heldGroups} isHeld onRemoved={page.onItemRemoved} />
             <div className="border-t border-line pt-4">
-              <CartSummary totals={cartTotals(heldGroups, heldMethod, parcelFeeAgorot)} />
+              <CartSummary totals={cartTotals(heldGroups, heldMethod, heldSession?.parcelFeeAgorot ?? parcelFeeAgorot)} />
             </div>
           </>
         )}

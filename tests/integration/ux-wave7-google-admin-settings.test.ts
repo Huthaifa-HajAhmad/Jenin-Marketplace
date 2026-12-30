@@ -217,7 +217,7 @@ it('requires a delivery contact phone only when a Google buyer has no phone on f
   // Delivery without phone fails with DELIVERY_PHONE_REQUIRED
   const delStart = await (await req('POST', '/api/checkout/start', {
     cookie: buyerCookie,
-    body: { fulfillmentMethod: 'hub_delivery', items: [{ listingId: 'lst_1', variantId: 'var_lst_1', quantity: 1 }] },
+    body: { fulfillmentMethod: 'direct_courier', items: [{ listingId: 'lst_1', variantId: 'var_lst_1', quantity: 1 }] },
   })).json() as { checkoutSessionId: string };
   const missingPhone = await req('POST', `/api/checkout/${delStart.checkoutSessionId}/submit`, {
     cookie: buyerCookie,
@@ -236,7 +236,7 @@ it('requires a delivery contact phone only when a Google buyer has no phone on f
   const adminOrders = await (await req('GET', '/api/admin/orders?state=open', { cookie: adminCookie })).json() as {
     items: Array<{ fulfillmentMethod: string; delivery: { phone: string | null } | null }>;
   };
-  const deliveryOrder = adminOrders.items.find((r) => r.fulfillmentMethod === 'hub_delivery');
+  const deliveryOrder = adminOrders.items.find((r) => r.fulfillmentMethod === 'direct_courier');
   expect(deliveryOrder?.delivery?.phone).toBe('+970599123456');
   expect(db).toBeDefined();
 });
@@ -325,4 +325,85 @@ it('updates parcel delivery fee live from admin settings without resetting invit
   const zeroRes = await req('PUT', '/api/admin/settings/delivery-fee', { cookie: adminCookie, body: { parcelDeliveryFeeAgorot: 0 } });
   expect(zeroRes.status).toBe(200);
   expect(((await (await req('GET', '/api/cart', { cookie: memberCookie })).json()) as { defaultParcelDeliveryFeeAgorot: number }).defaultParcelDeliveryFeeAgorot).toBe(0);
+});
+
+it('locks delivery fee on checkout session and rejects stale checkout or donation delivery quotes', async () => {
+  const { db, makeUser, makeListing, req } = setup();
+  const adminCookie = makeUser('adm_q', 'admin', '+970599100021');
+  makeUser('sel_q', 'user', '+970599100022');
+  const buyerCookie = makeUser('buy_q', 'user', '+970599100023');
+  makeListing('lst_q', 'sel_q');
+
+  // Start checkout at ₪20 (2000), raise admin fee to ₪1000 (100000), held cart + submit must keep 2000
+  const started = await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: {
+      fulfillmentMethod: 'direct_courier',
+      expectedItemsAgorot: 8000,
+      expectedDeliveryFeeAgorot: 2000,
+      items: [{ listingId: 'lst_q', variantId: 'var_lst_q', quantity: 1 }],
+    },
+  });
+  expect(started.status).toBe(201);
+  const { checkoutSessionId } = await started.json() as { checkoutSessionId: string };
+
+  expect((await req('PUT', '/api/admin/settings/delivery-fee', {
+    cookie: adminCookie,
+    body: { parcelDeliveryFeeAgorot: 100000 },
+  })).status).toBe(200);
+
+  const heldCart = await (await req('GET', `/api/cart?session=${checkoutSessionId}`, { cookie: buyerCookie })).json() as {
+    heldSession?: { parcelFeeAgorot?: number } | null;
+  };
+  expect(heldCart.heldSession?.parcelFeeAgorot).toBe(2000);
+
+  const submitted = await req('POST', `/api/checkout/${checkoutSessionId}/submit`, {
+    cookie: buyerCookie,
+    body: { delivery: { town: 'جنين', landmark: 'قرب الدوار' } },
+  });
+  expect(submitted.status).toBe(201);
+  const subJson = await submitted.json() as { orders: Array<{ quotedDeliveryFeeAgorot: number }> };
+  expect(subJson.orders[0]?.quotedDeliveryFeeAgorot).toBe(2000);
+
+  // Stale expectedDeliveryFeeAgorot on a new checkout start returns 409 CART_PRICE_CHANGED
+  expect((await req('PUT', '/api/admin/settings/delivery-fee', {
+    cookie: adminCookie,
+    body: { parcelDeliveryFeeAgorot: 3500 },
+  })).status).toBe(200);
+  const staleCheckout = await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: {
+      fulfillmentMethod: 'direct_courier',
+      expectedItemsAgorot: 8000,
+      expectedDeliveryFeeAgorot: 2000,
+      items: [{ listingId: 'lst_q', variantId: 'var_lst_q', quantity: 1 }],
+    },
+  });
+  expect(staleCheckout.status).toBe(409);
+  expect(await staleCheckout.json()).toMatchObject({ code: 'CART_PRICE_CHANGED' });
+
+  // Stale expectedDeliveryFeeAgorot on a donation delivery request returns 409
+  const createdAt = new Date('2026-12-30T18:00:00.000Z').toISOString();
+  db.db.insert(listings).values({
+    id: 'lst_don_q', sellerId: 'sel_q', sellerChannel: 'personal', listingType: 'donation', serviceMode: 'self',
+    category: 'jackets', titleAr: 'جاكيت تبرع', descriptionAr: 'جيد', colorAr: 'أزرق', sizeLabel: 'M', sizeType: 'letter',
+    condition: 'good', noKnownDefects: true, priceAgorot: 0, feeRateBps: 0, expectedFeeAgorot: 0, expectedProceedsAgorot: 0,
+    isNegotiable: false, isInspected: false, area: 'جنين',
+    fulfillmentOptionsJson: JSON.stringify(['shop_pickup', 'courier_delivery']), moderationStatus: 'active',
+    normalizedText: 'donq', expiresAt: '2027-02-01T00:00:00.000Z', createdAt, updatedAt: createdAt,
+  }).run();
+  db.db.insert(listingVariants).values({
+    id: 'var_don_q', listingId: 'lst_don_q', sizeLabel: 'M', colorAr: 'أزرق', physicalStock: 1, isInspected: false, createdAt,
+  }).run();
+  const staleDon = await req('POST', '/api/donations/listings/lst_don_q/requests', {
+    cookie: buyerCookie,
+    body: {
+      fulfillmentMethod: 'recipient_paid_delivery',
+      deliveryArea: 'جنين',
+      deliveryLandmark: 'شارع حيفا، قرب البلدية',
+      deliveryPhone: '0599111222',
+      expectedDeliveryFeeAgorot: 2000,
+    },
+  });
+  expect(staleDon.status).toBe(409);
 });

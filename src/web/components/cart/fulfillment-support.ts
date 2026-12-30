@@ -4,19 +4,39 @@ import type { BuyerFulfillmentRestriction } from '@web/lib/order-api';
 
 const METHODS: readonly FulfillmentMethod[] = ['shop_pickup', 'hub_delivery', 'direct_courier'];
 
+export type FulfillmentSupportInput =
+  | readonly FulfillmentOption[]
+  | null
+  | {
+      options: readonly FulfillmentOption[] | null;
+      serviceMode?: 'self' | 'managed';
+      hasInspectionHold?: boolean;
+    };
+
 /**
  * Which receiving methods every item in the cart allows. `null` means the listing's options
  * are not known (still loading or failed): that item never blocks a method, and the server checks it again.
  */
 export function computeFulfillmentSupport(
-  optionsPerItem: ReadonlyArray<readonly FulfillmentOption[] | null>,
+  optionsPerItem: ReadonlyArray<FulfillmentSupportInput>,
   restriction?: BuyerFulfillmentRestriction | null,
   context?: { hasInspectionHold?: boolean; allManaged?: boolean },
 ): Record<FulfillmentMethod, MethodSupport> {
-  const known = optionsPerItem.filter((options): options is readonly FulfillmentOption[] => options !== null);
-  const pickupOk = known.every((options) => options.includes('shop_pickup'));
-  const courierOk = known.every((options) => options.includes('courier_delivery'));
-  const alreadyAtHub = Boolean(context?.hasInspectionHold || context?.allManaged);
+  const normalized: Array<{
+    options: readonly FulfillmentOption[] | null;
+    serviceMode?: 'self' | 'managed';
+    hasInspectionHold?: boolean;
+  }> = optionsPerItem.map((entry) =>
+    entry === null || Array.isArray(entry)
+      ? { options: entry, serviceMode: undefined, hasInspectionHold: false }
+      : (entry as { options: readonly FulfillmentOption[] | null; serviceMode?: 'self' | 'managed'; hasInspectionHold?: boolean }),
+  );
+  const known = normalized.filter(
+    (entry): entry is { options: readonly FulfillmentOption[]; serviceMode?: 'self' | 'managed'; hasInspectionHold?: boolean } =>
+      entry.options !== null,
+  );
+  const pickupOk = known.every((entry) => entry.options.includes('shop_pickup'));
+  const courierOk = known.every((entry) => entry.options.includes('courier_delivery'));
   const noPickup: MethodSupport = { supported: false, reason: 'غير متاح: بعض القطع تُسلَّم بالتوصيل فقط' };
   const reliabilityRestricted = Boolean(restriction?.codRestricted || restriction?.shopPickupOnly);
   const noCourier: MethodSupport = reliabilityRestricted
@@ -28,7 +48,17 @@ export function computeFulfillmentSupport(
     ? noCourier
     : { supported: false, reason: 'غير متاح: إحدى القطع لا تدعم التسليم عبر محل جنين' };
   const deliveryAllowed = courierOk && !reliabilityRestricted;
-  const hubAllowed = deliveryAllowed && (pickupOk || alreadyAtHub);
+  const hubAllowed =
+    deliveryAllowed &&
+    known.every(
+      (entry) =>
+        entry.options.includes('courier_delivery') &&
+        (entry.options.includes('shop_pickup') ||
+          entry.serviceMode === 'managed' ||
+          Boolean(entry.hasInspectionHold) ||
+          Boolean(context?.hasInspectionHold) ||
+          Boolean(context?.allManaged)),
+    );
   return {
     shop_pickup: pickupOk ? { supported: true } : noPickup,
     hub_delivery: hubAllowed ? { supported: true } : noHub,

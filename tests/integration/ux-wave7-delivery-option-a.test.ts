@@ -252,3 +252,65 @@ it('runs full direct_courier lifecycle with Google-only seller pickup phone priv
   };
   expect(courierCash.items.find((c) => c.orderId === orderId)?.amountAgorot).toBe(10000);
 });
+
+it('blocks single-seller hub_delivery (including multi-mode & inspection) and blocks dispatch before seller readiness', async () => {
+  const { makeUser, makeListing, req } = setup();
+  const adminCookie = makeUser('adm_b', { role: 'admin', phone: '+970599100019' });
+  const sellerCookie = makeUser('sel_b', { area: 'جنين', googleSub: 'sub-sel-b' });
+  const buyerCookie = makeUser('buy_b', { area: 'جنين', phone: '+970599100012' });
+  makeListing('lst_self', 'sel_b', { serviceMode: 'self', fulfillment: ['shop_pickup', 'courier_delivery'] });
+  makeListing('lst_mgd', 'sel_b', { serviceMode: 'managed', fulfillment: ['shop_pickup', 'courier_delivery'] });
+
+  // Single item hub_delivery rejected
+  const singleHub = await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: { fulfillmentMethod: 'hub_delivery', items: [{ listingId: 'lst_self', variantId: 'var_lst_self', quantity: 1 }] },
+  });
+  expect(singleHub.status).toBe(400);
+
+  // Two buckets (self + managed) from the SAME seller still rejected
+  const sameSellerHub = await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: {
+      fulfillmentMethod: 'hub_delivery',
+      items: [
+        { listingId: 'lst_self', variantId: 'var_lst_self', quantity: 1 },
+        { listingId: 'lst_mgd', variantId: 'var_lst_mgd', quantity: 1 },
+      ],
+    },
+  });
+  expect(sameSellerHub.status).toBe(400);
+
+  // Inspection decision rejects hub_delivery
+  const inspReq = await (await req('POST', '/api/listings/lst_self/inspections/request', {
+    cookie: buyerCookie,
+    body: { variantId: 'var_lst_self' },
+  })).json() as { inspection: { id: string } };
+  expect((await req('POST', `/api/seller/inspections/${inspReq.inspection.id}/confirm`, { cookie: sellerCookie })).status).toBe(200);
+  expect((await req('POST', `/api/admin/inspections/${inspReq.inspection.id}/report`, {
+    cookie: adminCookie,
+    body: { finding: 'match', reportNotes: 'مطابق تماماً' },
+  })).status).toBe(200);
+  const badInspDecide = await req('POST', `/api/inspections/${inspReq.inspection.id}/decide`, {
+    cookie: buyerCookie,
+    body: { action: 'proceed_to_checkout', fulfillmentMethod: 'hub_delivery' },
+  });
+  expect(badInspDecide.status).toBe(400);
+  expect((await req('POST', `/api/inspections/${inspReq.inspection.id}/decide`, {
+    cookie: buyerCookie,
+    body: { action: 'decline', fulfillmentMethod: 'direct_courier' },
+  })).status).toBe(200);
+
+  // Direct courier dispatch before seller readiness (confirmed_preparing, no phone) is rejected with 409
+  const dcStart = await (await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: { fulfillmentMethod: 'direct_courier', items: [{ listingId: 'lst_self', variantId: 'var_lst_self', quantity: 1 }] },
+  })).json() as { checkoutSessionId: string };
+  const dcSub = await (await req('POST', `/api/checkout/${dcStart.checkoutSessionId}/submit`, {
+    cookie: buyerCookie,
+    body: { delivery: { town: 'جنين', landmark: 'شارع حيفا' } },
+  })).json() as { orders: Array<{ id: string }> };
+  const dcOrderId = dcSub.orders[0]!.id;
+  expect((await req('POST', `/api/seller/orders/${dcOrderId}/confirm`, { cookie: sellerCookie })).status).toBe(200);
+  expect((await req('POST', `/api/admin/orders/${dcOrderId}/dispatch-courier`, { cookie: adminCookie })).status).toBe(409);
+});

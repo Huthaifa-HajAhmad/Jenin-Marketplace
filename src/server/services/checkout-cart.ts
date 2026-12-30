@@ -208,18 +208,18 @@ export function getCartGroupedBySeller(
     ? deps.sqlite
         .prepare<
           [string, string, string],
-          { id: string; expires_at: string; fulfillment_method: string; items_snapshot_json: string }
+          { id: string; expires_at: string; fulfillment_method: string; quoted_delivery_fee_agorot: number | null; items_snapshot_json: string }
         >(
-          `SELECT id, expires_at, fulfillment_method, items_snapshot_json FROM checkout_sessions
+          `SELECT id, expires_at, fulfillment_method, quoted_delivery_fee_agorot, items_snapshot_json FROM checkout_sessions
            WHERE id = ? AND buyer_id = ? AND status = 'active' AND expires_at > ? LIMIT 1`,
         )
         .get(cleanSessionId, userId, nowIso)
     : deps.sqlite
         .prepare<
           [string, string],
-          { id: string; expires_at: string; fulfillment_method: string; items_snapshot_json: string }
+          { id: string; expires_at: string; fulfillment_method: string; quoted_delivery_fee_agorot: number | null; items_snapshot_json: string }
         >(
-          `SELECT id, expires_at, fulfillment_method, items_snapshot_json FROM checkout_sessions
+          `SELECT id, expires_at, fulfillment_method, quoted_delivery_fee_agorot, items_snapshot_json FROM checkout_sessions
            WHERE buyer_id = ? AND status = 'active' AND expires_at > ?
            ORDER BY created_at DESC LIMIT 1`,
         )
@@ -331,6 +331,7 @@ export function getCartGroupedBySeller(
     checkoutSessionId: string;
     expiresAt: string;
     fulfillmentMethod: string;
+    parcelFeeAgorot: number;
     groups: HeldGroup[];
   } | null = null;
 
@@ -377,6 +378,9 @@ export function getCartGroupedBySeller(
       checkoutSessionId: heldRow.id,
       expiresAt: heldRow.expires_at,
       fulfillmentMethod: heldRow.fulfillment_method,
+      parcelFeeAgorot:
+        heldRow.quoted_delivery_fee_agorot ??
+        (deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT),
       groups: [...heldGroupsMap.values()],
     };
   }

@@ -27,7 +27,8 @@ export function useCartCheckout() {
     activeSessionId: session.activeSession?.checkoutSessionId ?? null,
   });
   const support = useFulfillmentSupport(data.groups, enabled, data.cart?.buyerFulfillmentRestriction);
-  const visibleMethods = visibleFulfillmentMethods(data.groups.length, support);
+  const distinctSellerCount = new Set(data.groups.map((group) => group.sellerId)).size;
+  const visibleMethods = visibleFulfillmentMethods(distinctSellerCount, support);
   const activeMethod = pickEffectiveMethod(fulfillmentMethod, support, visibleMethods);
   const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, session.nowMs, userId);
   useCheckoutClock({ session, hasDecisionTimer, setNotice });
@@ -45,11 +46,14 @@ export function useCartCheckout() {
 
   const parcelFeeAgorot = data.cart?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
   const start = useMutation({
-    mutationFn: () =>
-      startCheckout({
+    mutationFn: () => {
+      const totals = cartTotals(data.groups, activeMethod, parcelFeeAgorot);
+      return startCheckout({
         fulfillmentMethod: activeMethod,
-        expectedItemsAgorot: cartTotals(data.groups, activeMethod, parcelFeeAgorot).itemsAgorot,
-      }),
+        expectedItemsAgorot: totals.itemsAgorot,
+        expectedDeliveryFeeAgorot: totals.deliveryAgorot,
+      });
+    },
     onSuccess: (res) => {
       session.beginSession(res, 'تم حجز القطع لمدة 10 دقائق. أكمل الإرسال قبل انتهاء المؤقت.');
       return invalidateAfterOrderMutation(qc);

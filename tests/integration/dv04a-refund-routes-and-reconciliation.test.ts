@@ -175,7 +175,7 @@ describe('DV-04A refund accounting, dispute release & post-payout recovery integ
     sellerCookie: string,
     buyerCookie: string,
     items: Array<{ listingId: string; variantId: string; quantity: number }>,
-    fulfillmentMethod: 'shop_pickup' | 'hub_delivery' = 'shop_pickup',
+    fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier' = 'shop_pickup',
   ) {
     const startRes = await app.request('/api/checkout/start', {
       method: 'POST',
@@ -201,7 +201,9 @@ describe('DV-04A refund accounting, dispute release & post-payout recovery integ
         .status,
     ).toBe(200);
     expect(
-      (await app.request(`/api/admin/orders/${ord.id}/arrive-hub`, { method: 'POST', headers: { Cookie: adminCookie } }))
+      (fulfillmentMethod === 'direct_courier'
+        ? await app.request(`/api/seller/orders/${ord.id}/ready-for-courier`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: sellerCookie }, body: JSON.stringify({}) })
+        : await app.request(`/api/admin/orders/${ord.id}/arrive-hub`, { method: 'POST', headers: { Cookie: adminCookie } }))
         .status,
     ).toBe(200);
 
@@ -237,7 +239,7 @@ describe('DV-04A refund accounting, dispute release & post-payout recovery integ
       seller.cookie,
       buyer.cookie,
       [{ listingId: listing.id, variantId: listing.variants[0]!.id, quantity: 2 }],
-      'hub_delivery',
+      'direct_courier',
     );
 
     advanceHours(25);

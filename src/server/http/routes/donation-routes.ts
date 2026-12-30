@@ -21,6 +21,7 @@ const createRequestSchema = z.object({
   deliveryArea: z.string().trim().max(120, 'اسم المنطقة طويل جداً').optional(),
   deliveryLandmark: z.string().trim().max(200, 'العنوان طويل جداً').optional(),
   deliveryPhone: z.string().trim().max(64, 'رقم الهاتف غير صالح').optional(),
+  expectedDeliveryFeeAgorot: z.number().int().min(0).optional(),
   noteAr: z.string().trim().max(500, 'الملاحظة طويلة جداً').optional(),
 });
 

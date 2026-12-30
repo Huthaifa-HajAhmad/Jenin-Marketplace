@@ -54,38 +54,8 @@ CREATE TRIGGER trg_notif_order_status_updated
 AFTER UPDATE OF status, custody_status, payment_status ON orders
 WHEN NEW.status != OLD.status OR NEW.custody_status != OLD.custody_status OR NEW.payment_status != OLD.payment_status
 BEGIN
-  -- Refunds (partial or full): keyed per refund event so multiple partial refunds stay distinct.
-  INSERT OR IGNORE INTO notification_events (
-    id, recipient_user_id, category, event_type, entity_type, entity_id, dedupe_key,
-    title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar, action_path,
-    payload_json, delivery_status, created_at
-  )
-  SELECT
-    'ntf_ordrb_' || NEW.id || '_' || hex(randomblob(4)), NEW.buyer_id, 'orders',
-    'order_status_changed', 'order', NEW.id,
-    'order_refund:' || NEW.id || ':' || NEW.payment_status || ':' || COALESCE(NEW.refunded_at, NEW.updated_at) || ':buyer',
-    'تم تسجيل استرداد المبلغ',
-    'سُجّل استرداد المبلغ على طلبك. راجع التفاصيل في طلباتي.',
-    'سوق جنين للملابس', 'تحديث على طلبك في سوق جنين', '/orders?orderId=' || NEW.id,
-    '{"orderId":"' || NEW.id || '","paymentStatus":"' || NEW.payment_status || '"}', 'queued', NEW.updated_at
-  WHERE NEW.payment_status != OLD.payment_status AND NEW.payment_status IN ('partially_refunded', 'refunded');
-
-  INSERT OR IGNORE INTO notification_events (
-    id, recipient_user_id, category, event_type, entity_type, entity_id, dedupe_key,
-    title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar, action_path,
-    payload_json, delivery_status, created_at
-  )
-  SELECT
-    'ntf_ordrs_' || NEW.id || '_' || hex(randomblob(4)), NEW.seller_id, 'orders',
-    'order_status_changed', 'order', NEW.id,
-    'order_refund:' || NEW.id || ':' || NEW.payment_status || ':' || COALESCE(NEW.refunded_at, NEW.updated_at) || ':seller',
-    'سُجّل استرداد على أحد طلباتك',
-    'سُجّل استرداد مالي على أحد طلباتك. راجع أثره في كشف الحساب.',
-    'سوق جنين للملابس', 'تحديث مالي على حسابك في سوق جنين', '/statement',
-    '{"orderId":"' || NEW.id || '","paymentStatus":"' || NEW.payment_status || '"}', 'queued', NEW.updated_at
-  WHERE NEW.payment_status != OLD.payment_status AND NEW.payment_status IN ('partially_refunded', 'refunded');
-
-  -- Buyer order progress (never self-notifies buyer cancellations or refunded completions).
+  -- Buyer order progress (never self-notifies buyer cancellations or refunded completions;
+  -- refund notifications are emitted per refund operation in refund-execution.ts).
   INSERT OR IGNORE INTO notification_events (
     id, recipient_user_id, category, event_type, entity_type, entity_id, dedupe_key,
     title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar, action_path,

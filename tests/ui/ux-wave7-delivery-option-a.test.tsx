@@ -11,8 +11,9 @@ import {
   pickEffectiveMethod,
   visibleFulfillmentMethods,
 } from '@web/components/cart/fulfillment-support';
+import { InspectionsCard } from '@web/components/cart/InspectionsCard';
 import { SellerOrdersSection } from '@web/components/listings/mine/SellerOrdersSection';
-import type { OrderDto } from '@web/lib/api';
+import type { InspectionRecordDto, OrderDto } from '@web/lib/api';
 
 afterEach(() => {
   cleanup();
@@ -41,6 +42,41 @@ it('hides hub_delivery for single-seller or courier-only carts and offers it for
 
   const inspectedCourierOnly = computeFulfillmentSupport([['courier_delivery']], null, { hasInspectionHold: true });
   expect(inspectedCourierOnly.hub_delivery.supported).toBe(true);
+
+  // Mixed cart: managed courier-only (seller A) + self pickup+courier (seller B) qualifies for hub_delivery
+  const mixedEligible = computeFulfillmentSupport([
+    { options: ['courier_delivery'], serviceMode: 'managed' },
+    { options: ['shop_pickup', 'courier_delivery'], serviceMode: 'self' },
+  ]);
+  expect(mixedEligible.hub_delivery.supported).toBe(true);
+  expect(visibleFulfillmentMethods(2, mixedEligible)).toEqual(['shop_pickup', 'hub_delivery', 'direct_courier']);
+
+  // Single-seller multi-mode cart (distinctSellerCount === 1) must still hide hub_delivery
+  expect(visibleFulfillmentMethods(1, mixedEligible)).toEqual(['shop_pickup', 'direct_courier']);
+});
+
+it('never offers hub_delivery in InspectionsCard for a single inspected item', async () => {
+  const inspection: InspectionRecordDto = {
+    id: 'ins_opt_1', listingId: 'lst_1', variantId: 'var_1', listingTitle: 'معطف شتوي',
+    sizeLabel: 'M', colorAr: 'أسود', status: 'report_ready', feeAgorot: 500,
+    finding: 'match', reportNotes: null, feePayer: 'requester',
+    fulfillmentOptions: ['shop_pickup', 'courier_delivery'],
+    decisionExpiresAt: '2027-01-01T12:00:00.000Z', createdAt: '2026-12-30T10:00:00.000Z',
+  };
+  render(wrap(
+    <InspectionsCard
+      inspections={[inspection]}
+      nowMs={Date.parse('2026-12-30T11:00:00.000Z')}
+      userId="u_b"
+      onProceed={() => {}}
+      onDeclined={() => {}}
+    />,
+  ));
+  fireEvent.click(screen.getByRole('combobox', { name: /طريقة الاستلام أو التوصيل/ }));
+  const options = screen.getAllByRole('option').map((el) => el.textContent ?? '');
+  expect(options.some((t) => t.includes('استلام مجاني'))).toBe(true);
+  expect(options.some((t) => t.includes('توصيل مباشر'))).toBe(true);
+  expect(options.some((t) => t.includes('مُجمّع'))).toBe(false);
 });
 
 it('lets a Google-only seller without a phone mark a direct_courier order ready for courier pickup', async () => {

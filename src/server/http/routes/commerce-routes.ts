@@ -119,7 +119,13 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     }
 
     const res = decideInspection(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
+      {
+        db: deps.db,
+        sqlite: deps.sqlite,
+        now: deps.now,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
+        pilotPayments: deps.config?.pilotPayments,
+      },
       userOrRes.id,
       c.req.param('id'),
       parsed.data,
@@ -305,6 +311,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
         db: deps.db,
         sqlite: deps.sqlite,
         now: deps.now,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
         pilotPayments: deps.config?.pilotPayments,
       },
       userOrRes.id,

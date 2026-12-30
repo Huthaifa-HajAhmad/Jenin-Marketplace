@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { CHECKOUT_HOLD_MINUTES } from '../../domain/inventory/rules';
+import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolidation';
 import { cartItems, checkoutSessions, inspectionRequests, inventoryReservations, listingPhotos, listingVariants, listings } from '../db/schema';
 import { expireStaleHolds } from './inventory-service';
 
@@ -12,6 +13,7 @@ export function startCheckout(
   params: {
     fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
     expectedItemsAgorot?: number;
+    expectedDeliveryFeeAgorot?: number;
     items?: CheckoutLineRequest[];
   },
 ) {
@@ -185,13 +187,34 @@ export function startCheckout(
       });
     }
 
+    const distinctSellerCount = new Set(snapshots.map((s) => s.sellerId)).size;
+    if (params.fulfillmentMethod === 'hub_delivery' && distinctSellerCount < 2) {
+      return {
+        ok: false as const,
+        status: 400 as const,
+        error: 'التوصيل المُجمّع من المركز متاح فقط عند الشراء من أكثر من بائع في سلة واحدة؛ استخدم التوصيل المباشر.',
+      };
+    }
+
+    const parcelFeeAgorot = deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT;
+    const bucketCount = new Set(snapshots.map((s) => `${s.sellerId}::${s.sellerChannel}::${s.serviceMode}`)).size;
+    const quotedParcelFeeAgorot = params.fulfillmentMethod === 'shop_pickup' ? 0 : parcelFeeAgorot;
+    const actualDeliveryAgorot =
+      params.fulfillmentMethod === 'shop_pickup'
+        ? 0
+        : params.fulfillmentMethod === 'hub_delivery'
+          ? parcelFeeAgorot
+          : bucketCount * parcelFeeAgorot;
     const actualItemsAgorot = snapshots.reduce((sum, s) => sum + s.unitPriceAgorot * s.quantity, 0);
-    if (params.expectedItemsAgorot !== undefined && actualItemsAgorot !== params.expectedItemsAgorot) {
+    if (
+      (params.expectedItemsAgorot !== undefined && actualItemsAgorot !== params.expectedItemsAgorot) ||
+      (params.expectedDeliveryFeeAgorot !== undefined && actualDeliveryAgorot !== params.expectedDeliveryFeeAgorot)
+    ) {
       return {
         ok: false as const,
         status: 409 as const,
         code: 'CART_PRICE_CHANGED' as const,
-        error: 'تغيّر إجمالي السلة بعد انتهاء السعر المتفق عليه أو تحديث السعر. راجع الإجمالي المحدّث ثم اضغط للمتابعة.',
+        error: 'تغيّر إجمالي السلة أو أجرة التوصيل. راجع الإجمالي المحدّث ثم اضغط للمتابعة.',
       };
     }
 
@@ -209,6 +232,7 @@ export function startCheckout(
         buyerId,
         fulfillmentMethod: params.fulfillmentMethod,
         status: 'active',
+        quotedDeliveryFeeAgorot: quotedParcelFeeAgorot,
         itemsSnapshotJson: JSON.stringify(snapshots),
         expiresAt,
         createdAt: nowIso,
@@ -256,6 +280,7 @@ export function startCheckout(
       checkoutSessionId,
       expiresAt,
       fulfillmentMethod: params.fulfillmentMethod,
+      quotedDeliveryFeeAgorot: quotedParcelFeeAgorot,
       items: snapshots,
     };
   });

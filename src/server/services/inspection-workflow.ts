@@ -21,6 +21,7 @@ export interface InspectionServiceDeps {
   now?: () => Date;
   decisionWindowHours?: number;
   inspectionCompletionHours?: number;
+  defaultParcelDeliveryFeeAgorot?: number;
   pilotPayments?: PilotPaymentsMode;
 }
 

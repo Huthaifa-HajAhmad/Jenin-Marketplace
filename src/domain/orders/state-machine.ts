@@ -114,13 +114,13 @@ export function canDispatchToCourier(order: TransitionGuardInput): TransitionGua
     return { ok: true };
   }
   if (
-    (order.status !== 'confirmed_preparing' && order.status !== 'ready_for_handover') ||
+    order.status !== 'ready_for_handover' ||
     (order.custodyStatus !== 'with_seller' && order.custodyStatus !== 'at_hub')
   ) {
     return {
       ok: false,
       status: 409,
-      error: 'يجب تأكيد الطلب أو تجهيزه قبل تسليمه لمندوب التوصيل.',
+      error: 'يجب أن يؤكد البائع جاهزية القطعة للاستلام قبل تسليم الطلب لمندوب التوصيل.',
     };
   }
   return { ok: true };

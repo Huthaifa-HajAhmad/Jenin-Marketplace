@@ -1,4 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
+import type { FulfillmentOption } from '@domain/listings/rules';
 import { computeFulfillmentSupport } from '@web/components/cart/fulfillment-support';
 import { fetchListingById, type BuyerFulfillmentRestriction, type CartSellerGroup } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -20,12 +21,18 @@ export function useFulfillmentSupport(
       enabled,
     })),
   });
+  const optionsByListingId = new Map<string, readonly FulfillmentOption[] | null>();
+  listingIds.forEach((id, index) => {
+    const options: unknown = listingQueries[index]?.data?.listing?.fulfillmentOptions;
+    optionsByListingId.set(id, Array.isArray(options) ? options : null);
+  });
   return computeFulfillmentSupport(
-    listingQueries.map((query) => {
-      const options: unknown = query.data?.listing?.fulfillmentOptions;
-      return Array.isArray(options) ? options : null;
-    }),
+    groups.flatMap((group) =>
+      group.items.map((item) => ({
+        options: optionsByListingId.get(item.listingId) ?? null,
+        serviceMode: group.serviceMode,
+      })),
+    ),
     restriction,
-    { allManaged: groups.length > 0 && groups.every((group) => group.serviceMode === 'managed') },
   );
 }

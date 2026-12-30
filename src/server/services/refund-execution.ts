@@ -6,6 +6,7 @@ import { formatShekels } from '../../shared/arabic/normalize';
 import { disputeCases, cashCollectionEvents, disputeHolds, ledgerEntries, orderItems, orders, refundAllocations } from '../db/schema';
 import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
+import { enqueueNotificationEvent } from './notification-queue-service';
 import type { SettlementServiceDeps } from './settlement-reconciliation';
 
 import { canApplyOrderRefund, invalidateUnpaidSettlementsForSeller, type FullOrderRefundParams, type PartialOrderRefundParams } from './refund-queries';
@@ -26,7 +27,8 @@ async function executePlannedOrderRefund(
     idempotencyKey?: string;
   },
 ) {
-  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+  const now = (deps.now ?? (() => new Date()))();
+  const nowIso = now.toISOString();
 
   const buildPlan = () => {
     const order = deps.db.select().from(orders).where(eq(orders.id, orderId)).get();
@@ -346,6 +348,31 @@ async function executePlannedOrderRefund(
           createdAt: nowIso,
         })
         .run();
+
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: order.buyerId,
+        category: 'orders',
+        eventType: 'order_status_changed',
+        entityType: 'order',
+        entityId: order.id,
+        dedupeKey: `order_refund:${order.id}:${operationId}:buyer`,
+        titleAr: 'تم تسجيل استرداد المبلغ',
+        bodyAr: `سُجّل استرداد بقيمة \u2066${formatShekels(amountAgorot)}\u2069 على طلبك. راجع التفاصيل في طلباتي.`,
+        actionPath: `/orders?orderId=${order.id}`,
+        payload: { orderId: order.id, operationId, paymentStatus: nextPaymentStatus },
+      }, now);
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: order.sellerId,
+        category: 'orders',
+        eventType: 'order_status_changed',
+        entityType: 'order',
+        entityId: order.id,
+        dedupeKey: `order_refund:${order.id}:${operationId}:seller`,
+        titleAr: 'سُجّل استرداد على أحد طلباتك',
+        bodyAr: `سُجّل استرداد مالي بقيمة \u2066${formatShekels(amountAgorot)}\u2069 على أحد طلباتك. راجع أثره في كشف الحساب.`,
+        actionPath: '/statement',
+        payload: { orderId: order.id, operationId, paymentStatus: nextPaymentStatus },
+      }, now);
 
       return {
         ok: true as const,

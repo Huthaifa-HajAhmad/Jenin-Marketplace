@@ -36,6 +36,7 @@ export interface HeldSessionDto {
   checkoutSessionId: string;
   expiresAt: string;
   fulfillmentMethod: string;
+  parcelFeeAgorot?: number;
   groups: CartSellerGroup[];
 }
 
@@ -71,6 +72,7 @@ export function removeCartItem(cartItemId: string) {
 export function startCheckout(payload: {
   fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
   expectedItemsAgorot?: number;
+  expectedDeliveryFeeAgorot?: number;
   items?: Array<{ listingId: string; variantId: string; quantity: number; offerId?: string }>;
 }) {
   return apiFetch<{

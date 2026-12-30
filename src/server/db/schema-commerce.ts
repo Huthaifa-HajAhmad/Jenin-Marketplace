@@ -160,6 +160,7 @@ export const checkoutSessions = sqliteTable('checkout_sessions', {
     enum: ['shop_pickup', 'hub_delivery', 'direct_courier'],
   }).notNull(),
   status: text('status', { enum: ['active', 'submitted', 'expired', 'cancelled'] }).notNull(),
+  quotedDeliveryFeeAgorot: integer('quoted_delivery_fee_agorot'),
   itemsSnapshotJson: text('items_snapshot_json').notNull(),
   expiresAt: text('expires_at').notNull(),
   createdAt: text('created_at').notNull(),

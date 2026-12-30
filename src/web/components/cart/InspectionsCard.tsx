@@ -4,7 +4,7 @@ import { Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BuyerInspectionFee } from '@web/components/BuyerInspectionFee';
-import { computeFulfillmentSupport, pickEffectiveMethod } from '@web/components/cart/fulfillment-support';
+import { computeFulfillmentSupport, pickEffectiveMethod, visibleFulfillmentMethods } from '@web/components/cart/fulfillment-support';
 import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
 import { Badge, Button, Card, Field, Select } from '@web/components/ui';
 import { decideInspection, type BuyerFulfillmentRestriction, type InspectionRecordDto } from '@web/lib/api';
@@ -21,7 +21,6 @@ import type { CheckoutHold } from '@web/lib/checkout-hold';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
 
 type Decision = Awaited<ReturnType<typeof decideInspection>>;
-const METHODS: readonly FulfillmentMethod[] = ['shop_pickup', 'hub_delivery', 'direct_courier'];
 
 /** Once the report is ready, the buyer chooses a supported fulfillment method and proceeds or declines. */
 function InspectionDecision({
@@ -38,9 +37,10 @@ function InspectionDecision({
   onDecide: (action: 'proceed_to_checkout' | 'decline', method: FulfillmentMethod) => void;
 }) {
   const support = computeFulfillmentSupport([inspection.fulfillmentOptions ?? null], buyerRestriction, { hasInspectionHold: true });
-  const [selected, setSelected] = useState<FulfillmentMethod>(() => pickEffectiveMethod('shop_pickup', support));
-  const method = pickEffectiveMethod(selected, support);
-  const supportedMethods = METHODS.filter((m) => support[m].supported);
+  const visible = visibleFulfillmentMethods(1, support);
+  const [selected, setSelected] = useState<FulfillmentMethod>(() => pickEffectiveMethod('shop_pickup', support, visible));
+  const method = pickEffectiveMethod(selected, support, visible);
+  const supportedMethods = visible.filter((m) => support[m].supported);
   if (inspection.status !== 'report_ready') return null;
   return (
     <>

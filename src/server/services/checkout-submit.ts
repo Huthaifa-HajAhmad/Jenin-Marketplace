@@ -35,7 +35,6 @@ export function submitCheckout(
 ) {
   const now = (deps.now ?? (() => new Date()))();
   const nowIso = now.toISOString();
-  const parcelFeeAgorot = deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT;
 
   const tx = deps.sqlite.transaction(() => {
     expireStaleHolds(deps.sqlite, nowIso);
@@ -84,7 +83,12 @@ export function submitCheckout(
       }
     }
 
+    const parcelFeeAgorot =
+      session.quotedDeliveryFeeAgorot ?? deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT;
     const snapshots = JSON.parse(session.itemsSnapshotJson) as SnapshotItem[];
+    if (session.fulfillmentMethod === 'hub_delivery' && new Set(snapshots.map((s) => s.sellerId)).size < 2) {
+      throw new AbortCheckoutError(400, 'التوصيل المُجمّع من المركز متاح فقط للسلال متعددة البائعين.');
+    }
     for (const item of snapshots) {
       const liveListing = deps.db
         .select({

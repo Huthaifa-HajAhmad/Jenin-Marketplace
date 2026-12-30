@@ -212,6 +212,7 @@ export const addToCartSchema = z.object({
 export const startCheckoutSchema = z.object({
   fulfillmentMethod: z.enum(['shop_pickup', 'hub_delivery', 'direct_courier']).default('shop_pickup'),
   expectedItemsAgorot: wholeNumber().min(0).optional(),
+  expectedDeliveryFeeAgorot: wholeNumber().min(0).optional(),
   items: z
     .array(
       z.object({

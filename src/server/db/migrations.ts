@@ -307,6 +307,7 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
         );
       `);
       ensureColumn(sqlite, 'app_settings', 'parcel_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'checkout_sessions', 'quoted_delivery_fee_agorot', 'INTEGER');
       ensureColumn(sqlite, 'orders', 'seller_pickup_phone', 'TEXT');
       sqlite.exec(wave7NotificationTriggersSql);
     },

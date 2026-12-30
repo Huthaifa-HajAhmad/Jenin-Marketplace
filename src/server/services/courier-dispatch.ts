@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { canDispatchToCourier } from '../../domain/orders/state-machine';
-import { orders } from '../db/schema';
+import { orders, users } from '../db/schema';
 import type { FulfillmentServiceDeps } from './fulfillment-consolidation';
 import { isParcelIncomplete } from './parcel-fee';
 
@@ -16,6 +16,20 @@ export function dispatchOrderToCourier(
 
     const guard = canDispatchToCourier(order);
     if (!guard.ok) return guard;
+
+    if (order.fulfillmentMethod === 'direct_courier' && order.custodyStatus === 'with_seller') {
+      const seller = deps.db.select({ phoneE164: users.phoneE164 }).from(users).where(eq(users.id, order.sellerId)).get();
+      const hasAccountPhone = Boolean(
+        seller?.phoneE164 && !seller.phoneE164.startsWith('unverified-') && !seller.phoneE164.startsWith('deleted-'),
+      );
+      if (!order.sellerPickupPhone && !hasAccountPhone) {
+        return {
+          ok: false as const,
+          status: 409 as const,
+          error: 'يجب تسجيل رقم هاتف استلام البائع قبل تسليم الطلب للمندوب.',
+        };
+      }
+    }
 
     if (isParcelIncomplete(deps.db, order)) {
       return {

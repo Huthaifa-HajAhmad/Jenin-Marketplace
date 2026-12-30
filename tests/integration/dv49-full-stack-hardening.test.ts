@@ -336,7 +336,7 @@ describe('DV-49..DV-53 Full-stack hardening integration', () => {
     const blockedPrepayCashOnly = startCheckout(
       { db: bundle.db, sqlite: bundle.sqlite, pilotPayments: 'cash_only' },
       buyer2.userId,
-      { fulfillmentMethod: 'hub_delivery', items: item },
+      { fulfillmentMethod: 'direct_courier', items: item },
     );
     expect(blockedPrepayCashOnly.ok).toBe(false);
     if (!blockedPrepayCashOnly.ok) expect(blockedPrepayCashOnly.status).toBe(403);
@@ -344,7 +344,7 @@ describe('DV-49..DV-53 Full-stack hardening integration', () => {
     const allowedPrepayCashAndBank = startCheckout(
       { db: bundle.db, sqlite: bundle.sqlite, pilotPayments: 'cash_and_bank' },
       buyer2.userId,
-      { fulfillmentMethod: 'hub_delivery', items: item },
+      { fulfillmentMethod: 'direct_courier', items: item },
     );
     expect(allowedPrepayCashAndBank.ok).toBe(true);
 
@@ -362,7 +362,7 @@ describe('DV-49..DV-53 Full-stack hardening integration', () => {
       const blockedCourier = startCheckout(
         { db: bundle.db, sqlite: bundle.sqlite, pilotPayments: mode },
         buyer2.userId,
-        { fulfillmentMethod: 'hub_delivery', items: item },
+        { fulfillmentMethod: 'direct_courier', items: item },
       );
       expect(blockedCourier.ok).toBe(false);
       if (!blockedCourier.ok) expect(blockedCourier.status).toBe(403);
