@@ -116,9 +116,17 @@ function SelectedActions({ req, actions: a }: { req: IncomingRequest; actions: D
   );
 }
 
-function IncomingRequestRow({ req, listingOpen, actions }: { req: IncomingRequest; listingOpen: boolean; actions: DonorRequestActions }) {
+function IncomingRequestRow({ req, listingOpen, highlighted, actions }: {
+  req: IncomingRequest;
+  listingOpen: boolean;
+  highlighted?: boolean;
+  actions: DonorRequestActions;
+}) {
   return (
-    <div className="space-y-2.5 rounded-tile bg-sunken p-3.5">
+    <div
+      id={`donation-request-${req.id}`}
+      className={`space-y-2.5 rounded-tile bg-sunken p-3.5${highlighted ? ' ring-2 ring-donation' : ''}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-subhead font-semibold text-ink">
           {req.requesterAlias} <span className="text-caption font-normal text-ink-muted">({req.requesterArea})</span>
@@ -133,7 +141,11 @@ function IncomingRequestRow({ req, listingOpen, actions }: { req: IncomingReques
 }
 
 /** One of the donor's items with every private request for it. */
-export function DonorListingCard({ listing, actions }: { listing: DonorOwnListingDto; actions: DonorRequestActions }) {
+export function DonorListingCard({ listing, actions, highlightRequestId }: {
+  listing: DonorOwnListingDto;
+  actions: DonorRequestActions;
+  highlightRequestId?: string | null;
+}) {
   return (
     <Card as="article" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -159,7 +171,13 @@ export function DonorListingCard({ listing, actions }: { listing: DonorOwnListin
       ) : (
         <div className="space-y-3">
           {listing.requests.map((req) => (
-            <IncomingRequestRow key={req.id} req={req} listingOpen={listing.reservationState === 'open'} actions={actions} />
+            <IncomingRequestRow
+              key={req.id}
+              req={req}
+              listingOpen={listing.reservationState === 'open'}
+              highlighted={highlightRequestId === req.id}
+              actions={actions}
+            />
           ))}
         </div>
       )}

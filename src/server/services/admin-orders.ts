@@ -43,9 +43,21 @@ export function listAdminOrders(deps: AdminOrdersDeps, { state, offset, limit }:
   const items = deps.db.select().from(orderItems).where(inArray(orderItems.orderId, rows.map((order) => order.id))).all();
   const sellerIds = [...new Set(rows.map((order) => order.sellerId))];
   const sellers = sellerIds.length > 0
-    ? new Map(deps.db.select({ id: users.id, aliasName: users.aliasName, shopName: users.shopName }).from(users)
-        .where(inArray(users.id, sellerIds)).all().map((u) => [u.id, u.shopName?.trim() || u.aliasName]))
-    : new Map<string, string>();
+    ? new Map(
+        deps.db
+          .select({
+            id: users.id,
+            aliasName: users.aliasName,
+            shopName: users.shopName,
+            area: users.area,
+            phone: users.phoneE164,
+          })
+          .from(users)
+          .where(inArray(users.id, sellerIds))
+          .all()
+          .map((u) => [u.id, u]),
+      )
+    : new Map<string, { id: string; aliasName: string; shopName: string | null; area: string; phone: string }>();
   const buyerIds = [...new Set(rows.map((order) => order.buyerId))];
   const buyerPhones = buyerIds.length > 0
     ? new Map(deps.db.select({ id: users.id, phone: users.phoneE164 }).from(users)
@@ -68,10 +80,21 @@ export function listAdminOrders(deps: AdminOrdersDeps, { state, offset, limit }:
     rows: withBuyerContact(deps.db, rows).map((order) => {
       const rawPhone = buyerPhones.get(order.buyerId) ?? '';
       const validPhone = !rawPhone || rawPhone.startsWith('deleted-') || rawPhone.startsWith('unverified-') ? null : rawPhone;
-      const isOpenPickup = order.fulfillmentMethod === 'shop_pickup' && order.status !== 'completed' && order.status !== 'cancelled';
+      const seller = sellers.get(order.sellerId);
+      const isOpenOrder = order.status !== 'completed' && order.status !== 'cancelled';
+      const isOpenPickup = order.fulfillmentMethod === 'shop_pickup' && isOpenOrder;
+      const needsSellerPickup =
+        isOpenOrder && (order.custodyStatus === 'with_seller' || order.custodyStatus === 'dispatched_courier');
+      const rawSellerPhone = seller?.phone ?? '';
+      const validSellerAccountPhone =
+        !rawSellerPhone || rawSellerPhone.startsWith('deleted-') || rawSellerPhone.startsWith('unverified-')
+          ? null
+          : rawSellerPhone;
       return {
         ...order,
-        sellerDisplayName: sellers.get(order.sellerId) ?? '-',
+        sellerDisplayName: seller ? (seller.shopName?.trim() || seller.aliasName) : '-',
+        sellerArea: isOpenOrder ? (seller?.area ?? null) : null,
+        sellerPhone: needsSellerPickup ? (order.sellerPickupPhone ?? validSellerAccountPhone) : null,
         buyerPhone: isOpenPickup ? validPhone : null,
         isParcelIncomplete: incompleteGroups.has(order.checkoutGroupId),
         items: items.filter((item) => item.orderId === order.id),

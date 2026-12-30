@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ErrorBanner } from '@web/components/admin/Banners';
+import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { ManagedIntakeForm } from '@web/components/admin/ManagedIntakeForm';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueList, QueueRow, QueueSection } from '@web/components/admin/QueueSection';
@@ -43,12 +43,27 @@ function ListingSummary({ item, isPending }: { item: ModerationListing; isPendin
   );
 }
 
-function ListingRow({ item, isPending }: { item: ModerationListing; isPending: boolean }) {
+function ListingRow({
+  item,
+  isPending,
+  onActionNotice,
+}: {
+  item: ModerationListing;
+  isPending: boolean;
+  onActionNotice: (message: string) => void;
+}) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
   const [intakeOpen, setIntakeOpen] = useState(false);
   const decide = useStaffAction((p: { decision: 'approve' | 'reject'; note?: string; markInspected?: boolean }) =>
-    decideModerationListing(item.id, p),
+    decideModerationListing(item.id, p).then((res) => {
+      onActionNotice(
+        p.decision === 'approve'
+          ? 'تم اعتماد الإعلان ونشره.'
+          : 'تم رفض الإعلان وإشعار البائع.',
+      );
+      return res;
+    }),
   );
   const busy = decide.isPending;
   const photoCount = item.photoCount ?? (item.thumbUrl ? 1 : 0);
@@ -96,6 +111,7 @@ function ListingRow({ item, isPending }: { item: ModerationListing; isPending: b
               existingPhotoCount={photoCount}
               missingMeasurements={missingMeasurements}
               onCancel={() => setIntakeOpen(false)}
+              onDone={() => onActionNotice('تم استلام القطعة وفحصها ونشر الإعلان.')}
             />
           )}
           {rejectOpen && isPending && (
@@ -135,15 +151,19 @@ export function ListingsQueue({
   items: readonly ModerationListing[];
 }) {
   const [limit, setLimit] = useState(8);
+  const [notice, setNotice] = useState<string | null>(null);
   return (
     <QueueSection id="queue-listings" title="الإعلانات" count={items.length}>
       <Segmented label="حالة الإعلانات" value={status} onChange={onStatusChange} options={STATUS_OPTIONS} />
+      {notice && <NoticeBanner>{notice}</NoticeBanner>}
       {items.length === 0 ? (
         <p className="text-caption text-ink-muted">لا توجد إعلانات في هذه الحالة.</p>
       ) : (
         <>
           <QueueList>
-            {items.slice(0, limit).map((item) => <ListingRow key={item.id} item={item} isPending={status === 'pending_review'} />)}
+            {items.slice(0, limit).map((item) => (
+              <ListingRow key={item.id} item={item} isPending={status === 'pending_review'} onActionNotice={setNotice} />
+            ))}
           </QueueList>
           {items.length > limit && (
             <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 10)} fullWidthOnMobile>

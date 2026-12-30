@@ -120,6 +120,7 @@ export interface OrderDto {
   arrivedAtHubAt?: string | null;
   handedOverAt?: string | null;
   refundedAt?: string | null;
+  hasPickupPhone?: boolean;
   confirmByAt: string;
   readyByAt: string;
   createdAt: string;
@@ -155,6 +156,16 @@ export function confirmSellerOrder(orderId: string) {
   return apiFetch<{ status: string; confirmedLate?: boolean }>(
     `/api/seller/orders/${encodeURIComponent(orderId)}/confirm`,
     { method: 'POST' },
+  );
+}
+
+export function markSellerOrderReadyForCourier(orderId: string, pickupPhone?: string) {
+  return apiFetch<{ status: string; hasPickupPhone: boolean }>(
+    `/api/seller/orders/${encodeURIComponent(orderId)}/ready-for-courier`,
+    {
+      method: 'POST',
+      body: JSON.stringify(pickupPhone?.trim() ? { pickupPhone: pickupPhone.trim() } : {}),
+    },
   );
 }
 

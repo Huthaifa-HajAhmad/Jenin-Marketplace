@@ -14,8 +14,8 @@ export const profileSchema = updateProfileSchema.extend({
   linkPendingGoogleConfirmation: z.string().min(1).max(128).optional(),
 });
 
-/** Completing a direct Google sign-up in one step, collecting the member's phone number. */
+/** Completing a direct Google sign-up in one step; phone is optional and collected at delivery if absent. */
 export const googleCompleteSchema = updateProfileSchema.extend({
-  phone: z.string().min(6, 'أدخل رقم هاتف صالح').max(64, 'أدخل رقم هاتف صالح'),
+  phone: z.string().trim().min(6, 'أدخل رقم هاتف صالح').max(64, 'أدخل رقم هاتف صالح').optional(),
   isAdultConfirmed: z.literal(true, { error: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
 });

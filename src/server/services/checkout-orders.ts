@@ -1,7 +1,9 @@
 import { desc, eq, inArray } from 'drizzle-orm';
 import { canBuyerCancelOrder, canCancelOrderBeforeCustody } from '../../domain/orders/closing';
+import { canMarkReadyForCourier } from '../../domain/orders/state-machine';
+import { parsePalestinePhone } from '../../shared/arabic/normalize';
 import type { AppDb } from '../db/connection';
-import { orderItems, orders } from '../db/schema';
+import { orderItems, orders, users } from '../db/schema';
 
 import { releaseAcceptedOffer, type CheckoutServiceDeps } from './checkout-helpers';
 import { evaluateConsolidationGroupStatus } from './fulfillment-consolidation';
@@ -38,6 +40,72 @@ export function confirmSellerOrder(deps: CheckoutServiceDeps, sellerId: string, 
       ok: true as const,
       status: 'confirmed_preparing' as const,
       confirmedLate,
+    };
+  });
+
+  return tx.immediate();
+}
+
+export function markSellerOrderReadyForCourier(
+  deps: CheckoutServiceDeps,
+  sellerId: string,
+  orderId: string,
+  pickupPhone?: string,
+) {
+  const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+
+  const tx = deps.sqlite.transaction(() => {
+    const order = deps.db.select().from(orders).where(eq(orders.id, orderId)).get();
+    if (!order) return { ok: false as const, status: 404 as const, error: 'الطلب غير موجود.' };
+    if (order.sellerId !== sellerId) {
+      return { ok: false as const, status: 403 as const, error: 'لا تملك صلاحية تحديث هذا الطلب.' };
+    }
+    const guard = canMarkReadyForCourier(order);
+    if (!guard.ok) return guard;
+
+    const seller = deps.db.select({ phoneE164: users.phoneE164 }).from(users).where(eq(users.id, sellerId)).get();
+    const accountPhone =
+      seller?.phoneE164 && !seller.phoneE164.startsWith('unverified-') && !seller.phoneE164.startsWith('deleted-')
+        ? seller.phoneE164
+        : null;
+
+    let nextPickupPhone: string | undefined;
+    if (pickupPhone?.trim()) {
+      const parsed = parsePalestinePhone(pickupPhone.trim());
+      if (!parsed) {
+        return {
+          ok: false as const,
+          status: 400 as const,
+          error: 'أدخل رقم هاتف فلسطيني صالحاً (+970 أو +972).',
+        };
+      }
+      nextPickupPhone = parsed.e164;
+    }
+
+    const resolvedPhone = nextPickupPhone ?? order.sellerPickupPhone ?? accountPhone;
+    if (!resolvedPhone) {
+      return {
+        ok: false as const,
+        status: 400 as const,
+        code: 'SELLER_PHONE_REQUIRED' as const,
+        error: 'أدخل رقم هاتفك لتنسيق استلام المندوب.',
+      };
+    }
+
+    deps.db
+      .update(orders)
+      .set({
+        status: 'ready_for_handover',
+        ...(nextPickupPhone ? { sellerPickupPhone: nextPickupPhone } : {}),
+        updatedAt: nowIso,
+      })
+      .where(eq(orders.id, orderId))
+      .run();
+
+    return {
+      ok: true as const,
+      status: 'ready_for_handover' as const,
+      hasPickupPhone: true as const,
     };
   });
 

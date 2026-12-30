@@ -132,7 +132,7 @@ export function useDisputePage() {
     feedback.clear();
   };
   return {
-    ...session, ...openCase, viewTab, statusFilter, feedback, lists, intake, actions,
+    ...session, ...openCase, disputeIdParam, viewTab, statusFilter, feedback, lists, intake, actions,
     changeTab: (nextTab: DisputeViewTab) => { setHasManualSelection(true); setViewTab(nextTab); selectCase(null); },
     changeStatusFilter: (nextStatus: string) => { setHasManualSelection(true); setStatusFilter(nextStatus); selectCase(null); },
     selectDispute: (disputeId: string) => { setHasManualSelection(true); selectCase(disputeId); },

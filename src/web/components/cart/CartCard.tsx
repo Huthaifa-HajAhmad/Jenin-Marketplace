@@ -62,6 +62,7 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
           value={activeMethod}
           onChange={page.setFulfillmentMethod}
           support={support}
+          methods={page.visibleMethods}
           parcelFeeAgorot={parcelFeeAgorot}
           shopAddress={shop?.address ?? null}
           canStart={support[activeMethod].supported}

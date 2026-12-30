@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cartTotals } from '@web/components/cart/cart-totals';
 import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
-import { pickEffectiveMethod } from '@web/components/cart/fulfillment-support';
+import { pickEffectiveMethod, visibleFulfillmentMethods } from '@web/components/cart/fulfillment-support';
 import { useCartData } from '@web/components/cart/use-cart-data';
 import { useCheckoutNotice } from '@web/components/cart/use-checkout-notice';
 import { useCheckoutClock, useCheckoutSession } from '@web/components/cart/use-checkout-session';
@@ -27,7 +27,8 @@ export function useCartCheckout() {
     activeSessionId: session.activeSession?.checkoutSessionId ?? null,
   });
   const support = useFulfillmentSupport(data.groups, enabled, data.cart?.buyerFulfillmentRestriction);
-  const activeMethod = pickEffectiveMethod(fulfillmentMethod, support);
+  const visibleMethods = visibleFulfillmentMethods(data.groups.length, support);
+  const activeMethod = pickEffectiveMethod(fulfillmentMethod, support, visibleMethods);
   const { inspections, hasDecisionTimer } = useDecisionDeadlines(data.rawInspections, session.nowMs, userId);
   useCheckoutClock({ session, hasDecisionTimer, setNotice });
 
@@ -78,7 +79,7 @@ export function useCartCheckout() {
   const paymentNote = me.data?.pilotPayments ?? 'cash_only';
   return {
     me, user, userId, notice, setNotice, statusRef, session, ...data, inspections,
-    support, activeMethod, setFulfillmentMethod, start, onItemRemoved, parcelFeeAgorot, paymentNote,
+    support, visibleMethods, activeMethod, setFulfillmentMethod, start, onItemRemoved, parcelFeeAgorot, paymentNote,
   };
 }
 

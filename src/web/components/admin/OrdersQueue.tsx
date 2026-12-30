@@ -29,6 +29,7 @@ function groupToolsOwners(orders: readonly AdminOrder[]): Set<string> {
 /** Orders that need staff first; finished ones stay folded below, where a refund can still start. */
 export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPages; finished: OrderPages; staffReceipts: boolean }) {
   const [recorded, setRecorded] = useState<{ label: string; receiptRef: string }>();
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const showFilters = open.total > 1;
@@ -62,7 +63,14 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
             key={order.id}
             order={order}
             staffReceipts={staffReceipts}
-            onRecorded={(label, receiptRef) => setRecorded({ label, receiptRef })}
+            onRecorded={(label, receiptRef) => {
+              setActionNotice(null);
+              setRecorded({ label, receiptRef });
+            }}
+            onNotice={(msg) => {
+              setRecorded(undefined);
+              setActionNotice(msg);
+            }}
             groupControls={withGroupControls && owners.has(order.id) ? <GroupControls groupId={order.checkoutGroupId} /> : undefined}
           />
         ))}
@@ -95,6 +103,7 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
           تم تسجيل {recorded.label}. رقم الإيصال: <bdi dir="ltr">{recorded.receiptRef.replace(/^(?:cash|bank):/, '')}</bdi>
         </NoticeBanner>
       )}
+      {actionNotice && <NoticeBanner>{actionNotice}</NoticeBanner>}
       {open.total > 0 ? (
         filteredOpen.orders.length > 0 ? rows(filteredOpen, true) : (
           <>

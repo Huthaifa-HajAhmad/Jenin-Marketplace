@@ -125,7 +125,7 @@ export function moderateListing(
     if (statusChanged && row.sellerId !== params.reviewerId) {
       enqueueNotificationEvent(deps.sqlite, {
         recipientUserId: row.sellerId,
-        category: 'orders',
+        category: row.listingType === 'donation' ? 'donations' : 'orders',
         eventType: 'listing_moderated',
         entityType: 'listing',
         entityId: row.id,
@@ -134,7 +134,7 @@ export function moderateListing(
         bodyAr: nextStatus === 'active'
           ? `أصبح إعلان "${row.titleAr}" منشوراً ومتاحاً للمشترين.`
           : `لم يُنشر إعلان "${row.titleAr}".${params.note ? ` السبب: ${params.note}` : ''}`,
-        actionPath: nextStatus === 'active' ? `/items/${row.id}` : '/my-listings',
+        actionPath: nextStatus === 'active' ? `/items/${row.id}` : `/my-listings?listingId=${row.id}`,
         payload: { listingId: row.id, status: nextStatus },
       }, new Date(nowIso));
     }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShoppingBag } from 'lucide-react';
@@ -49,7 +50,7 @@ export function VariantPicker({
 }
 
 /** The answer to one action: its own success text, or why it failed. */
-function ActionNotice({ action, success }: { action: { isSuccess: boolean; error: Error | null }; success: string | undefined }) {
+function ActionNotice({ action, success }: { action: { isSuccess: boolean; error: Error | null }; success: ReactNode }) {
   if (action.error) return <Notice tone="error">{action.error.message}</Notice>;
   return action.isSuccess ? <Notice tone="success">{success}</Notice> : null;
 }
@@ -129,7 +130,15 @@ function InspectionAction({ listingId, variant }: { listingId: string; variant: 
       <p className="text-caption text-ink-muted">
         تُستحق الرسوم (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />) عند المطابقة حتى لو تراجعت، ويتحمّلها البائع عند اختلاف جوهري.
       </p>
-      <ActionNotice action={request} success="أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع." />
+      <ActionNotice
+        action={request}
+        success={
+          <>
+            أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع. تابع حالته في{' '}
+            <Link to="/orders" className="font-semibold underline underline-offset-4">طلباتي</Link>.
+          </>
+        }
+      />
     </div>
   );
 }
@@ -149,7 +158,19 @@ function OfferAction({ listingId, variantId, userId }: { listingId: string; vari
     <div className="grid gap-2">
       <Button variant="tonal" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>اقترح سعراً</Button>
       {isOpen && <OfferForm isPending={offer.isPending} onSubmit={(agorot) => offer.mutate(agorot)} />}
-      <ActionNotice action={offer} success={offer.data?.noteAr} />
+      <ActionNotice
+        action={offer}
+        success={
+          offer.data?.offer.status === 'rejected'
+            ? offer.data.noteAr
+            : (
+              <>
+                {offer.data?.noteAr ?? 'أُرسل عرضك للبائع.'} تابع الرد في{' '}
+                <Link to="/orders" className="font-semibold underline underline-offset-4">طلباتي</Link>.
+              </>
+            )
+        }
+      />
     </div>
   );
 }

@@ -26,5 +26,6 @@ export function useFulfillmentSupport(
       return Array.isArray(options) ? options : null;
     }),
     restriction,
+    { allManaged: groups.length > 0 && groups.every((group) => group.serviceMode === 'managed') },
   );
 }

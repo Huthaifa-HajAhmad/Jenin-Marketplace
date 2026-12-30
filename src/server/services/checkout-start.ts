@@ -72,13 +72,6 @@ export function startCheckout(
       if (listing.sellerId === buyerId) {
         return { ok: false as const, status: 400 as const, error: 'لا يمكنك شراء قطعتك.' };
       }
-      if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod)) {
-        return {
-          ok: false as const,
-          status: 400 as const,
-          error: `الإعلان (${listing.titleAr}) لا يدعم طريقة الاستلام أو التوصيل المختارة.`,
-        };
-      }
 
       const variant = deps.db
         .select()
@@ -101,6 +94,17 @@ export function startCheckout(
         .get(variant.id, buyerId, nowIso) as
         | { id: string; inspection_id: string; insp_status: string }
         | undefined;
+
+      if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod, {
+        serviceMode: listing.serviceMode,
+        hasInspectionHold: Boolean(myInspectionHold),
+      })) {
+        return {
+          ok: false as const,
+          status: 400 as const,
+          error: `الإعلان (${listing.titleAr}) لا يدعم طريقة الاستلام أو التوصيل المختارة.`,
+        };
+      }
 
       if (myInspectionHold && myInspectionHold.insp_status === 'confirmed_reserved') {
         return {

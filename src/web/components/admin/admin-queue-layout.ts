@@ -1,6 +1,7 @@
 import type { ModerationStatus } from '@web/components/admin/ListingsQueue';
 import type { QueueChip } from '@web/components/admin/QueueSummary';
 import type { AdminQueues } from '@web/components/admin/use-admin-queues';
+import type { InspectionRecordDto } from '@web/lib/api';
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
 
 export type AdminTab = 'ops' | 'finance' | 'team';
@@ -11,6 +12,13 @@ export interface AdminTabCounts {
   team: number;
 }
 
+/** Only inspections awaiting a staff report or unpaid requester fee need action. */
+export function isActionableInspection(
+  item: Pick<InspectionRecordDto, 'status' | 'feePayer' | 'feeCollectionStatus'>,
+): boolean {
+  return item.status === 'confirmed_reserved' || (item.feePayer === 'requester' && item.feeCollectionStatus === 'pending');
+}
+
 export function adminTabCounts({ queues, counts, listingStatus, waitingPhones }: {
   queues: AdminQueues;
   counts: NavCountsDto['adminQueues'] | undefined;
@@ -19,8 +27,9 @@ export function adminTabCounts({ queues, counts, listingStatus, waitingPhones }:
 }): AdminTabCounts {
   const pendingListings = listingStatus === 'pending_review' ? queues.listingItems.length : (counts?.pendingListings ?? 0);
   const openReports = queues.reportItems.filter((r) => r.status === 'open').length;
+  const openInspections = queues.inspectionItems.filter(isActionableInspection).length;
   return {
-    ops: pendingListings + queues.inspectionItems.length + queues.openOrders.total + openReports + queues.donationDeliveryItems.filter((d) => d.status === 'selected').length,
+    ops: pendingListings + openInspections + queues.openOrders.total + openReports + queues.donationDeliveryItems.filter((d) => d.status === 'selected').length,
     finance: queues.courierCashItems.length + queues.readySettlements + (counts?.pendingPayments ?? 0),
     team: (waitingPhones ?? 0) + queues.merchantItems.length + queues.openReviewChallenges,
   };
@@ -30,8 +39,9 @@ export function adminTabCounts({ queues, counts, listingStatus, waitingPhones }:
 export function collapsibleQueues(q: AdminQueues) {
   return [
     { id: 'queue-reports', label: 'البلاغات', count: q.reportItems.filter((r) => r.status === 'open').length, total: q.reportItems.length },
-    { id: 'queue-inspections', label: 'طلبات الفحص', count: q.inspectionItems.length, total: q.inspectionItems.length },
+    { id: 'queue-inspections', label: 'طلبات الفحص', count: q.inspectionItems.filter(isActionableInspection).length, total: q.inspectionItems.length },
     { id: 'queue-orders', label: 'الطلبات', count: q.openOrders.total, total: q.openOrders.total + q.finishedOrders.total },
+    { id: 'queue-donation-deliveries', label: 'توصيل التبرعات', count: q.donationDeliveryItems.filter((d) => d.status === 'selected').length, total: q.donationDeliveryItems.length },
   ];
 }
 
@@ -62,6 +72,5 @@ export function queueChips({ tab, queues, counts, listingStatus, waitingPhones, 
   return [
     { id: 'queue-listings', label: 'الإعلانات', count: listingStatus === 'pending_review' ? queues.listingItems.length : (counts?.pendingListings ?? 0) },
     ...visible.map(({ id, label, count }) => ({ id, label, count })),
-    { id: 'queue-donation-deliveries', label: 'توصيل التبرعات', count: queues.donationDeliveryItems.filter((d) => d.status === 'selected').length },
   ];
 }

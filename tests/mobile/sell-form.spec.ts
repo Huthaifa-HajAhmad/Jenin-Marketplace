@@ -61,6 +61,6 @@ test('a seller on a small phone sees every error and publishes an item', async (
   await page.locator('nav').getByRole('link', { name: 'أضف', exact: true }).click();
   await expect(title).toHaveValue('جاكيت صوف شتوي');
   await publish.click();
-  await expect(page).toHaveURL(/\/my-listings$/);
+  await expect(page).toHaveURL(/\/my-listings\?listingId=lst_/);
   await expect(page.getByText('جاكيت صوف شتوي')).toBeVisible();
 });

@@ -74,12 +74,12 @@ export function MarketIntro({
               سجّل بحساب Google أو برقم هاتفك للبدء.
             </p>
           ) : null}
-          {meData === undefined ? (
-            <div aria-hidden="true" className={cn('mt-6 space-y-3', expectGoogle ? 'min-h-[16.5rem]' : 'min-h-[7.5rem]')}>
-              <Skeleton className={cn('w-full rounded-tile', expectGoogle ? 'min-h-[7rem]' : 'h-14')} />
+          {meData === undefined && !expectGoogle ? (
+            <div aria-hidden="true" className="mt-6 min-h-[7.5rem] space-y-3">
+              <Skeleton className="h-14 w-full rounded-tile" />
               <Skeleton className="h-11 w-full rounded-full" />
             </div>
-          ) : hasGoogle ? (
+          ) : (meData === undefined ? expectGoogle : hasGoogle) ? (
             <div className="mt-6 space-y-3">
               <GoogleAccess variant="primary" onPendingLink={onPendingGoogle} />
               <Button className="w-full" variant="ghost" onClick={onStory}>كيف يعمل السوق؟</Button>

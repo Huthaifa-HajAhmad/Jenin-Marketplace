@@ -228,6 +228,7 @@ it('hides obsolete WhatsApp link and retry button when in-account phone request 
     }
     return Response.json({ items: [] });
   });
+  fireEvent.click(await screen.findByText('الأمان وإعدادات الحساب'));
   fireEvent.click(await screen.findByRole('button', { name: 'تأكيد رقم الهاتف' }));
   fireEvent.change(screen.getByLabelText('رقم هاتفك الحالي أو الصحيح'), { target: { value: '0599111222' } });
   fireEvent.click(screen.getByRole('button', { name: 'إرسال طلب التأكيد' }));

@@ -51,7 +51,7 @@ it('managed listing intake on /sell skips required photos/cm and shows drop-off 
   fireEvent.click(screen.getByRole('button', { name: 'نشر القطعة' }));
 
   expect(await screen.findByText(/شارع الناصرة، جنين/)).toBeVisible();
-  expect(screen.getByRole('link', { name: 'متابعة إعلاناتي' })).toHaveAttribute('href', '/my-listings');
+  expect(screen.getByRole('link', { name: 'متابعة إعلاناتي' })).toHaveAttribute('href', '/my-listings?listingId=lst_mg1');
 });
 
 it('shows merchant rejection note, inspection edit warning, seller order details, and retry banners on /my-listings', async () => {

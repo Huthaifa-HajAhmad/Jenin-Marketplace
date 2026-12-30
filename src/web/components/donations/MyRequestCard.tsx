@@ -27,9 +27,14 @@ function RequestHeader({ req }: { req: RequesterOwnRequestDto }) {
 }
 
 /** One request the user sent: the item, its status, the donor's notes and a cancel button while open. */
-export function MyRequestCard({ req, isMutating, onCancel }: { req: RequesterOwnRequestDto; isMutating: boolean; onCancel: () => void }) {
+export function MyRequestCard({ req, highlighted, isMutating, onCancel }: {
+  req: RequesterOwnRequestDto;
+  highlighted?: boolean;
+  isMutating: boolean;
+  onCancel: () => void;
+}) {
   return (
-    <Card as="article" className="space-y-3">
+    <Card as="article" id={`donation-request-${req.id}`} className={highlighted ? 'space-y-3 ring-2 ring-donation' : 'space-y-3'}>
       <RequestHeader req={req} />
       <div className="space-y-1 text-caption text-ink">
         <div>

@@ -21,7 +21,7 @@ const PAYMENT_NOTES: Record<PilotPaymentsMode, string> = {
 };
 
 /** The address form and the button that sends the orders. */
-function useHoldSubmit(sessionId: string, method: string | undefined, defaultTown: string, onSubmitted: (result: Submitted) => void) {
+function useHoldSubmit(sessionId: string, method: string | undefined, defaultTown: string, requirePhone: boolean, onSubmitted: (result: Submitted) => void) {
   const [delivery, setDelivery] = useState<DeliveryDetailsInput>({ town: defaultTown, landmark: '', phone: '' });
   const [attempted, setAttempted] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
@@ -31,10 +31,12 @@ function useHoldSubmit(sessionId: string, method: string | undefined, defaultTow
     mutationFn: () => submitCheckout(sessionId, isDelivery ? delivery : undefined),
     onSuccess: onSubmitted,
     onError: (error) => {
-      if (error instanceof ApiError && error.code === 'DELIVERY_DETAILS_REQUIRED') setIsDelivery(true);
+      if (error instanceof ApiError && (error.code === 'DELIVERY_DETAILS_REQUIRED' || error.code === 'DELIVERY_PHONE_REQUIRED')) {
+        setIsDelivery(true);
+      }
     },
   });
-  const errors = deliveryErrors(delivery);
+  const errors = deliveryErrors(delivery, requirePhone);
 
   function send() {
     if (isDelivery) setAttempted(true);
@@ -53,6 +55,7 @@ export function CheckoutHoldCard({
   focusSubmit,
   fulfillmentMethod,
   defaultTown,
+  requirePhone = false,
   onSubmitted,
   onCancelled,
   onAlreadySubmitted,
@@ -65,11 +68,13 @@ export function CheckoutHoldCard({
   fulfillmentMethod: string | undefined;
   /** The buyer's own town, the usual place to deliver to. */
   defaultTown: string;
+  /** Required when the buyer signed up with Google and has no phone number on file. */
+  requirePhone?: boolean;
   onSubmitted: (result: Submitted) => void;
   onCancelled?: (result: { status: string; restoredInspectionIds: string[] }) => void;
   onAlreadySubmitted?: () => void;
 }) {
-  const { delivery, setDelivery, formRef, submit, isDelivery, errors, send } = useHoldSubmit(sessionId, fulfillmentMethod, defaultTown, onSubmitted);
+  const { delivery, setDelivery, formRef, submit, isDelivery, errors, send } = useHoldSubmit(sessionId, fulfillmentMethod, defaultTown, requirePhone, onSubmitted);
   const cancel = useMutation({
     mutationFn: () => cancelCheckout(sessionId),
     onSuccess: (res) => onCancelled?.(res),
@@ -95,7 +100,7 @@ export function CheckoutHoldCard({
       {isDelivery && (
         <div ref={formRef}>
           {/* Without a known method, the form opens after the button is pressed, so the buyer is taken to it. */}
-          <DeliveryFields value={delivery} errors={errors} focusLandmark={focusSubmit || !fulfillmentMethod} onChange={setDelivery} />
+          <DeliveryFields value={delivery} errors={errors} focusLandmark={focusSubmit || !fulfillmentMethod} requirePhone={requirePhone} onChange={setDelivery} />
         </div>
       )}
       <ErrorBanner message={submit.error?.message ?? cancel.error?.message} />

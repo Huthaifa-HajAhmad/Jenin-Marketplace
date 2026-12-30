@@ -6,7 +6,6 @@ import Database from 'better-sqlite3';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import { DEFAULT_ACCEPTED_OFFER_CHECKOUT_HOURS, DEFAULT_INSPECTION_DECISION_HOURS } from '../../../domain/inventory/rules';
-import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../../domain/orders/consolidation';
 import { DEFAULT_MERCHANT_RETURN_WINDOW_HOURS, DEFAULT_PERSONAL_RETURN_WINDOW_HOURS } from '../../../domain/settlement/ledger';
 import type { AdminSystemStatus, PendingPhoneRequestsResponse } from '../../../shared/contracts/api';
 import { createBackupArchiveStream } from '../../backup';
@@ -18,7 +17,8 @@ import { DEFAULT_BANK_TRANSFER_FEE_AGOROT } from '../../services/settlement-serv
 import { deleteAccount } from '../../services/account-deletion';
 import { issueInvite, listInvitations, listRecentPhoneConfirmations, lookupInvite, revokeInvite } from '../../services/invitations';
 import { confirmSender, isAdminPhone, listPendingPhoneRequests } from '../../services/staff-confirmation';
-import { requireStaff, resolveClientKey, type AppDependencies } from '../context';
+import { isInviteOnly, requireStaff, resolveClientKey, resolveParcelDeliveryFeeAgorot, type AppDependencies } from '../context';
+import { wholeNumber } from '../../../shared/contracts/zod3-behaviour';
 import { computeDbSizeBytes, computeDirectoryBytes, lastBackupByDb, readAppVersion, resolveDataDir, resolveLastBackupAt } from './admin-helpers';
 
 export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): void {
@@ -71,11 +71,56 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
     return c.json({ items: listInvitations(deps.sqlite, now) });
   });
 
+  app.put('/api/admin/invitations/mode', async (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+    if (staffOrRes.role !== 'admin') return c.json({ error: 'إدارة الدعوات للمدير فقط.' }, 403);
+    const parsed = z.object({ inviteOnly: z.boolean() }).safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'بيانات غير صالحة.' }, 400);
+    const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+    deps.sqlite
+      .prepare(
+        `INSERT INTO app_settings (id, invite_only, updated_by_id, updated_at)
+         VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           invite_only = excluded.invite_only,
+           updated_by_id = excluded.updated_by_id,
+           updated_at = excluded.updated_at`,
+      )
+      .run(parsed.data.inviteOnly ? 1 : 0, staffOrRes.id, nowIso);
+    return c.json({ inviteOnly: parsed.data.inviteOnly });
+  });
+
+  app.put('/api/admin/settings/delivery-fee', async (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+    if (staffOrRes.role !== 'admin') return c.json({ error: 'تعديل أجرة التوصيل للمدير فقط.' }, 403);
+    const parsed = z.object({
+      parcelDeliveryFeeAgorot: wholeNumber().min(0).max(100_000).refine(
+        (v) => v % 100 === 0,
+        'أدخل أجرة التوصيل بالشيكل الكامل.',
+      ),
+    }).safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'قيمة غير صالحة.' }, 400);
+    const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+    deps.sqlite
+      .prepare(
+        `INSERT INTO app_settings (id, parcel_delivery_fee_agorot, updated_by_id, updated_at)
+         VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           parcel_delivery_fee_agorot = excluded.parcel_delivery_fee_agorot,
+           updated_by_id = excluded.updated_by_id,
+           updated_at = excluded.updated_at`,
+      )
+      .run(parsed.data.parcelDeliveryFeeAgorot, staffOrRes.id, nowIso);
+    return c.json({ parcelDeliveryFeeAgorot: parsed.data.parcelDeliveryFeeAgorot });
+  });
+
   app.post('/api/admin/invitations', async (c) => {
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
     if (staffOrRes.role !== 'admin') return c.json({ error: 'إدارة الدعوات للمدير فقط.' }, 403);
-    if (!deps.config?.inviteOnly) {
+    if (!isInviteOnly(deps)) {
       return c.json({ error: 'نظام الدعوات غير مفعّل على هذا الخادم.' }, 409);
     }
     const raw = await c.req.json().catch(() => null);
@@ -239,7 +284,7 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
       pushConfigured: Boolean(deps.config?.vapidPublicKey && deps.pushProvider),
       maintenanceTokenConfigured: Boolean(deps.config?.maintenanceToken),
       operationalConfig: {
-        parcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT,
+        parcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
         bankTransferFeeAgorot: deps.config?.defaultBankTransferFeeAgorot ?? DEFAULT_BANK_TRANSFER_FEE_AGOROT,
         inspectionDecisionHours: deps.config?.inspectionDecisionHours ?? DEFAULT_INSPECTION_DECISION_HOURS,
         inspectionCompletionHours: deps.config?.inspectionCompletionHours ?? DEFAULT_INSPECTION_COMPLETION_HOURS,

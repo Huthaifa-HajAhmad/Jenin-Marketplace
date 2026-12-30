@@ -60,6 +60,7 @@ export function FulfillmentChooser({
   value,
   onChange,
   support,
+  methods = METHODS,
   parcelFeeAgorot,
   shopAddress,
   canStart,
@@ -71,6 +72,7 @@ export function FulfillmentChooser({
   value: FulfillmentMethod;
   onChange: (method: FulfillmentMethod) => void;
   support: Record<FulfillmentMethod, MethodSupport>;
+  methods?: readonly FulfillmentMethod[];
   parcelFeeAgorot: number;
   shopAddress: string | null;
   canStart: boolean;
@@ -84,7 +86,7 @@ export function FulfillmentChooser({
     <fieldset className="space-y-3 border-0 p-0">
       <legend className="text-subhead font-semibold text-ink">طريقة الاستلام</legend>
       <div className="grid gap-2">
-        {METHODS.map((method) => (
+        {methods.map((method) => (
           <MethodOption
             key={method}
             method={method}

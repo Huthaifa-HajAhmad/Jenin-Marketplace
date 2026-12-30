@@ -10,7 +10,7 @@ import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useShop } from '@web/lib/shop-api';
 import { useMe } from '@web/lib/use-shell';
 
-function ManagedDropoffCard({ onReset }: { onReset: () => void }) {
+function ManagedDropoffCard({ listingId, onReset }: { listingId: string; onReset: () => void }) {
   const { shop, contact } = useShop();
   return (
     <Card className="mx-auto max-w-2xl space-y-4">
@@ -21,7 +21,7 @@ function ManagedDropoffCard({ onReset }: { onReset: () => void }) {
       {shop && <ShopInfo shop={shop} />}
       {(contact.phone || contact.whatsapp) && <ShopContact contact={contact} />}
       <div className="flex flex-wrap gap-2">
-        <Link to="/my-listings" className={buttonClass({ fullWidthOnMobile: true })}>متابعة إعلاناتي</Link>
+        <Link to={`/my-listings?listingId=${encodeURIComponent(listingId)}`} className={buttonClass({ fullWidthOnMobile: true })}>متابعة إعلاناتي</Link>
         <Button variant="secondary" onClick={onReset} fullWidthOnMobile>إضافة قطعة أخرى</Button>
       </div>
     </Card>
@@ -32,7 +32,7 @@ function ManagedDropoffCard({ onReset }: { onReset: () => void }) {
 function CreateListingContent({ user }: { user: AuthUser }) {
   const form = useCreateListing(user);
   if (form.managedSubmittedId) {
-    return <ManagedDropoffCard onReset={form.startOver} />;
+    return <ManagedDropoffCard listingId={form.managedSubmittedId} onReset={form.startOver} />;
   }
   return (
     <div className="grid grid-cols-1 gap-6 max-lg:pb-28 lg:grid-cols-12">

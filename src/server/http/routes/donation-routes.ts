@@ -14,7 +14,7 @@ import {
   releaseDonationReservation,
   selectDonationRecipient,
 } from '../../services/donation-service';
-import { requireStaff, requireVerifiedPhone, type AppDependencies } from '../context';
+import { requireStaff, requireVerifiedPhone, resolveParcelDeliveryFeeAgorot, type AppDependencies } from '../context';
 
 const createRequestSchema = z.object({
   fulfillmentMethod: z.enum(['shop_pickup', 'recipient_paid_delivery']),
@@ -36,7 +36,7 @@ function serviceDeps(deps: AppDependencies) {
   return {
     sqlite: deps.sqlite,
     now: deps.now,
-    defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+    defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
   };
 }
 

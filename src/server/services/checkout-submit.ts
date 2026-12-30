@@ -6,7 +6,7 @@ import { determineReturnPolicyCode } from '../../domain/orders/state-machine';
 import { calculateProceeds } from '../../domain/pricing/fees';
 import { computeReturnWindowHours } from '../../domain/settlement/ledger';
 import type { DeliveryDetails } from '../../shared/contracts/shop';
-import { cartItems, checkoutSessions, inventoryReservations, listings, orderItems, orders } from '../db/schema';
+import { cartItems, checkoutSessions, inventoryReservations, listings, orderItems, orders, users } from '../db/schema';
 import { ensureConsolidationGroup, evaluateConsolidationGroupStatus } from './fulfillment-service';
 import { expireStaleHolds } from './inventory-service';
 import { saveDeliveryDetails } from './order-delivery';
@@ -69,6 +69,20 @@ export function submitCheckout(
     if (isDelivery && !delivery) {
       return { ok: false as const, status: 400 as const, code: 'DELIVERY_DETAILS_REQUIRED', error: 'اكتب عنوان التوصيل أولاً.' };
     }
+    if (isDelivery) {
+      const buyer = deps.db.select({ phoneE164: users.phoneE164 }).from(users).where(eq(users.id, buyerId)).get();
+      const hasAccountPhone = Boolean(
+        buyer?.phoneE164 && !buyer.phoneE164.startsWith('unverified-') && !buyer.phoneE164.startsWith('deleted-'),
+      );
+      if (!hasAccountPhone && !delivery?.phone) {
+        return {
+          ok: false as const,
+          status: 400 as const,
+          code: 'DELIVERY_PHONE_REQUIRED',
+          error: 'أدخل رقم هاتف للتواصل عند توصيل الطرد.',
+        };
+      }
+    }
 
     const snapshots = JSON.parse(session.itemsSnapshotJson) as SnapshotItem[];
     for (const item of snapshots) {
@@ -96,7 +110,10 @@ export function submitCheckout(
           `الإعلان (${item.titleAr}) لم يعد متاحاً للشراء. أزل القطعة وأعد بدء إتمام الطلب.`,
         );
       }
-      if (!supportsFulfillment(liveListing.fulfillmentOptionsJson, session.fulfillmentMethod)) {
+      if (!supportsFulfillment(liveListing.fulfillmentOptionsJson, session.fulfillmentMethod, {
+        serviceMode: item.serviceMode,
+        hasInspectionHold: Boolean(item.inspectionId),
+      })) {
         throw new AbortCheckoutError(
           400,
           `الإعلان (${item.titleAr}) لا يدعم طريقة الاستلام أو التوصيل المختارة.`,
@@ -172,7 +189,7 @@ export function submitCheckout(
         shippingConsentAt = nowIso;
       }
 
-      const isManagedHubItem = first.serviceMode === 'managed' && session.fulfillmentMethod !== 'direct_courier';
+      const isManagedHubItem = first.serviceMode === 'managed';
 
       deps.db
         .insert(orders)

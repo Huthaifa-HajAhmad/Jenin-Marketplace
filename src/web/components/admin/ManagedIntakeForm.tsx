@@ -13,11 +13,13 @@ export function ManagedIntakeForm({
   existingPhotoCount,
   missingMeasurements,
   onCancel,
+  onDone,
 }: {
   listingId: string;
   existingPhotoCount: number;
   missingMeasurements: readonly string[];
   onCancel: () => void;
+  onDone?: () => void;
 }) {
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -30,6 +32,9 @@ export function ManagedIntakeForm({
     return recordManagedIntake(listingId, {
       ...(photos.length > 0 ? { photoIds: photos.map((p) => p.photoId) } : {}),
       ...(Object.keys(measurements).length > 0 ? { measurements } : {}),
+    }).then((res) => {
+      onDone?.();
+      return res;
     });
   });
 

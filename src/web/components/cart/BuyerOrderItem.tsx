@@ -79,9 +79,26 @@ function OrderHelp({ order, onCancelled }: { order: OrderDto; onCancelled: () =>
   );
 }
 
+function nextStepNote(order: OrderDto): string | null {
+  if (order.status === 'confirmed_preparing') {
+    return order.fulfillmentMethod === 'direct_courier'
+      ? 'أكّد البائع الطلب وبدأ تجهيزه للشحن.'
+      : order.custodyStatus === 'at_hub'
+        ? 'وصلت هذه القطعة إلى المحل، بانتظار بقية قطع طلبك.'
+        : 'أكّد البائع الطلب ويُجهّزه الآن لتسليمه للمحل.';
+  }
+  if (order.status === 'ready_for_handover') {
+    if (order.custodyStatus === 'dispatched_courier') return 'استلم مندوب التوصيل طلبك وهو في طريقه إليك.';
+    if (order.fulfillmentMethod === 'shop_pickup') return 'طلبك جاهز للاستلام من محل السوق في جنين.';
+    return 'طلبك جاهز وبانتظار استلام مندوب التوصيل.';
+  }
+  return null;
+}
+
 /** One order as the buyer sees it: its progress, its items, and what they can still do. */
 export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { order: OrderDto; highlighted?: boolean; onCancelled: () => void }) {
   const step = orderStepIndex(order.status);
+  const note = nextStepNote(order);
   return (
     <li
       id={`buyer-item-${order.id}`}
@@ -92,6 +109,7 @@ export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { or
         <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
       </div>
       {step !== null && <OrderStepper currentStep={step} />}
+      {note && <p className="text-caption font-medium text-brand">{note}</p>}
       <p className="text-caption text-ink-muted">
         المجموع <Money agorot={order.subtotalAgorot} />
         {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /></>}

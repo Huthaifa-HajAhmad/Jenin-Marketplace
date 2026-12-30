@@ -87,6 +87,7 @@ export function toSellerOrderDto(order: DbOrder, items: DbOrderItem[] = []) {
     arrivedAtHubAt: order.arrivedAtHubAt,
     handedOverAt: order.handedOverAt,
     refundedAt: order.refundedAt,
+    hasPickupPhone: Boolean(order.sellerPickupPhone),
     createdAt: order.createdAt,
     items: items.map((it) => ({
       ...toPublicOrderItemDto(it),

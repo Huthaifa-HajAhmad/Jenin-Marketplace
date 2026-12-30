@@ -45,9 +45,16 @@ export function PhoneStep({
         if (complete && !s.request.isPending) s.request.mutate();
       }}
     >
-      <h1 className="text-display font-bold text-ink">
-        <label htmlFor={inputId}>رقم هاتفك</label>
-      </h1>
+      {pendingGoogle && !hasInvite ? (
+        <>
+          <h1 className="text-display font-bold text-ink">ربط حسابك الحالي</h1>
+          <label htmlFor={inputId} className="sr-only">رقم هاتفك</label>
+        </>
+      ) : (
+        <h1 className="text-display font-bold text-ink">
+          <label htmlFor={inputId}>رقم هاتفك</label>
+        </h1>
+      )}
       {pendingGoogle ? (
         <div
           role="status"
@@ -76,7 +83,7 @@ export function PhoneStep({
           <p className="text-caption text-ink-muted">
             {hasInvite
               ? 'أدخل رقم هاتفك للمتابعة وتأكيد ربط حساب Google.'
-              : 'إذا كان لديك حساب سابق، أدخل رقم هاتفك لربط Google؛ وإن كانت هذه أول مرة، افتح رابط الدعوة أولاً.'}
+              : 'حساب Google هذا غير مسجّل في السوق بعد. إذا كان لديك حساب سابق أو حساب إدارة، أدخل رقم هاتفك لربطه؛ وللتسجيل كمشترك جديد افتح رابط الدعوة أولاً.'}
           </p>
         </div>
       ) : hasInvite ? (

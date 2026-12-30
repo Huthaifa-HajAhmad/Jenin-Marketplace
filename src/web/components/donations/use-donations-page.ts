@@ -16,9 +16,11 @@ function useDonationAddress() {
     change(next);
     setSearchParams(next);
   };
+  const requestIdParam = searchParams.get('requestId')?.trim() || null;
   return {
     listingIdParam: searchParams.get('listingId'),
-    tab: (searchParams.get('tab') === 'mine' ? 'mine' : 'discover') as DonationTab,
+    requestIdParam,
+    tab: (searchParams.get('tab') === 'mine' || Boolean(requestIdParam) ? 'mine' : 'discover') as DonationTab,
     changeTab: (nextTab: DonationTab) =>
       update((next) => {
         if (nextTab === 'mine') {
@@ -26,6 +28,7 @@ function useDonationAddress() {
           next.delete('listingId');
         } else {
           next.delete('tab');
+          next.delete('requestId');
         }
       }),
     selectListing: (listingId: string | null) =>
@@ -33,6 +36,7 @@ function useDonationAddress() {
         if (listingId) {
           next.set('listingId', listingId);
           next.delete('tab');
+          next.delete('requestId');
         } else {
           next.delete('listingId');
         }

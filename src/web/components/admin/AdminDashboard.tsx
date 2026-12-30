@@ -5,6 +5,7 @@ import { adminTabCounts, collapsibleQueues, queueChips, type AdminTab } from '@w
 import { AdminsCard } from '@web/components/admin/AdminsCard';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { CourierCashQueue } from '@web/components/admin/CourierCashQueue';
+import { DeliveryFeeCard } from '@web/components/admin/DeliveryFeeCard';
 import { DonationDeliveriesQueue } from '@web/components/admin/DonationDeliveriesQueue';
 import { InspectionsQueue } from '@web/components/admin/InspectionsQueue';
 import { InvitationsCard } from '@web/components/admin/InvitationsCard';
@@ -109,7 +110,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
               <InspectionsQueue items={queues.inspectionItems} staffReceipts={staffReceipts} userId={userId} />
             )}
             {isShown('queue-orders') && <OrdersQueue open={queues.openOrders} finished={queues.finishedOrders} staffReceipts={staffReceipts} />}
-            <DonationDeliveriesQueue items={queues.donationDeliveryItems} />
+            {isShown('queue-donation-deliveries') && <DonationDeliveriesQueue items={queues.donationDeliveryItems} />}
             {isShown('queue-reports') && <ReportsQueue items={queues.reportItems} />}
             <EmptyQueuesRow names={collapsible.filter((q) => q.total === 0).map((q) => q.label)} />
           </>
@@ -133,8 +134,9 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
             {queues.merchantItems.length > 0 && <MerchantsQueue items={queues.merchantItems} />}
             <ReviewModerationSection userId={userId} />
             {isAdmin && <ShopDetailsCard />}
+            {isAdmin && <DeliveryFeeCard userId={userId} />}
             {isAdmin && <AdminsCard userId={userId} />}
-            {me.inviteOnly && isAdmin && <InvitationsCard userId={userId} />}
+            {isAdmin && <InvitationsCard userId={userId} inviteOnly={Boolean(me.inviteOnly)} />}
             {isAdmin && <SystemStatusCard userId={userId} />}
           </>
         )}

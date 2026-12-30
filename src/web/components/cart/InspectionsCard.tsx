@@ -37,7 +37,7 @@ function InspectionDecision({
   buyerRestriction?: BuyerFulfillmentRestriction | null;
   onDecide: (action: 'proceed_to_checkout' | 'decline', method: FulfillmentMethod) => void;
 }) {
-  const support = computeFulfillmentSupport([inspection.fulfillmentOptions ?? null], buyerRestriction);
+  const support = computeFulfillmentSupport([inspection.fulfillmentOptions ?? null], buyerRestriction, { hasInspectionHold: true });
   const [selected, setSelected] = useState<FulfillmentMethod>(() => pickEffectiveMethod('shop_pickup', support));
   const method = pickEffectiveMethod(selected, support);
   const supportedMethods = METHODS.filter((m) => support[m].supported);

@@ -220,6 +220,7 @@ export const orders = sqliteTable('orders', {
   handedOverAt: text('handed_over_at'),
   isDisputed: integer('is_disputed', { mode: 'boolean' }).notNull().default(false),
   disputeReason: text('dispute_reason'),
+  sellerPickupPhone: text('seller_pickup_phone'),
   refundedAt: text('refunded_at'),
   inboundCostAgorot: integer('inbound_cost_agorot').notNull().default(0),
   createdAt: text('created_at').notNull(),

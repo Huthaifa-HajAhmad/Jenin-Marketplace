@@ -13,6 +13,7 @@ import { PENDING_GOOGLE_COOKIE, consumeAndApplyPendingGoogleLink, deletePendingG
 import {
   SESSION_COOKIE_NAME,
   authConfigMeta,
+  isInviteOnly,
   requireStaff,
   resolveClientKey,
   resolveCookieSecure,
@@ -33,7 +34,8 @@ export function registerPasswordRoutes(app: Hono, deps: AppDependencies): void {
     const { phone, password } = parsed.data;
     const now = currentTime();
     if (!allowPasswordAttempt(deps.sqlite, resolveClientKey(c, deps), phone, now.getTime())) return c.json({ error: TOO_MANY_TRIES }, 429);
-    const findAdmin = () => findPasswordAdmin(deps.sqlite, phone, Boolean(deps.config?.inviteOnly));
+    const inviteOnly = isInviteOnly(deps);
+    const findAdmin = () => findPasswordAdmin(deps.sqlite, phone, inviteOnly);
     const admin = findAdmin();
     const isCorrect = admin !== undefined && await passwordMatches(password, admin.passwordHash);
     // Another admin may have removed or reset this one while the check was running, so look again.
@@ -45,7 +47,7 @@ export function registerPasswordRoutes(app: Hono, deps: AppDependencies): void {
     const confirmId = parsed.data.linkPendingGoogleConfirmation;
     const canLink = Boolean(pendingToken && deps.config?.googleClientId && confirmId);
     const googleLinkOutcome = canLink
-      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, user, Boolean(deps.config?.inviteOnly), now, {
+      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, user, inviteOnly, now, {
           expectedConfirmationId: confirmId,
         })
       : 'none';

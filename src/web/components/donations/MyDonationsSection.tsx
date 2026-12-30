@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Gift, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DonorListingCard, type DonorRequestActions } from '@web/components/donations/DonorListingCard';
 import { MyRequestCard } from '@web/components/donations/MyRequestCard';
 import { Badge, buttonClass, Card, EmptyState } from '@web/components/ui';
 import type { DonorOwnListingDto, RequesterOwnRequestDto } from '@web/lib/donation-api';
+import { scrollToDeepLink } from '@web/lib/use-scroll-position';
 
 interface MyDonationsSectionProps {
   myDonationListings: DonorOwnListingDto[];
   myRequests: RequesterOwnRequestDto[];
+  highlightRequestId?: string | null;
   isMutating: boolean;
   onSelectRecipient: (requestId: string, donorNoteAr?: string) => Promise<unknown>;
   onDeclineRequest: (requestId: string) => void;
@@ -58,7 +60,11 @@ function useDonorActions(props: MyDonationsSectionProps): DonorRequestActions {
   };
 }
 
-function DonorListings({ listings, actions }: { listings: DonorOwnListingDto[]; actions: DonorRequestActions }) {
+function DonorListings({ listings, actions, highlightRequestId }: {
+  listings: DonorOwnListingDto[];
+  actions: DonorRequestActions;
+  highlightRequestId?: string | null;
+}) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -83,7 +89,12 @@ function DonorListings({ listings, actions }: { listings: DonorOwnListingDto[]; 
       ) : (
         <div className="space-y-4">
           {listings.map((listing) => (
-            <DonorListingCard key={listing.id} listing={listing} actions={actions} />
+            <DonorListingCard
+              key={listing.id}
+              listing={listing}
+              actions={actions}
+              highlightRequestId={highlightRequestId}
+            />
           ))}
         </div>
       )}
@@ -94,10 +105,17 @@ function DonorListings({ listings, actions }: { listings: DonorOwnListingDto[]; 
 /** The user's own donations with their incoming requests, then the requests the user sent. */
 export function MyDonationsSection(props: MyDonationsSectionProps) {
   const actions = useDonorActions(props);
-  const { myRequests, isMutating, onCancelRequest } = props;
+  const { myDonationListings, myRequests, highlightRequestId, isMutating, onCancelRequest } = props;
+  useEffect(() => {
+    if (!highlightRequestId) return;
+    const found = myDonationListings.some((l) => l.requests.some((r) => r.id === highlightRequestId))
+      || myRequests.some((r) => r.id === highlightRequestId);
+    if (!found) return;
+    scrollToDeepLink(document.getElementById(`donation-request-${highlightRequestId}`));
+  }, [highlightRequestId, myDonationListings, myRequests]);
   return (
     <div className="space-y-8">
-      <DonorListings listings={props.myDonationListings} actions={actions} />
+      <DonorListings listings={myDonationListings} actions={actions} highlightRequestId={highlightRequestId} />
       <section className="space-y-4">
         <h2 className="text-heading font-bold text-ink">طلباتي الخاصة للتبرعات</h2>
         {myRequests.length === 0 ? (
@@ -107,7 +125,13 @@ export function MyDonationsSection(props: MyDonationsSectionProps) {
         ) : (
           <div className="space-y-3">
             {myRequests.map((req) => (
-              <MyRequestCard key={req.id} req={req} isMutating={isMutating} onCancel={() => onCancelRequest(req.id)} />
+              <MyRequestCard
+                key={req.id}
+                req={req}
+                highlighted={highlightRequestId === req.id}
+                isMutating={isMutating}
+                onCancel={() => onCancelRequest(req.id)}
+              />
             ))}
           </div>
         )}

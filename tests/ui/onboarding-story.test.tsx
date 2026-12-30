@@ -296,7 +296,7 @@ it('completes a new Google signup in one profile screen without WhatsApp verific
 
   const nameInput = await screen.findByLabelText('الاسم الظاهر للمشترين');
   expect(nameInput).toHaveValue('سارة');
-  fireEvent.change(screen.getByLabelText('رقم الهاتف'), { target: { value: '0591234567' } });
+  expect(screen.queryByLabelText(/رقم الهاتف/)).toBeNull();
   fireEvent.click(screen.getByLabelText('جنين'));
   fireEvent.click(screen.getByLabelText('عمري 18 عاماً أو أكثر'));
   press('ابدأ التسوق');
@@ -304,45 +304,11 @@ it('completes a new Google signup in one profile screen without WhatsApp verific
   expect(await screen.findByRole('heading', { name: 'أهلاً سارة' })).toBeVisible();
   expect(fetch).toHaveBeenCalledWith('/api/auth/google/complete', expect.objectContaining({
     method: 'POST',
-    body: JSON.stringify({ aliasName: 'سارة', area: 'جنين', phone: '0591234567', isAdultConfirmed: true }),
+    body: JSON.stringify({ aliasName: 'سارة', area: 'جنين', isAdultConfirmed: true }),
   }));
 });
 
-it('guides a phone collision on Google signup to PhoneStep with phone pre-filled and pending banner intact', async () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
-  openAuth('/auth', null, 'pilot.apps.googleusercontent.com', {
-    googleResponse: {
-      pendingLink: true,
-      pendingMode: 'signup',
-      googleLabel: 'rami@gmail.com',
-      suggestedName: 'رامي',
-      expiresAt: new Date(Date.now() + 600_000).toISOString(),
-    },
-    googleComplete: () => Response.json(
-      { error: 'هذا الرقم مسجّل مسبقاً.', code: 'PHONE_ALREADY_REGISTERED' },
-      { status: 409 },
-    ),
-  });
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'collision-token' });
-
-  await screen.findByLabelText('الاسم الظاهر للمشترين');
-  fireEvent.change(screen.getByLabelText('رقم الهاتف'), { target: { value: '0594445566' } });
-  fireEvent.click(screen.getByLabelText('جنين'));
-  fireEvent.click(screen.getByLabelText('عمري 18 عاماً أو أكثر'));
-  press('ابدأ التسوق');
-
-  expect(await screen.findByText(/هذا الرقم مسجّل مسبقاً/)).toBeVisible();
-  press('المتابعة برقم الهاتف لربط الحساب');
-  expect(await screen.findByLabelText('رقم هاتفك')).toHaveValue('0594445566');
-  expect(screen.getByText('تم التحقق من حساب Google')).toBeVisible();
-});
-
-it('labels Google-only phone honestly, offers in-account verification, and hides unlink in AccountHub', async () => {
+it('labels Google-only phone honestly, offers in-account verification inside security settings, and hides unlink in AccountHub', async () => {
   openAuth(
     '/auth',
     { ...MEMBER, phoneVerified: false, googleLinked: true, accountVerified: true },
@@ -352,6 +318,7 @@ it('labels Google-only phone honestly, offers in-account verification, and hides
   expect(screen.getByText('رقم الهاتف')).toBeVisible();
   expect(screen.queryByText('رقم الهاتف الموثّق')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'فك الربط' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('الأمان وإعدادات الحساب'));
   expect(screen.getByRole('button', { name: 'تأكيد رقم الهاتف' })).toBeVisible();
   expect(screen.queryByText(/سجّل الدخول مرة واحدة/)).not.toBeInTheDocument();
 });
@@ -402,7 +369,7 @@ it('keeps submit active on GoogleProfileStep and focuses the first missing field
   const nameInput = screen.getByLabelText('الاسم الظاهر للمشترين');
   expect(nameInput).toHaveAttribute('aria-invalid', 'true');
   await waitFor(() => expect(nameInput).toHaveFocus());
-  expect(screen.getByLabelText('رقم الهاتف')).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.queryByLabelText('رقم الهاتف')).toBeNull();
   expect(screen.getByLabelText('عمري 18 عاماً أو أكثر')).toHaveAttribute('aria-invalid', 'true');
 });
 
@@ -438,55 +405,6 @@ it('renders invite-only sign-in prompt when a shared product link returns 403', 
   expect(screen.getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute('href', '/auth?return');
 });
 
-it('clears a 409 phone collision error when editing the phone and lets GoogleProfileStep retry', async () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
-  let attempts = 0;
-  openAuth('/auth', null, 'pilot.apps.googleusercontent.com', {
-    googleResponse: {
-      pendingLink: true,
-      pendingMode: 'signup',
-      googleLabel: 'rami@gmail.com',
-      suggestedName: 'رامي',
-      expiresAt: new Date(Date.now() + 600_000).toISOString(),
-    },
-    googleComplete: () => {
-      attempts += 1;
-      if (attempts === 1) {
-        return Response.json(
-          { error: 'هذا الرقم مسجّل مسبقاً.', code: 'PHONE_ALREADY_REGISTERED' },
-          { status: 409 },
-        );
-      }
-      return Response.json({
-        user: { ...MEMBER, aliasName: 'رامي', phoneVerified: false, googleLinked: true, accountVerified: true },
-        googleClientId: 'pilot.apps.googleusercontent.com',
-      });
-    },
-  });
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'retry-token' });
-
-  const phoneInput = await screen.findByLabelText('رقم الهاتف');
-  fireEvent.change(phoneInput, { target: { value: '0594445566' } });
-  fireEvent.click(screen.getByLabelText('جنين'));
-  fireEvent.click(screen.getByLabelText('عمري 18 عاماً أو أكثر'));
-  press('ابدأ التسوق');
-
-  expect(await screen.findByText(/هذا الرقم مسجّل مسبقاً/)).toBeVisible();
-  expect(screen.getByRole('button', { name: 'المتابعة برقم الهاتف لربط الحساب' })).toBeVisible();
-
-  fireEvent.change(phoneInput, { target: { value: '0594445599' } });
-  expect(screen.queryByText(/هذا الرقم مسجّل مسبقاً/)).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'المتابعة برقم الهاتف لربط الحساب' })).not.toBeInTheDocument();
-
-  press('ابدأ التسوق');
-  expect(await screen.findByRole('heading', { name: 'أهلاً رامي' })).toBeVisible();
-});
-
 it('clears stale pendingGoogle state and offers restart on 401/409 session errors in GoogleProfileStep', async () => {
   const initialize = vi.fn();
   const renderButton = vi.fn();
@@ -509,7 +427,7 @@ it('clears stale pendingGoogle state and offers restart on 401/409 session error
   await waitFor(() => expect(renderButton).toHaveBeenCalled());
   initialize.mock.calls[0]![0].callback({ credential: 'expired-token' });
 
-  fireEvent.change(await screen.findByLabelText('رقم الهاتف'), { target: { value: '0591234567' } });
+  await screen.findByLabelText('الاسم الظاهر للمشترين');
   fireEvent.click(screen.getByLabelText('جنين'));
   fireEvent.click(screen.getByLabelText('عمري 18 عاماً أو أكثر'));
   press('ابدأ التسوق');
@@ -564,7 +482,7 @@ it('cancels GoogleProfileStep via DELETE /api/auth/google/pending and returns to
       </QueryClientProvider>
     </StrictMode>,
   );
-  await screen.findByLabelText('رقم الهاتف');
+  await screen.findByLabelText('الاسم الظاهر للمشترين');
   press('إلغاء');
   await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/auth/google/pending', expect.objectContaining({ method: 'DELETE' })));
   expect(await screen.findByText('الدخول بحساب Google')).toBeVisible();

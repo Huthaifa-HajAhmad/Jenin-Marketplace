@@ -121,7 +121,10 @@ function CaseDetailBody({ page }: { page: DisputePageState }) {
 /** The open case with every action the signed-in user may take on it. */
 export function DisputeCaseDetail({ page }: { page: DisputePageState }) {
   return (
-    <div className={!page.effectiveDisputeId ? 'hidden lg:block lg:col-span-7' : 'lg:col-span-7'}>
+    <div
+      id="dispute-detail-panel"
+      className={!page.effectiveDisputeId ? 'hidden lg:block lg:col-span-7' : 'lg:col-span-7'}
+    >
       <CaseDetailBody page={page} />
     </div>
   );

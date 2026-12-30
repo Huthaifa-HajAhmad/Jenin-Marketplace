@@ -70,6 +70,62 @@ export function canArriveAtHub(order: TransitionGuardInput): TransitionGuardResu
   return { ok: true };
 }
 
+export function canMarkReadyForCourier(order: TransitionGuardInput): TransitionGuardResult {
+  if (order.fulfillmentMethod !== 'direct_courier') {
+    return {
+      ok: false,
+      status: 400,
+      error: 'هذا الإجراء مخصص لطلبات التوصيل المباشر فقط.',
+    };
+  }
+  if (order.status !== 'confirmed_preparing' || order.custodyStatus !== 'with_seller') {
+    return {
+      ok: false,
+      status: 409,
+      error: 'لا يمكن تجهيز هذا الطلب للاستلام في مرحلته الحالية.',
+    };
+  }
+  return { ok: true };
+}
+
+export function canDispatchToCourier(order: TransitionGuardInput): TransitionGuardResult {
+  if (order.fulfillmentMethod === 'shop_pickup') {
+    return {
+      ok: false,
+      status: 400,
+      error: 'طلبات الاستلام من المحل لا تُسلَّم لمندوب التوصيل.',
+    };
+  }
+  if (order.status === 'completed' || order.status === 'cancelled' || order.custodyStatus === 'dispatched_courier') {
+    return {
+      ok: false,
+      status: 409,
+      error: 'تم تسليم الطلب للمندوب أو إغلاقه مسبقاً.',
+    };
+  }
+  if (order.fulfillmentMethod === 'hub_delivery') {
+    if (order.status !== 'ready_for_handover' || order.custodyStatus !== 'at_hub') {
+      return {
+        ok: false,
+        status: 409,
+        error: 'يجب وصول الطلب وجاهزيته في المركز قبل تسليمه للمندوب.',
+      };
+    }
+    return { ok: true };
+  }
+  if (
+    (order.status !== 'confirmed_preparing' && order.status !== 'ready_for_handover') ||
+    (order.custodyStatus !== 'with_seller' && order.custodyStatus !== 'at_hub')
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      error: 'يجب تأكيد الطلب أو تجهيزه قبل تسليمه لمندوب التوصيل.',
+    };
+  }
+  return { ok: true };
+}
+
 export function canCompleteHandover(
   order: TransitionGuardInput,
   params: { custodian: 'shop' | 'courier'; deliveryFeeAgorot: number },
@@ -133,7 +189,9 @@ export function canCompleteHandover(
     }
   } else if (
     (order.status !== 'confirmed_preparing' && order.status !== 'ready_for_handover') ||
-    (order.custodyStatus !== 'with_seller' && order.custodyStatus !== 'dispatched_courier')
+    (order.custodyStatus !== 'with_seller' &&
+      order.custodyStatus !== 'dispatched_courier' &&
+      !(order.custodyStatus === 'at_hub' && order.status === 'ready_for_handover'))
   ) {
     return {
       ok: false,

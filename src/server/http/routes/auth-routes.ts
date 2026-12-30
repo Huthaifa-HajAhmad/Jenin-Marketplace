@@ -20,6 +20,7 @@ import {
   consumeAndApplyPendingGoogleLink,
   deletePendingGoogleLink,
 } from '../../services/google-link';
+import { ensureInvited } from '../../services/admins';
 import { isInvitedAdminPhone } from '../../services/staff-confirmation';
 import { submitMerchantApplication } from '../../services/listing-service';
 import {
@@ -28,7 +29,9 @@ import {
   getAuthenticatedUser,
   googleClientIdForRequest,
   guestAuthMeta,
+  isInviteOnly,
   pendingGoogleMeta,
+  readRuntimeInviteOnly,
   requireVerifiedPhone,
   resolveClientKey,
   resolveCookieSecure,
@@ -54,7 +57,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
         ...deps, staffWhatsapp: deps.config?.staffWhatsapp,
         clientKey,
         authenticatedUserId: getAuthenticatedUser(c, deps)?.id,
-        invitation: deps.config?.inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
+        invitation: isInviteOnly(deps) ? c.req.header('X-Invitation') ?? '' : undefined,
       },
       parsed.data.phone,
     );
@@ -64,7 +67,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
 
     if (result.passwordRequired) return c.json({ phoneE164: result.phoneE164, passwordRequired: true });
     if (result.browserProof) {
-      const adminApprovalRequired = isInvitedAdminPhone(deps.sqlite, result.phoneE164, Boolean(deps.config?.inviteOnly));
+      const adminApprovalRequired = isInvitedAdminPhone(deps.sqlite, result.phoneE164, isInviteOnly(deps));
       setCookie(c, 'jenin_proof', result.browserProof, {
         path: '/api/auth', maxAge: STAFF_REQUEST_TTL_MS / 1000, httpOnly: true, sameSite: 'Strict', secure: resolveCookieSecure(c, deps),
       });
@@ -97,11 +100,12 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
       return c.json({ error: parsed.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
     }
 
+    const inviteOnly = isInviteOnly(deps);
     const result = await verifyPhoneOtp(
       {
         ...deps, staffWhatsapp: deps.config?.staffWhatsapp,
         authenticatedUserId: getAuthenticatedUser(c, deps)?.id,
-        invitation: deps.config?.inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
+        invitation: inviteOnly ? c.req.header('X-Invitation') ?? '' : undefined,
       },
       parsed.data,
     );
@@ -114,6 +118,9 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     setSessionCookie(c, deps, result.rawToken);
 
     const now = (deps.now ?? (() => new Date()))();
+    if (readRuntimeInviteOnly(deps.sqlite) === false) {
+      ensureInvited(deps.sqlite, result.user.id, 'تسجيل مفتوح', now.toISOString());
+    }
     const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
     const confirmId = parsed.data.linkPendingGoogleConfirmation;
     const wantsLink = result.user.role === 'user'
@@ -125,7 +132,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
           deps.sqlite,
           pendingToken,
           result.user,
-          Boolean(deps.config?.inviteOnly),
+          inviteOnly,
           now,
           confirmId ? { expectedConfirmationId: confirmId } : undefined,
         )
@@ -181,7 +188,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
           deps.sqlite,
           pendingToken,
           saved,
-          Boolean(deps.config?.inviteOnly),
+          isInviteOnly(deps),
           (deps.now ?? (() => new Date()))(),
           confirmId ? { expectedConfirmationId: confirmId } : undefined,
         )

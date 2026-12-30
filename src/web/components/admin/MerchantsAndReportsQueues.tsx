@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorBanner } from '@web/components/admin/Banners';
+import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueList, QueueRow, QueueSection } from '@web/components/admin/QueueSection';
 import { Badge, Button, Input } from '@web/components/ui';
@@ -82,7 +82,7 @@ function ReportSummary({ report, isOpen }: { report: Report; isOpen: boolean }) 
   );
 }
 
-function ReportRow({ report }: { report: Report }) {
+function ReportRow({ report, onNotice }: { report: Report; onNotice: (message: string) => void }) {
   const [flagSeller, setFlagSeller] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const resolve = useStaffAction((p: { resolution: 'dismissed' | 'action_taken'; archiveListing?: boolean }) =>
@@ -91,6 +91,9 @@ function ReportRow({ report }: { report: Report }) {
       note: p.resolution === 'action_taken' ? 'تمت معالجة البلاغ وإيقاف الإعلان' : 'تمت المراجعة ولا توجد مخالفة',
       archiveListing: p.archiveListing,
       flagSeller: p.resolution === 'action_taken' ? flagSeller : undefined,
+    }).then((res) => {
+      onNotice(p.resolution === 'action_taken' ? 'تمت معالجة البلاغ وأُرشف الإعلان.' : 'أُغلق البلاغ دون اتخاذ إجراء.');
+      return res;
     }),
   );
   const isOpen = report.status === 'open';
@@ -143,9 +146,11 @@ function ReportRow({ report }: { report: Report }) {
 
 export function ReportsQueue({ items }: { items: readonly Report[] }) {
   const openCount = items.filter((report) => report.status === 'open').length;
+  const [notice, setNotice] = useState<string | null>(null);
   return (
     <QueueSection id="queue-reports" title="البلاغات" count={openCount}>
-      <QueueList>{items.map((report) => <ReportRow key={report.id} report={report} />)}</QueueList>
+      {notice && <NoticeBanner>{notice}</NoticeBanner>}
+      <QueueList>{items.map((report) => <ReportRow key={report.id} report={report} onNotice={setNotice} />)}</QueueList>
     </QueueSection>
   );
 }

@@ -83,7 +83,7 @@ export function unlinkGoogleAccount() {
 export async function completeGoogleSignUp(payload: {
   aliasName: string;
   area: string;
-  phone: string;
+  phone?: string;
   isAdultConfirmed: true;
 }) {
   const result = await apiFetch<Awaited<ReturnType<typeof fetchMe>>>('/api/auth/google/complete', {

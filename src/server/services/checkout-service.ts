@@ -3,4 +3,11 @@ export { addToCart, getCartGroupedBySeller, removeCartItem } from './checkout-ca
 export { startCheckout } from './checkout-start';
 export { cancelCheckoutSession } from './checkout-cancel';
 export { submitCheckout } from './checkout-submit';
-export { type CancelActor, cancelOrder, confirmSellerOrder, listBuyerOrders, listSellerOrders } from './checkout-orders';
+export {
+  type CancelActor,
+  cancelOrder,
+  confirmSellerOrder,
+  listBuyerOrders,
+  listSellerOrders,
+  markSellerOrderReadyForCourier,
+} from './checkout-orders';

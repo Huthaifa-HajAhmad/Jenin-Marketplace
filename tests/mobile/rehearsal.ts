@@ -124,9 +124,10 @@ async function recordFee(admin: Page, id: string) {
   const replay = await admin.request.post(submission.url(), { data: submission.postDataJSON() });
   expect(await replay.json()).toMatchObject({ receiptRef: fee.receiptRef });
   expect(fee.feeCollectionStatus).toBe('collected_cash');
-  await expect(admin.getByText(fee.receiptRef, { exact: true })).toBeVisible();
+  await expect(admin.getByRole('status').getByText(fee.receiptRef, { exact: true })).toBeVisible();
   await expect(submit).toHaveCount(0);
   await admin.reload();
+  await admin.getByText(/فحوصات منتهية أو محصّلة/).click();
   await expect(admin.getByText(fee.receiptRef, { exact: true })).toBeVisible();
   const duplicate = await admin.request.post('/api/admin/inspections/' + id + '/collect-fee', {
     data: { custodian: 'shop', actualCollectedAgorot: 500 },

@@ -15,6 +15,7 @@ import {
   readPendingGoogleLink,
   upgradePendingGoogleToSignup,
 } from '../services/google-link';
+import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolidation';
 import { invitationTokenAccess } from '../services/invitations';
 import type { PilotPaymentsMode } from '../settings';
 
@@ -57,6 +58,34 @@ export interface AppDependencies {
 }
 
 export type DbUser = typeof users.$inferSelect;
+
+export function readRuntimeInviteOnly(sqlite: Database.Database): boolean | null {
+  const row = sqlite
+    .prepare<[], { invite_only: number | null }>('SELECT invite_only FROM app_settings WHERE id = 1')
+    .get();
+  if (!row || row.invite_only === null || row.invite_only === undefined) return null;
+  return row.invite_only === 1;
+}
+
+export function isInviteOnly(deps: Pick<AppDependencies, 'sqlite' | 'config'>): boolean {
+  return readRuntimeInviteOnly(deps.sqlite) ?? Boolean(deps.config?.inviteOnly);
+}
+
+export function readRuntimeParcelDeliveryFeeAgorot(sqlite: Database.Database): number | null {
+  const row = sqlite
+    .prepare<[], { parcel_delivery_fee_agorot: number | null }>('SELECT parcel_delivery_fee_agorot FROM app_settings WHERE id = 1')
+    .get();
+  if (!row || row.parcel_delivery_fee_agorot === null || row.parcel_delivery_fee_agorot === undefined) return null;
+  return row.parcel_delivery_fee_agorot;
+}
+
+export function resolveParcelDeliveryFeeAgorot(deps: Pick<AppDependencies, 'sqlite' | 'config'>): number {
+  return (
+    readRuntimeParcelDeliveryFeeAgorot(deps.sqlite) ??
+    deps.config?.defaultParcelDeliveryFeeAgorot ??
+    DEFAULT_PARCEL_DELIVERY_FEE_AGOROT
+  );
+}
 
 export function hasGoogleAccount(sqlite: Database.Database, userId: string): boolean {
   return Boolean(sqlite.prepare('SELECT 1 FROM google_accounts WHERE user_id = ?').get(userId));
@@ -126,11 +155,12 @@ export function pendingGoogleMeta(c: Context, deps: AppDependencies, googleClien
 export function guestAuthMeta(c: Context, deps: AppDependencies) {
   const googleClientId = googleClientIdForRequest(c, deps);
   let pendingGoogle = pendingGoogleMeta(c, deps, googleClientId);
+  const inviteOnly = isInviteOnly(deps);
+  const now = (deps.now ?? (() => new Date()))();
   let inviteStatus: 'valid' | 'expired' | 'invalid' | undefined;
-  if (deps.config?.inviteOnly) {
+  if (inviteOnly) {
     const inviteHeader = c.req.header('X-Invitation')?.trim() ?? '';
     if (inviteHeader) {
-      const now = (deps.now ?? (() => new Date()))();
       const access = invitationTokenAccess(deps.sqlite, inviteHeader, now);
       inviteStatus = access.ok ? 'valid' : access.reason === 'expired' ? 'expired' : 'invalid';
       if (inviteStatus === 'valid' && pendingGoogle?.mode === 'link') {
@@ -139,12 +169,16 @@ export function guestAuthMeta(c: Context, deps: AppDependencies) {
         }
       }
     }
+  } else if (pendingGoogle?.mode === 'link') {
+    if (upgradePendingGoogleToSignup(deps.sqlite, getCookie(c, PENDING_GOOGLE_COOKIE), now)) {
+      pendingGoogle = { ...pendingGoogle, mode: 'signup' };
+    }
   }
   return {
     user: null,
     ...(googleClientId ? { googleClientId } : {}),
     ...(pendingGoogle ? { pendingGoogle } : {}),
-    ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
+    ...(inviteOnly ? { inviteOnly: true } : {}),
     ...(inviteStatus ? { inviteStatus } : {}),
   };
 }
@@ -152,11 +186,12 @@ export function guestAuthMeta(c: Context, deps: AppDependencies) {
 /** The server settings that the web app needs, sent together with the account. */
 export function authConfigMeta(deps: AppDependencies, c?: Context) {
   const googleClientId = c ? googleClientIdForRequest(c, deps) : deps.config?.googleClientId;
+  const inviteOnly = isInviteOnly(deps);
   return {
     ...(googleClientId && { googleClientId }),
     ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
     ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
-    ...(deps.config?.inviteOnly ? { inviteOnly: true } : {}),
+    ...(inviteOnly ? { inviteOnly: true } : {}),
     ...(deps.config?.staffWhatsapp ? { staffWhatsapp: deps.config.staffWhatsapp } : {}),
     ...(deps.config?.whatsappAppSecret ? { whatsappAutoVerify: true } : {}),
   };

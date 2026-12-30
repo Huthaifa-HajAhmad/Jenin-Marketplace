@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { isActionableInspection } from '@web/components/admin/admin-queue-layout';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueList, QueueRow, QueueSection } from '@web/components/admin/QueueSection';
 import { InspectionFeeForm } from '@web/components/InspectionFeeForm';
 import { StaffReceipt } from '@web/components/StaffReceipt';
-import { Badge, Button, Input } from '@web/components/ui';
+import { Badge, Button, Disclosure, Input } from '@web/components/ui';
 import { collectInspectionFee, submitInspectionReport, type InspectionRecordDto } from '@web/lib/api';
 import { INSPECTION_STATUS_LABELS_AR, labelOrFallback, shortReference } from '@web/lib/formatters';
 
@@ -129,26 +130,38 @@ export function InspectionsQueue({
   userId: string | null;
 }) {
   const [receipt, setReceipt] = useState<{ staff: string | null; title: string; ref: string }>();
+  const openItems = items.filter(isActionableInspection);
+  const finishedItems = items.filter((item) => !isActionableInspection(item));
   const showReceipt =
-    receipt && receipt.staff === userId && !items.some((item) => item.feeReceiptRef === receipt.ref);
+    receipt && receipt.staff === userId && !openItems.some((item) => item.feeReceiptRef === receipt.ref);
+  const renderList = (rows: readonly InspectionRecordDto[]) => (
+    <QueueList>
+      {rows.map((inspection) => (
+        <InspectionRow
+          key={inspection.id}
+          inspection={inspection}
+          staffReceipts={staffReceipts}
+          onReceipt={(ref) => setReceipt({ staff: userId, title: inspection.listingTitle, ref })}
+        />
+      ))}
+    </QueueList>
+  );
 
   return (
-    <QueueSection id="queue-inspections" title="طلبات الفحص ورسومها" count={items.length}>
+    <QueueSection id="queue-inspections" title="طلبات الفحص ورسومها" count={openItems.length}>
       {showReceipt && (
         <NoticeBanner>
           تم تحصيل رسوم فحص {receipt.title}. رقم الإيصال: <bdi dir="ltr">{receipt.ref}</bdi>
         </NoticeBanner>
       )}
-      <QueueList>
-        {items.map((inspection) => (
-          <InspectionRow
-            key={inspection.id}
-            inspection={inspection}
-            staffReceipts={staffReceipts}
-            onReceipt={(ref) => setReceipt({ staff: userId, title: inspection.listingTitle, ref })}
-          />
-        ))}
-      </QueueList>
+      {openItems.length > 0 ? renderList(openItems) : (
+        <p className="text-caption text-ink-muted">لا توجد طلبات فحص تنتظر إجراءً.</p>
+      )}
+      {finishedItems.length > 0 && (
+        <Disclosure label={<>فحوصات منتهية أو محصّلة (<bdi dir="ltr" className="tabular-nums">{finishedItems.length}</bdi>)</>}>
+          {renderList(finishedItems)}
+        </Disclosure>
+      )}
     </QueueSection>
   );
 }

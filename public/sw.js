@@ -115,17 +115,21 @@ globalThis.addEventListener('push', event => {
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: payload.tag,
-      data: { url: payload.url },
+      data: { url: payload.url, notificationId: payload.tag },
     }),
   );
 });
 
 globalThis.addEventListener('notificationclick', event => {
   event.notification.close();
-  const rawUrl = event.notification.data && typeof event.notification.data.url === 'string'
-    ? event.notification.data.url
-    : '/notifications';
-  const targetPath = safeAppPath(rawUrl);
+  const data = event.notification.data && typeof event.notification.data === 'object' ? event.notification.data : {};
+  const rawUrl = typeof data.url === 'string' ? data.url : '/notifications';
+  let targetPath = safeAppPath(rawUrl);
+  if (typeof data.notificationId === 'string' && data.notificationId.startsWith('ntf_')) {
+    const parsed = new globalThis.URL(targetPath, globalThis.location.origin);
+    parsed.searchParams.set('notifRead', data.notificationId);
+    targetPath = parsed.pathname + parsed.search + parsed.hash;
+  }
   event.waitUntil(
     globalThis.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {

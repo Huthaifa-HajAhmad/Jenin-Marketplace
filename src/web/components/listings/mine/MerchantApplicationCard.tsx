@@ -100,17 +100,32 @@ export function MerchantApplicationCard({ user, defaultOpen = false }: { user: A
     );
   }
 
+  const isIdle = !isRejected && !open;
+
   return (
-    <Card aria-labelledby="merchant-application-title" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardHeading />
+    <Card
+      tier={isIdle ? 'sunken' : undefined}
+      aria-labelledby="merchant-application-title"
+      className={isIdle ? 'px-4 py-3 sm:px-5 sm:py-3.5' : 'space-y-4'}
+    >
+      <div className={isIdle ? 'flex flex-wrap items-center justify-between gap-2' : 'flex flex-wrap items-center justify-between gap-3'}>
+        {isIdle ? (
+          <h2 id="merchant-application-title" className="flex items-center gap-1.5 text-caption font-medium text-ink-muted">
+            <Store className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            هل تملك محلاً تجارياً؟
+          </h2>
+        ) : (
+          <CardHeading />
+        )}
         <Button
           type="button"
-          variant={open ? 'ghost' : 'secondary'}
+          variant={isIdle ? 'ghost' : open ? 'ghost' : 'secondary'}
+          size={isIdle ? 'sm' : undefined}
           aria-expanded={open}
           aria-controls={formId}
           onClick={() => setOpen((prev) => !prev)}
-          fullWidthOnMobile
+          fullWidthOnMobile={!isIdle}
+          className={isIdle ? 'px-2 text-caption font-semibold text-ink underline underline-offset-4 hover:bg-transparent' : undefined}
         >
           {open ? 'إخفاء النموذج' : isRejected ? 'إعادة تقديم طلب التوثيق' : 'تقديم طلب توثيق محل'}
         </Button>

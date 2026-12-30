@@ -1,6 +1,9 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
+import { isAccountVerified } from '@web/lib/auth-api';
+import { markNotificationReadApi } from '@web/lib/notification-api';
 import { clearWelcomePending, isAccountUnfinished, isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { AccountRail } from '@web/components/ui/shell/AccountRail';
@@ -39,6 +42,9 @@ function OnboardingLayout({ statusError }: { statusError?: unknown }) {
 
 export function Layout() {
   const { pathname, search, state } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const qc = useQueryClient();
+  const handledNotifRead = useRef<string | null>(null);
   const { me, user, isLoadingAuth, isUnavailable, isStaff, counts } = useShellAccount();
   const unreadTotal = navCount('account', counts, isStaff);
   const showAccountNav = Boolean(user) && isAccountRoute(pathname);
@@ -50,6 +56,21 @@ export function Layout() {
   useEffect(() => {
     if (!user || pathname !== '/auth') clearWelcomePending();
   }, [user, pathname]);
+  useEffect(() => {
+    const notifId = searchParams.get('notifRead');
+    if (!notifId || !notifId.startsWith('ntf_') || !isAccountVerified(user)) return;
+    if (handledNotifRead.current === notifId) return;
+    handledNotifRead.current = notifId;
+    const next = new URLSearchParams(searchParams);
+    next.delete('notifRead');
+    setSearchParams(next, { replace: true });
+    void markNotificationReadApi(notifId)
+      .then(() => Promise.all([
+        qc.invalidateQueries({ queryKey: ['notifications'] }),
+        qc.invalidateQueries({ queryKey: ['nav-counts'] }),
+      ]))
+      .catch(() => undefined);
+  }, [qc, searchParams, setSearchParams, user]);
 
   // A signed-in account that is not finished can't use the app yet, so it goes back to finish.
   const isUnfinished = user !== null && isAccountUnfinished(user);

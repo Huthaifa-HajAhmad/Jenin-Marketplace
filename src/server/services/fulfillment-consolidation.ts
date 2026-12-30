@@ -167,6 +167,17 @@ export function evaluateConsolidationGroupStatus(
         .set({ status: 'delayed_buyer_choice', updatedAt: nowIso })
         .where(eq(consolidationGroups.checkoutGroupId, checkoutGroupId))
         .run();
+      const sqlite = (db as unknown as { session?: { client?: Database.Database } }).session?.client;
+      if (sqlite) {
+        enqueueNotificationEvent(sqlite, {
+          recipientUserId: group.buyerId, category: 'orders', eventType: 'order_status_changed',
+          entityType: 'consolidation_group', entityId: checkoutGroupId,
+          dedupeKey: `group_delayed:${checkoutGroupId}:${group.collectionStartedAt ?? 'initial'}`,
+          titleAr: 'تأخر وصول بعض قطع طلبك',
+          bodyAr: 'تأخر وصول بعض القطع. اختر من طلباتي انتظار الباقي أو متابعة الطلب بالقطع المتوفرة.',
+          actionPath: `/orders?groupId=${checkoutGroupId}`,
+        }, now);
+      }
     }
   }
 

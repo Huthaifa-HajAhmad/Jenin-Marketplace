@@ -26,3 +26,12 @@ export const deliveryDetails = sqliteTable('delivery_details', {
   phone: text('phone'),
   createdAt: text('created_at').notNull(),
 });
+
+/** Single-row runtime settings controlled by admins without restarting the server. */
+export const appSettings = sqliteTable('app_settings', {
+  id: integer('id').primaryKey(),
+  inviteOnly: integer('invite_only', { mode: 'boolean' }),
+  parcelDeliveryFeeAgorot: integer('parcel_delivery_fee_agorot'),
+  updatedById: text('updated_by_id').references(() => users.id),
+  updatedAt: text('updated_at'),
+});

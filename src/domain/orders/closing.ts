@@ -39,7 +39,10 @@ function isWaitingAtShopForOwner(order: ClosingGuardInput): boolean {
  * after it, the courier may be on the way. The same is true for a delivery that is ready at the shop.
  */
 export function canBuyerCancelOrder(order: ClosingGuardInput): TransitionGuardResult {
-  if (order.fulfillmentMethod === 'direct_courier' && order.status === 'confirmed_preparing') {
+  if (
+    order.fulfillmentMethod === 'direct_courier' &&
+    (order.status === 'confirmed_preparing' || order.status === 'ready_for_handover')
+  ) {
     return refuse('أكّد البائع الطلب وقد يكون في الطريق إليك. تواصل مع المحل للإلغاء.');
   }
   if (order.fulfillmentMethod === 'shop_pickup' && isWaitingAtShopForOwner(order)) return { ok: true };

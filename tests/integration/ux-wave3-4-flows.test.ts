@@ -222,8 +222,8 @@ it('Wave 4: emits lifecycle notifications without self-notification for moderati
     `dispute_opened:/disputes?disputeId=${disputeId}`,
     `listing_moderated:/items/l_mod`,
     `offer_update:/my-listings?offerId=${offer.id}`,
-    `inspection_update:/my-listings`,
-    `inspection_update:/my-listings`,
+    `inspection_update:/my-listings?inspectionId=${inspection.id}`,
+    `inspection_update:/my-listings?listingId=l_ins`,
     'order_created:/my-listings?orderId=ord_d1',
   ].sort());
   expect(buyNotifs.map((n) => `${n.eventType}:${n.actionPath}`).sort()).toEqual([

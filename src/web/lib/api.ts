@@ -14,6 +14,8 @@ export {
   fetchAdminSystemStatus,
   fetchNavCounts,
   revokeInvitationById,
+  updateAdminDeliveryFee,
+  updateAdminInviteMode,
   type AdminInvitationDto,
   type AdminSystemStatusDto,
   type NavCountsDto,

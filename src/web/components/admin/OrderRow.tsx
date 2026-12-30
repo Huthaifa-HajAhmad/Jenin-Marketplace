@@ -19,7 +19,7 @@ export type AdminOrder = Awaited<ReturnType<typeof fetchAdminOrders>>['items'][n
 function DeliveryLine({ delivery }: { delivery: NonNullable<AdminOrder['delivery']> }) {
   return (
     <p className="font-medium text-ink">
-      <span><bdi>{delivery.town}، {delivery.landmark}</bdi></span>{' '}
+      التوصيل إلى: <span><bdi>{delivery.town}، {delivery.landmark}</bdi></span>{' '}
       <a href={`tel:${delivery.phone}`} className="underline"><bdi dir="ltr" className="tabular-nums">{delivery.phone}</bdi></a>
     </p>
   );
@@ -57,7 +57,18 @@ export function OrderRow({ groupControls, ...actionProps }: OrderActionProps & {
                 <a href={`tel:${order.buyerPhone}`} className="underline"><bdi dir="ltr" className="tabular-nums">{order.buyerPhone}</bdi></a>
               </>
             )}
-            {order.sellerDisplayName && <> · البائع: <bdi>{order.sellerDisplayName}</bdi></>}
+            {order.sellerDisplayName && (
+              <>
+                {' · البائع: '}<bdi>{order.sellerDisplayName}</bdi>
+                {order.sellerArea && <> (<bdi>{order.sellerArea}</bdi>)</>}
+                {order.sellerPhone && (
+                  <>
+                    {' · '}
+                    <a href={`tel:${order.sellerPhone}`} className="underline"><bdi dir="ltr" className="tabular-nums">{order.sellerPhone}</bdi></a>
+                  </>
+                )}
+              </>
+            )}
           </p>
           {isWaitingForBuyer && <CollectionLine expiresAt={order.collectionExpiresAt!} />}
           {order.delivery && <DeliveryLine delivery={order.delivery} />}

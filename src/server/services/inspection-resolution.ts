@@ -7,6 +7,7 @@ import { cashCollectionEvents, checkoutSessions, inspectionRequests, inventoryRe
 import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 import { expireStaleHolds } from './inventory-service';
+import { enqueueNotificationEvent } from './notification-queue-service';
 
 import { checkDeliveryEligibility, supportsFulfillment } from './checkout-helpers';
 import { type InspectionServiceDeps } from './inspection-workflow';
@@ -212,6 +213,15 @@ export function decideInspection(
           .run();
       }
 
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: insp.sellerId, category: 'orders', eventType: 'inspection_update',
+        entityType: 'inspection', entityId: insp.id, dedupeKey: `insp_decline:${insp.id}:seller`,
+        titleAr: 'تراجع المشتري بعد الفحص',
+        bodyAr: insp.finding === 'material_mismatch'
+          ? 'تراجع المشتري عن الشراء لوجود ملاحظة عدم مطابقة، وأُحيل الإعلان للمراجعة.'
+          : 'تراجع المشتري عن الشراء وعادت قطعتك متاحة للبيع.',
+        actionPath: `/my-listings?listingId=${insp.listingId}`,
+      }, now);
       return { ok: true as const, status: 'declined' as const };
     }
 
@@ -230,7 +240,10 @@ export function decideInspection(
     if (variant.physicalStock < 1) {
       return { ok: false as const, status: 409 as const, error: 'القطعة لم تعد متوفرة في المخزون.' };
     }
-    if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod)) {
+    if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod, {
+      serviceMode: listing.serviceMode,
+      hasInspectionHold: true,
+    })) {
       return {
         ok: false as const,
         status: 400 as const,

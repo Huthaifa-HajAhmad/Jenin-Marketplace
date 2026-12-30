@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Clock, Lock, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { InlineError, InlineNotice } from '@web/components/InlineMessages';
@@ -9,6 +10,7 @@ import { Badge, buttonClass, Card, EmptyState, PageTitle } from '@web/components
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { isAccountVerified } from '@web/lib/auth-api';
 import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
+import { scrollToDeepLink } from '@web/lib/use-scroll-position';
 
 /** Shown instead of the page until the user has a confirmed phone number. */
 function PhoneRequired() {
@@ -51,6 +53,15 @@ function DisputesHeader() {
 /** Returns and complaints: open a private complaint, follow your cases, and (for staff) decide them. */
 export function DisputesPage() {
   const page = useDisputePage();
+  const scrolledDisputeRef = useRef<string | null>(null);
+  const loadedDisputeId = page.detail.data?.dispute?.id ?? null;
+  useEffect(() => {
+    if (!page.disputeIdParam || page.effectiveDisputeId !== page.disputeIdParam) return;
+    if (loadedDisputeId !== page.disputeIdParam) return;
+    if (scrolledDisputeRef.current === page.disputeIdParam) return;
+    scrolledDisputeRef.current = page.disputeIdParam;
+    scrollToDeepLink(document.getElementById('dispute-detail-panel'));
+  }, [page.disputeIdParam, page.effectiveDisputeId, loadedDisputeId]);
   if (page.me.isLoading) {
     return <PageLoading />;
   }
