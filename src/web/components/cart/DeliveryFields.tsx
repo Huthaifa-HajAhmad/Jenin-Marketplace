@@ -4,10 +4,11 @@ import { TownField } from '@web/components/listings/create/TownField';
 import { Field, Input } from '@web/components/ui';
 
 /** Where the parcel goes: the town, the street with a landmark, and another number when needed. */
-export function DeliveryFields({ value, errors, focusLandmark, onChange }: {
+export function DeliveryFields({ value, errors, focusLandmark, requirePhone = false, onChange }: {
   value: DeliveryDetailsInput;
   errors: DeliveryErrors;
   focusLandmark: boolean;
+  requirePhone?: boolean;
   onChange: (value: DeliveryDetailsInput) => void;
 }) {
   const patch = (change: Partial<DeliveryDetailsInput>) => onChange({ ...value, ...change });
@@ -27,7 +28,7 @@ export function DeliveryFields({ value, errors, focusLandmark, onChange }: {
           />
         )}
       </Field>
-      <Field label="رقم آخر للاتصال (اختياري)" error={errors.phone}>
+      <Field isRequired={requirePhone} label={requirePhone ? 'رقم الهاتف للتوصيل' : 'رقم آخر للاتصال (اختياري)'} error={errors.phone}>
         {(control) => (
           <Input {...control} type="tel" dir="ltr" inputMode="tel" maxLength={40} value={value.phone} onChange={(e) => patch({ phone: e.target.value })} />
         )}

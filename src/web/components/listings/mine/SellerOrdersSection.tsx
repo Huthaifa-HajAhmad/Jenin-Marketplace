@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Notice, errorText } from '@web/components/listings/Notice';
 import { ShopInfo } from '@web/components/shop/ShopInfo';
-import { Button, Card, Field, Input, Money } from '@web/components/ui';
-import { cancelSellerOrder, confirmSellerOrder, type OrderDto } from '@web/lib/api';
+import { Button, Card, Disclosure, Field, Input, Money } from '@web/components/ui';
+import { cancelSellerOrder, confirmSellerOrder, markSellerOrderReadyForCourier, type OrderDto } from '@web/lib/api';
 import {
   FULFILLMENT_LABELS_AR,
   ORDER_STATUS_LABELS_AR,
@@ -12,22 +12,58 @@ import {
   shortReference,
 } from '@web/lib/formatters';
 import { invalidateAfterOrderMutation } from '@web/lib/query-keys';
-import { useShop } from '@web/lib/shop-api';
+import { useShop, whatsappLink } from '@web/lib/shop-api';
 
-/** Incoming orders. A cancellation needs a short reason, which the buyer sees. */
-export function SellerOrdersSection({ orders, highlightOrderId }: { orders: OrderDto[]; highlightOrderId?: string | null }) {
-  const { shop } = useShop();
+/** Incoming orders. Active orders come first with clear next steps; finished ones fold cleanly. */
+export function SellerOrdersSection({
+  orders,
+  highlightOrderId,
+  sellerHasPhone = true,
+}: {
+  orders: OrderDto[];
+  highlightOrderId?: string | null;
+  sellerHasPhone?: boolean;
+}) {
+  const { shop, contact } = useShop();
+  const [limit, setLimit] = useState(6);
   if (orders.length === 0) return null;
+
+  const isFinished = (o: OrderDto) => (o.status === 'completed' || o.status === 'cancelled') && o.id !== highlightOrderId;
+  const openOrders = orders.filter((o) => !isFinished(o));
+  const finishedOrders = orders.filter(isFinished);
+  const headingCount = openOrders.length > 0 ? openOrders.length : orders.length;
+  const shownList = openOrders.length > 0 ? openOrders : orders.slice(0, limit);
+  const renderRows = (rows: OrderDto[]) => (
+    <ul className="list-none space-y-2.5 p-0">
+      {rows.map((order) => (
+        <SellerOrderRow
+          key={order.id}
+          order={order}
+          highlighted={order.id === highlightOrderId}
+          sellerHasPhone={sellerHasPhone}
+          shop={shop}
+          contact={contact}
+        />
+      ))}
+    </ul>
+  );
+
   return (
     <Card aria-labelledby="seller-orders-title" className="space-y-3">
       <h2 id="seller-orders-title" className="text-heading font-bold text-ink">
-        طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)
+        طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{headingCount}</bdi>)
       </h2>
-      <ul className="list-none space-y-2.5 p-0">
-        {orders.map((order) => (
-          <SellerOrderRow key={order.id} order={order} highlighted={order.id === highlightOrderId} shop={shop} />
-        ))}
-      </ul>
+      {renderRows(shownList)}
+      {openOrders.length === 0 && orders.length > limit && (
+        <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
+          عرض المزيد
+        </Button>
+      )}
+      {openOrders.length > 0 && finishedOrders.length > 0 && (
+        <Disclosure label={<>طلبات سابقة أو ملغاة (<bdi dir="ltr" className="tabular-nums">{finishedOrders.length}</bdi>)</>}>
+          <div className="pt-2">{renderRows(finishedOrders)}</div>
+        </Disclosure>
+      )}
     </Card>
   );
 }
@@ -35,26 +71,42 @@ export function SellerOrdersSection({ orders, highlightOrderId }: { orders: Orde
 function SellerOrderRow({
   order,
   highlighted,
+  sellerHasPhone,
   shop,
+  contact,
 }: {
   order: OrderDto;
   highlighted: boolean;
+  sellerHasPhone: boolean;
   shop: ReturnType<typeof useShop>['shop'];
+  contact: ReturnType<typeof useShop>['contact'];
 }) {
   const client = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [pickupPhone, setPickupPhone] = useState('');
   const confirm = useMutation({
     mutationFn: () => confirmSellerOrder(order.id),
+    onSuccess: () => invalidateAfterOrderMutation(client),
+  });
+  const readyForCourier = useMutation({
+    mutationFn: () => markSellerOrderReadyForCourier(order.id, pickupPhone),
     onSuccess: () => invalidateAfterOrderMutation(client),
   });
   const cancel = useMutation({
     mutationFn: () => cancelSellerOrder(order.id, reason.trim()),
     onSuccess: () => invalidateAfterOrderMutation(client),
   });
-  const isPending = confirm.isPending || cancel.isPending;
-  const error = errorText(confirm.error) ?? errorText(cancel.error);
-  const showDropoff = order.status === 'confirmed_preparing' && order.fulfillmentMethod !== 'direct_courier' && shop;
+  const isPending = confirm.isPending || readyForCourier.isPending || cancel.isPending;
+  const error = errorText(confirm.error) ?? errorText(readyForCourier.error) ?? errorText(cancel.error);
+  const custody = order.custodyStatus ?? 'with_seller';
+  const showHubDropoff =
+    order.status === 'confirmed_preparing' && order.fulfillmentMethod !== 'direct_courier' && custody === 'with_seller';
+  const showWaitingRestAtHub =
+    order.status === 'confirmed_preparing' && order.fulfillmentMethod !== 'direct_courier' && custody === 'at_hub';
+  const showDirectCourier =
+    order.status === 'confirmed_preparing' && order.fulfillmentMethod === 'direct_courier' && custody === 'with_seller';
+  const needsPickupPhone = showDirectCourier && !sellerHasPhone && !order.hasPickupPhone;
 
   return (
     <li
@@ -97,11 +149,69 @@ function SellerOrderRow({
           ))}
         </ul>
       )}
-      {showDropoff && (
+      {showHubDropoff && (
         <div className="space-y-2 rounded-control bg-surface p-3 ring-1 ring-inset ring-line">
-          <p className="text-caption font-semibold text-ink">سلّم القطعة في محل السوق قبل الموعد المحدد:</p>
-          <ShopInfo shop={shop} />
+          <p className="text-caption font-semibold text-ink">
+            الخطوة التالية: سلّم القطعة في محل السوق بجنين قبل الموعد المحدد؛ يسجّل الموظف وصولها فتتحوّل تلقائياً إلى «جاهز للتسليم».
+          </p>
+          {shop && <ShopInfo shop={shop} />}
+          {!shop && contact.whatsapp && (
+            <a
+              href={whatsappLink(contact.whatsapp, `مرحباً، أريد تنسيق تسليم القطعة للطلب ${shortReference(order.id)}`)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-caption font-semibold text-brand underline underline-offset-4"
+            >
+              التواصل مع المحل عبر واتساب لتنسيق التسليم
+            </a>
+          )}
         </div>
+      )}
+      {showWaitingRestAtHub && (
+        <p className="text-caption font-medium text-brand">
+          استلم المحل قطعتك وبانتظار وصول بقية قطع الطلب.
+        </p>
+      )}
+      {showDirectCourier && (
+        <div className="space-y-3 rounded-control bg-surface p-3 ring-1 ring-inset ring-line">
+          <p className="text-caption font-semibold text-ink">
+            الخطوة التالية: جهّز القطعة ثم اضغط عند جاهزيتها ليتم تنسيق استلام المندوب.
+          </p>
+          {needsPickupPhone && (
+            <Field label="رقم هاتفك لتنسيق استلام المندوب" hint="يظهر لفريق السوق ومندوب التوصيل فقط.">
+              {(control) => (
+                <Input
+                  {...control}
+                  type="tel"
+                  dir="ltr"
+                  placeholder="059 123 4567"
+                  value={pickupPhone}
+                  onChange={(e) => setPickupPhone(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
+          <Button size="sm" disabled={isPending} onClick={() => readyForCourier.mutate()} fullWidthOnMobile>
+            القطعة جاهزة لاستلام المندوب
+          </Button>
+        </div>
+      )}
+      {order.status === 'ready_for_handover' && order.custodyStatus === 'dispatched_courier' && (
+        <p className="text-caption font-medium text-brand">
+          استلم مندوب التوصيل القطعة وهي في الطريق للمشتري.
+        </p>
+      )}
+      {order.status === 'ready_for_handover' && order.custodyStatus !== 'dispatched_courier' && order.fulfillmentMethod === 'direct_courier' && (
+        <p className="text-caption font-medium text-brand">
+          {order.custodyStatus === 'at_hub'
+            ? 'القطعة في المحل وبانتظار استلام مندوب التوصيل.'
+            : 'جهّزت القطعة وبانتظار استلام مندوب التوصيل.'}
+        </p>
+      )}
+      {order.status === 'ready_for_handover' && order.custodyStatus !== 'dispatched_courier' && order.fulfillmentMethod !== 'direct_courier' && (
+        <p className="text-caption font-medium text-brand">
+          وصلت القطعة للمحل وبانتظار تسليمها للمشتري وتحصيل المبلغ.
+        </p>
       )}
       {cancelOpen && order.status === 'pending_seller_confirmation' && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">

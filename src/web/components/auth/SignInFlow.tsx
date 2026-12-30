@@ -110,19 +110,6 @@ export function SignInFlow() {
     setView('phone');
     window.setTimeout(() => s.phoneInput.current?.focus());
   };
-  const handleSwitchToPhoneLink = (phone: string) => {
-    userChosePhoneRef.current = true;
-    s.request.reset();
-    const base = pendingGoogle ?? { label: null, expiresAt: new Date(Date.now() + 600_000).toISOString(), mode: 'link' as const };
-    const nextPending: PendingGoogleState = { ...base, mode: 'link' };
-    savePendingGoogleState(nextPending);
-    setLocalPendingGoogle(nextPending);
-    qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (current) =>
-      current ? { ...current, pendingGoogle: nextPending } : current);
-    s.setPhone(phone);
-    setView('phone');
-    window.setTimeout(() => s.phoneInput.current?.focus());
-  };
   const handleCancelPendingGoogle = () => {
     const wasSignup = view === 'google-profile';
     s.setConfirmGoogleLink(false);
@@ -148,7 +135,6 @@ export function SignInFlow() {
       <GoogleProfileStep
         pendingGoogle={pendingGoogle}
         onCancel={handleCancelPendingGoogle}
-        onSwitchToPhoneLink={handleSwitchToPhoneLink}
         closable={canClose}
       />
     );

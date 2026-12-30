@@ -12,11 +12,15 @@ afterEach(() => {
 });
 
 it('keeps the courier\'s money in view until it reaches the shop, and counts it once', async () => {
-  const { order, send, read, admin, seller, buyer, advanceHours } = await setupOrders(handles);
-  const { orders: [first] } = await order('hub_delivery');
-  const id = first!.id;
-  await send('POST', `seller/orders/${id}/confirm`, seller.cookie);
-  await send('POST', `admin/orders/${id}/arrive-hub`, admin.cookie);
+  const { order, send, read, admin, seller, seller2, buyer, advanceHours } = await setupOrders(handles);
+  const { orders } = await order('hub_delivery', [seller, seller2]);
+  const payer = orders.find((o) => o.quotedDeliveryFeeAgorot > 0)!;
+  const id = payer.id;
+  for (const ord of orders) {
+    const owner = ord.sellerId === seller.userId ? seller : seller2;
+    await send('POST', `seller/orders/${ord.id}/confirm`, owner.cookie);
+    await send('POST', `admin/orders/${ord.id}/arrive-hub`, admin.cookie);
+  }
   const total = 12000 + PARCEL_FEE;
   expect((await send('POST', `admin/orders/${id}/handover`, admin.cookie, {
     custodian: 'courier', actualCollectedAgorot: total, deliveryFeeAgorot: PARCEL_FEE,
@@ -35,7 +39,7 @@ it('keeps the courier\'s money in view until it reaches the shop, and counts it 
   expect(await custody()).toEqual({ total, courier: total });
   // The seller never waits for the courier.
   advanceHours(25);
-  expect((await send('POST', 'admin/settlements/run-weekly', admin.cookie, { sellerId: seller.userId })).status).toBe(201);
+  expect((await send('POST', 'admin/settlements/run-weekly', admin.cookie, { sellerId: payer.sellerId })).status).toBe(201);
 
   const remit = (cookie: string) => send('POST', `admin/orders/${id}/courier-remittance`, cookie);
   expect((await remit(buyer.cookie)).status).toBe(403);

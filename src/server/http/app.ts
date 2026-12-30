@@ -16,7 +16,7 @@ import { CONDITION_META } from '../../domain/listings/rules';
 import { formatShekels } from '../../shared/arabic/normalize';
 import { SimulatedCashCollectionAdapter, StaffReceipts } from '../adapters/cash-collection';
 import { getPublicListingById, type PublicListingDto } from '../services/listing-search';
-import { getAuthenticatedUser, guestAuthMeta, isVerifiedAccount, createCsrfOriginMiddleware, type AppDependencies } from './context';
+import { getAuthenticatedUser, guestAuthMeta, isInviteOnly, isVerifiedAccount, createCsrfOriginMiddleware, type AppDependencies } from './context';
 import { registerAdminRoutes } from './routes/admin-routes';
 import { registerAdminsRoutes } from './routes/admins-routes';
 import { registerGoogleRoutes } from './routes/google-routes';
@@ -129,28 +129,27 @@ export function createApp(deps: AppDependencies): Hono {
   registerWhatsappWebhookRoutes(app, deps);
   app.use('/api/*', createCsrfOriginMiddleware(deps));
 
-  if (deps.config?.inviteOnly) {
-    const signIn = new Set(['/api/auth/google', '/api/auth/google/complete', '/api/auth/google/pending', '/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/password-sign-in', '/api/auth/logout', '/api/webhooks/whatsapp']);
-    app.use('*', async (c, next) => {
-      const route = c.req.path;
-      if (signIn.has(route)) return next();
-      // The help page is open to everyone, and it says where the shop is and how to reach it.
-      if (route === '/api/shop' && c.req.method === 'GET') return next();
-      if (route === '/api/admin/maintenance/run' && c.req.header('authorization')?.startsWith('Bearer ')) {
-        return next();
-      }
-      const api = route.startsWith('/api/') || route.startsWith('/uploads/');
-      if (!api && route !== '/' && !route.startsWith('/items/')) return next();
-      c.header('Cache-Control', 'private, no-store');
-      const user = getAuthenticatedUser(c, deps);
-      if (user && deps.sqlite.prepare('SELECT 1 FROM pilot_invitations WHERE user_id = ?').get(user.id)) {
-        return next();
-      }
-      if (route === '/api/auth/me') return c.json(guestAuthMeta(c, deps));
-      if (!api) return c.redirect('/auth');
-      return c.json({ error: invitationRequired.error }, 403);
-    });
-  }
+  const signIn = new Set(['/api/auth/google', '/api/auth/google/complete', '/api/auth/google/pending', '/api/auth/request-otp', '/api/auth/verify-otp', '/api/auth/password-sign-in', '/api/auth/logout', '/api/webhooks/whatsapp']);
+  app.use('*', async (c, next) => {
+    if (!isInviteOnly(deps)) return next();
+    const route = c.req.path;
+    if (signIn.has(route)) return next();
+    // The help page is open to everyone, and it says where the shop is and how to reach it.
+    if (route === '/api/shop' && c.req.method === 'GET') return next();
+    if (route === '/api/admin/maintenance/run' && c.req.header('authorization')?.startsWith('Bearer ')) {
+      return next();
+    }
+    const api = route.startsWith('/api/') || route.startsWith('/uploads/');
+    if (!api && route !== '/' && !route.startsWith('/items/')) return next();
+    c.header('Cache-Control', 'private, no-store');
+    const user = getAuthenticatedUser(c, deps);
+    if (user && deps.sqlite.prepare('SELECT 1 FROM pilot_invitations WHERE user_id = ?').get(user.id)) {
+      return next();
+    }
+    if (route === '/api/auth/me') return c.json(guestAuthMeta(c, deps));
+    if (!api) return c.redirect('/auth');
+    return c.json({ error: invitationRequired.error }, 403);
+  });
 
   registerAuthRoutes(app, deps);
   registerGoogleRoutes(app, deps);
@@ -235,7 +234,7 @@ export function createApp(deps: AppDependencies): Hono {
         status: 200,
         headers: {
           'Content-Type': obj.contentType,
-          'Cache-Control': !isPublicSalePhoto || deps.config?.inviteOnly
+          'Cache-Control': !isPublicSalePhoto || isInviteOnly(deps)
             ? 'private, no-store' : 'public, max-age=31536000, immutable',
         },
       });

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { palestinePhoneVariants, parsePalestinePhone } from '../../../shared/arabic/normalize';
 import { googleCompleteSchema } from '../../../shared/contracts/profile';
 import { users } from '../../db/schema';
+import { ensureInvited } from '../../services/admins';
 import { createSession } from '../../services/auth-service';
 import {
   PENDING_GOOGLE_COOKIE,
@@ -26,6 +27,7 @@ import { recordRateLimitHit } from '../../services/rate-limit';
 import {
   authConfigMeta,
   getAuthenticatedUser,
+  isInviteOnly,
   resolveClientKey,
   resolveCookieSecure,
   setSessionCookie,
@@ -38,7 +40,7 @@ const credentialSchema = z.object({ credential: z.string().min(1).max(8192) });
 
 function eligibleForGoogleSignIn(deps: AppDependencies, user: DbUser | null | undefined): user is DbUser {
   if (!user || !user.isAdultConfirmed || (user.role !== 'user' && !user.phoneVerified)) return false;
-  return !deps.config?.inviteOnly || Boolean(deps.sqlite.prepare(
+  return !isInviteOnly(deps) || Boolean(deps.sqlite.prepare(
     'SELECT 1 FROM pilot_invitations WHERE user_id=? AND revoked_at IS NULL',
   ).get(user.id));
 }
@@ -90,8 +92,9 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
     if (!parsedBody.success) {
       return c.json({ error: parsedBody.error.issues[0]?.message ?? 'بيانات غير صالحة.' }, 400);
     }
-    const parsedPhone = parsePalestinePhone(parsedBody.data.phone);
-    if (!parsedPhone) return c.json({ error: 'رقم الهاتف غير صالح.' }, 400);
+    const rawPhone = parsedBody.data.phone?.trim();
+    const parsedPhone = rawPhone ? parsePalestinePhone(rawPhone) : null;
+    if (rawPhone && !parsedPhone) return c.json({ error: 'رقم الهاتف غير صالح.' }, 400);
     const textError = profileTextError({ aliasName: parsedBody.data.aliasName, area: parsedBody.data.area });
     if (textError) return c.json({ error: textError }, 400);
 
@@ -101,9 +104,10 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
     }
 
     const nowIso = now.toISOString();
-    const phoneVariants = palestinePhoneVariants(parsedPhone.e164);
+    const phoneVariants = parsedPhone ? palestinePhoneVariants(parsedPhone.e164) : [];
     const phonePlaceholders = phoneVariants.map(() => '?').join(', ');
     const inviteHeader = c.req.header('X-Invitation') ?? '';
+    const inviteOnly = isInviteOnly(deps);
 
     type CompleteOutcome =
       | { ok: true; user: DbUser; rawToken: string }
@@ -140,7 +144,7 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
           };
         }
         let inviteId: string | null = null;
-        if (deps.config?.inviteOnly) {
+        if (inviteOnly) {
           const invite = invitationTokenAccess(sqlite, inviteHeader, now);
           if (!invite.ok) {
             return invite.reason === 'expired'
@@ -149,23 +153,25 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
           }
           inviteId = invite.id;
         }
-        const existingPhone = sqlite
-          .prepare(`SELECT 1 FROM users WHERE phone_e164 IN (${phonePlaceholders}) LIMIT 1`)
-          .get(...phoneVariants);
-        if (existingPhone) {
-          return {
-            ok: false,
-            status: 409,
-            clearCookie: false,
-            code: 'PHONE_ALREADY_REGISTERED',
-            error: 'هذا الرقم مسجّل مسبقاً. إذا كان حسابك، يمكنك الدخول برقم الهاتف لإكمال الدخول بأمان.',
-          };
+        if (parsedPhone && phoneVariants.length > 0) {
+          const existingPhone = sqlite
+            .prepare(`SELECT 1 FROM users WHERE phone_e164 IN (${phonePlaceholders}) LIMIT 1`)
+            .get(...phoneVariants);
+          if (existingPhone) {
+            return {
+              ok: false,
+              status: 409,
+              clearCookie: false,
+              code: 'PHONE_ALREADY_REGISTERED',
+              error: 'هذا الرقم مسجّل مسبقاً. إذا كان حسابك، يمكنك الدخول برقم الهاتف لإكمال الدخول بأمان.',
+            };
+          }
         }
 
         const userId = `usr_${crypto.randomUUID()}`;
         deps.db.insert(users).values({
           id: userId,
-          phoneE164: parsedPhone.e164,
+          phoneE164: parsedPhone ? parsedPhone.e164 : `unverified-${userId}`,
           phoneVerified: false,
           isAdultConfirmed: true,
           role: 'user',
@@ -185,6 +191,8 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
             'UPDATE pilot_invitations SET user_id = ?, token_hash = NULL, used_at = ?, expires_at = NULL WHERE id = ? AND revoked_at IS NULL AND user_id IS NULL',
           ).run(userId, nowIso, inviteId);
           if (claimed.changes !== 1) throw new Error('INVITE_CLAIM_FAILED');
+        } else if (!inviteOnly) {
+          ensureInvited(sqlite, userId, 'تسجيل مفتوح عبر Google', nowIso);
         }
 
         deletePendingGoogleLink(sqlite, pendingToken);
@@ -240,7 +248,7 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
         return c.json({ error: 'محاولات كثيرة. انتظر بضع دقائق ثم حاول من جديد.' }, 429);
       }
       let mode: PendingGoogleMode = 'signup';
-      if (deps.config?.inviteOnly) {
+      if (isInviteOnly(deps)) {
         const invite = invitationTokenAccess(sqlite, c.req.header('X-Invitation') ?? '', now);
         if (!invite.ok && invite.reason === 'expired') {
           return c.json({ error: invitationExpired.error }, invitationExpired.status);

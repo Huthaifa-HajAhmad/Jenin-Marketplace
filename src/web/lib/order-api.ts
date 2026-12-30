@@ -22,6 +22,7 @@ export interface CartSellerGroup {
     offerId: string | null;
     offerExpired?: boolean;
     offerNoticeAr?: string;
+    hasInspectionHold?: boolean;
     thumbUrl: string | null;
   }>;
 }
@@ -36,6 +37,7 @@ export interface HeldSessionDto {
   checkoutSessionId: string;
   expiresAt: string;
   fulfillmentMethod: string;
+  parcelFeeAgorot?: number;
   groups: CartSellerGroup[];
 }
 
@@ -71,6 +73,7 @@ export function removeCartItem(cartItemId: string) {
 export function startCheckout(payload: {
   fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier';
   expectedItemsAgorot?: number;
+  expectedDeliveryFeeAgorot?: number;
   items?: Array<{ listingId: string; variantId: string; quantity: number; offerId?: string }>;
 }) {
   return apiFetch<{
@@ -120,6 +123,7 @@ export interface OrderDto {
   arrivedAtHubAt?: string | null;
   handedOverAt?: string | null;
   refundedAt?: string | null;
+  hasPickupPhone?: boolean;
   confirmByAt: string;
   readyByAt: string;
   createdAt: string;
@@ -155,6 +159,16 @@ export function confirmSellerOrder(orderId: string) {
   return apiFetch<{ status: string; confirmedLate?: boolean }>(
     `/api/seller/orders/${encodeURIComponent(orderId)}/confirm`,
     { method: 'POST' },
+  );
+}
+
+export function markSellerOrderReadyForCourier(orderId: string, pickupPhone?: string) {
+  return apiFetch<{ status: string; hasPickupPhone: boolean }>(
+    `/api/seller/orders/${encodeURIComponent(orderId)}/ready-for-courier`,
+    {
+      method: 'POST',
+      body: JSON.stringify(pickupPhone?.trim() ? { pickupPhone: pickupPhone.trim() } : {}),
+    },
   );
 }
 

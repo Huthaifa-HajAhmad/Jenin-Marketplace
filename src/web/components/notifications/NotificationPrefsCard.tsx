@@ -29,11 +29,11 @@ function DigestChoice({ prefs: { form, setForm } }: PrefsProps) {
           <div className="text-subhead font-medium text-ink">وتيرة استلام الإشعارات</div>
           {form.digestMode === 'daily' && (
             <p className="text-caption text-ink-muted">
-              تُجمع الإشعارات غير العاجلة في ملخص يومي الساعة{' '}
+              تُجمع التنبيهات غير العاجلة يومياً الساعة{' '}
               <bdi dir="ltr" className="tabular-nums">
                 09:00
               </bdi>{' '}
-              صباحاً.
+              صباحاً. تظهر الطلبات والقرارات المحددة بمهلة فوراً داخل التطبيق.
             </p>
           )}
         </div>

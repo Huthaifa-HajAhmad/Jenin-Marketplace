@@ -170,6 +170,13 @@ export function getCartGroupedBySeller(
       coverThumbKey: sql<string | null>`(
         SELECT thumb_key FROM listing_photos WHERE listing_id = ${listings.id} ORDER BY sort_order, rowid LIMIT 1
       )`,
+      hasInspectionHold: sql<number>`EXISTS (
+        SELECT 1 FROM inventory_reservations r
+        INNER JOIN inspection_requests i ON i.id = r.inspection_id
+        WHERE r.variant_id = ${listingVariants.id} AND r.holder_user_id = ${userId}
+          AND r.kind = 'inspection_hold' AND r.status = 'active'
+          AND (r.expires_at IS NULL OR r.expires_at > ${nowIso})
+      )`,
     })
     .from(cartItems)
     .innerJoin(listings, eq(cartItems.listingId, listings.id))
@@ -198,6 +205,7 @@ export function getCartGroupedBySeller(
         offerId: string | null;
         offerExpired?: boolean;
         offerNoticeAr?: string;
+        hasInspectionHold?: boolean;
         thumbUrl: string | null;
       }>;
     }
@@ -208,18 +216,18 @@ export function getCartGroupedBySeller(
     ? deps.sqlite
         .prepare<
           [string, string, string],
-          { id: string; expires_at: string; fulfillment_method: string; items_snapshot_json: string }
+          { id: string; expires_at: string; fulfillment_method: string; quoted_delivery_fee_agorot: number | null; items_snapshot_json: string }
         >(
-          `SELECT id, expires_at, fulfillment_method, items_snapshot_json FROM checkout_sessions
+          `SELECT id, expires_at, fulfillment_method, quoted_delivery_fee_agorot, items_snapshot_json FROM checkout_sessions
            WHERE id = ? AND buyer_id = ? AND status = 'active' AND expires_at > ? LIMIT 1`,
         )
         .get(cleanSessionId, userId, nowIso)
     : deps.sqlite
         .prepare<
           [string, string],
-          { id: string; expires_at: string; fulfillment_method: string; items_snapshot_json: string }
+          { id: string; expires_at: string; fulfillment_method: string; quoted_delivery_fee_agorot: number | null; items_snapshot_json: string }
         >(
-          `SELECT id, expires_at, fulfillment_method, items_snapshot_json FROM checkout_sessions
+          `SELECT id, expires_at, fulfillment_method, quoted_delivery_fee_agorot, items_snapshot_json FROM checkout_sessions
            WHERE buyer_id = ? AND status = 'active' AND expires_at > ?
            ORDER BY created_at DESC LIMIT 1`,
         )
@@ -303,6 +311,7 @@ export function getCartGroupedBySeller(
       offerId: validOfferId,
       ...(offerExpired ? { offerExpired: true } : {}),
       ...(offerNoticeAr ? { offerNoticeAr } : {}),
+      ...(r.hasInspectionHold ? { hasInspectionHold: true } : {}),
       thumbUrl: r.coverThumbKey ? `/uploads/${r.coverThumbKey}` : null,
     });
   }
@@ -331,6 +340,7 @@ export function getCartGroupedBySeller(
     checkoutSessionId: string;
     expiresAt: string;
     fulfillmentMethod: string;
+    parcelFeeAgorot: number;
     groups: HeldGroup[];
   } | null = null;
 
@@ -377,6 +387,9 @@ export function getCartGroupedBySeller(
       checkoutSessionId: heldRow.id,
       expiresAt: heldRow.expires_at,
       fulfillmentMethod: heldRow.fulfillment_method,
+      parcelFeeAgorot:
+        heldRow.quoted_delivery_fee_agorot ??
+        (deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT),
       groups: [...heldGroupsMap.values()],
     };
   }

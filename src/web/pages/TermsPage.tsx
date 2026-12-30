@@ -4,7 +4,7 @@ import { LegalPage, type LegalSection } from '@web/components/legal/LegalPage';
 const SECTIONS: readonly LegalSection[] = [
   {
     title: 'من يستخدم السوق',
-    points: ['عمرك 18 سنة أو أكثر.', 'لكل شخص حساب واحد يُوثَّق برقم هاتفه عبر واتساب أو مع ربط حساب Google.', 'لا تطلب أو تنشر باسم شخص آخر دون موافقته.'],
+    points: ['عمرك 18 سنة أو أكثر.', 'لكل شخص حساب واحد يُنشأ بحساب Google أو يُوثَّق برقم هاتفه عبر واتساب.', 'لا تطلب أو تنشر باسم شخص آخر دون موافقته.'],
   },
   {
     title: 'البيع',

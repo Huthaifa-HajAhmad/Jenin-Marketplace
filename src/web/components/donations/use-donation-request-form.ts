@@ -42,6 +42,7 @@ export function useDonationRequestForm(
         deliveryArea: isDelivery ? deliveryArea : undefined,
         deliveryLandmark: isDelivery ? deliveryLandmark.trim() : undefined,
         deliveryPhone: isDelivery ? deliveryPhone.trim() : undefined,
+        expectedDeliveryFeeAgorot: isDelivery ? focusedItem.quotedDeliveryFeeAgorot : 0,
         noteAr: noteAr.trim() || undefined,
       });
       setNoteAr('');

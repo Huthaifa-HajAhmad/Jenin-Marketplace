@@ -39,6 +39,20 @@ export function fetchAdminInvitations() {
   return apiFetch<AdminInvitationsResponse>('/api/admin/invitations');
 }
 
+export function updateAdminInviteMode(inviteOnly: boolean) {
+  return apiFetch<{ inviteOnly: boolean }>('/api/admin/invitations/mode', {
+    method: 'PUT',
+    body: JSON.stringify({ inviteOnly }),
+  });
+}
+
+export function updateAdminDeliveryFee(parcelDeliveryFeeAgorot: number) {
+  return apiFetch<{ parcelDeliveryFeeAgorot: number }>('/api/admin/settings/delivery-fee', {
+    method: 'PUT',
+    body: JSON.stringify({ parcelDeliveryFeeAgorot }),
+  });
+}
+
 export function revokeInvitationById(invitationId: string) {
   return apiFetch<{ ok?: boolean; revoked?: number }>(
     `/api/admin/invitations/${encodeURIComponent(invitationId)}/revoke`,

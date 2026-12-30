@@ -23,7 +23,7 @@ test('a delivery carries its address to staff, and the buyer can still cancel it
   await buyer.getByRole('button', { name: /أضف إلى السلة/ }).click();
   await buyer.getByRole('link', { name: 'السلة', exact: true }).click();
   await expect(buyer.getByText('شارع حيفا، قرب البلدية')).toBeVisible();
-  await buyer.getByRole('radio', { name: /توصيل مُجمّع/ }).check();
+  await buyer.getByRole('radio', { name: /توصيل مباشر/ }).check();
   await buyer.getByRole('button', { name: /حجز القطع لمدة/ }).click();
   await expect(buyer.getByLabel('الشارع وأقرب معلم')).toBeFocused();
   await buyer.getByRole('button', { name: /تأكيد وإرسال الطلبات/ }).click();
@@ -40,7 +40,7 @@ test('a delivery carries its address to staff, and the buyer can still cancel it
   await buyer.getByRole('button', { name: 'إلغاء الطلب' }).click();
   await buyer.screenshot({ path: photo('cancel'), fullPage: true, animations: 'disabled' });
   await buyer.getByRole('button', { name: 'نعم، ألغِ الطلب' }).click();
-  await expect(buyer.getByRole('status').filter({ hasText: 'تم إلغاء الطلب.' })).toBeFocused();
+  await expect(buyer.getByRole('status').filter({ hasText: /أُلغي الطلب/ })).toBeFocused();
   await buyer.goto('/help');
   await expect(buyer.getByRole('link', { name: 'واتساب' })).toBeVisible();
   await buyer.screenshot({ path: photo('help'), fullPage: true, animations: 'disabled' });

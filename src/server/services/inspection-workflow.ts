@@ -21,6 +21,7 @@ export interface InspectionServiceDeps {
   now?: () => Date;
   decisionWindowHours?: number;
   inspectionCompletionHours?: number;
+  defaultParcelDeliveryFeeAgorot?: number;
   pilotPayments?: PilotPaymentsMode;
 }
 
@@ -94,7 +95,7 @@ export function requestInspection(
     dedupeKey: `insp_req:${id}`,
     titleAr: 'طلب فحص مسبق جديد',
     bodyAr: `طلب مشترٍ فحص "${listing.titleAr}" قبل الشراء. أكّد الطلب لحجز القطعة.`,
-    actionPath: '/my-listings',
+    actionPath: `/my-listings?inspectionId=${id}`,
   }, now);
   return { ok: true as const, inspection: created };
 }
@@ -366,7 +367,7 @@ export function submitInspectionReport(
         dedupeKey: `insp_rep:${insp.id}:seller`,
         titleAr: 'ملاحظة عدم مطابقة في تقرير الفحص',
         bodyAr: 'أظهر الفحص اختلافاً جوهرياً عن الوصف، وأُحيل الإعلان للمراجعة.',
-        actionPath: '/my-listings',
+        actionPath: `/my-listings?listingId=${insp.listingId}`,
       }, now);
     }
     return { ok: true as const, inspection: updated };

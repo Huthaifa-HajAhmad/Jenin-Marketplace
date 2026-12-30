@@ -31,7 +31,7 @@ function HeaderIconLink({ to, label, count, active, className = '', icon: Icon }
       to={to}
       aria-current={active ? 'page' : undefined}
       aria-describedby={count > 0 ? descriptionId : undefined}
-      className={`${ICON_BTN_CLASS} ${className}`.trim()}
+      className={cn(ICON_BTN_CLASS, className)}
     >
       <span className="sr-only">{label}</span>
       <Icon className="size-5" aria-hidden="true" />

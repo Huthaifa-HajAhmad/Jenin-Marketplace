@@ -37,6 +37,7 @@ export function createDonationRequest(
     deliveryArea?: string;
     deliveryLandmark?: string;
     deliveryPhone?: string;
+    expectedDeliveryFeeAgorot?: number;
     noteAr?: string;
   },
 ): DonationActionResult<{
@@ -129,6 +130,12 @@ export function createDonationRequest(
     }
 
     const fees = computeDonationFeeBreakdown(input.fulfillmentMethod, defaultDeliveryFee);
+    if (
+      input.expectedDeliveryFeeAgorot !== undefined &&
+      fees.deliveryFeeAgorot !== input.expectedDeliveryFeeAgorot
+    ) {
+      throw new DonationRollback(409, 'تغيّرت أجرة التوصيل المحدّدة. راجع الأجرة الجديدة ثم أعد إرسال الطلب.');
+    }
     const deliveryArea =
       input.fulfillmentMethod === 'recipient_paid_delivery'
         ? input.deliveryArea?.trim() || 'جنين'

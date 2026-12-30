@@ -109,9 +109,17 @@ export function OrdersPage() {
   }, [location.state, setNotice]);
 
   useEffect(() => {
-    const targetId = searchParams.get('orderId') ?? searchParams.get('inspectionId') ?? searchParams.get('offerId');
-    if (!targetId) return;
-    scrollToDeepLink(document.getElementById(`buyer-item-${targetId}`));
+    const orderId = searchParams.get('orderId');
+    const inspectionId = searchParams.get('inspectionId');
+    const offerId = searchParams.get('offerId');
+    const groupId = searchParams.get('groupId');
+    const domId = orderId ?? inspectionId ?? offerId
+      ? `buyer-item-${orderId ?? inspectionId ?? offerId}`
+      : groupId
+        ? `buyer-group-${groupId}`
+        : null;
+    if (!domId) return;
+    scrollToDeepLink(document.getElementById(domId));
   }, [searchParams, data.orders.length, inspections.length, data.offers.length]);
 
   if (me.isLoading) return <PageLoading />;
@@ -200,7 +208,8 @@ export function OrdersPage() {
           userId={userId}
           defaultParcelFeeAgorot={parcelFeeAgorot}
           highlightOrderId={searchParams.get('orderId')}
-          onCancelled={() => setNotice({ text: 'تم إلغاء الطلب.', tone: 'warning', focus: true })}
+          highlightGroupId={searchParams.get('groupId')}
+          onCancelled={() => setNotice({ text: 'أُلغي الطلب. يمكنك متابعة بقية طلباتك من هنا.', tone: 'warning', focus: true })}
           onChoiceSaved={() => setNotice({ text: 'تم تحديث قرار التجميع.', focus: true })}
         />
       )}

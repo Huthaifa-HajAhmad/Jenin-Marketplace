@@ -198,7 +198,7 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     buyerCookie: string,
     listingId: string,
     variantId: string,
-    fulfillmentMethod: 'shop_pickup' | 'hub_delivery' = 'shop_pickup',
+    fulfillmentMethod: 'shop_pickup' | 'hub_delivery' | 'direct_courier' = 'shop_pickup',
   ) {
     const startRes = await app.request('/api/checkout/start', {
       method: 'POST',
@@ -404,9 +404,9 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     });
     expect(dupLineRes.status).toBe(400);
 
-    // Start & submit Order 1 (shop_pickup) & Order 2 (hub_delivery) & Order 3 (for cancel + refund guard)
+    // Start & submit Order 1 (shop_pickup) & Order 2 (direct_courier) & Order 3 (for cancel + refund guard)
     const { order: ord1 } = await submitSingleOrder(app, buyer.cookie, l1.id, l1.variants[0]!.id, 'shop_pickup');
-    const { order: ord2 } = await submitSingleOrder(app, buyer.cookie, l2.id, l2.variants[0]!.id, 'hub_delivery');
+    const { order: ord2 } = await submitSingleOrder(app, buyer.cookie, l2.id, l2.variants[0]!.id, 'direct_courier');
     const { order: ord3 } = await submitSingleOrder(app, buyer.cookie, l3.id, l3.variants[0]!.id, 'shop_pickup');
     const { order: ord4 } = await submitSingleOrder(app, buyer.cookie, l4.id, l4.variants[0]!.id, 'shop_pickup');
 
@@ -491,17 +491,17 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     });
     expect(hand1.status).toBe(200);
 
-    // P1-01/P1-04/P1-03 on ord2 (hub_delivery)
+    // P1-01/P1-04/P1-03 on ord2 (direct_courier)
     expect(
       (await app.request(`/api/seller/orders/${ord2.id}/confirm`, { method: 'POST', headers: { Cookie: seller.cookie } }))
         .status,
     ).toBe(200);
     expect(
-      (await app.request(`/api/admin/orders/${ord2.id}/arrive-hub`, { method: 'POST', headers: { Cookie: admin.cookie } }))
+      (await app.request(`/api/seller/orders/${ord2.id}/ready-for-courier`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: seller.cookie }, body: JSON.stringify({}) }))
         .status,
     ).toBe(200);
 
-    // Wrong delivery fee on hub_delivery (1000 instead of quoted 2000) -> 409
+    // Wrong delivery fee on direct_courier (1000 instead of quoted 2000) -> 409
     const badHubFee = await app.request(`/api/admin/orders/${ord2.id}/handover`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: admin.cookie },
@@ -1244,7 +1244,7 @@ describe('DV-03 Hardening Regressions (P0–P3 & Seams A–F)', () => {
     handles.push({ bundle, tmpDir });
     const { sqlite, db } = bundle;
     expect(sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').pluck().all())
-      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+      .toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
     expect(sqlite.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='phone_confirmation_audit'`).all()).toHaveLength(1);
     expect(db.select().from(users).get()).toMatchObject({ id: 'seller', aliasName: 'بائع' });
     expect(db.select().from(listings).get()).toMatchObject({

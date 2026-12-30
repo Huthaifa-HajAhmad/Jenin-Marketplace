@@ -28,7 +28,7 @@ async function waitingAtShop() {
 }
 
 /** An order for an item the shop holds for its owner, so it is ready to collect at once. */
-async function managedOrder(fulfillmentMethod: 'shop_pickup' | 'hub_delivery') {
+async function managedOrder(fulfillmentMethod: 'shop_pickup' | 'direct_courier') {
   const base = await setupOrders(handles);
   const { app, admin, seller, buyer, send, submit } = base;
   const item = await createApprovedTestListing(app, admin.cookie, seller.cookie, {
@@ -109,7 +109,7 @@ describe('an item the shop already holds', () => {
   });
 
   it('is cancelled through the shop when a courier may already have it', async () => {
-    const { id, send, buyer, admin } = await managedOrder('hub_delivery');
+    const { id, send, buyer, admin } = await managedOrder('direct_courier');
     expect((await send('POST', `orders/${id}/cancel`, buyer.cookie)).status).toBe(409);
     expect((await send('POST', `admin/orders/${id}/close`, admin.cookie, { cause: 'no_show' })).status).toBe(200);
   });

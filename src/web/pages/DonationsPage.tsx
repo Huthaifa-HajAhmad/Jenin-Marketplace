@@ -84,6 +84,7 @@ function TabContent({ page }: { page: DonationsPageState }) {
       <MyDonationsSection
         myDonationListings={page.myActivity.data?.myDonationListings ?? []}
         myRequests={page.myActivity.data?.myRequests ?? []}
+        highlightRequestId={page.requestIdParam}
         isMutating={mutations.isMutating}
         onSelectRecipient={(requestId, donorNoteAr) => mutations.selectRecipient.mutateAsync({ requestId, donorNoteAr })}
         onDeclineRequest={(requestId) => mutations.decline.mutate(requestId)}

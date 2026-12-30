@@ -193,6 +193,7 @@ export function readPendingGoogleState(nowMs = Date.now()): PendingGoogleState |
     suggestedName: typeof state.suggestedName === 'string' ? state.suggestedName : null,
     mode: state.mode === 'signup' ? 'signup' : 'link',
     expiresAt: state.expiresAt,
+    ...(typeof state.confirmationId === 'string' ? { confirmationId: state.confirmationId } : {}),
   };
 }
 

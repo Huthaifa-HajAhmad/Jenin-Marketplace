@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Lock, PackageSearch, RotateCcw, Store, Truck } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, Lock, PackageSearch, RotateCcw, Store, Truck } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { computeDiscountPct } from '@domain/pricing/fees';
 import { ChannelBadge, InspectedProductBadge, VerifiedMerchantBadge } from '@web/components/Badges';
 import { FavoriteButton } from '@web/components/FavoriteButton';
@@ -11,6 +11,7 @@ import { ListingBuyPanel, ListingSecondaryActions, VariantPicker } from '@web/co
 import { ListingGallery } from '@web/components/listings/ListingGallery';
 import { ListingMeasurements } from '@web/components/listings/ListingMeasurements';
 import { ListingSellerCard } from '@web/components/listings/ListingSellerCard';
+import { PHOTO_BUTTON } from '@web/components/listings/photo-button';
 import { ShareButton } from '@web/components/listings/ShareButton';
 import { StickyActionBar } from '@web/components/listings/StickyActionBar';
 import { ListingChat } from '@web/components/messages/ListingChat';
@@ -65,6 +66,22 @@ function ListingNotFound({ error }: { error: Error | null }) {
   );
 }
 
+function ListingBackButton() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: unknown } | null)?.idx;
+    const canGoBack = typeof idx === 'number' ? idx > 0 : location.key !== 'default';
+    if (canGoBack) navigate(-1);
+    else navigate('/');
+  };
+  return (
+    <button type="button" aria-label="رجوع" onClick={goBack} className={PHOTO_BUTTON}>
+      <ArrowRight className="size-5" aria-hidden="true" />
+    </button>
+  );
+}
+
 function ListingDetail({ id }: { id: string }) {
   const { data: meData } = useMe();
   const { data, isLoading, isError, error } = useQuery({
@@ -86,6 +103,7 @@ function ListingDetail({ id }: { id: string }) {
           photos={item.photos}
           title={item.titleAr}
           hasCatalogPhoto={item.hasCatalogPhoto}
+          leadingAction={<ListingBackButton />}
           actions={item.listingType === 'sale' && (
             <>
               {canBuy && <FavoriteButton listingId={item.id} />}

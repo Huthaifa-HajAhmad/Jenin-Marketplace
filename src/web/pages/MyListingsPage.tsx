@@ -25,18 +25,24 @@ export function MyListingsPage() {
   const applyMerchant = searchParams.get('applyMerchant') === '1';
   const orderId = searchParams.get('orderId');
   const offerId = searchParams.get('offerId');
+  const listingId = searchParams.get('listingId');
+  const inspectionId = searchParams.get('inspectionId');
 
   useEffect(() => {
     const targetId = orderId
       ? `seller-order-${orderId}`
       : offerId
         ? `seller-offer-${offerId}`
-        : applyMerchant
-          ? 'merchant-application-title'
-          : null;
+        : inspectionId
+          ? `seller-inspection-${inspectionId}`
+          : listingId
+            ? `seller-listing-${listingId}`
+            : applyMerchant
+              ? 'merchant-application-title'
+              : null;
     if (!targetId) return;
     scrollToDeepLink(document.getElementById(targetId));
-  }, [applyMerchant, orderId, offerId, orders.data?.items.length, offers.data?.items.length]);
+  }, [applyMerchant, orderId, offerId, inspectionId, listingId, orders.data?.items.length, offers.data?.items.length, inspections.data?.items.length, listings.data?.items.length]);
 
   if (!user || !verified) {
     return (
@@ -54,13 +60,15 @@ export function MyListingsPage() {
   return (
     <div className="space-y-6">
       <MyListingsHeader />
-      <MyListingsList listings={listings} />
-
-      {!user.isApprovedMerchant && <MerchantApplicationCard user={user} defaultOpen={applyMerchant} />}
-
-      <SellerInspections inspections={inspections} />
+      <SellerOrders
+        orders={orders}
+        highlightOrderId={orderId}
+        sellerHasPhone={Boolean(user.phoneVerified || (user.phoneMasked && user.phoneMasked !== 'غير مؤكد'))}
+      />
       <IncomingOffers offers={offers} userId={user.id} highlightOfferId={offerId} />
-      <SellerOrders orders={orders} highlightOrderId={orderId} />
+      <SellerInspections inspections={inspections} highlightInspectionId={inspectionId} />
+      <MyListingsList listings={listings} highlightListingId={listingId} />
+      {!user.isApprovedMerchant && <MerchantApplicationCard user={user} defaultOpen={applyMerchant} />}
     </div>
   );
 }

@@ -64,6 +64,7 @@ export function OrdersCard({
   userId,
   defaultParcelFeeAgorot,
   highlightOrderId,
+  highlightGroupId,
   onChoiceSaved,
   onCancelled,
 }: {
@@ -71,6 +72,7 @@ export function OrdersCard({
   userId: string | null;
   defaultParcelFeeAgorot: number;
   highlightOrderId?: string | null;
+  highlightGroupId?: string | null;
   onChoiceSaved: () => void;
   onCancelled: () => void;
 }) {
@@ -83,9 +85,8 @@ export function OrdersCard({
     orders.every((order) => order.checkoutGroupId !== groupId || order.status === 'cancelled');
   const activeGroups = groupIds.filter((g) => !isAllFinished(g));
   const finishedGroups = groupIds.filter((g) => isAllFinished(g));
-  const highlightedGroupId = highlightOrderId
-    ? orders.find((o) => o.id === highlightOrderId)?.checkoutGroupId ?? null
-    : null;
+  const highlightedGroupId = highlightGroupId
+    ?? (highlightOrderId ? orders.find((o) => o.id === highlightOrderId)?.checkoutGroupId ?? null : null);
   const pickVisible = (groups: readonly string[], limit: number) => {
     const head = groups.slice(0, limit);
     return highlightedGroupId && groups.includes(highlightedGroupId) && !head.includes(highlightedGroupId)
@@ -107,7 +108,11 @@ export function OrdersCard({
     const payload = groupQueries[index]?.data;
     const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
     return (
-      <div key={groupId} className="space-y-3">
+      <div
+        key={groupId}
+        id={`buyer-group-${groupId}`}
+        className={`space-y-3 ${highlightGroupId === groupId ? 'rounded-tile ring-2 ring-brand p-2' : ''}`}
+      >
         {payload?.group && !isAllCancelled(groupId) && (
           <GroupStatus
             group={payload.group}

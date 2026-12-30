@@ -33,7 +33,7 @@ import {
   runWeeklySettlement,
   updateSellerPayoutMethod,
 } from '../../services/settlement-service';
-import { requireStaff, requireVerifiedPhone, type AppDependencies } from '../context';
+import { requireStaff, requireVerifiedPhone, resolveParcelDeliveryFeeAgorot, type AppDependencies } from '../context';
 import { toAdminOrderDto, toBuyerOrderDto } from '../dto';
 
 export function registerFulfillmentRoutes(
@@ -131,7 +131,7 @@ export function registerFulfillmentRoutes(
         db: deps.db,
         sqlite: deps.sqlite,
         now: deps.now,
-        defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
       },
       userOrRes.id,
       userOrRes.role,
@@ -171,7 +171,7 @@ export function registerFulfillmentRoutes(
         db: deps.db,
         sqlite: deps.sqlite,
         now: deps.now,
-        defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
       },
       userOrRes.id,
       c.req.param('checkoutGroupId'),

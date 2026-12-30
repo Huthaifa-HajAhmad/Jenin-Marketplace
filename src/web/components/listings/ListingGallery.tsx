@@ -23,10 +23,11 @@ function PhotoCounter({ index, total }: { index: number; total: number }) {
 }
 
 /** Photos to swipe through (edge to edge on phones), with a thumbnail strip below. `actions` sit on the photo. */
-export function ListingGallery({ photos, title, hasCatalogPhoto, actions }: {
+export function ListingGallery({ photos, title, hasCatalogPhoto, leadingAction, actions }: {
   photos: ListingPhotoDto[];
   title: string;
   hasCatalogPhoto: boolean;
+  leadingAction?: ReactNode;
   actions?: ReactNode;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -66,6 +67,7 @@ export function ListingGallery({ photos, title, hasCatalogPhoto, actions }: {
             </div>
           )}
         </div>
+        {leadingAction && <div className="absolute start-3 top-3 flex gap-2">{leadingAction}</div>}
         {actions && <div className="absolute end-3 top-3 flex gap-2">{actions}</div>}
         {photos.length > 1 && <PhotoCounter index={activeIndex} total={photos.length} />}
         {hasCatalogPhoto && (

@@ -15,9 +15,14 @@ type Entry = SellerStatementResponse['entries'][number];
 
 const PAYOUT_TONES: Record<Payout['status'], BadgeTone> = { ready: 'info', paid: 'brand', invalidated: 'danger' };
 
-function PayoutRow({ payout }: { payout: Payout }) {
+function PayoutRow({ payout, highlighted }: { payout: Payout; highlighted: boolean }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+    <li
+      id={`payout-${payout.id}`}
+      className={`flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 ${
+        highlighted ? 'rounded-tile bg-info-soft/40 px-3' : ''
+      }`}
+    >
       <div className="min-w-0 space-y-0.5 text-caption text-ink-muted">
         <p className="text-subhead font-semibold text-ink">
           <Money agorot={payout.netDisbursedAgorot} showDecimals />
@@ -56,9 +61,20 @@ function EntryRow({ entry }: { entry: Entry }) {
 }
 
 /** Two tabs: payouts made to the seller, and every change to the balance. */
-export function FinancialLog({ data }: { data: SellerStatementResponse }) {
+export function FinancialLog({
+  data,
+  highlightSettlementId,
+}: {
+  data: SellerStatementResponse;
+  highlightSettlementId?: string | null;
+}) {
   const [tab, setTab] = useState<LogTab>('payouts');
   const [limit, setLimit] = useState(8);
+  const shownPayouts = data.payouts.slice(0, limit);
+  if (highlightSettlementId) {
+    const target = data.payouts.find((p) => p.id === highlightSettlementId);
+    if (target && !shownPayouts.some((p) => p.id === target.id)) shownPayouts.push(target);
+  }
   return (
     <Card aria-labelledby="financial-log-title" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -83,7 +99,9 @@ export function FinancialLog({ data }: { data: SellerStatementResponse }) {
         ) : (
           <>
             <ul className="list-none divide-y divide-line p-0">
-              {data.payouts.slice(0, limit).map((payout) => <PayoutRow key={payout.id} payout={payout} />)}
+              {shownPayouts.map((payout) => (
+                <PayoutRow key={payout.id} payout={payout} highlighted={payout.id === highlightSettlementId} />
+              ))}
             </ul>
             {data.payouts.length > limit && (
               <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 10)} fullWidthOnMobile>

@@ -1,12 +1,14 @@
 import crypto from 'node:crypto';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { CHECKOUT_HOLD_MINUTES } from '../../domain/inventory/rules';
+import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolidation';
 import { formatShekels } from '../../shared/arabic/normalize';
 import type { CashCollectionProvider } from '../adapters/cash-collection';
 import { cashCollectionEvents, checkoutSessions, inspectionRequests, inventoryReservations, listingPhotos, listingVariants, listings } from '../db/schema';
 import { executorFor } from './verified-payment';
 import { canonicalReceiptKey, detectPaymentChannel, normalizeReceiptRef } from './receipt-ref';
 import { expireStaleHolds } from './inventory-service';
+import { enqueueNotificationEvent } from './notification-queue-service';
 
 import { checkDeliveryEligibility, supportsFulfillment } from './checkout-helpers';
 import { type InspectionServiceDeps } from './inspection-workflow';
@@ -212,6 +214,15 @@ export function decideInspection(
           .run();
       }
 
+      enqueueNotificationEvent(deps.sqlite, {
+        recipientUserId: insp.sellerId, category: 'orders', eventType: 'inspection_update',
+        entityType: 'inspection', entityId: insp.id, dedupeKey: `insp_decline:${insp.id}:seller`,
+        titleAr: 'تراجع المشتري بعد الفحص',
+        bodyAr: insp.finding === 'material_mismatch'
+          ? 'تراجع المشتري عن الشراء لوجود ملاحظة عدم مطابقة، وأُحيل الإعلان للمراجعة.'
+          : 'تراجع المشتري عن الشراء وعادت قطعتك متاحة للبيع.',
+        actionPath: `/my-listings?listingId=${insp.listingId}`,
+      }, now);
       return { ok: true as const, status: 'declined' as const };
     }
 
@@ -230,76 +241,34 @@ export function decideInspection(
     if (variant.physicalStock < 1) {
       return { ok: false as const, status: 409 as const, error: 'القطعة لم تعد متوفرة في المخزون.' };
     }
-    if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod)) {
-      return {
-        ok: false as const,
-        status: 400 as const,
-        error: 'طريقة الاستلام أو التوصيل المختارة غير مدعومة لهذه القطعة.',
-      };
+    if (params.fulfillmentMethod === 'hub_delivery') {
+      return { ok: false as const, status: 400 as const, error: 'التوصيل المُجمّع من المركز متاح فقط للسلال متعددة البائعين؛ اختر الاستلام من المحل أو التوصيل المباشر.' };
+    }
+    if (!supportsFulfillment(listing.fulfillmentOptionsJson, params.fulfillmentMethod, { serviceMode: listing.serviceMode, hasInspectionHold: true })) {
+      return { ok: false as const, status: 400 as const, error: 'طريقة الاستلام أو التوصيل المختارة غير مدعومة لهذه القطعة.' };
     }
     const deliveryCheck = checkDeliveryEligibility(deps, buyerId, params.fulfillmentMethod);
     if (!deliveryCheck.ok) return deliveryCheck;
 
-    const convertRes = deps.sqlite
-      .prepare(
-        `UPDATE inventory_reservations
-         SET status = 'converted', updated_at = ?
-         WHERE inspection_id = ? AND kind = 'inspection_hold' AND status = 'active'`,
-      )
-      .run(nowIso, insp.id);
+    const convertRes = deps.sqlite.prepare(`UPDATE inventory_reservations SET status = 'converted', updated_at = ? WHERE inspection_id = ? AND kind = 'inspection_hold' AND status = 'active'`).run(nowIso, insp.id);
+    if (convertRes.changes !== 1) return { ok: false as const, status: 409 as const, error: 'لم يعد حجز الفحص الحصري نشطاً، يرجى التحقق من التوفر.' };
 
-    if (convertRes.changes !== 1) {
-      return {
-        ok: false as const,
-        status: 409 as const,
-        error: 'لم يعد حجز الفحص الحصري نشطاً، يرجى التحقق من التوفر.',
-      };
-    }
-
-    const photo = deps.db
-      .select({ thumbKey: listingPhotos.thumbKey })
-      .from(listingPhotos)
-      .where(eq(listingPhotos.listingId, listing.id))
-      .get();
-
+    const photo = deps.db.select({ thumbKey: listingPhotos.thumbKey }).from(listingPhotos).where(eq(listingPhotos.listingId, listing.id)).get();
     const unitPriceAgorot = variant.variantPriceAgorot ?? listing.priceAgorot;
-    const checkoutExpiresAt = new Date(
-      now.getTime() + CHECKOUT_HOLD_MINUTES * 60 * 1000,
-    ).toISOString();
+    const checkoutExpiresAt = new Date(now.getTime() + CHECKOUT_HOLD_MINUTES * 60 * 1000).toISOString();
     const checkoutSessionId = `chk_${crypto.randomUUID()}`;
+    const quotedDeliveryFeeAgorot = params.fulfillmentMethod === 'shop_pickup' ? 0 : (deps.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT);
 
-    deps.db
-      .insert(checkoutSessions)
-      .values({
-        id: checkoutSessionId,
-        buyerId,
-        fulfillmentMethod: params.fulfillmentMethod,
-        status: 'active',
-        itemsSnapshotJson: JSON.stringify([
-          {
-            listingId: listing.id,
-            variantId: variant.id,
-            sellerId: listing.sellerId,
-            sellerChannel: listing.sellerChannel,
-            listingType: listing.listingType,
-            serviceMode: listing.serviceMode,
-            titleAr: listing.titleAr,
-            descriptionAr: listing.descriptionAr,
-            photoUrl: photo ? `/uploads/${photo.thumbKey}` : null,
-            sizeLabel: variant.sizeLabel,
-            colorAr: variant.colorAr,
-            quantity: 1,
-            unitPriceAgorot,
-            estimatedValueAgorot: listing.estimatedValueAgorot,
-            offerId: null,
-            inspectionId: insp.id,
-          },
-        ]),
-        expiresAt: checkoutExpiresAt,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      })
-      .run();
+    deps.db.insert(checkoutSessions).values({
+      id: checkoutSessionId, buyerId, fulfillmentMethod: params.fulfillmentMethod, status: 'active', quotedDeliveryFeeAgorot,
+      itemsSnapshotJson: JSON.stringify([{
+        listingId: listing.id, variantId: variant.id, sellerId: listing.sellerId, sellerChannel: listing.sellerChannel,
+        listingType: listing.listingType, serviceMode: listing.serviceMode, titleAr: listing.titleAr, descriptionAr: listing.descriptionAr,
+        photoUrl: photo ? `/uploads/${photo.thumbKey}` : null, sizeLabel: variant.sizeLabel, colorAr: variant.colorAr,
+        quantity: 1, unitPriceAgorot, estimatedValueAgorot: listing.estimatedValueAgorot, offerId: null, inspectionId: insp.id,
+      }]),
+      expiresAt: checkoutExpiresAt, createdAt: nowIso, updatedAt: nowIso,
+    }).run();
 
     deps.db
       .insert(inventoryReservations)

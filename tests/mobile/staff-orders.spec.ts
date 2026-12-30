@@ -9,7 +9,7 @@ async function order(buyer: Page, item: string, isDelivery: boolean) {
   await buyer.goto(`/items/lst_seed_${item}`);
   await buyer.getByRole('button', { name: /أضف إلى السلة/ }).click();
   await buyer.getByRole('link', { name: 'السلة', exact: true }).click();
-  await buyer.getByRole('radio', { name: isDelivery ? /توصيل مُجمّع/ : /استلام مجاني/ }).check();
+  await buyer.getByRole('radio', { name: isDelivery ? /توصيل مباشر/ : /استلام مجاني/ }).check();
   await buyer.getByRole('button', { name: /حجز القطع لمدة/ }).click();
   if (isDelivery) await buyer.getByLabel('الشارع وأقرب معلم').fill('شارع المدرسة، بجانب المسجد');
   await buyer.getByRole('button', { name: /تأكيد وإرسال الطلبات/ }).click();

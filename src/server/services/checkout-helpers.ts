@@ -88,6 +88,7 @@ export interface SnapshotItem {
 export function supportsFulfillment(
   optionsJson: string,
   method: 'shop_pickup' | 'hub_delivery' | 'direct_courier',
+  context?: { serviceMode?: ServiceMode; hasInspectionHold?: boolean },
 ): boolean {
   let options: string[];
   try {
@@ -99,7 +100,13 @@ export function supportsFulfillment(
   if (method === 'shop_pickup') {
     return options.includes('shop_pickup');
   }
-  return options.includes('courier_delivery');
+  if (method === 'direct_courier') {
+    return options.includes('courier_delivery');
+  }
+  return (
+    options.includes('courier_delivery') &&
+    (options.includes('shop_pickup') || context?.serviceMode === 'managed' || Boolean(context?.hasInspectionHold))
+  );
 }
 
 export function resolveValidOffer(

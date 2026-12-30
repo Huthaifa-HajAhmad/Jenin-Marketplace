@@ -119,7 +119,7 @@ it('validates inspection fulfillment before consuming the hold and exposes fulfi
   const ok = await app.request(`/api/inspections/${inspection.id}/decide`, {
     method: 'POST',
     headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: buyerCookie },
-    body: JSON.stringify({ action: 'proceed_to_checkout', fulfillmentMethod: 'hub_delivery' }),
+    body: JSON.stringify({ action: 'proceed_to_checkout', fulfillmentMethod: 'direct_courier' }),
   });
   expect(ok.status).toBe(200);
   const { checkoutSessionId } = await ok.json() as { checkoutSessionId: string };
@@ -136,7 +136,7 @@ it('validates inspection fulfillment before consuming the hold and exposes fulfi
   const okAgain = await app.request(`/api/inspections/${inspection.id}/decide`, {
     method: 'POST',
     headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: buyerCookie },
-    body: JSON.stringify({ action: 'proceed_to_checkout', fulfillmentMethod: 'hub_delivery' }),
+    body: JSON.stringify({ action: 'proceed_to_checkout', fulfillmentMethod: 'direct_courier' }),
   });
   expect(okAgain.status).toBe(200);
   const secondSession = ((await okAgain.json()) as { checkoutSessionId: string }).checkoutSessionId;
@@ -205,7 +205,7 @@ it('expires stale accepted offers, clears expired cart offer refs, and lets buye
   const s2 = await app.request('/api/checkout/start', {
     method: 'POST',
     headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie: buyerCookie },
-    body: JSON.stringify({ fulfillmentMethod: 'hub_delivery' }),
+    body: JSON.stringify({ fulfillmentMethod: 'direct_courier' }),
   });
   expect(s2.status).toBe(201);
 });

@@ -196,6 +196,8 @@ export function fetchAdminOrders(state: 'open' | 'finished', offset: number) {
         hasBlockingDisputeCase?: boolean;
         buyerAlias: string;
         sellerDisplayName?: string;
+        sellerArea?: string | null;
+        sellerPhone?: string | null;
         buyerPhone?: string | null;
         isParcelIncomplete?: boolean;
         /** The buyer may collect the item until this moment. Null while it is not at the shop. */
@@ -218,6 +220,13 @@ export function closeAdminOrder(orderId: string, cause: OrderCloseCause) {
 export function markOrderArrivedAtHub(orderId: string) {
   return apiFetch<{ group: ConsolidationGroupDto }>(
     `/api/admin/orders/${encodeURIComponent(orderId)}/arrive-hub`,
+    { method: 'POST' },
+  );
+}
+
+export function dispatchAdminOrderToCourier(orderId: string) {
+  return apiFetch<{ orderId: string; status: string; custodyStatus: string }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/dispatch-courier`,
     { method: 'POST' },
   );
 }

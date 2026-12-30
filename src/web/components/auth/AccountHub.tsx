@@ -56,10 +56,14 @@ function ProfileHeader({ user, onEdit, editButtonRef }: { user: AuthUser; onEdit
               </Badge>
             )}
           </div>
-          <p className="text-caption text-ink-muted">
-            <span>{user.phoneVerified ? 'رقم الهاتف الموثّق' : 'رقم الهاتف'}</span>:{' '}
-            <bdi dir="ltr" className="tabular-nums">{user.phoneMasked}</bdi> · <bdi>{user.area}</bdi>
-          </p>
+          {user.phoneMasked && user.phoneMasked !== 'غير مؤكد' ? (
+            <p className="text-caption text-ink-muted">
+              <span>{user.phoneVerified ? 'رقم الهاتف الموثّق' : 'رقم الهاتف'}</span>:{' '}
+              <bdi dir="ltr" className="tabular-nums">{user.phoneMasked}</bdi> · <bdi>{user.area}</bdi>
+            </p>
+          ) : (
+            <p className="text-caption text-ink-muted"><bdi>{user.area}</bdi></p>
+          )}
         </div>
       </div>
       <Button ref={editButtonRef} type="button" variant="secondary" size="sm" onClick={onEdit}>
@@ -190,14 +194,6 @@ export function AccountHub({ user }: { user: AuthUser }) {
             <NoticeBanner>تم توثيق رقم هاتفك بنجاح.</NoticeBanner>
           </div>
         )}
-        {user.role === 'user' && !user.phoneVerified && (
-          <VerifyAccountPhone
-            onVerified={() => {
-              setPhoneVerifiedNotice(true);
-              window.setTimeout(() => phoneNoticeRef.current?.focus());
-            }}
-          />
-        )}
         <AccountRows user={user} />
         <Disclosure label="الأمان وإعدادات الحساب">
           <div className="space-y-3 pt-2">
@@ -205,6 +201,14 @@ export function AccountHub({ user }: { user: AuthUser }) {
               <GoogleLinkedCard canUnlink={canUnlinkGoogle} requiresPasswordToUnlink={requiresPasswordToUnlink} />
             ) : (
               <GoogleAccess link />
+            )}
+            {user.role === 'user' && !user.phoneVerified && (
+              <VerifyAccountPhone
+                onVerified={() => {
+                  setPhoneVerifiedNotice(true);
+                  window.setTimeout(() => phoneNoticeRef.current?.focus());
+                }}
+              />
             )}
             {user.role === 'admin' && <ChangePassword hasPassword={adminHasPassword} />}
             {user.role === 'user' && (

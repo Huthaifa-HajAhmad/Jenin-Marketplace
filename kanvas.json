@@ -3440,6 +3440,11 @@
           "at": "2026-12-28T21:09:03Z",
           "by": "gemini",
           "text": "Added migration 024 (no self-notify dispute reply trigger), lifecycle notifications for listing moderation, merchant decisions, offers, inspections (incl. material_mismatch seller alert), and dispute replies, exact deep-links (?applyMerchant=1, ?orderId=, ?offerId=), and retry buttons on /my-listings, /donations, /messages, and /notifications. Verified with Vitest integration/UI tests."
+        },
+        {
+          "at": "2026-12-30T20:30:14Z",
+          "by": "gemini",
+          "text": "Implemented Wave 7 notification and post-action UX improvements alongside Option A delivery routing and live admin delivery fee settings:\n- Replaced order, refund, donation, payout, dispute, and favorite price-drop SQLite triggers via migration 25 (fulfillment-aware, actor-aware, no arrival duplicates, no refund-as-delivery alerts, repeated price-drop keys, distinct donation and dispute copy).\n- Scoped daily digest deferrals strictly to discovery events so deadline-bound orders, offers, inspections, disputes, and payouts arrive immediately in-app.\n- Enforced safe lock-screen and Web Push bodies across all categories (and used donations category for donation listing moderation).\n- Added Web Push click auto-mark-read (?notifRead=), delayed consolidation alerts (/orders?groupId=), declined-inspection seller alerts, managed vs self-serve post-submit/pending next-step copy, deeper notification links (inspectionId, listingId, groupId, settlementId, requestId), inline /orders links after inspection/offer requests, and queue-level status notices in /admin.\n- Added runtime admin delivery fee control and Option A smart delivery routing (seller ready-for-courier + staff courier dispatch + seller pickup contact on /admin)."
         }
       ]
     },

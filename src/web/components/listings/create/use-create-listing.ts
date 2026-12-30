@@ -97,7 +97,7 @@ export function useCreateListing(user: AuthUser) {
         setManagedSubmittedId(res.listing.id);
         return;
       }
-      navigate(res.moderationStatus === 'active' ? `/items/${res.listing.id}` : '/my-listings');
+      navigate(res.moderationStatus === 'active' ? `/items/${res.listing.id}` : `/my-listings?listingId=${encodeURIComponent(res.listing.id)}`);
     },
   });
 

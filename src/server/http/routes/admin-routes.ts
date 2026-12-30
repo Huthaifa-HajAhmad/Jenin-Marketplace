@@ -98,7 +98,12 @@ export function registerAdminRoutes(app: Hono, deps: AppDependencies): void {
       const pendingPhoneRequests = listPendingPhoneRequests(deps.sqlite, now).length;
       const ordersAtHub = scalarCount(
         deps.sqlite,
-        "SELECT COUNT(*) FROM orders WHERE custody_status = 'at_hub' AND status NOT IN ('completed', 'cancelled')",
+        `SELECT COUNT(*) FROM orders
+         WHERE status NOT IN ('completed', 'cancelled')
+           AND (
+             custody_status IN ('at_hub', 'dispatched_courier')
+             OR (fulfillment_method = 'direct_courier' AND status = 'ready_for_handover')
+           )`,
       );
       admin = {
         pendingListings,

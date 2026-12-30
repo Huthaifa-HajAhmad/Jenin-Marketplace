@@ -26,7 +26,13 @@ export function MyListingsHeader() {
 }
 
 /** The seller's listings, capped at 6 open items with archived/rejected folded cleanly below. */
-export function MyListingsList({ listings }: { listings: SellerDashboard['listings'] }) {
+export function MyListingsList({
+  listings,
+  highlightListingId,
+}: {
+  listings: SellerDashboard['listings'];
+  highlightListingId?: string | null;
+}) {
   const [limit, setLimit] = useState(6);
   const items = listings.data?.items ?? [];
   if (listings.isLoading) return <PageLoading />;
@@ -53,12 +59,17 @@ export function MyListingsList({ listings }: { listings: SellerDashboard['listin
   }
   const active = items.filter((it) => it.moderationStatus !== 'archived' && it.moderationStatus !== 'rejected');
   const folded = items.filter((it) => it.moderationStatus === 'archived' || it.moderationStatus === 'rejected');
+  const highlightedActive = highlightListingId ? active.find((it) => it.id === highlightListingId) : undefined;
   const shownActive = active.slice(0, limit);
+  if (highlightedActive && !shownActive.some((it) => it.id === highlightedActive.id)) {
+    shownActive.push(highlightedActive);
+  }
   const primary = active.length > 0 ? shownActive : items.slice(0, limit);
   const hasMore = active.length > 0 ? active.length > shownActive.length : items.length > primary.length;
+  const openFolded = Boolean(highlightListingId && folded.some((it) => it.id === highlightListingId));
   return (
     <div className="space-y-3">
-      {primary.map((item) => <SellerListingRow key={item.id} listing={item} />)}
+      {primary.map((item) => <SellerListingRow key={item.id} listing={item} highlighted={item.id === highlightListingId} />)}
       {hasMore && (
         <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
           عرض المزيد
@@ -66,9 +77,9 @@ export function MyListingsList({ listings }: { listings: SellerDashboard['listin
       )}
       {active.length > 0 && folded.length > 0 && (
         <Card>
-          <Disclosure label={<>إعلانات مؤرشفة أو مرفوضة (<bdi dir="ltr" className="tabular-nums">{folded.length}</bdi>)</>}>
+          <Disclosure defaultOpen={openFolded} label={<>إعلانات مؤرشفة أو مرفوضة (<bdi dir="ltr" className="tabular-nums">{folded.length}</bdi>)</>}>
             <div className="space-y-3 pt-2">
-              {folded.map((item) => <SellerListingRow key={item.id} listing={item} />)}
+              {folded.map((item) => <SellerListingRow key={item.id} listing={item} highlighted={item.id === highlightListingId} />)}
             </div>
           </Disclosure>
         </Card>
@@ -86,20 +97,34 @@ function SectionRetry({ error, onRetry }: { error: string; onRetry: () => void }
   );
 }
 
-export function SellerInspections({ inspections }: { inspections: SellerDashboard['inspections'] }) {
+export function SellerInspections({
+  inspections,
+  highlightInspectionId,
+}: {
+  inspections: SellerDashboard['inspections'];
+  highlightInspectionId?: string | null;
+}) {
   return (
     <>
       {inspections.isError && <SectionRetry error={inspections.error.message} onRetry={() => void inspections.refetch()} />}
-      <SellerInspectionsSection inspections={inspections.data?.items ?? []} />
+      <SellerInspectionsSection inspections={inspections.data?.items ?? []} highlightInspectionId={highlightInspectionId} />
     </>
   );
 }
 
-export function SellerOrders({ orders, highlightOrderId }: { orders: SellerDashboard['orders']; highlightOrderId?: string | null }) {
+export function SellerOrders({
+  orders,
+  highlightOrderId,
+  sellerHasPhone,
+}: {
+  orders: SellerDashboard['orders'];
+  highlightOrderId?: string | null;
+  sellerHasPhone?: boolean;
+}) {
   return (
     <>
       {orders.isError && <SectionRetry error={orders.error.message} onRetry={() => void orders.refetch()} />}
-      <SellerOrdersSection orders={orders.data?.items ?? []} highlightOrderId={highlightOrderId} />
+      <SellerOrdersSection orders={orders.data?.items ?? []} highlightOrderId={highlightOrderId} sellerHasPhone={sellerHasPhone} />
     </>
   );
 }

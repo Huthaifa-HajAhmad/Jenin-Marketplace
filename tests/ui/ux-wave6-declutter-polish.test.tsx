@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Direction } from 'radix-ui';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -463,6 +463,10 @@ it('checks server push config for desktop-mode iPadOS, keeps Google skeleton unt
     vi.advanceTimersByTime(500);
     expect(container.querySelector('.opacity-0')).toBeTruthy();
     fireEvent.load(injectedFrame!);
+    expect(container.querySelector('.opacity-0')).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
     expect(container.querySelector('.opacity-100')).toBeTruthy();
   } finally {
     vi.useRealTimers();

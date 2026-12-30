@@ -55,7 +55,7 @@ export function checkCollectionReminders(deps: ReminderDeps, checkoutGroupId: st
       dedupeKey: `collection_reminder:${checkoutGroupId}:${collectionStartedAt}:day${day}`,
       titleAr: `تذكير باستلام طلبك (اليوم ${day})`,
       bodyAr: 'طلبك جاهز في المحل. استلمه قبل انتهاء مهلة الاستلام الظاهرة في صفحة طلباتك.',
-      actionPath: '/orders',
+      actionPath: `/orders?groupId=${checkoutGroupId}`,
       payload: { checkoutGroupId, day },
     }, now);
 

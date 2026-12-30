@@ -22,7 +22,7 @@ type GoogleIdentity = {
   initialize(options: { client_id: string; callback: (result: { credential: string }) => void }): void;
   renderButton(
     container: HTMLElement,
-    options: { locale: string; size: string; text: string; shape?: string; theme?: string },
+    options: { locale: string; size: string; text: string; shape?: string; theme?: string; width?: number },
   ): void;
 };
 
@@ -32,14 +32,7 @@ declare global {
 
 type GoogleAuthResponse =
   | (Awaited<ReturnType<typeof fetchMe>> & { pendingLink?: false })
-  | {
-      pendingLink: true;
-      pendingMode?: 'link' | 'signup';
-      googleLabel: string | null;
-      suggestedName?: string | null;
-      expiresAt: string;
-      confirmationId?: string;
-    };
+  | { pendingLink: true; pendingMode?: 'link' | 'signup'; googleLabel: string | null; suggestedName?: string | null; expiresAt: string; confirmationId?: string };
 
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -134,14 +127,39 @@ export function GoogleAccess({
     let active = true;
     let attachedFrame: HTMLIFrameElement | null = null;
     let observer: MutationObserver | undefined;
+    let frameObserver: MutationObserver | undefined;
+    let settleTimer: number | undefined;
+    let maxSettleTimer: number | undefined;
     let fallbackTimer: number | undefined;
     setReady(false);
-    const reveal = () => { if (active) setReady(true); };
+    const clearTimers = () => {
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      if (maxSettleTimer !== undefined) window.clearTimeout(maxSettleTimer);
+      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
+    };
+    const reveal = () => {
+      frameObserver?.disconnect();
+      clearTimers();
+      if (active) setReady(true);
+    };
+    const scheduleSettle = () => {
+      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(reveal, 220);
+    };
+    const onFrameLoad = () => {
+      if (!active || !attachedFrame) return;
+      if (typeof MutationObserver !== 'undefined') {
+        frameObserver = new MutationObserver(scheduleSettle);
+        frameObserver.observe(attachedFrame, { attributes: true, attributeFilter: ['style', 'width', 'height', 'class'] });
+      }
+      scheduleSettle();
+      maxSettleTimer = window.setTimeout(reveal, 600);
+    };
     const attachToFrame = (frame: HTMLIFrameElement) => {
       if (attachedFrame === frame) return;
-      if (attachedFrame) attachedFrame.removeEventListener('load', reveal);
+      if (attachedFrame) attachedFrame.removeEventListener('load', onFrameLoad);
       attachedFrame = frame;
-      frame.addEventListener('load', reveal, { once: true });
+      frame.addEventListener('load', onFrameLoad, { once: true });
     };
     const onCredential = (credential: string) => {
       if (active) mutateRef.current(credential);
@@ -160,13 +178,7 @@ export function GoogleAccess({
           initializedClientId = clientId;
         }
         target.replaceChildren();
-        gsi.renderButton(target, {
-          locale: 'ar',
-          size: 'large',
-          text: 'continue_with',
-          shape: 'pill',
-          theme: 'outline',
-        });
+        gsi.renderButton(target, { locale: 'ar', size: 'large', text: 'continue_with', shape: 'pill', theme: 'outline', width: 280 });
         const frame = target.querySelector('iframe');
         if (frame) {
           attachToFrame(frame);
@@ -188,19 +200,21 @@ export function GoogleAccess({
     return () => {
       active = false;
       observer?.disconnect();
-      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
-      if (attachedFrame) attachedFrame.removeEventListener('load', reveal);
+      frameObserver?.disconnect();
+      clearTimers();
+      if (attachedFrame) attachedFrame.removeEventListener('load', onFrameLoad);
       if (activeCallback === onCredential) activeCallback = null;
       target.replaceChildren();
     };
   }, [clientId]);
 
-  if (!clientId) return null;
+  const isLoadingConfig = data === undefined;
+  if (!clientId && (link || !isLoadingConfig)) return null;
 
   const buttonSlot = !failed && (
     <div className="relative flex min-h-[44px] w-full items-center justify-center">
       {!ready && !isPending && (
-        <Skeleton aria-hidden="true" className="absolute h-11 w-60 max-w-full rounded-full" />
+        <Skeleton aria-hidden="true" className="absolute h-11 w-[280px] max-w-full rounded-full" />
       )}
       {isPending && (
         <div role="status" className="flex h-11 items-center justify-center gap-2 text-caption font-medium text-ink-muted">
@@ -211,7 +225,7 @@ export function GoogleAccess({
       <div
         hidden={isPending}
         className={cn(
-          'mx-auto w-fit max-w-full overflow-hidden transition-opacity duration-150',
+          'mx-auto flex w-[280px] max-w-full justify-center overflow-hidden transition-opacity duration-150',
           ready ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
         ref={container}

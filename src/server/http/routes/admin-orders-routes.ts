@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { adminOrdersQuerySchema, closeOrderSchema } from '../../../shared/contracts/api';
 import { listAdminOrders } from '../../services/admin-orders';
 import { listCourierCash, recordCourierRemittance } from '../../services/courier-cash';
+import { dispatchOrderToCourier } from '../../services/courier-dispatch';
 import { closeOrderByStaff } from '../../services/order-closing';
 import { requireStaff, type AppDependencies } from '../context';
 import { toAdminOrderDto } from '../dto';
@@ -21,6 +22,8 @@ export function registerAdminOrdersRoutes(app: Hono, deps: AppDependencies): voi
         ...toAdminOrderDto(order, order.items),
         buyerAlias: order.buyerAlias,
         sellerDisplayName: order.sellerDisplayName,
+        sellerArea: order.sellerArea,
+        sellerPhone: order.sellerPhone,
         buyerPhone: order.buyerPhone,
         isParcelIncomplete: order.isParcelIncomplete,
         delivery: order.delivery,
@@ -45,6 +48,16 @@ export function registerAdminOrdersRoutes(app: Hono, deps: AppDependencies): voi
     const staffOrRes = requireStaff(c, deps);
     if (staffOrRes instanceof Response) return staffOrRes;
     return c.json({ items: listCourierCash(deps.sqlite) });
+  });
+
+  app.post('/api/admin/orders/:id/dispatch-courier', (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+    const res = dispatchOrderToCourier(
+      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
+      c.req.param('id'),
+    );
+    return res.ok ? c.json(res) : c.json({ error: res.error }, res.status);
   });
 
   app.post('/api/admin/orders/:id/courier-remittance', (c) => {

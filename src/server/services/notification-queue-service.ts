@@ -202,7 +202,7 @@ export function processNotificationQueue(
         continue;
       }
 
-      if (row.category !== 'security' && prefs.digestMode === 'daily' && row.delivery_status === 'queued') {
+      if (row.category === 'discovery' && prefs.digestMode === 'daily' && row.delivery_status === 'queued') {
         const deliverAt = computeDailyDigestDeliverAtIso(now, prefs);
         updateStmt.run(
           'deferred_digest',

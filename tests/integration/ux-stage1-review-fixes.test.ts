@@ -262,7 +262,7 @@ it('M4: order notifications and collection reminders route to /orders with order
   const rem = checkCollectionReminders({ db: db.db, sqlite: db.sqlite, now }, checkoutGroupId);
   expect(rem.ok).toBe(true);
   const afterRem = db.db.select().from(notificationEvents).where(eq(notificationEvents.entityId, checkoutGroupId)).all();
-  expect(afterRem[0]?.actionPath).toBe('/orders');
+  expect(afterRem[0]?.actionPath).toBe(`/orders?groupId=${checkoutGroupId}`);
 });
 
 it('M5 & M6: cancel returns 409 on submitted and distinct states; nav-counts counts 1 delayed group', async () => {
@@ -271,11 +271,11 @@ it('M5 & M6: cancel returns 409 on submitted and distinct states; nav-counts cou
   mkUser('s2', '+970599000041');
   const buyerCookie = mkUser('buy', '+970599000042');
   const otherCookie = mkUser('oth', '+970599000043');
-  mkListing('l1', 's1', { fulfillment: ['courier_delivery'] });
-  mkListing('l2', 's2', { fulfillment: ['courier_delivery'] });
+  mkListing('l1', 's1', { fulfillment: ['shop_pickup', 'courier_delivery'] });
+  mkListing('l2', 's2', { fulfillment: ['shop_pickup', 'courier_delivery'] });
 
   await postJson('/api/cart/items', buyerCookie, { listingId: 'l1', variantId: 'var_l1', quantity: 1 });
-  const startCancel = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'hub_delivery' });
+  const startCancel = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'direct_courier' });
   const { checkoutSessionId: cancelId } = await startCancel.json() as { checkoutSessionId: string };
   expect((await postJson(`/api/checkout/${cancelId}/cancel`, otherCookie)).status).toBe(403);
   const c1 = await postJson(`/api/checkout/${cancelId}/cancel`, buyerCookie);
@@ -285,7 +285,7 @@ it('M5 & M6: cancel returns 409 on submitted and distinct states; nav-counts cou
 
   // Expired hold cancel returns expired
   await postJson('/api/cart/items', buyerCookie, { listingId: 'l1', variantId: 'var_l1', quantity: 1 });
-  const startExp = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'hub_delivery' });
+  const startExp = await postJson('/api/checkout/start', buyerCookie, { fulfillmentMethod: 'direct_courier' });
   const { checkoutSessionId: expId } = await startExp.json() as { checkoutSessionId: string };
   advanceMinutes(15);
   const ce = await postJson(`/api/checkout/${expId}/cancel`, buyerCookie);

@@ -19,8 +19,8 @@ const setup = () => setupOrders(handles);
 
 describe('delivery details', () => {
   it('asks for the address before a delivery order is sent, and keeps the hold so the buyer can answer', async () => {
-    const { start, submit, bundle } = await setup();
-    const session = await start('hub_delivery');
+    const { start, submit, bundle, seller, seller2 } = await setup();
+    const session = await start('hub_delivery', [seller, seller2]);
     expect(session.fulfillmentMethod).toBe('hub_delivery');
     const refused = await submit(session.checkoutSessionId);
     expect(refused.status).toBe(400);
@@ -37,8 +37,8 @@ describe('delivery details', () => {
   });
 
   it('refuses "another town" as the name of a town', async () => {
-    const { start, submit } = await setup();
-    const session = await start('hub_delivery');
+    const { start, submit, seller, seller2 } = await setup();
+    const session = await start('hub_delivery', [seller, seller2]);
     expect((await submit(session.checkoutSessionId, { delivery: { ...DELIVERY, town: 'أخرى' } })).status).toBe(400);
   });
 
@@ -53,10 +53,10 @@ describe('delivery details', () => {
   });
 
   it('shows staff where to deliver and whom to call, and never tells the seller', async () => {
-    const { order, adminOrders, read, seller, start, submit } = await setup();
-    const { orders } = await order('hub_delivery');
-    const [row] = await adminOrders();
-    expect(row).toMatchObject({ id: orders[0]!.id, buyerAlias: 'سلمى', delivery: { ...DELIVERY, phone: '+970599111004' } });
+    const { order, adminOrders, read, seller, seller2, start, submit } = await setup();
+    const { orders } = await order('hub_delivery', [seller, seller2]);
+    const rows = await adminOrders();
+    expect(rows.find((r) => r.id === orders[0]!.id)).toMatchObject({ id: orders[0]!.id, buyerAlias: 'سلمى', delivery: { ...DELIVERY, phone: '+970599111004' } });
     const sellerView = JSON.stringify(await read('orders/seller', seller.cookie));
     expect(sellerView).not.toContain(DELIVERY.landmark);
     expect(sellerView).not.toContain('سلمى');
@@ -74,7 +74,7 @@ describe('delivery details', () => {
 
   it('hides the address once the order is over and erases it with the account', async () => {
     const { order, adminOrders, send, buyer, bundle } = await setup();
-    const { orders } = await order('hub_delivery');
+    const { orders } = await order('direct_courier');
     expect((await send('POST', `orders/${orders[0]!.id}/cancel`, buyer.cookie)).status).toBe(200);
     expect((await adminOrders())[0]!.delivery).toBeNull();
     expect((await send('DELETE', 'auth/account', buyer.cookie, { confirm: true })).status).toBe(200);
@@ -99,7 +99,7 @@ describe('delivery details', () => {
     bundle.sqlite.exec('DROP TABLE delivery_details; DROP TABLE shop_details; DELETE FROM schema_migrations WHERE version=15;');
     expect(runMigrations(bundle.sqlite)).toEqual([15]);
     expect(await adminOrders()).toMatchObject([{ id: old!.id, delivery: null }]);
-    const session = await start('hub_delivery');
+    const session = await start('direct_courier');
     expect((await submit(session.checkoutSessionId, { delivery: DELIVERY })).status).toBe(201);
   });
 

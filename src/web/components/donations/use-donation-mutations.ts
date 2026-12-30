@@ -15,6 +15,7 @@ export interface DonationRequestPayload {
   deliveryArea?: string;
   deliveryLandmark?: string;
   deliveryPhone?: string;
+  expectedDeliveryFeeAgorot?: number;
   noteAr?: string;
 }
 
@@ -29,7 +30,15 @@ function useDonationRefresh() {
     void qc.invalidateQueries({ queryKey: ['donations-mine'] });
     void qc.invalidateQueries({ queryKey: ['nav-counts'] });
   };
-  return { feedback, done, onError: (err: Error) => feedback.fail(err.message) };
+  return {
+    feedback,
+    done,
+    onError: (err: Error) => {
+      feedback.fail(err.message);
+      void qc.invalidateQueries({ queryKey: ['donations-listings'] });
+      void qc.invalidateQueries({ queryKey: ['donations-listing-detail'] });
+    },
+  };
 }
 
 /** Every donation action: request an item, and the donor's and requester's follow-up steps. */

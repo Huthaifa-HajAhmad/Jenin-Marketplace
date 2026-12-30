@@ -45,10 +45,15 @@ function ActiveHold({ page }: { page: CartCheckoutState }) {
       focusSubmit={session.focusSubmit}
       fulfillmentMethod={session.activeSession.fulfillmentMethod}
       defaultTown={page.user?.area ?? ''}
+      requirePhone={!page.user?.phoneMasked || page.user.phoneMasked === 'غير مؤكد'}
       onSubmitted={(res) => {
         session.endSession();
         void invalidateAfterOrderMutation(qc);
-        navigate('/orders', {
+        const firstOrder = res.orders[0];
+        const dest = res.orders.length === 1 && firstOrder
+          ? `/orders?orderId=${encodeURIComponent(firstOrder.id)}`
+          : `/orders?groupId=${encodeURIComponent(res.checkoutGroupId)}`;
+        navigate(dest, {
           state: { checkoutNotice: `تم إرسال ${res.orders.length} طلب بنجاح. وصل كل بائع طلب مستقل.` },
         });
       }}

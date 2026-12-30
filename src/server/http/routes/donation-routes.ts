@@ -14,13 +14,14 @@ import {
   releaseDonationReservation,
   selectDonationRecipient,
 } from '../../services/donation-service';
-import { requireStaff, requireVerifiedPhone, type AppDependencies } from '../context';
+import { requireStaff, requireVerifiedPhone, resolveParcelDeliveryFeeAgorot, type AppDependencies } from '../context';
 
 const createRequestSchema = z.object({
   fulfillmentMethod: z.enum(['shop_pickup', 'recipient_paid_delivery']),
   deliveryArea: z.string().trim().max(120, 'اسم المنطقة طويل جداً').optional(),
   deliveryLandmark: z.string().trim().max(200, 'العنوان طويل جداً').optional(),
   deliveryPhone: z.string().trim().max(64, 'رقم الهاتف غير صالح').optional(),
+  expectedDeliveryFeeAgorot: z.number().int().min(0).optional(),
   noteAr: z.string().trim().max(500, 'الملاحظة طويلة جداً').optional(),
 });
 
@@ -36,7 +37,7 @@ function serviceDeps(deps: AppDependencies) {
   return {
     sqlite: deps.sqlite,
     now: deps.now,
-    defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+    defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
   };
 }
 

@@ -40,9 +40,11 @@ export function notifyOfferResponded(
       : 'تم رفض العرض السعري';
   const bodyAr = action === 'accept' && isBuyerRecipient
     ? 'يمكنك الآن إضافة القطعة بالسعر المتفق عليه قبل انتهاء المهلة.'
-    : action === 'counter'
-      ? 'راجع السعر المقابل واختر القبول أو الرد بعرض آخر.'
-      : 'يمكنك مراجعة تفاصيل العرض في التطبيق.';
+    : action === 'accept'
+      ? 'وافق المشتري على سعرك. ننتظر إتمام الطلب.'
+      : action === 'counter'
+        ? 'راجع السعر المقابل واختر القبول أو الرد بعرض آخر.'
+        : 'يمكنك مراجعة تفاصيل العرض في التطبيق.';
   enqueueNotificationEvent(sqlite, {
     recipientUserId,
     category: 'orders',

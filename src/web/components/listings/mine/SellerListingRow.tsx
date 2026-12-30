@@ -50,6 +50,13 @@ function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; v
           <p className="text-caption text-ink-muted">تبرع مجاني</p>
         )}
         {variants.length > 0 && !isSoldOut(listing) && <VariantStock variants={variants} />}
+        {listing.moderationStatus === 'pending_review' && (
+          <p className="text-caption font-medium text-brand">
+            {listing.serviceMode === 'managed' && !listing.managedIntakeAt
+              ? 'الخطوة التالية: سلّم القطعة في محل السوق بجنين لنفحصها ونصوّرها وننشرها لك.'
+              : 'استلمنا إعلانك وهو قيد المراجعة. سنخبرك عند نشره أو إذا احتاج تعديلاً.'}
+          </p>
+        )}
         {listing.moderationNote && <p className="text-caption text-accent">ملاحظة الإدارة: {listing.moderationNote}</p>}
       </div>
     </div>
@@ -122,14 +129,20 @@ function WithdrawConfirm({ actions: { withdraw, close } }: { actions: SellerList
 }
 
 /** One of the seller's listings with its actions; each action opens below the row. */
-export function SellerListingRow({ listing }: { listing: SellerOwnListingDto }) {
+export function SellerListingRow({
+  listing,
+  highlighted = false,
+}: {
+  listing: SellerOwnListingDto;
+  highlighted?: boolean;
+}) {
   const actions = useSellerListingActions(listing);
   const { panel, close, notice, error } = actions;
   const variants = listing.variants ?? [];
   const hasStock = variants.some((v) => v.availableStock > 0);
 
   return (
-    <Card as="article" className="space-y-4">
+    <Card as="article" id={`seller-listing-${listing.id}`} className={`space-y-4 ${highlighted ? 'ring-2 ring-brand' : ''}`}>
       <ListingSummary listing={listing} variants={variants} />
       <ListingActions listing={listing} hasStock={hasStock} actions={actions} />
 

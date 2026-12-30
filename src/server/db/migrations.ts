@@ -13,6 +13,7 @@ import { integrityGuardsSql } from './integrity-guards-sql';
 import { orderNotificationSql, payoutNotificationSql } from './order-notification-sql';
 import { orderDisputePathsSql } from './order-dispute-paths-sql';
 import { wave3DisputeTriggerSql } from './wave3-migration-sql';
+import { wave7NotificationTriggersSql } from './wave7-notification-triggers-sql';
 import { performanceIndexesSql } from './performance-indexes-sql';
 import { shopSql } from './shop-migration';
 
@@ -290,6 +291,35 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       ensureColumn(sqlite, 'donation_requests', 'delivery_landmark', 'TEXT');
       ensureColumn(sqlite, 'donation_requests', 'delivery_phone', 'TEXT');
       sqlite.exec(wave3DisputeTriggerSql);
+    },
+  },
+  {
+    version: 25,
+    name: '025_app_settings',
+    apply(sqlite) {
+      sqlite.exec(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          invite_only INTEGER CHECK (invite_only IN (0, 1)),
+          parcel_delivery_fee_agorot INTEGER CHECK (parcel_delivery_fee_agorot IS NULL OR (parcel_delivery_fee_agorot >= 0 AND parcel_delivery_fee_agorot <= 100000)),
+          updated_by_id TEXT REFERENCES users(id),
+          updated_at TEXT
+        );
+      `);
+      ensureColumn(sqlite, 'app_settings', 'parcel_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'checkout_sessions', 'quoted_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'orders', 'seller_pickup_phone', 'TEXT');
+      sqlite.exec(wave7NotificationTriggersSql);
+    },
+  },
+  {
+    version: 26,
+    name: '026_checkout_fee_lock_and_refund_triggers',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'app_settings', 'parcel_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'checkout_sessions', 'quoted_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'orders', 'seller_pickup_phone', 'TEXT');
+      sqlite.exec(wave7NotificationTriggersSql);
     },
   },
 ];

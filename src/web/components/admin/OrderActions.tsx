@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { CloseOrderStep } from '@web/components/admin/CloseOrderStep';
 import type { AdminOrder } from '@web/components/admin/OrderRow';
-import { custodianOf, openOrderStep } from '@web/components/admin/order-steps';
+import { canDispatchOrder, custodianOf, openOrderStep } from '@web/components/admin/order-steps';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { StaffReceipt } from '@web/components/StaffReceipt';
 import { Button, Money, buttonClass, cardClass } from '@web/components/ui';
-import { completeOrderHandover, markOrderArrivedAtHub, placeDisputeHold } from '@web/lib/api';
+import { completeOrderHandover, dispatchAdminOrderToCourier, markOrderArrivedAtHub, placeDisputeHold } from '@web/lib/api';
 import { executeAdminFullRefund } from '@web/lib/refund-api';
 
 export interface OrderActionProps {
@@ -15,6 +15,8 @@ export interface OrderActionProps {
   staffReceipts: boolean;
   /** Called with the recorded receipt number. The row itself changes or moves after a payment. */
   onRecorded: (label: string, receiptRef: string) => void;
+  /** Optional callback for non-receipt status confirmations shown at queue level. */
+  onNotice?: (message: string) => void;
 }
 
 /** A step without a receipt form: one sentence about what will happen, then the button that does it. */
@@ -83,18 +85,31 @@ function RefundStep({ order, staffReceipts, onRecorded }: OrderActionProps) {
 function OpenOrderActions(props: OrderActionProps) {
   const { order } = props;
   const [panel, setPanel] = useState<'handover' | 'close' | null>(null);
-  const arrive = useStaffAction(() => markOrderArrivedAtHub(order.id));
+  const arrive = useStaffAction(() =>
+    markOrderArrivedAtHub(order.id).then((res) => {
+      props.onNotice?.('سُجّل وصول القطعة إلى المحل.');
+      return res;
+    }),
+  );
+  const dispatch = useStaffAction(() =>
+    dispatchAdminOrderToCourier(order.id).then((res) => {
+      props.onNotice?.('تم تسليم الطلب للمندوب. بانتظار تأكيد التسليم للمشتري.');
+      return res;
+    }),
+  );
   const step = openOrderStep(order);
+  const showDispatch = canDispatchOrder(order);
   const toggle = (next: 'handover' | 'close') => setPanel(panel === next ? null : next);
   return (
     <div className="grid w-full gap-3 sm:w-auto sm:justify-items-end">
       {step === 'wait' && <p className="text-caption text-ink-muted">الخطوة التالية: ننتظر تأكيد البائع.</p>}
       <div className="flex flex-wrap gap-2">
         {step === 'arrive' && <Button variant="secondary" size="sm" disabled={arrive.isPending} onClick={() => arrive.mutate()}>وصلت القطعة إلى المحل</Button>}
+        {showDispatch && <Button variant="secondary" size="sm" disabled={dispatch.isPending} onClick={() => dispatch.mutate()}>تسليم للمندوب</Button>}
         {step === 'handover' && <Button size="sm" aria-expanded={panel === 'handover'} onClick={() => toggle('handover')}>تسليم وتحصيل المبلغ</Button>}
         <Button variant="secondary" size="sm" aria-expanded={panel === 'close'} onClick={() => toggle('close')}>إغلاق الطلب</Button>
       </div>
-      <ErrorBanner message={arrive.error?.message} />
+      <ErrorBanner message={arrive.error?.message ?? dispatch.error?.message} />
       {step === 'handover' && panel === 'handover' && <HandoverStep {...props} />}
       {panel === 'close' && <CloseOrderStep order={order} />}
     </div>

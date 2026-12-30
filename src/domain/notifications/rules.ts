@@ -232,24 +232,19 @@ export function buildLockScreenPreview(input: {
   bodyAr: string;
   lockScreenPrivateMode: boolean;
 }): { lockScreenTitleAr: string; lockScreenBodyAr: string } {
-  // Donations, payouts, and disputes always hide sensitive details on lock screen.
-  // When lockScreenPrivateMode is enabled (default), ALL categories omit garment titles & details.
+  // Always keep lock-screen/Web-Push body privacy-safe so garment names, amounts,
+  // moderation notes, and donation details never leak outside the authenticated inbox.
+  const hasSensitiveTitle = /[₪"«»\d]/.test(input.titleAr);
   const forceSafe =
     input.lockScreenPrivateMode ||
     input.category === 'donations' ||
     input.category === 'payouts' ||
-    input.category === 'disputes';
-
-  if (forceSafe) {
-    return {
-      lockScreenTitleAr: 'سوق جنين للملابس',
-      lockScreenBodyAr: SAFE_LOCK_SCREEN_BODY_AR[input.category],
-    };
-  }
+    input.category === 'disputes' ||
+    hasSensitiveTitle;
 
   return {
-    lockScreenTitleAr: input.titleAr.slice(0, 80),
-    lockScreenBodyAr: input.bodyAr.slice(0, 120),
+    lockScreenTitleAr: forceSafe ? 'سوق جنين للملابس' : input.titleAr.slice(0, 80),
+    lockScreenBodyAr: SAFE_LOCK_SCREEN_BODY_AR[input.category],
   };
 }
 

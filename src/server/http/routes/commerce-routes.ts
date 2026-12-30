@@ -1,8 +1,6 @@
 import type { Hono } from 'hono';
-import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../../domain/orders/consolidation';
 import {
   addToCartSchema,
-  cancelOrderSchema,
   createOfferSchema,
   decideInspectionSchema,
   requestInspectionSchema,
@@ -15,16 +13,13 @@ import { getBuyerFulfillmentRestriction } from '../../services/checkout-helpers'
 import {
   addToCart,
   cancelCheckoutSession,
-  cancelOrder,
-  type CancelActor,
-  confirmSellerOrder,
   getCartGroupedBySeller,
   listBuyerOrders,
-  listSellerOrders,
   removeCartItem,
   startCheckout,
   submitCheckout,
 } from '../../services/checkout-service';
+import { registerSellerOrderRoutes } from './seller-order-routes';
 import {
   confirmInspectionRequest,
   decideInspection,
@@ -42,8 +37,8 @@ import {
 import { orderItems } from '../../db/schema';
 import { inArray } from 'drizzle-orm';
 import { markThreadRead } from '../../services/thread-read';
-import { requireVerifiedPhone, type AppDependencies } from '../context';
-import { toBuyerOrderDto, toSellerOrderDto } from '../dto';
+import { requireVerifiedPhone, resolveParcelDeliveryFeeAgorot, type AppDependencies } from '../context';
+import { toBuyerOrderDto } from '../dto';
 
 export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
   // --- Buyer-requested ₪5 inspection & exclusive reservation ---
@@ -124,7 +119,13 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     }
 
     const res = decideInspection(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
+      {
+        db: deps.db,
+        sqlite: deps.sqlite,
+        now: deps.now,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
+        pilotPayments: deps.config?.pilotPayments,
+      },
       userOrRes.id,
       c.req.param('id'),
       parsed.data,
@@ -259,7 +260,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
           db: deps.db,
           sqlite: deps.sqlite,
           now: deps.now,
-          defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+          defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
           pilotPayments: deps.config?.pilotPayments,
         },
         userOrRes.id,
@@ -310,6 +311,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
         db: deps.db,
         sqlite: deps.sqlite,
         now: deps.now,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
         pilotPayments: deps.config?.pilotPayments,
       },
       userOrRes.id,
@@ -346,7 +348,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
         db: deps.db,
         sqlite: deps.sqlite,
         now: deps.now,
-        defaultParcelDeliveryFeeAgorot: deps.config?.defaultParcelDeliveryFeeAgorot,
+        defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
         returnWindowHours: deps.config?.returnWindowHours,
         merchantReturnWindowHours: deps.config?.merchantReturnWindowHours,
         pilotPayments: deps.config?.pilotPayments,
@@ -382,8 +384,7 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     const rows = listBuyerOrders({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id);
     return c.json({
       items: rows.map((o) => toBuyerOrderDto(o, o.items)),
-      defaultParcelDeliveryFeeAgorot:
-        deps.config?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_DELIVERY_FEE_AGOROT,
+      defaultParcelDeliveryFeeAgorot: resolveParcelDeliveryFeeAgorot(deps),
       buyerFulfillmentRestriction: getBuyerFulfillmentRestriction(
         { db: deps.db, sqlite: deps.sqlite, now: deps.now, pilotPayments: deps.config?.pilotPayments },
         userOrRes.id,
@@ -391,51 +392,5 @@ export function registerCommerceRoutes(app: Hono, deps: AppDependencies): void {
     });
   });
 
-  app.get('/api/orders/seller', (c) => {
-    const userOrRes = requireVerifiedPhone(c, deps);
-    if (userOrRes instanceof Response) return userOrRes;
-    const rows = listSellerOrders({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, userOrRes.id);
-    return c.json({
-      items: rows.map((o) => toSellerOrderDto(o, o.items)),
-    });
-  });
-
-  app.post('/api/seller/orders/:id/confirm', (c) => {
-    const userOrRes = requireVerifiedPhone(c, deps);
-    if (userOrRes instanceof Response) return userOrRes;
-    const res = confirmSellerOrder(
-      { db: deps.db, sqlite: deps.sqlite, now: deps.now },
-      userOrRes.id,
-      c.req.param('id'),
-    );
-    if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json(res);
-  });
-
-  const cancelFor = (actor: CancelActor, orderId: string, reason: string) =>
-    cancelOrder({ db: deps.db, sqlite: deps.sqlite, now: deps.now }, actor, orderId, reason);
-
-  /** The buyer owes nobody a reason, so none is asked. */
-  app.post('/api/orders/:id/cancel', (c) => {
-    const userOrRes = requireVerifiedPhone(c, deps);
-    if (userOrRes instanceof Response) return userOrRes;
-    const res = cancelFor({ ...userOrRes, mustBeBuyer: true }, c.req.param('id'), 'ألغاه المشتري');
-    if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json(res);
-  });
-
-  app.post('/api/seller/orders/:id/cancel', async (c) => {
-    const userOrRes = requireVerifiedPhone(c, deps);
-    if (userOrRes instanceof Response) return userOrRes;
-
-    const raw = await c.req.json().catch(() => null);
-    const parsed = cancelOrderSchema.safeParse(raw);
-    if (!parsed.success) {
-      return c.json({ error: parsed.error.issues[0]?.message ?? 'يرجى توضيح سبب الإلغاء.' }, 400);
-    }
-
-    const res = cancelFor(userOrRes, c.req.param('id'), parsed.data.reason);
-    if (!res.ok) return c.json({ error: res.error }, res.status);
-    return c.json(res);
-  });
+  registerSellerOrderRoutes(app, deps);
 }

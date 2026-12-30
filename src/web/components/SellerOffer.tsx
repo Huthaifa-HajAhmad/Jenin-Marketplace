@@ -50,10 +50,18 @@ function CounterOfferForm({ price, onPriceChange, pending, onCounter }: {
 export function SellerOffer({ offer, highlighted = false }: { offer: OfferDto; highlighted?: boolean }) {
   const client = useQueryClient();
   const [price, setPrice] = useState('');
+  const [replyNotice, setReplyNotice] = useState<string | null>(null);
   const reply = useMutation({
     mutationFn: (body: Parameters<typeof respondOffer>[1]) => respondOffer(offer.id, body),
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       setPrice('');
+      setReplyNotice(
+        vars.action === 'accept'
+          ? 'قُبل العرض. ننتظر إتمام المشتري للطلب.'
+          : vars.action === 'counter'
+            ? 'أُرسل السعر المقابل. ننتظر رد المشتري.'
+            : 'تم رفض العرض.',
+      );
       return client.invalidateQueries({ queryKey: ['my-offers'] });
     },
   });
@@ -62,6 +70,7 @@ export function SellerOffer({ offer, highlighted = false }: { offer: OfferDto; h
   return (
     <div id={`seller-offer-${offer.id}`} className={`space-y-3 rounded-tile bg-sunken p-3 ${highlighted ? 'ring-2 ring-brand' : ''}`}>
       <OfferSummary offer={offer} />
+      {replyNotice && <p role="status" className="text-caption font-medium text-brand">{replyNotice}</p>}
       {canReply && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2 sm:flex">
