@@ -7,6 +7,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/web/App';
 import { FavoritesPage } from '../../src/web/pages/FavoritesPage';
 import { OTHER_TOWN, TOWNS } from '../../src/web/components/auth/towns';
+import { pickSelectOption } from './select-helper';
+
+function selectOptionTexts(combobox: HTMLElement): (string | null)[] {
+  const listId = combobox.getAttribute('aria-controls')!;
+  return Array.from(document.getElementById(listId)!.querySelectorAll('[role="option"]')).map((o) => o.textContent);
+}
 
 const VERIFIED_USER = {
   id: 'usr_buyer',
@@ -91,11 +97,11 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     fireEvent.click(await screen.findByRole('button', { name: 'تصفية' }));
     const panel = await screen.findByRole('dialog', { name: 'تصفية' });
 
-    const townSelect = within(panel).getByLabelText('المنطقة') as HTMLSelectElement;
-    const optionLabels = Array.from(townSelect.options).map((o) => o.textContent);
+    const townSelect = within(panel).getByLabelText('المنطقة');
+    const optionLabels = selectOptionTexts(townSelect);
     expect(optionLabels).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
 
-    fireEvent.change(townSelect, { target: { value: OTHER_TOWN } });
+    pickSelectOption(townSelect, OTHER_TOWN);
     const customInput = within(panel).getByLabelText('اسم المنطقة');
     fireEvent.change(customInput, { target: { value: 'سيلة الحارثية' } });
 
@@ -122,21 +128,21 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     fireEvent.click(await screen.findByRole('button', { name: 'تصفية' }));
     const panel = await screen.findByRole('dialog', { name: 'تصفية' });
 
-    const sortSelect = within(panel).getByLabelText('الترتيب') as HTMLSelectElement;
-    expect(Array.from(sortSelect.options).map((o) => o.textContent)).toEqual([
+    const sortSelect = within(panel).getByLabelText('الترتيب');
+    expect(selectOptionTexts(sortSelect)).toEqual([
       'الأحدث أولاً',
       'السعر: من الأقل',
       'السعر: من الأعلى',
     ]);
     expect(within(panel).getByLabelText('تفضيل تصنيف')).toBeInTheDocument();
 
-    fireEvent.change(sortSelect, { target: { value: 'price_asc' } });
+    pickSelectOption(sortSelect, 'price_asc');
     await waitFor(() => {
       const calls = fetchMock.mock.calls.map(([u]) => String(u));
       expect(calls.some((u) => u.includes('sort=price_asc'))).toBe(true);
     });
 
-    fireEvent.change(sortSelect, { target: { value: 'price_desc' } });
+    pickSelectOption(sortSelect, 'price_desc');
     await waitFor(() => {
       const calls = fetchMock.mock.calls.map(([u]) => String(u));
       expect(calls.some((u) => u.includes('sort=price_desc'))).toBe(true);
@@ -196,8 +202,8 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     ]);
     renderAt('/');
     const panel = await openFilters();
-    fireEvent.change(panel.getByLabelText('تفضيل تصنيف'), { target: { value: 'jackets' } });
-    fireEvent.change(panel.getByLabelText('الترتيب'), { target: { value: 'price_asc' } });
+    pickSelectOption(panel.getByLabelText('تفضيل تصنيف'), 'jackets');
+    pickSelectOption(panel.getByLabelText('الترتيب'), 'price_asc');
     expect(panel.queryByLabelText('تفضيل تصنيف')).not.toBeInTheDocument();
     closeFilters();
     const titles = async () => (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent);
@@ -224,7 +230,7 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     }));
     renderAt('/');
     let panel = await openFilters();
-    fireEvent.change(panel.getByLabelText('المنطقة'), { target: { value: OTHER_TOWN } });
+    pickSelectOption(panel.getByLabelText('المنطقة'), OTHER_TOWN);
     fireEvent.change(panel.getByLabelText('اسم المنطقة'), { target: { value: 'جبع' } });
     closeFilters();
     fireEvent.click(await screen.findByRole('button', { name: 'مسح البحث والتصفية' }));
@@ -256,7 +262,7 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
 
     fireEvent.click(screen.getByRole('button', { name: 'تصفية' }));
     const panel = await screen.findByRole('dialog', { name: 'تصفية' });
-    fireEvent.change(within(panel).getByLabelText('الترتيب'), { target: { value: 'price_asc' } });
+    pickSelectOption(within(panel).getByLabelText('الترتيب'), 'price_asc');
     fireEvent.click(within(panel).getByRole('button', { name: /عرض النتائج/ }));
 
     expect(await screen.findByText('لا توجد قطع معروضة حالياً')).toBeInTheDocument();
@@ -369,10 +375,10 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     renderAt('/favorites', <FavoritesPage />);
     expect(await screen.findByText('المنطقة: سيلة الحارثية')).toBeInTheDocument();
 
-    const townSelect = screen.getByLabelText('المنطقة') as HTMLSelectElement;
-    expect(Array.from(townSelect.options).map((o) => o.textContent)).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
+    const townSelect = screen.getByLabelText('المنطقة');
+    expect(selectOptionTexts(townSelect)).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
 
-    fireEvent.change(townSelect, { target: { value: OTHER_TOWN } });
+    pickSelectOption(townSelect, OTHER_TOWN);
     // "Other" without a name must not become an alert for every town.
     fireEvent.click(screen.getByRole('button', { name: 'حفظ البحث للتنبيهات' }));
     expect(await screen.findByText('اكتب اسم المنطقة أو اختر كل المناطق.')).toBeInTheDocument();

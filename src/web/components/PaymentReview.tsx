@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { PaymentDecision } from '@web/components/PaymentDecision';
 import { PaymentHistory } from '@web/components/PaymentHistory';
-import { Badge, Button, Card, Money } from '@web/components/ui';
+import { Badge, Card, Money } from '@web/components/ui';
 import { formatPalestineDateTime } from '@web/lib/formatters';
 import { apiFetch } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
@@ -73,15 +72,9 @@ export function PaymentReview({ userId, canDecide }: { userId: string; canDecide
 
   return (
     <Card id="payment-review" aria-labelledby="payment-review-title" className="scroll-mt-28 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="payment-review-title" className="text-heading font-semibold text-ink">
-          دفعات تحتاج إلى مراجعة
-        </h2>
-        <Button variant="ghost" size="sm" onClick={() => queue.refetch()} disabled={queue.isFetching}>
-          <RefreshCw className={`size-4 ${queue.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
-          تحديث
-        </Button>
-      </div>
+      <h2 id="payment-review-title" className="text-heading font-semibold text-ink">
+        دفعات تحتاج إلى مراجعة
+      </h2>
       <ErrorBanner message={queue.error?.message} />
       {queue.data?.items.length === 0 && <p className="text-caption text-ink-muted">لا توجد دفعات معلّقة.</p>}
       <div className="space-y-3">

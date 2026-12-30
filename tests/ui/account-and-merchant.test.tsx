@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountHub } from '../../src/web/components/auth/AccountHub';
@@ -64,14 +64,11 @@ describe('AccountHub and Layout deduplication', () => {
     expect(rail.className.split(/\s+/)).toContain('lg:flex');
 
     const cardNav = screen.getByRole('navigation', { name: 'خدمات حسابي' });
-    const sellItem = cardNav.querySelector('a[href="/sell"]')?.closest('li');
-    const mineItem = cardNav.querySelector('a[href="/my-listings"]')?.closest('li');
-    const statementItem = cardNav.querySelector('a[href="/statement"]')?.closest('li');
-    const notifLink = cardNav.querySelector('a[href="/notifications"]');
-    expect(sellItem?.className).not.toContain('lg:hidden');
-    expect(mineItem?.className).not.toContain('lg:hidden');
-    expect(statementItem?.className).toContain('lg:hidden');
-    expect(notifLink).toHaveTextContent('3');
+    expect(cardNav.className.split(/\s+/)).toContain('lg:hidden');
+    expect(cardNav.querySelector('a[href="/sell"]')).toBeNull();
+    expect(cardNav.querySelector('a[href="/my-listings"]')).toBeTruthy();
+    expect(cardNav.querySelector('a[href="/statement"]')).toBeTruthy();
+    expect(cardNav.querySelector('a[href="/notifications"]')).toHaveTextContent('3');
     unmount();
 
     render(
@@ -87,8 +84,9 @@ describe('AccountHub and Layout deduplication', () => {
     );
 
     const otherRail = await screen.findByRole('navigation', { name: 'خدمات الحساب' });
-    expect(otherRail.className.split(/\s+/)).not.toContain('hidden');
-    expect(otherRail.className.split(/\s+/)).toContain('flex');
+    expect(otherRail.className.split(/\s+/)).toContain('hidden');
+    expect(otherRail.className.split(/\s+/)).toContain('lg:flex');
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'حسابي' })).toHaveAttribute('href', '/auth');
   });
 });
 
@@ -102,7 +100,7 @@ describe('MerchantApplicationCard progressive disclosure', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: 'هل تملك محلاً في جنين؟' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'هل تملك محلاً تجارياً؟' })).toBeInTheDocument();
     const toggle = screen.getByRole('button', { expanded: false });
     expect(screen.queryByLabelText('اسم المحل بالمنصة')).not.toBeInTheDocument();
 

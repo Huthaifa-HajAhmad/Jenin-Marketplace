@@ -10,7 +10,7 @@ export function BrandHero() {
       <BrandMark className="size-16 drop-shadow-[0_10px_18px_rgb(0_0_0/0.25)]" />
       <div>
         <p className="text-title font-bold">{APP_SHORT_NAME_AR}</p>
-        <p className="text-subhead text-white/85">ملابس من أهالي جنين ومحلاتها</p>
+        <p className="text-subhead text-white/85">من الناس لكل الناس، اعرض ما تملك بسهولة!</p>
       </div>
     </>
   );

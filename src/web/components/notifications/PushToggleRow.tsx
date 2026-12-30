@@ -32,11 +32,25 @@ function isPushSupported(): boolean {
   );
 }
 
-async function enableBrowserPush(publicKey: string): Promise<string> {
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') {
-    throw new Error('لم يتم منح إذن الإشعارات في المتصفح.');
-  }
+function isIosNeedsInstall(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIpadDesktopMode = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const isIos = /iPad|iPhone|iPod/.test(ua) || isIpadDesktopMode;
+  const standalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    Boolean((navigator as { standalone?: boolean }).standalone);
+  return isIos && !standalone;
+}
+
+const DENIED_HELP_AR =
+  'الإشعارات محظورة من إعدادات المتصفح. افتح إعدادات الموقع من أيقونة القفل بجانب العنوان واسمح بالإشعارات، ثم أعد المحاولة.';
+const DISMISSED_HELP_AR = 'لم يُمنح الإذن بعد. اضغط المفتاح مرة أخرى واختر «سماح».';
+
+async function enableBrowserPush(publicKey: string, permPromise: Promise<NotificationPermission>): Promise<string> {
+  const permission = await permPromise;
+  if (permission === 'denied') throw new Error(DENIED_HELP_AR);
+  if (permission !== 'granted') throw new Error(DISMISSED_HELP_AR);
   const registration = await navigator.serviceWorker.ready;
   let subscription = await registration.pushManager.getSubscription();
   if (subscription && !sameApplicationServerKey(subscription, publicKey)) {
@@ -74,8 +88,12 @@ async function disableBrowserPush(): Promise<null> {
 export function PushToggleRow({ userId }: { userId: string | null }) {
   const qc = useQueryClient();
   const supported = isPushSupported();
+  const iosNeedsInstall = isIosNeedsInstall();
   const [browserChecked, setBrowserChecked] = useState(!supported);
   const [browserSub, setBrowserSub] = useState<PushSubscription | null>(null);
+  const [permission, setPermission] = useState<NotificationPermission>(() =>
+    typeof Notification === 'undefined' ? 'default' : Notification.permission,
+  );
 
   useEffect(() => {
     if (!supported) return;
@@ -98,12 +116,17 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
   const config = useQuery({
     queryKey: ['push-config', userId, browserEndpoint ?? null],
     queryFn: () => fetchPushConfig(browserEndpoint),
-    enabled: Boolean(userId) && supported && browserChecked,
+    enabled: Boolean(userId) && (supported ? browserChecked : iosNeedsInstall),
   });
 
   const toggle = useMutation({
-    mutationFn: async (next: boolean) => {
-      if (next) return enableBrowserPush(config.data!.publicKey!);
+    mutationFn: async (input: { next: boolean; permPromise?: Promise<NotificationPermission> }) => {
+      if (input.next) {
+        const permPromise = input.permPromise ?? Promise.resolve(Notification.permission);
+        const result = await permPromise;
+        setPermission(result);
+        return enableBrowserPush(config.data!.publicKey!, Promise.resolve(result));
+      }
       return disableBrowserPush();
     },
     onSuccess: async () => {
@@ -113,12 +136,23 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
     },
   });
 
-  if (!supported || !config.data?.enabled || !config.data.publicKey) {
+  if (!config.data?.enabled || !config.data.publicKey) {
+    return null;
+  }
+  if (iosNeedsInstall) {
+    return (
+      <p className="py-3 text-caption text-ink-muted">
+        على آيفون: اختر «مشاركة ← إضافة إلى الشاشة الرئيسية» لتفعيل إشعارات الجهاز الفورية.
+      </p>
+    );
+  }
+  if (!supported) {
     return null;
   }
 
   const keyMatches = !browserSub || sameApplicationServerKey(browserSub, config.data.publicKey);
   const isChecked = Boolean(browserSub && keyMatches && config.data.isCurrentDeviceSubscribed);
+  const alertMessage = toggle.error?.message ?? (permission === 'denied' && !isChecked ? DENIED_HELP_AR : null);
 
   return (
     <div className="space-y-1">
@@ -127,12 +161,18 @@ export function PushToggleRow({ userId }: { userId: string | null }) {
         checked={isChecked}
         disabled={toggle.isPending || config.isPending || !browserChecked}
         onChange={(checked) => {
-          if (!toggle.isPending) toggle.mutate(checked);
+          if (toggle.isPending) return;
+          // Invoke requestPermission synchronously within the tap gesture for mobile Safari/Chrome.
+          const permPromise =
+            checked && Notification.permission === 'default'
+              ? Notification.requestPermission()
+              : undefined;
+          toggle.mutate({ next: checked, permPromise });
         }}
       />
-      {toggle.error && (
+      {alertMessage && (
         <p role="alert" className="pb-2 text-caption text-danger">
-          {toggle.error.message}
+          {alertMessage}
         </p>
       )}
     </div>

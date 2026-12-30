@@ -38,7 +38,8 @@ test('a seller on a small phone sees every error and publishes an item', async (
   await expect.poll(() => isUncovered(page.getByLabel('الحالة'))).toBe(true);
   await checkAccessibility(page);
 
-  await page.getByLabel('الحالة').selectOption('good');
+  await page.getByLabel('الحالة').click();
+  await page.getByRole('option', { name: 'جيد', exact: true }).click();
   await publish.click();
   const title = page.getByLabel('عنوان القطعة');
   await expect(title).toBeFocused();

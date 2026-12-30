@@ -256,7 +256,7 @@ export function selectDonationRecipient(
     const requester = deps.sqlite
       .prepare(
         `SELECT u.phone_verified, u.is_adult_confirmed,
-                (u.role = 'user' AND EXISTS(SELECT 1 FROM google_accounts g WHERE g.user_id = u.id)) AS google_linked
+                ((u.role = 'user' OR u.phone_verified = 1) AND EXISTS(SELECT 1 FROM google_accounts g WHERE g.user_id = u.id)) AS google_linked
          FROM users u WHERE u.id = ?`,
       )
       .get(reqRow.requester_id) as

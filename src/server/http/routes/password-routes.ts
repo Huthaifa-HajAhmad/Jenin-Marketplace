@@ -42,11 +42,15 @@ export function registerPasswordRoutes(app: Hono, deps: AppDependencies): void {
     setSessionCookie(c, deps, rawToken);
     const user = getUserBySessionToken(deps.db, rawToken, now)!;
     const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
-    const googleLinkOutcome = pendingToken && deps.config?.googleClientId
-      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, user, Boolean(deps.config?.inviteOnly), now)
+    const confirmId = parsed.data.linkPendingGoogleConfirmation;
+    const canLink = Boolean(pendingToken && deps.config?.googleClientId && confirmId);
+    const googleLinkOutcome = canLink
+      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, user, Boolean(deps.config?.inviteOnly), now, {
+          expectedConfirmationId: confirmId,
+        })
       : 'none';
     if (pendingToken) {
-      if (!deps.config?.googleClientId) deletePendingGoogleLink(deps.sqlite, pendingToken);
+      if (!canLink) deletePendingGoogleLink(deps.sqlite, pendingToken);
       deleteCookie(c, PENDING_GOOGLE_COOKIE, { path: '/api/auth', secure: resolveCookieSecure(c, deps) });
     }
     return c.json({

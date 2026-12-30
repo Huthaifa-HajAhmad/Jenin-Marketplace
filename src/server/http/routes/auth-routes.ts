@@ -115,9 +115,20 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
 
     const now = (deps.now ?? (() => new Date()))();
     const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
-    const canLinkPending = Boolean(pendingToken && deps.config?.googleClientId && parsed.data.linkPendingGoogle === true);
+    const confirmId = parsed.data.linkPendingGoogleConfirmation;
+    const wantsLink = result.user.role === 'user'
+      ? Boolean(confirmId || parsed.data.linkPendingGoogle === true)
+      : Boolean(confirmId);
+    const canLinkPending = Boolean(pendingToken && deps.config?.googleClientId && wantsLink);
     const googleLinkOutcome = canLinkPending
-      ? consumeAndApplyPendingGoogleLink(deps.sqlite, pendingToken, result.user, Boolean(deps.config?.inviteOnly), now)
+      ? consumeAndApplyPendingGoogleLink(
+          deps.sqlite,
+          pendingToken,
+          result.user,
+          Boolean(deps.config?.inviteOnly),
+          now,
+          confirmId ? { expectedConfirmationId: confirmId } : undefined,
+        )
       : 'none';
     if (pendingToken) {
       if (!canLinkPending) deletePendingGoogleLink(deps.sqlite, pendingToken);
@@ -160,7 +171,11 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
     if (textError) return c.json({ error: textError }, 400);
     const saved = saveProfile(deps.db, user.id, parsed.data);
     const pendingToken = getCookie(c, PENDING_GOOGLE_COOKIE);
-    const canLinkPending = Boolean(pendingToken && deps.config?.googleClientId && parsed.data.linkPendingGoogle === true);
+    const confirmId = parsed.data.linkPendingGoogleConfirmation;
+    const wantsLink = saved.role === 'user'
+      ? Boolean(confirmId || parsed.data.linkPendingGoogle === true)
+      : Boolean(confirmId);
+    const canLinkPending = Boolean(pendingToken && deps.config?.googleClientId && wantsLink);
     const googleLinkOutcome = canLinkPending
       ? consumeAndApplyPendingGoogleLink(
           deps.sqlite,
@@ -168,6 +183,7 @@ export function registerAuthRoutes(app: Hono, deps: AppDependencies): void {
           saved,
           Boolean(deps.config?.inviteOnly),
           (deps.now ?? (() => new Date()))(),
+          confirmId ? { expectedConfirmationId: confirmId } : undefined,
         )
       : 'none';
     if (pendingToken) {

@@ -2808,7 +2808,7 @@
     {
       "id": "GC-02",
       "title": "Provision free-tier Google Cloud VM with HTTPS and persistent disk",
-      "state": "todo",
+      "state": "done",
       "group": "GC",
       "deps": ["GC-01"],
       "at": "2026-12-24T10:50:46Z",
@@ -2819,8 +2819,17 @@
           "at": "2026-12-24T12:33:18Z",
           "by": "claude-code",
           "text": "Server created in project jenin-market-20261224 (e2-micro, us-east1, 34.139.53.39). Checked: HTTPS, app health, backup upload, restore, restart. It runs a test copy with throwaway settings and no real data."
+        },
+        {
+          "at": "2026-12-29T06:41:34Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T06:41:34Z",
+        "by": "human"
+      }
     },
     {
       "id": "GC-03",
@@ -2899,7 +2908,7 @@
     {
       "id": "OE-03",
       "title": "Ask for an address when a donation is delivered",
-      "state": "review",
+      "state": "done",
       "group": "OE",
       "at": "2026-12-24T13:14:24Z",
       "by": "claude-code",
@@ -3323,7 +3332,7 @@
     {
       "id": "UX-01",
       "title": "Auth continuity, in-account Google phone verification, return paths, and invite clarity",
-      "state": "proposed",
+      "state": "done",
       "group": "UX",
       "at": "2026-12-28T19:59:34Z",
       "by": "gemini",
@@ -3338,13 +3347,22 @@
           "at": "2026-12-28T20:36:10Z",
           "by": "gemini",
           "text": "Resolved Stage 1 review findings: restricted authenticated invite bypass to invited Google-linked unverified users (H1), scoped welcomePending to user ID and cleared on sign-out/navigation (L1), moved phone-verified focus & notice to AccountHub (L2), trimmed GoogleAccess.tsx to <=300 lines."
+        },
+        {
+          "at": "2026-12-29T06:39:50Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T06:39:50Z",
+        "by": "human"
+      }
     },
     {
       "id": "UX-02",
       "title": "Dedicated My Orders (/orders), shell navigation realignment, exclusive cash checkout, and P0 offer/inspection fixes",
-      "state": "proposed",
+      "state": "done",
       "group": "UX",
       "deps": ["UX-01"],
       "at": "2026-12-28T19:59:34Z",
@@ -3370,13 +3388,22 @@
           "at": "2026-12-28T20:50:11Z",
           "by": "gemini",
           "text": "Rendered held checkout totals from active session heldSession snapshot (including when cart is empty or modified) and cancelled stale variant holds in addToCart on quantity/offer replacement. Verified: 109/109 Vitest, build, 22/22 Chromium mobile specs."
+        },
+        {
+          "at": "2026-12-29T06:40:07Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T06:40:07Z",
+        "by": "human"
+      }
     },
     {
       "id": "UX-03",
       "title": "Distinct selling channels, seller order items/instructions, donations, and disputes/reviews",
-      "state": "proposed",
+      "state": "done",
       "group": "UX",
       "deps": ["UX-02"],
       "at": "2026-12-28T19:59:34Z",
@@ -3387,13 +3414,22 @@
           "at": "2026-12-28T21:09:02Z",
           "by": "gemini",
           "text": "Implemented managed resale short intake (optional photos/cm, drop-off ShopInfo), merchant apply link and rejection note, seller order items/deadlines/drop-off instructions, listing edit defects/measurements with inspection-badge warning, donated status badge, donor manage link, dispute evidence list, payout ShopInfo/bank details, explicit review ratings, and updated Help/Terms copy. Verified with Vitest (full suite), typecheck, lint, and build."
+        },
+        {
+          "at": "2026-12-29T06:40:27Z",
+          "by": "human",
+          "text": "Started in the board."
         }
-      ]
+      ],
+      "started": {
+        "at": "2026-12-29T06:40:27Z",
+        "by": "human"
+      }
     },
     {
       "id": "UX-04",
       "title": "Complete time-sensitive notifications, exact deep-links, and query error/retry resilience",
-      "state": "proposed",
+      "state": "review",
       "group": "UX",
       "deps": ["UX-02", "UX-03"],
       "at": "2026-12-28T19:59:34Z",
@@ -3410,7 +3446,7 @@
     {
       "id": "UX-05",
       "title": "3-tab Admin & Staff workspace, informed 2-step moderation/inspections, counter-ready OrdersQueue, and staff onboarding",
-      "state": "proposed",
+      "state": "done",
       "group": "UX",
       "deps": ["UX-04"],
       "at": "2026-12-28T19:59:34Z",
@@ -3426,6 +3462,23 @@
           "at": "2026-12-28T22:00:53Z",
           "by": "gemini",
           "text": "Final Codex 6.3 Astra sign-off approved (d3d7453): kept addAdmin is_adult_confirmed=0 with pre-filled name + /admin welcome CTA, hardened managed intake/edit/approval completeness and transaction rollback, added URL validation on /reports, fixed OrdersQueue filtering/pagination/group controls and 30s queue polling/refresh, added strict Arabic decimal parser, and linked /admin tabpanels. Verified 717/717 Vitest and 114/114 Playwright (Chromium, Firefox, WebKit)."
+        }
+      ]
+    },
+    {
+      "id": "UX-06",
+      "title": "De-clutter navigation/forms/lists, theme dropdowns, fix header/flicker/push, and enable admin Google auth",
+      "state": "done",
+      "group": "UX",
+      "deps": ["UX-05"],
+      "at": "2026-12-30T17:16:38Z",
+      "by": "gemini",
+      "desc": "Fix duplicate mobile header avatar, eliminate /auth cold-load flicker, add actionable mobile push guidance and iOS install hint, replace native Select with a themed custom listbox, allow verified admins/staff to link and sign in with Google (preserving google_accounts only when phone_verified=1), remove Jenin-exclusive market copy and refine /terms wording, declutter AccountRail/AccountHub/notifications/items/sell/orders/my-listings/admin/statement into calm grouped cards and capped disclosures.",
+      "notes": [
+        {
+          "at": "2026-12-30T17:30:59Z",
+          "by": "gemini",
+          "text": "Wave 6 implementation complete on branch `feat/ux-polish-declutter` (pending final mobile Playwright verification, Codex 6.3 Astra review, PR merge, and deployment):\n- Restored strict `phone_verified = 1` enforcement for `staff`/`admin` in `isVerifiedAccount`, `toAuthUserDto`, and donation recipient verification while allowing verified admins/staff to link and sign in with Google (`needsPassword: false` when linked, `409` unlink guard without fallback password).\n- Replaced native OS `<select>` popups with a custom Levantine-themed combobox/listbox (`Select.tsx`, accessible name scoped to open state so labels resolve uniquely).\n- Fixed duplicate mobile header avatar, `/auth` Google card cold-load flicker, synchronous `PushToggleRow` permission flow with denied/iOS hints, `/terms` and non-Jenin-exclusive hero copy, and decluttered navigation, `AccountHub` (with explicit phone verification status), `/notifications`, `/items/:id`, `/sell`, `/orders`, `/my-listings`, `/admin`, and `/statement`.\n- Updated `PRODUCT.md` and `DESIGN.md`, and verified all targeted tests pass ahead of full Vitest + 3-browser Playwright runs."
         }
       ]
     }

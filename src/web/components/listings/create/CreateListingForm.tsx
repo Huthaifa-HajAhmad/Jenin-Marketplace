@@ -14,7 +14,7 @@ import { PublishButton } from '@web/components/listings/create/PublishButton';
 import { TownField } from '@web/components/listings/create/TownField';
 import type { CreateListingForm as FormState } from '@web/components/listings/create/use-create-listing';
 import { Notice } from '@web/components/listings/Notice';
-import { Button, PageTitle, Segmented } from '@web/components/ui';
+import { Button, Card, Disclosure, PageTitle, Segmented } from '@web/components/ui';
 
 type FieldsProps = { draft: ListingDraft; patch: DraftPatch; errors: DraftErrors };
 
@@ -60,51 +60,63 @@ function OptionalQuestions({ isSale, ...fields }: FieldsProps & { isSale: boolea
   );
 }
 
-/** The new-listing form: what publishing needs first, then what can stay empty. */
+/** The new-listing form split into 3 calm cards: type/photos, details, and price/delivery. */
 export function CreateListingForm({ form, isShop }: { form: FormState; isShop: boolean }) {
   const { draft, patch, submit, errors } = form;
   const fields = { draft, patch, errors };
   const isManaged = form.isSale && draft.serviceMode === 'managed';
+  const hasOptionalErrors = Boolean(errors.estimatedValue || errors.variants);
+  const openOptional = draft.editorMode === 'advanced' || hasOptionalErrors;
 
   return (
-    <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-6 rounded-card bg-surface p-5 shadow-card sm:p-6 lg:col-span-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-4 lg:col-span-8">
+      <Card className="space-y-5">
         <PageTitle icon={PlusCircle}>إضافة قطعة جديدة</PageTitle>
-      </div>
-
-      {form.isRestored && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken py-1 ps-4 pe-1 text-caption text-ink">
-          رجّعنا ما كتبته سابقاً.
-          <Button variant="ghost" size="sm" onClick={form.startOver}>ابدأ من جديد</Button>
-        </div>
-      )}
-
-      <FormSection title="مطلوب للنشر" note={<>كل سؤال بجانبه <span className="font-bold text-danger">*</span> يحتاج إجابة.</>}>
-        <ListingTypeFields draft={draft} patch={patch} isShop={isShop} />
-        {!isShop && form.isSale && (
-          <p className="text-caption text-ink-muted">
-            تملك محلاً في جنين؟{' '}
-            <Link to="/my-listings?applyMerchant=1" className="font-semibold text-ink underline underline-offset-4">
-              قدّم طلب توثيق محل
-            </Link>
-          </p>
+        {form.isRestored && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken py-1 ps-4 pe-1 text-caption text-ink">
+            رجّعنا ما كتبته سابقاً.
+            <Button variant="ghost" size="sm" onClick={form.startOver}>ابدأ من جديد</Button>
+          </div>
         )}
-        <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} optional={isManaged} />
-        <CategoryAndCondition {...fields} />
-        <TitleAndDescription {...fields} />
-        <ColorAndSize {...fields} />
-        {!isManaged && <MeasurementFields {...fields} isRequired />}
-        <DefectFields {...fields} />
-        {form.isSale && <PricingFields {...fields} onPriceTouched={form.markPriceTouched} />}
-        <TownField key={form.resets} area={draft.area} error={errors.area} onChange={(area) => patch({ area })} />
-        <DeliveryOptionCards value={draft.fulfillmentOptions} error={errors.fulfillment} onChange={(fulfillmentOptions) => patch({ fulfillmentOptions })} />
-      </FormSection>
+        <FormSection title="نوع العرض والصور" note={<>كل سؤال بجانبه <span className="font-bold text-danger">*</span> يحتاج إجابة.</>}>
+          <ListingTypeFields draft={draft} patch={patch} isShop={isShop} />
+          {!isShop && form.isSale && (
+            <p className="text-caption text-ink-muted">
+              تملك محلاً تجارياً؟{' '}
+              <Link to="/my-listings?applyMerchant=1" className="font-semibold text-ink underline underline-offset-4">
+                قدّم طلب توثيق محل
+              </Link>
+            </p>
+          )}
+          <PhotoDropzone photos={form.photos} error={errors.photos} onChange={form.setPhotos} optional={isManaged} />
+        </FormSection>
+      </Card>
 
-      <OptionalQuestions {...fields} isSale={form.isSale} />
+      <Card className="space-y-5">
+        <FormSection title="تفاصيل القطعة" note="اكتب وصفاً واضحاً وحالة القطعة لمساعدة المشتري.">
+          <CategoryAndCondition {...fields} />
+          <TitleAndDescription {...fields} />
+          <ColorAndSize {...fields} />
+          {!isManaged && <MeasurementFields {...fields} isRequired />}
+          <DefectFields {...fields} />
+        </FormSection>
+      </Card>
 
-      {form.submitError && <Notice tone="error">{form.submitError}</Notice>}
+      <Card className="space-y-5">
+        <FormSection title="السعر والتسليم" note="حدد السعر وكيف يستلم المشتري القطعة.">
+          {form.isSale && <PricingFields {...fields} onPriceTouched={form.markPriceTouched} />}
+          <TownField key={form.resets} area={draft.area} error={errors.area} onChange={(area) => patch({ area })} />
+          <DeliveryOptionCards value={draft.fulfillmentOptions} error={errors.fulfillment} onChange={(fulfillmentOptions) => patch({ fulfillmentOptions })} />
+        </FormSection>
 
-      <PublishButton hasErrors={form.needsAnswers} isPending={submit.isPending} />
+        <Disclosure label="خيارات إضافية ومتقدمة" defaultOpen={openOptional}>
+          <OptionalQuestions {...fields} isSale={form.isSale} />
+        </Disclosure>
+
+        {form.submitError && <Notice tone="error">{form.submitError}</Notice>}
+
+        <PublishButton hasErrors={form.needsAnswers} isPending={submit.isPending} />
+      </Card>
     </form>
   );
 }

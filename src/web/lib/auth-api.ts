@@ -16,8 +16,10 @@ export interface AuthUser {
   merchantDecisionNote?: string | null;
   shopName: string | null;
   isFlagged: boolean;
-  /** An admin who has not chosen a password yet. */
+  /** An admin who has not chosen a password yet and has no Google account linked. */
   needsPassword?: boolean;
+  /** Whether an admin account has a password set. */
+  hasPassword?: boolean;
 }
 
 export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
@@ -55,7 +57,7 @@ export function requestOtp(phone: string) {
 }
 
 /** An admin's sign-in. The answer is the account, as with a one-time code. */
-export async function passwordSignIn(payload: { phone: string; password: string }) {
+export async function passwordSignIn(payload: { phone: string; password: string; linkPendingGoogleConfirmation?: string }) {
   const result = await apiFetch<Awaited<ReturnType<typeof fetchMe>> & { googleLinkOutcome?: GoogleLinkOutcome }>(
     '/api/auth/password-sign-in',
     { method: 'POST', body: JSON.stringify(payload) },
@@ -105,6 +107,7 @@ export async function verifyOtp(payload: {
   area?: string;
   isAdultConfirmed?: boolean;
   linkPendingGoogle?: boolean;
+  linkPendingGoogleConfirmation?: string;
 }) {
   const result = await apiFetch<{
     user: AuthUser;
@@ -128,6 +131,7 @@ export function saveProfile(payload: {
   area: string;
   isAdultConfirmed: true;
   linkPendingGoogle?: boolean;
+  linkPendingGoogleConfirmation?: string;
 }) {
   return apiFetch<{ user: AuthUser; googleLinkOutcome?: GoogleLinkOutcome }>('/api/auth/profile', {
     method: 'POST',

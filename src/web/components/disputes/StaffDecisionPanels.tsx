@@ -1,6 +1,6 @@
 import { Gavel } from 'lucide-react';
 import type { DisputeRemedy } from '@domain/disputes/rules';
-import { RefundAmountInput, RemedyOptions } from '@web/components/disputes/RemedyFields';
+import { RefundAmountInput, remedyOptions } from '@web/components/disputes/RemedyFields';
 import type { AppealOutcome, AppealResolution, StaffDecision } from '@web/components/disputes/use-staff-actions';
 import { Button, Field, Select, Textarea } from '@web/components/ui';
 
@@ -39,7 +39,7 @@ export function StaffDecisionPanel({ decision, canOverrideWindow }: { decision: 
           value={decision.decidedRemedy}
           onChange={(e) => decision.setDecidedRemedy(e.target.value as DisputeRemedy)}
         >
-          <RemedyOptions />
+          {remedyOptions()}
         </Select>
         <RefundAmountInput
           remedy={decision.decidedRemedy}
@@ -90,7 +90,7 @@ function AppealChoices({ resolution }: { resolution: AppealResolution }) {
         value={resolution.appealFinalRemedy}
         onChange={(e) => resolution.setAppealFinalRemedy(e.target.value as DisputeRemedy)}
       >
-        <RemedyOptions />
+        {remedyOptions()}
       </Select>
     </div>
   );

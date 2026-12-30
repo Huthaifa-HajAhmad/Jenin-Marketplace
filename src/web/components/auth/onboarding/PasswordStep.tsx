@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { MIN_PASSWORD_LENGTH } from '@shared/contracts/password';
+import { GoogleAccess } from '@web/components/auth/GoogleAccess';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { SentTo } from '@web/components/auth/onboarding/ConfirmStep';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
+import { PendingGoogleConfirmCard } from '@web/components/auth/onboarding/PendingGoogleConfirmCard';
 import { PasswordInput } from '@web/components/auth/PasswordInput';
 import { useEnterAccount } from '@web/components/auth/use-enter-account';
 import { useEndSession } from '@web/components/auth/use-end-session';
 import type { SignInState } from '@web/components/auth/use-sign-in';
 import { Button, Field } from '@web/components/ui';
 import { choosePassword, passwordSignIn, type AuthUser } from '@web/lib/api';
+import type { PendingGoogleState } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
 
 export function KeyHero() {
@@ -21,13 +24,28 @@ export function KeyHero() {
   );
 }
 
-/** Step 2 for an admin: their own password, instead of a WhatsApp message. */
-export function PasswordStep({ s }: { s: SignInState }) {
+/** Step 2 for an admin: their own password, with explicit opt-in before linking any pending Google account. */
+export function PasswordStep({
+  s,
+  pendingGoogle = null,
+  onCancelPendingGoogle,
+}: {
+  s: SignInState;
+  pendingGoogle?: PendingGoogleState | null;
+  onCancelPendingGoogle?: () => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
+  const confirmationId = pendingGoogle?.confirmationId;
+  const confirmGoogleLink = s.confirmGoogleLink;
   const enterAccount = useEnterAccount();
   const signIn = useMutation({
-    mutationFn: () => passwordSignIn({ phone: s.phone, password }),
+    mutationFn: () =>
+      passwordSignIn({
+        phone: s.phone,
+        password,
+        ...(confirmGoogleLink && confirmationId ? { linkPendingGoogleConfirmation: confirmationId } : {}),
+      }),
     onSuccess: enterAccount,
     onError: () => input.current?.select(),
   });
@@ -43,6 +61,18 @@ export function PasswordStep({ s }: { s: SignInState }) {
       <StepHeading title={<label htmlFor="admin-password">كلمة السر</label>}>
         <SentTo s={s} />
       </StepHeading>
+      {pendingGoogle?.confirmationId && (
+        <PendingGoogleConfirmCard
+          pendingGoogle={pendingGoogle}
+          checked={confirmGoogleLink}
+          onChange={s.setConfirmGoogleLink}
+          onCancel={() => {
+            s.setConfirmGoogleLink(false);
+            onCancelPendingGoogle?.();
+          }}
+          checkboxLabel="ربط حساب Google هذا بحساب الإدارة"
+        />
+      )}
       {/* Password managers save the password together with this number. */}
       <input type="text" autoComplete="username" value={s.phone} readOnly hidden />
       <div className="mt-6">
@@ -73,7 +103,7 @@ export function ChoosePasswordStep({ user }: { user: AuthUser }) {
   const canSave = password.length >= MIN_PASSWORD_LENGTH;
   const save = useMutation({
     mutationFn: () => choosePassword({ password }),
-    onSuccess: () => qc.setQueryData(queryKeys.me(), (old: object | undefined) => ({ ...old, user: { ...user, needsPassword: false } })),
+    onSuccess: () => qc.setQueryData(queryKeys.me(), (old: object | undefined) => ({ ...old, user: { ...user, needsPassword: false, hasPassword: true } })),
   });
   const end = useEndSession();
   return (
@@ -85,7 +115,8 @@ export function ChoosePasswordStep({ user }: { user: AuthUser }) {
           if (canSave && !save.isPending) save.mutate();
         }}
       >
-        <StepHeading title="اختر كلمة سر">في المرة القادمة تدخل برقمك وكلمة السر فقط.</StepHeading>
+        <StepHeading title="اختر كلمة سر">في المرة القادمة تدخل برقمك وكلمة السر أو بحساب Google.</StepHeading>
+        <div className="mt-4"><GoogleAccess link /></div>
         <Field label="كلمة السر الجديدة" hint={`${MIN_PASSWORD_LENGTH} أحرف على الأقل، من دون رقم هاتفك.`} className="mt-5">
           {(control) => <PasswordInput {...control} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>

@@ -1,7 +1,7 @@
 import { MessageSquare } from 'lucide-react';
 import { DISPUTE_REMEDY_LABELS_AR, type DisputeRemedy } from '@domain/disputes/rules';
 import { DisputeEvidenceList } from '@web/components/disputes/DisputeCaseOverview';
-import { RefundAmountInput, RemedyOptions } from '@web/components/disputes/RemedyFields';
+import { RefundAmountInput, remedyOptions } from '@web/components/disputes/RemedyFields';
 import type { AppealDraft, ResponseDraft } from '@web/components/disputes/use-party-actions';
 import { Button, Field, Money, Select, Textarea } from '@web/components/ui';
 import type { DisputeResponseDto } from '@web/lib/disputes-api';
@@ -84,7 +84,7 @@ function ProposalFields({ draft }: { draft: ResponseDraft }) {
         value={draft.proposedRemedy}
         onChange={(e) => draft.setProposedRemedy(e.target.value as DisputeRemedy)}
       >
-        <RemedyOptions includeDismissed={false} />
+        {remedyOptions(false)}
       </Select>
       <RefundAmountInput
         remedy={draft.proposedRemedy}

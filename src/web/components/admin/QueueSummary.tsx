@@ -4,26 +4,24 @@ export interface QueueChip {
   count: number;
 }
 
-/** Sticky row of counters; each one jumps to its section on the page. */
+/** Sticky row of actionable counters; empty queues stay hidden. */
 export function QueueSummary({ chips }: { chips: readonly QueueChip[] }) {
+  const active = chips.filter((chip) => chip.count > 0);
+  if (active.length === 0) return null;
   return (
     <nav
       aria-label="ملخص الطوابير"
       className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-1 overflow-x-auto [scrollbar-width:none] bg-canvas/90 px-1 py-2 backdrop-blur"
     >
       <ul className="flex list-none gap-2 p-0">
-        {chips.map((chip) => (
+        {active.map((chip) => (
           <li key={chip.id} className="shrink-0">
             <a
               href={`#${chip.id}`}
               className="inline-flex h-9 items-center gap-2 rounded-full bg-surface ps-3.5 pe-2 text-caption font-medium whitespace-nowrap text-ink no-underline shadow-card hover:bg-sunken"
             >
               {chip.label}
-              <span
-                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-micro font-semibold tabular-nums ${
-                  chip.count > 0 ? 'bg-accent text-white' : 'bg-sunken text-ink-muted'
-                }`}
-              >
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-micro font-semibold tabular-nums text-white">
                 {chip.count}
               </span>
             </a>

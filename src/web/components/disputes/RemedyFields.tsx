@@ -1,18 +1,14 @@
 import { DISPUTE_REMEDIES, DISPUTE_REMEDY_LABELS_AR, isRefundRemedy, type DisputeRemedy } from '@domain/disputes/rules';
 import { Input } from '@web/components/ui';
 
-/** The <option> list of remedies. A party cannot ask for "dismissed"; only staff can decide it. */
-export function RemedyOptions({ includeDismissed = true }: { includeDismissed?: boolean }) {
+/** Direct `<option>` nodes for dispute remedies so custom Select inspects them cleanly. */
+export function remedyOptions(includeDismissed = true) {
   const remedies = includeDismissed ? DISPUTE_REMEDIES : DISPUTE_REMEDIES.filter((r) => r !== 'dismissed');
-  return (
-    <>
-      {remedies.map((r) => (
-        <option key={r} value={r}>
-          {DISPUTE_REMEDY_LABELS_AR[r]}
-        </option>
-      ))}
-    </>
-  );
+  return remedies.map((r) => (
+    <option key={r} value={r}>
+      {DISPUTE_REMEDY_LABELS_AR[r]}
+    </option>
+  ));
 }
 
 /** The shekel amount box, shown only for refund remedies. A partial refund always needs an amount. */

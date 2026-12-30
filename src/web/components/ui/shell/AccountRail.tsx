@@ -38,25 +38,22 @@ function RailLink({ item, index, active, count }: { item: NavItem; index: number
 }
 
 /**
- * Account services: a horizontally scrolling rail below 1024px and a sticky
- * sidebar on the inline-start side (the right in Arabic) from 1024px up.
+ * Account services sidebar shown on desktop (1024px+). On mobile, subpages show a
+ * compact back link to /auth instead of duplicating a horizontal pill rail.
  */
 export function AccountRail({
   counts,
   isStaff,
-  hideOnMobile = false,
 }: {
   counts: NavCountsDto | undefined;
   isStaff: boolean;
-  hideOnMobile?: boolean;
 }) {
   const { pathname } = useLocation();
   const items = ACCOUNT_NAV.filter((item) => isStaff || !item.staffOnly);
-  const visibility = hideOnMobile ? 'hidden lg:flex' : 'flex';
   return (
     <nav
       aria-label="خدمات الحساب"
-      className={`-mx-4 mb-4 ${visibility} snap-x gap-1 overflow-x-auto px-4 pb-1 [scroll-padding-inline:1rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top))] lg:mx-0 lg:mb-0 lg:flex-col lg:overflow-visible lg:px-0`}
+      className="hidden lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top))] lg:flex lg:flex-col lg:gap-1"
     >
       {items.map((item, index) => (
         <RailLink

@@ -21,7 +21,7 @@ function WhatsappShareLink({ message }: { message: string }) {
 /** The freshly issued invitation link with one-tap copy, share and WhatsApp buttons. */
 export function InviteShareBox({ inviteUrl }: { inviteUrl: string }) {
   const [copyState, setCopyState] = useState<CopyState>('idle');
-  const message = `دعوة للانضمام إلى سوق جنين للملابس: ${inviteUrl}`;
+  const message = `دعوة للانضمام إلى سوق جنين — من الناس لكل الناس: ${inviteUrl}`;
   const canShare = typeof navigator.share === 'function';
 
   function copy() {

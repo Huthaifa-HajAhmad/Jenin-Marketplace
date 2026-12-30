@@ -59,11 +59,11 @@ export const DOCK_NAV: readonly NavItem[] = [
  * "كشف الحساب" and "التبرعات" come first so they are visible without scrolling at 320px.
  */
 export const ACCOUNT_NAV: readonly NavItem[] = [
+  { to: '/my-listings', label: 'إعلاناتي', icon: Layers },
   { to: '/statement', label: 'كشف الحساب', icon: Wallet },
   { to: '/donations', label: 'التبرعات', icon: HeartHandshake },
   { to: '/favorites', label: 'المفضلة', icon: Heart },
   { to: '/notifications', label: 'الإشعارات', icon: Bell, count: 'notifications' },
-  { to: '/messages', label: 'الرسائل', icon: MessageCircle, count: 'messages' },
   { to: '/disputes', label: 'الإرجاع والشكاوى', icon: Scale, count: 'disputes' },
   { to: '/reviews', label: 'التقييمات', icon: Star },
   { to: '/help', label: 'المساعدة', icon: CircleHelp },

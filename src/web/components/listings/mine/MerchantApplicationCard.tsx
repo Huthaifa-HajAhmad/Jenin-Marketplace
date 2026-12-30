@@ -23,7 +23,7 @@ function CardHeading() {
   return (
     <h2 id="merchant-application-title" className="flex items-center gap-2 text-heading font-bold text-ink">
       <Store className="size-5 shrink-0 text-accent" aria-hidden="true" />
-      هل تملك محلاً في جنين؟
+      هل تملك محلاً تجارياً؟
     </h2>
   );
 }

@@ -5,6 +5,7 @@ import { BrandMark } from '@web/components/ui/BrandMark';
 import { AccountMenu, AvatarInitial } from '@web/components/ui/shell/AccountMenu';
 import { CountBadge } from '@web/components/ui/shell/CountBadge';
 import type { AuthUser } from '@web/lib/api';
+import { cn } from '@web/lib/cn';
 import { formatDeadlineCountdown } from '@web/lib/formatters';
 import { APP_SHORT_NAME_AR, HEADER_NAV, isNavItemActive, navCount, type NavItem } from '@web/lib/navigation';
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
@@ -12,7 +13,7 @@ import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useCheckoutHold } from '@web/lib/use-shell';
 
 const PILL_CLASS =
-  'inline-flex h-11 items-center gap-2 rounded-full ps-1.5 pe-3 text-subhead font-medium text-ink no-underline transition-[background-color] duration-150 hover:bg-sunken';
+  'h-11 items-center gap-2 rounded-full ps-1.5 pe-3 text-subhead font-medium text-ink no-underline transition-[background-color] duration-150 hover:bg-sunken';
 const ICON_BTN_CLASS =
   'relative flex size-11 max-sm:size-[44px] shrink-0 items-center justify-center rounded-full text-ink transition-[background-color] duration-150 hover:bg-sunken aria-[current=page]:bg-sunken';
 
@@ -106,7 +107,7 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
       <Link to="/auth" aria-label="حسابي" className="flex size-[44px] shrink-0 items-center justify-center rounded-full no-underline hover:bg-sunken sm:hidden">
         <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
       </Link>
-      <Link to="/auth" className={`${PILL_CLASS} hidden max-w-[30vw] sm:inline-flex lg:hidden`}>
+      <Link to="/auth" className={cn(PILL_CLASS, 'hidden max-w-[30vw] sm:inline-flex lg:hidden')}>
         <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
         <span className="truncate">{user.aliasName}</span>
       </Link>

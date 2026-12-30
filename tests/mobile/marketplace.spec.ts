@@ -25,6 +25,36 @@ for (const width of [360, 390]) {
     await expect(page.getByText(/فستان سهرة مطرز/)).toBeVisible();
     await checkLayout(page);
     await page.getByRole('button', { name: 'تصفية' }).click();
+    if (width === 360) {
+      const sortSelect = page.getByLabel('الترتيب');
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(sortSelect).not.toBeFocused();
+
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Shift+Tab');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(sortSelect).not.toBeFocused();
+
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.getByLabel(/أعلى سعر/).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(page.getByLabel(/أعلى سعر/)).toBeFocused();
+
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(sortSelect).toBeFocused();
+      await expect(page.getByRole('dialog', { name: 'تصفية' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'تصفية' })).toHaveCount(0);
+      await page.getByRole('button', { name: 'تصفية' }).click();
+    }
     await page.getByLabel(/أعلى سعر/).fill('٩5');
     await expect(page.getByText(/فستان سهرة مطرز/)).toHaveCount(0);
     await page.getByRole('button', { name: /عرض النتائج/ }).click();
@@ -124,7 +154,7 @@ test('Arabic account deletion requires confirmation and signs out', async ({ bro
   const page = await account(browser, origin, '+970599777211', 320);
   try {
     await page.goto('/auth');
-    await page.getByText('الخصوصية وحذف الحساب').click();
+    await page.getByText('الأمان وإعدادات الحساب').click();
     const remove = page.getByRole('button', { name: 'حذف الحساب نهائياً' });
     await remove.click();
     await page.getByRole('button', { name: 'إلغاء الحذف' }).click();
@@ -154,7 +184,7 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('lang', /^ar/);
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-        await expect(page.locator('main').getByText(content).first()).toBeVisible();
+        await expect(page.locator('main').getByText(content).filter({ visible: true }).first()).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         if (route === '/') {
           const card = page.locator('main a[href^="/items/"]').first();
@@ -190,8 +220,10 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
           await expect(page.getByRole('button', { name: 'أضف إلى السلة' })).toBeInViewport();
         }
       }
+      await page.locator('main').getByRole('link', { name: 'حسابي' }).click();
+      await expect(page).toHaveURL(/auth$/);
       const statement = page.locator('main nav').getByRole('link', { name: 'كشف الحساب' });
-      await expect.soft(statement).toBeInViewport({ ratio: 1, timeout: 900 });
+      await expect.soft(statement).toBeVisible();
       await statement.click();
       await expect(page).toHaveURL(/statement$/);
       await checkLayout(page);

@@ -75,7 +75,7 @@ export function PhoneStep({
           )}
           <p className="text-caption text-ink-muted">
             {hasInvite
-              ? 'أدخل رقم هاتفك لإكمال الدخول وربط Google تلقائياً.'
+              ? 'أدخل رقم هاتفك للمتابعة وتأكيد ربط حساب Google.'
               : 'إذا كان لديك حساب سابق، أدخل رقم هاتفك لربط Google؛ وإن كانت هذه أول مرة، افتح رابط الدعوة أولاً.'}
           </p>
         </div>

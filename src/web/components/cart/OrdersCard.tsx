@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { ConsolidationChoices } from '@web/components/cart/ConsolidationChoices';
 import { BuyerOrderItem } from '@web/components/cart/BuyerOrderItem';
 import { ShopInfo } from '@web/components/shop/ShopInfo';
-import { Badge, Card } from '@web/components/ui';
+import { Badge, Button, Card, Disclosure } from '@web/components/ui';
 import { fetchConsolidationGroup, type ConsolidationGroupDto, type OrderDto } from '@web/lib/api';
 import {
   CONSOLIDATION_STATUS_LABELS_AR,
@@ -73,43 +74,93 @@ export function OrdersCard({
   onChoiceSaved: () => void;
   onCancelled: () => void;
 }) {
+  const [activeLimit, setActiveLimit] = useState(6);
+  const [finishedLimit, setFinishedLimit] = useState(6);
   const groupIds = [...new Set(orders.map((order) => order.checkoutGroupId))];
+  const isAllFinished = (groupId: string) =>
+    orders.filter((order) => order.checkoutGroupId === groupId).every((o) => o.status === 'completed' || o.status === 'cancelled');
   const isAllCancelled = (groupId: string) =>
     orders.every((order) => order.checkoutGroupId !== groupId || order.status === 'cancelled');
+  const activeGroups = groupIds.filter((g) => !isAllFinished(g));
+  const finishedGroups = groupIds.filter((g) => isAllFinished(g));
+  const highlightedGroupId = highlightOrderId
+    ? orders.find((o) => o.id === highlightOrderId)?.checkoutGroupId ?? null
+    : null;
+  const pickVisible = (groups: readonly string[], limit: number) => {
+    const head = groups.slice(0, limit);
+    return highlightedGroupId && groups.includes(highlightedGroupId) && !head.includes(highlightedGroupId)
+      ? [...head, highlightedGroupId]
+      : head;
+  };
+  const shownActive = pickVisible(activeGroups, activeLimit);
+  const shownFinished = pickVisible(finishedGroups, finishedLimit);
   const groupQueries = useQueries({
     queries: groupIds.map((groupId) => ({
-      enabled: !isAllCancelled(groupId),
+      enabled: !isAllCancelled(groupId) && (shownActive.includes(groupId) || shownFinished.includes(groupId)),
       queryKey: queryKeys.consolidationGroup(userId, groupId),
       queryFn: () => fetchConsolidationGroup(groupId),
     })),
   });
+  const openFinished = Boolean(highlightedGroupId && finishedGroups.includes(highlightedGroupId));
+  const renderGroup = (groupId: string) => {
+    const index = groupIds.indexOf(groupId);
+    const payload = groupQueries[index]?.data;
+    const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
+    return (
+      <div key={groupId} className="space-y-3">
+        {payload?.group && !isAllCancelled(groupId) && (
+          <GroupStatus
+            group={payload.group}
+            parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}
+            onChosen={onChoiceSaved}
+          />
+        )}
+        <ul className="list-none divide-y divide-line p-0">
+          {groupOrders.map((order) => (
+            <BuyerOrderItem key={order.id} order={order} highlighted={highlightOrderId === order.id} onCancelled={onCancelled} />
+          ))}
+        </ul>
+      </div>
+    );
+  };
 
   return (
     <Card aria-labelledby="orders-title" className="space-y-4">
       <h2 id="orders-title" className="text-heading font-semibold text-ink">
-        طلباتي <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
+        سجل الطلبات <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
       </h2>
       {orders.some(awaitsPickup) && <PickupPlace />}
-      {groupIds.map((groupId, index) => {
-        const payload = groupQueries[index]?.data;
-        const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
-        return (
-          <div key={groupId} className="space-y-3">
-            {payload?.group && !isAllCancelled(groupId) && (
-              <GroupStatus
-                group={payload.group}
-                parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}
-                onChosen={onChoiceSaved}
-              />
-            )}
-            <ul className="list-none divide-y divide-line p-0">
-              {groupOrders.map((order) => (
-                <BuyerOrderItem key={order.id} order={order} highlighted={highlightOrderId === order.id} onCancelled={onCancelled} />
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      {activeGroups.length > 0 ? (
+        <>
+          {shownActive.map(renderGroup)}
+          {activeGroups.length > shownActive.length && (
+            <Button variant="secondary" size="sm" onClick={() => setActiveLimit((n) => n + 6)} fullWidthOnMobile>
+              عرض المزيد
+            </Button>
+          )}
+          {finishedGroups.length > 0 && (
+            <Disclosure label={<>طلبات سابقة ومنتهية (<bdi dir="ltr" className="tabular-nums">{finishedGroups.length}</bdi>)</>} defaultOpen={openFinished}>
+              <div className="space-y-3">
+                {shownFinished.map(renderGroup)}
+                {finishedGroups.length > shownFinished.length && (
+                  <Button variant="secondary" size="sm" onClick={() => setFinishedLimit((n) => n + 6)} fullWidthOnMobile>
+                    عرض المزيد
+                  </Button>
+                )}
+              </div>
+            </Disclosure>
+          )}
+        </>
+      ) : (
+        <>
+          {shownFinished.map(renderGroup)}
+          {finishedGroups.length > shownFinished.length && (
+            <Button variant="secondary" size="sm" onClick={() => setFinishedLimit((n) => n + 6)} fullWidthOnMobile>
+              عرض المزيد
+            </Button>
+          )}
+        </>
+      )}
     </Card>
   );
 }

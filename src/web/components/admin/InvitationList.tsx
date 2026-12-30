@@ -67,6 +67,7 @@ function InvitationRowItem({
 export function InvitationList({ userId }: { userId: string | null }) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>('unclaimed');
+  const [limit, setLimit] = useState(6);
   const { data } = useQuery({
     queryKey: [...queryKeys.adminInvitations(), userId],
     queryFn: fetchAdminInvitations,
@@ -95,7 +96,7 @@ export function InvitationList({ userId }: { userId: string | null }) {
         <p className="text-caption text-ink-muted">لا توجد دعوات في هذه القائمة.</p>
       ) : (
         <ul className="list-none divide-y divide-line p-0">
-          {items.map((invitation) => (
+          {items.slice(0, limit).map((invitation) => (
             <InvitationRowItem
               key={invitation.id}
               invitation={invitation}
@@ -104,6 +105,11 @@ export function InvitationList({ userId }: { userId: string | null }) {
             />
           ))}
         </ul>
+      )}
+      {items.length > limit && (
+        <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 10)} fullWidthOnMobile>
+          عرض المزيد
+        </Button>
       )}
       <ErrorBanner message={revoke.error?.message} />
     </div>

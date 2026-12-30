@@ -66,8 +66,8 @@ it('clears the message counter when the conversation is opened', async () => {
   const posted = open('/messages?threadId=thr_1');
   await screen.findByText('Sure?');
   await waitFor(() => expect(posted).toContain('/api/threads/thr_1/read'));
-  const rail = screen.getByRole('navigation', { name: 'خدمات الحساب' });
-  await waitFor(() => expect(within(rail).getByRole('link', { name: 'الرسائل' })).not.toHaveAccessibleDescription());
+  const nav = screen.getByRole('navigation', { name: 'التنقل الرئيسي' });
+  await waitFor(() => expect(within(nav).getByRole('link', { name: 'الرسائل' })).not.toHaveAccessibleDescription());
 });
 
 it('keeps English text and names in their own direction', async () => {

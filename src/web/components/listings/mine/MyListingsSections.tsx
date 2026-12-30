@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Layers, PlusCircle, Shirt } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
@@ -6,7 +7,7 @@ import { SellerListingRow } from '@web/components/listings/mine/SellerListingRow
 import { SellerOrdersSection } from '@web/components/listings/mine/SellerOrdersSection';
 import type { SellerDashboard } from '@web/components/listings/mine/use-seller-dashboard';
 import { SellerOffer } from '@web/components/SellerOffer';
-import { Button, buttonClass, Card, EmptyState, PageTitle } from '@web/components/ui';
+import { Button, buttonClass, Card, Disclosure, EmptyState, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 
 export function MyListingsHeader() {
@@ -24,8 +25,9 @@ export function MyListingsHeader() {
   );
 }
 
-/** The seller's listings, or a loading line, a retry card, or a first-listing prompt. */
+/** The seller's listings, capped at 6 open items with archived/rejected folded cleanly below. */
 export function MyListingsList({ listings }: { listings: SellerDashboard['listings'] }) {
+  const [limit, setLimit] = useState(6);
   const items = listings.data?.items ?? [];
   if (listings.isLoading) return <PageLoading />;
   if (listings.isError) {
@@ -49,9 +51,28 @@ export function MyListingsList({ listings }: { listings: SellerDashboard['listin
       </Card>
     );
   }
+  const active = items.filter((it) => it.moderationStatus !== 'archived' && it.moderationStatus !== 'rejected');
+  const folded = items.filter((it) => it.moderationStatus === 'archived' || it.moderationStatus === 'rejected');
+  const shownActive = active.slice(0, limit);
+  const primary = active.length > 0 ? shownActive : items.slice(0, limit);
+  const hasMore = active.length > 0 ? active.length > shownActive.length : items.length > primary.length;
   return (
     <div className="space-y-3">
-      {items.map((item) => <SellerListingRow key={item.id} listing={item} />)}
+      {primary.map((item) => <SellerListingRow key={item.id} listing={item} />)}
+      {hasMore && (
+        <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
+          عرض المزيد
+        </Button>
+      )}
+      {active.length > 0 && folded.length > 0 && (
+        <Card>
+          <Disclosure label={<>إعلانات مؤرشفة أو مرفوضة (<bdi dir="ltr" className="tabular-nums">{folded.length}</bdi>)</>}>
+            <div className="space-y-3 pt-2">
+              {folded.map((item) => <SellerListingRow key={item.id} listing={item} />)}
+            </div>
+          </Disclosure>
+        </Card>
+      )}
     </div>
   );
 }

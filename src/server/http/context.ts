@@ -67,24 +67,26 @@ export function isVerifiedAccount(sqlite: Database.Database, user: DbUser | null
 }
 
 export function toAuthUserDto(user: DbUser, deps: AppDependencies) {
-  const googleLinked = user.role === 'user' && hasGoogleAccount(deps.sqlite, user.id);
+  const googleLinked = hasGoogleAccount(deps.sqlite, user.id);
+  const hasPassword = Boolean(user.adminPasswordHash);
   return {
     ...(deps.config?.googleClientId && { googleLinked }),
+    ...(user.role === 'admin' && { hasPassword }),
     id: user.id,
     aliasName: user.aliasName,
     area: user.area,
     role: user.role,
     phoneMasked: maskPhoneE164(user.phoneE164),
     phoneVerified: user.phoneVerified,
-    accountVerified: Boolean(user.phoneVerified || googleLinked),
+    accountVerified: Boolean(user.phoneVerified || (user.role === 'user' && googleLinked)),
     isAdultConfirmed: user.isAdultConfirmed,
     isApprovedMerchant: user.isApprovedMerchant,
     merchantApplicationStatus: user.merchantApplicationStatus,
     merchantDecisionNote: user.merchantDecisionNote,
     shopName: user.shopName,
     isFlagged: user.isFlagged,
-    /** Local development signs admins in with a code on the screen, so nobody has to choose a password there. */
-    needsPassword: Boolean(deps.config?.staffWhatsapp) && user.role === 'admin' && !user.adminPasswordHash,
+    /** Admins with a linked Google account or local dev code do not have to choose a password. */
+    needsPassword: Boolean(deps.config?.staffWhatsapp) && user.role === 'admin' && !hasPassword && !(user.phoneVerified && googleLinked),
   };
 }
 

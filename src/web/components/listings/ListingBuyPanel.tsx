@@ -127,7 +127,7 @@ function InspectionAction({ listingId, variant }: { listingId: string; variant: 
         <span>طلب فحص مسبق (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)</span>
       </Button>
       <p className="text-caption text-ink-muted">
-        يفحص فريقنا القطعة بالمحل قبل الشراء. تُستحق رسوم الفحص (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />) عند المطابقة حتى لو تراجعت، ويتحمّلها البائع عند وجود اختلاف جوهري.
+        تُستحق الرسوم (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />) عند المطابقة حتى لو تراجعت، ويتحمّلها البائع عند اختلاف جوهري.
       </p>
       <ActionNotice action={request} success="أُرسل طلب الفحص. تُحجز القطعة بعد تأكيد البائع." />
     </div>
@@ -154,7 +154,25 @@ function OfferAction({ listingId, variantId, userId }: { listingId: string; vari
   );
 }
 
-/** Size, cart, paid inspection and price offer for a buyer viewing someone else's listing. */
+export function ListingSecondaryActions({
+  item,
+  userId,
+  activeVariant,
+}: {
+  item: ListingItemDto;
+  userId: string;
+  activeVariant: ListingVariantDto | undefined;
+}) {
+  if (!activeVariant || (item.serviceMode !== 'self' && !item.isNegotiable)) return null;
+  return (
+    <div className="grid items-start gap-2 sm:auto-cols-fr sm:grid-flow-col">
+      {item.serviceMode === 'self' && <InspectionAction listingId={item.id} variant={activeVariant} />}
+      {item.isNegotiable && <OfferAction listingId={item.id} variantId={activeVariant.id} userId={userId} />}
+    </div>
+  );
+}
+
+/** Size and primary cart action for a buyer viewing someone else's listing. */
 export function ListingBuyPanel({
   item,
   userId,
@@ -177,10 +195,6 @@ export function ListingBuyPanel({
       {variants.length === 1 && !isPlainSingle && <p className="text-subhead font-medium text-ink">{stockLabel(activeVariant)}</p>}
       {/* A new size starts with no message from the previous one. */}
       <CartAction key={activeVariant.id} item={item} variant={activeVariant} userId={userId} />
-      <div className="grid items-start gap-2 sm:auto-cols-fr sm:grid-flow-col">
-        {item.serviceMode === 'self' && <InspectionAction listingId={item.id} variant={activeVariant} />}
-        {item.isNegotiable && <OfferAction listingId={item.id} variantId={activeVariant.id} userId={userId} />}
-      </div>
     </div>
   );
 }

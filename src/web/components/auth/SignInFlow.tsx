@@ -30,7 +30,8 @@ export function SignInFlow() {
   const canClose = meData !== undefined && !meData.inviteOnly;
   const [localPendingGoogle, setLocalPendingGoogle] = useState<PendingGoogleState | null>(() => readPendingGoogleState());
   const pendingGoogle = meData?.pendingGoogle ?? localPendingGoogle;
-  const s = useSignIn({ linkPendingGoogle: Boolean(pendingGoogle) });
+  const pendingConfirmationId = pendingGoogle?.confirmationId;
+  const s = useSignIn({ pendingConfirmationId });
   const { otp } = s;
   const userChosePhoneRef = useRef(false);
   const storyReturnRef = useRef<'intro' | 'phone'>('phone');
@@ -124,6 +125,7 @@ export function SignInFlow() {
   };
   const handleCancelPendingGoogle = () => {
     const wasSignup = view === 'google-profile';
+    s.setConfirmGoogleLink(false);
     clearPendingGoogleState();
     setLocalPendingGoogle(null);
     qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (current) => {
@@ -177,7 +179,7 @@ export function SignInFlow() {
   if (otp.passwordRequired) {
     return (
       <OnboardingFrame hero={<KeyHero />} step={2} stepKey="password" closable={canClose}>
-        <PasswordStep s={s} />
+        <PasswordStep s={s} pendingGoogle={pendingGoogle} onCancelPendingGoogle={handleCancelPendingGoogle} />
       </OnboardingFrame>
     );
   }
@@ -188,7 +190,25 @@ export function SignInFlow() {
       stepKey={s.waitsForStaff ? 'whatsapp' : 'code'}
       closable={canClose}
     >
-      {s.waitsForStaff ? <WhatsappConfirm s={s} otp={otp} /> : <CodeConfirm s={s} otp={otp} />}
+      {s.waitsForStaff ? (
+        <WhatsappConfirm
+          s={s}
+          otp={otp}
+          pendingGoogle={pendingGoogle}
+          confirmGoogleLink={s.confirmGoogleLink}
+          onConfirmGoogleLinkChange={s.setConfirmGoogleLink}
+          onCancelPendingGoogle={handleCancelPendingGoogle}
+        />
+      ) : (
+        <CodeConfirm
+          s={s}
+          otp={otp}
+          pendingGoogle={pendingGoogle}
+          confirmGoogleLink={s.confirmGoogleLink}
+          onConfirmGoogleLinkChange={s.setConfirmGoogleLink}
+          onCancelPendingGoogle={handleCancelPendingGoogle}
+        />
+      )}
     </OnboardingFrame>
   );
 }
