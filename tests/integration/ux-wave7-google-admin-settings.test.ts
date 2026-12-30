@@ -1,4 +1,5 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { SimulatedCashCollectionAdapter } from '../../src/server/adapters/cash-collection';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
 import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { openDatabase } from '../../src/server/db/connection';
@@ -7,6 +8,7 @@ import { listingPhotos, listingVariants, listings, users } from '../../src/serve
 import { createApp } from '../../src/server/http/app';
 import { ensureInvited } from '../../src/server/services/admins';
 import { createSession } from '../../src/server/services/auth-service';
+import { processPartialOrderRefund } from '../../src/server/services/refund-execution';
 
 const verify = vi.hoisted(() => vi.fn());
 vi.mock('google-auth-library', () => ({ OAuth2Client: class { verifyIdToken = verify; } }));
@@ -406,4 +408,76 @@ it('locks delivery fee on checkout session and rejects stale checkout or donatio
     },
   });
   expect(staleDon.status).toBe(409);
+});
+
+it('upgrades a pre-fix migration-25 DB via migration 26 without missing columns or duplicate refund alerts', async () => {
+  const { db, makeUser, makeListing, req } = setup();
+  const adminCookie = makeUser('adm_m26', 'admin', '+970599100031');
+  const sellerCookie = makeUser('sel_m26', 'user', '+970599100032');
+  const buyerCookie = makeUser('buy_m26', 'user', '+970599100033');
+  makeListing('lst_m26', 'sel_m26');
+
+  // Simulate a pre-2e6d807 DB at schema_migrations version 25: no quoted_delivery_fee_agorot column + legacy refund trigger
+  db.sqlite.pragma('foreign_keys = OFF');
+  db.sqlite.exec(`
+    DROP TABLE checkout_sessions;
+    CREATE TABLE checkout_sessions (
+      id TEXT PRIMARY KEY NOT NULL,
+      buyer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      fulfillment_method TEXT NOT NULL,
+      status TEXT NOT NULL,
+      items_snapshot_json TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    DROP TRIGGER IF EXISTS trg_notif_order_status_updated;
+    CREATE TRIGGER trg_notif_order_status_updated
+    AFTER UPDATE OF status, custody_status, payment_status ON orders
+    WHEN NEW.payment_status != OLD.payment_status AND NEW.payment_status IN ('partially_refunded', 'refunded')
+    BEGIN
+      INSERT OR IGNORE INTO notification_events (
+        id, recipient_user_id, category, event_type, entity_type, entity_id, dedupe_key,
+        title_ar, body_ar, lock_screen_title_ar, lock_screen_body_ar, action_path,
+        payload_json, delivery_status, created_at
+      ) VALUES (
+        'ntf_leg_' || NEW.id, NEW.buyer_id, 'orders', 'order_status_changed', 'order', NEW.id,
+        'order_refund:' || NEW.id || ':legacy:buyer',
+        'تم تسجيل استرداد المبلغ', 'قديم', 'سوق جنين للملابس', 'تحديث', '/orders?orderId=' || NEW.id,
+        '{}', 'queued', NEW.updated_at
+      );
+    END;
+    DELETE FROM schema_migrations WHERE version >= 26;
+  `);
+  db.sqlite.pragma('foreign_keys = ON');
+
+  expect(runMigrations(db.sqlite)).toEqual([26]);
+  const cols = db.sqlite.prepare('PRAGMA table_info(checkout_sessions)').all() as Array<{ name: string }>;
+  expect(cols.some((c) => c.name === 'quoted_delivery_fee_agorot')).toBe(true);
+  expect((await req('GET', '/api/cart', { cookie: buyerCookie })).status).toBe(200);
+
+  const started = await (await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: { fulfillmentMethod: 'shop_pickup', items: [{ listingId: 'lst_m26', variantId: 'var_lst_m26', quantity: 1 }] },
+  })).json() as { checkoutSessionId: string };
+  const sub = await (await req('POST', `/api/checkout/${started.checkoutSessionId}/submit`, {
+    cookie: buyerCookie,
+  })).json() as { orders: Array<{ id: string }> };
+  const ordId = sub.orders[0]!.id;
+  await req('POST', `/api/seller/orders/${ordId}/confirm`, { cookie: sellerCookie });
+  await req('POST', `/api/admin/orders/${ordId}/arrive-hub`, { cookie: adminCookie });
+  expect((await req('POST', `/api/admin/orders/${ordId}/handover`, {
+    cookie: adminCookie,
+    body: { custodian: 'shop', actualCollectedAgorot: 8000, deliveryFeeAgorot: 0 },
+  })).status).toBe(200);
+
+  const refund = await processPartialOrderRefund(
+    { db: db.db, sqlite: db.sqlite, cashProvider: new SimulatedCashCollectionAdapter(), now: () => new Date('2026-12-30T19:00:00.000Z') },
+    'adm_m26', ordId, { reason: 'اختبار ترقية 26', principalAgorot: 2000, idempotencyKey: 'm26-ref-1' },
+  );
+  expect(refund.ok).toBe(true);
+  const refundAlerts = db.sqlite
+    .prepare("SELECT id FROM notification_events WHERE entity_id = ? AND title_ar LIKE '%استرداد%'")
+    .all(ordId);
+  expect(refundAlerts).toHaveLength(2);
 });

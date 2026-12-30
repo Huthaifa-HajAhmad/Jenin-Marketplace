@@ -22,6 +22,7 @@ export interface CartSellerGroup {
     offerId: string | null;
     offerExpired?: boolean;
     offerNoticeAr?: string;
+    hasInspectionHold?: boolean;
     thumbUrl: string | null;
   }>;
 }

@@ -170,6 +170,13 @@ export function getCartGroupedBySeller(
       coverThumbKey: sql<string | null>`(
         SELECT thumb_key FROM listing_photos WHERE listing_id = ${listings.id} ORDER BY sort_order, rowid LIMIT 1
       )`,
+      hasInspectionHold: sql<number>`EXISTS (
+        SELECT 1 FROM inventory_reservations r
+        INNER JOIN inspection_requests i ON i.id = r.inspection_id
+        WHERE r.variant_id = ${listingVariants.id} AND r.holder_user_id = ${userId}
+          AND r.kind = 'inspection_hold' AND r.status = 'active'
+          AND (r.expires_at IS NULL OR r.expires_at > ${nowIso})
+      )`,
     })
     .from(cartItems)
     .innerJoin(listings, eq(cartItems.listingId, listings.id))
@@ -198,6 +205,7 @@ export function getCartGroupedBySeller(
         offerId: string | null;
         offerExpired?: boolean;
         offerNoticeAr?: string;
+        hasInspectionHold?: boolean;
         thumbUrl: string | null;
       }>;
     }
@@ -303,6 +311,7 @@ export function getCartGroupedBySeller(
       offerId: validOfferId,
       ...(offerExpired ? { offerExpired: true } : {}),
       ...(offerNoticeAr ? { offerNoticeAr } : {}),
+      ...(r.hasInspectionHold ? { hasInspectionHold: true } : {}),
       thumbUrl: r.coverThumbKey ? `/uploads/${r.coverThumbKey}` : null,
     });
   }

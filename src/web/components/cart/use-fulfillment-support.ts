@@ -31,6 +31,7 @@ export function useFulfillmentSupport(
       group.items.map((item) => ({
         options: optionsByListingId.get(item.listingId) ?? null,
         serviceMode: group.serviceMode,
+        hasInspectionHold: Boolean(item.hasInspectionHold),
       })),
     ),
     restriction,

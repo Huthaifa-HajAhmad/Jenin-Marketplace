@@ -314,3 +314,47 @@ it('blocks single-seller hub_delivery (including multi-mode & inspection) and bl
   expect((await req('POST', `/api/seller/orders/${dcOrderId}/confirm`, { cookie: sellerCookie })).status).toBe(200);
   expect((await req('POST', `/api/admin/orders/${dcOrderId}/dispatch-courier`, { cookie: adminCookie })).status).toBe(409);
 });
+
+it('exposes hasInspectionHold on cart items and accepts hub_delivery for mixed inspected + shop-eligible carts', async () => {
+  const { makeUser, makeListing, req } = setup();
+  const adminCookie = makeUser('adm_mi', { role: 'admin', phone: '+970599100029' });
+  const sellerACookie = makeUser('sel_mi_a', { area: 'نابلس', phone: '+970599100021' });
+  makeUser('sel_mi_b', { area: 'جنين', phone: '+970599100022' });
+  const buyerCookie = makeUser('buy_mi', { area: 'جنين', phone: '+970599100023' });
+
+  makeListing('lst_mi_a', 'sel_mi_a', { serviceMode: 'self', fulfillment: ['courier_delivery'], area: 'نابلس' });
+  makeListing('lst_mi_b', 'sel_mi_b', { serviceMode: 'self', fulfillment: ['shop_pickup', 'courier_delivery'], area: 'جنين' });
+
+  const insp = await (await req('POST', '/api/listings/lst_mi_a/inspections/request', {
+    cookie: buyerCookie,
+    body: { variantId: 'var_lst_mi_a' },
+  })).json() as { inspection: { id: string } };
+  expect((await req('POST', `/api/seller/inspections/${insp.inspection.id}/confirm`, { cookie: sellerACookie })).status).toBe(200);
+  expect((await req('POST', `/api/admin/inspections/${insp.inspection.id}/report`, {
+    cookie: adminCookie,
+    body: { finding: 'match', reportNotes: 'مطابق تماماً' },
+  })).status).toBe(200);
+
+  expect((await req('POST', '/api/cart/items', {
+    cookie: buyerCookie,
+    body: { listingId: 'lst_mi_a', variantId: 'var_lst_mi_a', quantity: 1 },
+  })).status).toBe(201);
+  expect((await req('POST', '/api/cart/items', {
+    cookie: buyerCookie,
+    body: { listingId: 'lst_mi_b', variantId: 'var_lst_mi_b', quantity: 1 },
+  })).status).toBe(201);
+
+  const cart = await (await req('GET', '/api/cart', { cookie: buyerCookie })).json() as {
+    groups: Array<{ sellerId: string; items: Array<{ listingId: string; hasInspectionHold?: boolean }> }>;
+  };
+  const itemA = cart.groups.flatMap((g) => g.items).find((i) => i.listingId === 'lst_mi_a');
+  const itemB = cart.groups.flatMap((g) => g.items).find((i) => i.listingId === 'lst_mi_b');
+  expect(itemA?.hasInspectionHold).toBe(true);
+  expect(Boolean(itemB?.hasInspectionHold)).toBe(false);
+
+  const started = await req('POST', '/api/checkout/start', {
+    cookie: buyerCookie,
+    body: { fulfillmentMethod: 'hub_delivery' },
+  });
+  expect(started.status).toBe(201);
+});

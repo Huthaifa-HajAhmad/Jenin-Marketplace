@@ -12,8 +12,9 @@ import {
   visibleFulfillmentMethods,
 } from '@web/components/cart/fulfillment-support';
 import { InspectionsCard } from '@web/components/cart/InspectionsCard';
+import { useFulfillmentSupport } from '@web/components/cart/use-fulfillment-support';
 import { SellerOrdersSection } from '@web/components/listings/mine/SellerOrdersSection';
-import type { InspectionRecordDto, OrderDto } from '@web/lib/api';
+import type { CartSellerGroup, InspectionRecordDto, OrderDto } from '@web/lib/api';
 
 afterEach(() => {
   cleanup();
@@ -77,6 +78,57 @@ it('never offers hub_delivery in InspectionsCard for a single inspected item', a
   expect(options.some((t) => t.includes('استلام مجاني'))).toBe(true);
   expect(options.some((t) => t.includes('توصيل مباشر'))).toBe(true);
   expect(options.some((t) => t.includes('مُجمّع'))).toBe(false);
+});
+
+it('supports and shows hub_delivery in useFulfillmentSupport when a courier-only item has an active inspection hold', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith('/api/listings/lst_a')) {
+      return Response.json({ listing: { id: 'lst_a', fulfillmentOptions: ['courier_delivery'] } });
+    }
+    if (url.endsWith('/api/listings/lst_b')) {
+      return Response.json({ listing: { id: 'lst_b', fulfillmentOptions: ['shop_pickup', 'courier_delivery'] } });
+    }
+    return Response.json({});
+  }));
+
+  const groups: CartSellerGroup[] = [
+    {
+      sellerId: 's_a', sellerDisplayName: 'أحمد', sellerChannel: 'personal', serviceMode: 'self',
+      items: [{
+        cartItemId: 'ci_a', listingId: 'lst_a', variantId: 'v_a', titleAr: 'جاكيت',
+        sizeLabel: 'M', colorAr: 'أسود', quantity: 1, unitPriceAgorot: 9000, availableStock: 1,
+        offerId: null, hasInspectionHold: true, thumbUrl: null,
+      }],
+    },
+    {
+      sellerId: 's_b', sellerDisplayName: 'ليلى', sellerChannel: 'personal', serviceMode: 'self',
+      items: [{
+        cartItemId: 'ci_b', listingId: 'lst_b', variantId: 'v_b', titleAr: 'قميص',
+        sizeLabel: 'L', colorAr: 'أبيض', quantity: 1, unitPriceAgorot: 6000, availableStock: 1,
+        offerId: null, thumbUrl: null,
+      }],
+    },
+  ];
+
+  function Probe() {
+    const support = useFulfillmentSupport(groups, true);
+    const methods = visibleFulfillmentMethods(2, support);
+    return (
+      <>
+        <div data-testid="pickup-ok">{String(support.shop_pickup.supported)}</div>
+        <div data-testid="hub-ok">{String(support.hub_delivery.supported)}</div>
+        <div data-testid="methods">{methods.join(',')}</div>
+      </>
+    );
+  }
+
+  render(wrap(<Probe />));
+  await vi.waitFor(() => {
+    expect(screen.getByTestId('pickup-ok')).toHaveTextContent('false');
+  });
+  expect(screen.getByTestId('hub-ok')).toHaveTextContent('true');
+  expect(screen.getByTestId('methods')).toHaveTextContent('hub_delivery');
 });
 
 it('lets a Google-only seller without a phone mark a direct_courier order ready for courier pickup', async () => {

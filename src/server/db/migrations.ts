@@ -312,6 +312,16 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       sqlite.exec(wave7NotificationTriggersSql);
     },
   },
+  {
+    version: 26,
+    name: '026_checkout_fee_lock_and_refund_triggers',
+    apply(sqlite) {
+      ensureColumn(sqlite, 'app_settings', 'parcel_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'checkout_sessions', 'quoted_delivery_fee_agorot', 'INTEGER');
+      ensureColumn(sqlite, 'orders', 'seller_pickup_phone', 'TEXT');
+      sqlite.exec(wave7NotificationTriggersSql);
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {
