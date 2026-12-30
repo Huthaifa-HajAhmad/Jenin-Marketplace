@@ -11,6 +11,7 @@ export const updateProfileSchema = z.object({
 export const profileSchema = updateProfileSchema.extend({
   isAdultConfirmed: z.literal(true, { error: 'التسجيل متاح لمن عمره 18 عاماً فأكثر.' }),
   linkPendingGoogle: z.boolean().optional(),
+  linkPendingGoogleConfirmation: z.string().min(1).max(128).optional(),
 });
 
 /** Completing a direct Google sign-up in one step, collecting the member's phone number. */

@@ -48,6 +48,7 @@ export function Select({
   const selectedValue = isControlled ? String(value) : internalValue;
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const restoreFocusRef = useRef(false);
 
   const selectedIndex = options.findIndex((o) => o.value === selectedValue);
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : options[0];
@@ -70,6 +71,7 @@ export function Select({
     const initial = selectedIndex >= 0 && !options[selectedIndex]?.disabled
       ? selectedIndex
       : firstEnabledIndex(options);
+    restoreFocusRef.current = false;
     setActiveIndex(initial);
     setOpen(true);
   };
@@ -88,6 +90,7 @@ export function Select({
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Tab' && open) {
+      restoreFocusRef.current = false;
       setOpen(false);
       return;
     }
@@ -114,9 +117,9 @@ export function Select({
       } else {
         const picked = options[activeIndex];
         if (picked && !picked.disabled) {
+          restoreFocusRef.current = true;
           commitSelection(picked.value);
           setOpen(false);
-          triggerRef.current?.focus();
         }
       }
     }
@@ -137,9 +140,9 @@ export function Select({
         onMouseEnter={() => !opt.disabled && setActiveIndex(idx)}
         onClick={() => {
           if (opt.disabled) return;
+          restoreFocusRef.current = true;
           commitSelection(opt.value);
           setOpen(false);
-          triggerRef.current?.focus();
         }}
         className={cn(
           'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-control px-3 py-2 text-body transition-colors duration-100',
@@ -227,9 +230,15 @@ export function Select({
             collisionPadding={12}
             align="start"
             onOpenAutoFocus={(e) => e.preventDefault()}
+            onEscapeKeyDown={() => {
+              restoreFocusRef.current = true;
+            }}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
-              triggerRef.current?.focus();
+              if (restoreFocusRef.current) {
+                restoreFocusRef.current = false;
+                triggerRef.current?.focus();
+              }
             }}
             onInteractOutside={(e) => {
               if (wrapperRef.current?.contains(e.target as Node)) e.preventDefault();

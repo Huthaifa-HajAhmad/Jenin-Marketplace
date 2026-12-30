@@ -30,7 +30,12 @@ export function SignInFlow() {
   const canClose = meData !== undefined && !meData.inviteOnly;
   const [localPendingGoogle, setLocalPendingGoogle] = useState<PendingGoogleState | null>(() => readPendingGoogleState());
   const pendingGoogle = meData?.pendingGoogle ?? localPendingGoogle;
-  const s = useSignIn({ linkPendingGoogle: Boolean(pendingGoogle) });
+  const [confirmGoogleLink, setConfirmGoogleLink] = useState(false);
+  const pendingConfirmationId = pendingGoogle?.confirmationId;
+  useEffect(() => {
+    setConfirmGoogleLink(false);
+  }, [pendingConfirmationId]);
+  const s = useSignIn({ confirmedGoogleId: confirmGoogleLink ? pendingConfirmationId : undefined });
   const { otp } = s;
   const userChosePhoneRef = useRef(false);
   const storyReturnRef = useRef<'intro' | 'phone'>('phone');
@@ -188,7 +193,25 @@ export function SignInFlow() {
       stepKey={s.waitsForStaff ? 'whatsapp' : 'code'}
       closable={canClose}
     >
-      {s.waitsForStaff ? <WhatsappConfirm s={s} otp={otp} /> : <CodeConfirm s={s} otp={otp} />}
+      {s.waitsForStaff ? (
+        <WhatsappConfirm
+          s={s}
+          otp={otp}
+          pendingGoogle={pendingGoogle}
+          confirmGoogleLink={confirmGoogleLink}
+          onConfirmGoogleLinkChange={setConfirmGoogleLink}
+          onCancelPendingGoogle={handleCancelPendingGoogle}
+        />
+      ) : (
+        <CodeConfirm
+          s={s}
+          otp={otp}
+          pendingGoogle={pendingGoogle}
+          confirmGoogleLink={confirmGoogleLink}
+          onConfirmGoogleLinkChange={setConfirmGoogleLink}
+          onCancelPendingGoogle={handleCancelPendingGoogle}
+        />
+      )}
     </OnboardingFrame>
   );
 }

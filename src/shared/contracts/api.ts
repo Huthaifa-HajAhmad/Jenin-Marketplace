@@ -30,6 +30,7 @@ export const verifyOtpSchema = z.object({
   /** Optional: a new account may sign in first and answer the age question in the profile step. */
   isAdultConfirmed: z.boolean().optional(),
   linkPendingGoogle: z.boolean().optional(),
+  linkPendingGoogleConfirmation: z.string().min(1).max(128).optional(),
 });
 
 export const merchantApplicationSchema = z.object({

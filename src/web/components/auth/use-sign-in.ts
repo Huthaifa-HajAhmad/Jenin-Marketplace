@@ -77,7 +77,7 @@ interface VerifyInput {
   setAutoPollStopped: (stopped: boolean) => void;
   codeInput: RefObject<HTMLInputElement | null>;
   attemptIdRef: RefObject<number>;
-  linkPendingGoogleRef: RefObject<boolean>;
+  confirmedGoogleIdRef: RefObject<string | undefined>;
   setTerminalState: (state: TerminalState) => void;
 }
 
@@ -91,7 +91,7 @@ function useVerifyMutation({
   setAutoPollStopped,
   codeInput,
   attemptIdRef,
-  linkPendingGoogleRef,
+  confirmedGoogleIdRef,
   setTerminalState,
 }: VerifyInput) {
   const qc = useQueryClient();
@@ -101,7 +101,9 @@ function useVerifyMutation({
       verifyOtp({
         phone,
         code: vars.code ?? '',
-        ...(linkPendingGoogleRef.current ? { linkPendingGoogle: true } : {}),
+        ...(confirmedGoogleIdRef.current
+          ? { linkPendingGoogle: true, linkPendingGoogleConfirmation: confirmedGoogleIdRef.current }
+          : {}),
       }),
     onError: (err, vars) => {
       if (vars.attemptId !== undefined && vars.attemptId !== attemptIdRef.current) return;
@@ -156,14 +158,14 @@ function useRequestMutation(phone: string, phoneInput: RefObject<HTMLInputElemen
 }
 
 /** All state of sign-in: the phone number, the confirm step and the automatic staff check. */
-export function useSignIn({ linkPendingGoogle = false }: { linkPendingGoogle?: boolean } = {}) {
+export function useSignIn({ confirmedGoogleId }: { confirmedGoogleId?: string } = {}) {
   const phoneInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const attemptIdRef = useRef(0);
-  const linkPendingGoogleRef = useRef(linkPendingGoogle);
+  const confirmedGoogleIdRef = useRef(confirmedGoogleId);
   useEffect(() => {
-    linkPendingGoogleRef.current = linkPendingGoogle;
-  }, [linkPendingGoogle]);
+    confirmedGoogleIdRef.current = confirmedGoogleId;
+  }, [confirmedGoogleId]);
   const [restored] = useState(() => readPendingPhoneState());
   const [phone, setPhone] = useState(restored?.phone ?? '');
   const [otp, setOtp] = useState<OtpStep | null>(() => restoredOtpStep(restored));
@@ -177,7 +179,7 @@ export function useSignIn({ linkPendingGoogle = false }: { linkPendingGoogle?: b
     setAutoPollStopped,
     codeInput,
     attemptIdRef,
-    linkPendingGoogleRef,
+    confirmedGoogleIdRef,
     setTerminalState,
   });
 

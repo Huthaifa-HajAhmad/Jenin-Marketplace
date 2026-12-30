@@ -267,14 +267,21 @@ it('links staff Google accounts, preserves verified links on promotion, cleans u
   const { app, account, send, sqlite } = fixture(true, true);
   account('stf', 'user', '+970599222111');
   sqlite.prepare("UPDATE users SET role = 'staff' WHERE id = 'stf'").run();
-  const pending = cookiePair(await send(), 'jenin_google_link');
+  const stfPendingRes = await send();
+  const pending = cookiePair(stfPendingRes, 'jenin_google_link');
+  const stfPendingBody = await stfPendingRes.json() as { confirmationId: string };
   const stfOtp = await (await app.request('/api/auth/request-otp', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ phone: '+970599222111' }),
   })).json() as { devCode: string };
   const stfRes = await app.request('/api/auth/verify-otp', {
     method: 'POST', headers: { 'content-type': 'application/json', cookie: pending },
-    body: JSON.stringify({ phone: '+970599222111', code: stfOtp.devCode, linkPendingGoogle: true }),
+    body: JSON.stringify({
+      phone: '+970599222111',
+      code: stfOtp.devCode,
+      linkPendingGoogle: true,
+      linkPendingGoogleConfirmation: stfPendingBody.confirmationId,
+    }),
   });
   expect(await stfRes.json()).toMatchObject({ user: { id: 'stf', googleLinked: true }, googleLinkOutcome: 'linked' });
 

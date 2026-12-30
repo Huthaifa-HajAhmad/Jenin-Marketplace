@@ -26,10 +26,30 @@ for (const width of [360, 390]) {
     await checkLayout(page);
     await page.getByRole('button', { name: 'تصفية' }).click();
     if (width === 360) {
-      await page.getByLabel('الترتيب').click();
+      const sortSelect = page.getByLabel('الترتيب');
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(sortSelect).not.toBeFocused();
+
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Shift+Tab');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(sortSelect).not.toBeFocused();
+
+      await sortSelect.click();
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.getByLabel(/أعلى سعر/).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(page.getByLabel(/أعلى سعر/)).toBeFocused();
+
+      await sortSelect.click();
       await expect(page.getByRole('listbox')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(sortSelect).toBeFocused();
       await expect(page.getByRole('dialog', { name: 'تصفية' })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog', { name: 'تصفية' })).toHaveCount(0);

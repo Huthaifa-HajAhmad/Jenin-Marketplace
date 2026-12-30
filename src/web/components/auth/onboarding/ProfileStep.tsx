@@ -1,6 +1,7 @@
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { AvatarHero } from '@web/components/auth/onboarding/hero-glyphs';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
+import { PendingGoogleConfirmCard } from '@web/components/auth/onboarding/PendingGoogleConfirmCard';
 import { AdultCheck, TownPicker } from '@web/components/auth/onboarding/profile-fields';
 import { useProfileStep } from '@web/components/auth/onboarding/use-profile-step';
 import { useEndSession } from '@web/components/auth/use-end-session';
@@ -22,6 +23,15 @@ export function ProfileStep({ user }: { user: AuthUser }) {
         }}
       >
         <StepHeading title="عرّفنا بك" />
+        {p.pendingGoogle?.confirmationId && (
+          <PendingGoogleConfirmCard
+            pendingGoogle={p.pendingGoogle}
+            checked={p.confirmGoogleLink}
+            onChange={p.setConfirmGoogleLink}
+            onCancel={p.cancelPendingGoogle}
+            checkboxLabel={user.role !== 'user' ? 'ربط حساب Google هذا بحساب الإدارة' : 'ربط حساب Google هذا بحسابي'}
+          />
+        )}
         <Field label="الاسم الظاهر للمشترين" className="mt-5">
           {(control) => (
             <Input {...control} autoComplete="nickname" placeholder="أم محمد" value={p.aliasName} onChange={(e) => p.setAliasName(e.target.value)} className="h-12" />

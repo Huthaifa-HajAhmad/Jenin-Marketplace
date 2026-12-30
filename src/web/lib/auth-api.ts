@@ -107,6 +107,7 @@ export async function verifyOtp(payload: {
   area?: string;
   isAdultConfirmed?: boolean;
   linkPendingGoogle?: boolean;
+  linkPendingGoogleConfirmation?: string;
 }) {
   const result = await apiFetch<{
     user: AuthUser;
@@ -130,6 +131,7 @@ export function saveProfile(payload: {
   area: string;
   isAdultConfirmed: true;
   linkPendingGoogle?: boolean;
+  linkPendingGoogleConfirmation?: string;
 }) {
   return apiFetch<{ user: AuthUser; googleLinkOutcome?: GoogleLinkOutcome }>('/api/auth/profile', {
     method: 'POST',

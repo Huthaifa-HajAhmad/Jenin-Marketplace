@@ -477,3 +477,121 @@ it('checks server push config for desktop-mode iPadOS, keeps Google skeleton unt
   render(wrap(<TermsPage />));
   expect(screen.getByText('10')).toHaveClass('tabular-nums');
 });
+
+it('requires unchecked pending Google confirmation on CodeConfirm and ProfileStep', async () => {
+  const verifyBodies: Array<Record<string, unknown>> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({
+        user: null,
+        googleClientId: 'cid.apps.googleusercontent.com',
+        pendingGoogle: { label: 'staff-other@gmail.com', mode: 'link', expiresAt: '2099-01-01T00:00:00.000Z', confirmationId: 'cid_otp_1' },
+      });
+    }
+    if (url === '/api/auth/request-otp') return Response.json({ phoneE164: '+970599222111', expiresAt: '2099-01-01T00:00:00.000Z', devCode: '123456' });
+    if (url === '/api/auth/verify-otp') {
+      verifyBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ error: 'رمز خاطئ.' }, { status: 400 });
+    }
+    return Response.json({});
+  }));
+  render(wrap(<AuthPage />, '/auth'));
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599222111' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  const code = await screen.findByLabelText('رمز التحقق');
+  expect(screen.getByText('staff-other@gmail.com')).toBeVisible();
+  const checkbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(checkbox).not.toBeChecked();
+
+  fireEvent.change(code, { target: { value: '123456' } });
+  await waitFor(() => expect(verifyBodies).toHaveLength(1));
+  expect(verifyBodies[0]).not.toHaveProperty('linkPendingGoogle');
+  expect(verifyBodies[0]).not.toHaveProperty('linkPendingGoogleConfirmation');
+
+  fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+  await waitFor(() => expect(verifyBodies).toHaveLength(2));
+  expect(verifyBodies[1]).toMatchObject({ linkPendingGoogleConfirmation: 'cid_otp_1' });
+  cleanup();
+
+  // ProfileStep
+  const profileBodies: Array<Record<string, unknown>> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({
+        user: { ...ADMIN, isAdultConfirmed: false },
+        googleClientId: 'cid.apps.googleusercontent.com',
+        pendingGoogle: { label: 'staff-other@gmail.com', mode: 'link', expiresAt: '2099-01-01T00:00:00.000Z', confirmationId: 'cid_prof_1' },
+      });
+    }
+    if (url === '/api/auth/profile') {
+      profileBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ error: 'تعذّر الحفظ.' }, { status: 400 });
+    }
+    return Response.json({});
+  }));
+  render(wrap(<AuthPage />, '/auth'));
+  fireEvent.change(await screen.findByLabelText('الاسم الظاهر للمشترين'), { target: { value: 'ليلى' } });
+  fireEvent.click(screen.getByRole('radio', { name: 'جنين' }));
+  fireEvent.click(screen.getByLabelText('عمري 18 عاماً أو أكثر'));
+  const profCheckbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(profCheckbox).not.toBeChecked();
+
+  fireEvent.click(screen.getByRole('button', { name: 'ابدأ التسوق' }));
+  await waitFor(() => expect(profileBodies).toHaveLength(1));
+  expect(profileBodies[0]).not.toHaveProperty('linkPendingGoogle');
+  expect(profileBodies[0]).not.toHaveProperty('linkPendingGoogleConfirmation');
+
+  fireEvent.click(profCheckbox);
+  fireEvent.click(screen.getByRole('button', { name: 'ابدأ التسوق' }));
+  await waitFor(() => expect(profileBodies).toHaveLength(2));
+  expect(profileBodies[1]).toMatchObject({ linkPendingGoogleConfirmation: 'cid_prof_1' });
+});
+
+it('Select does not steal focus back after Tab or outside click, but restores focus on selection and Escape', async () => {
+  render(
+    <div>
+      <button type="button">قبل</button>
+      <Select aria-label="الترتيب" defaultValue="newest">
+        <option value="newest">الأحدث</option>
+        <option value="price_asc">الأقل</option>
+      </Select>
+      <input aria-label="بعد" type="text" />
+    </div>,
+  );
+  const trigger = screen.getByRole('combobox', { name: 'الترتيب' });
+  const afterInput = screen.getByLabelText('بعد');
+
+  // Tab closes listbox without pulling focus back when moving to adjacent control
+  trigger.focus();
+  fireEvent.click(trigger);
+  expect(screen.getByRole('listbox')).toBeVisible();
+  fireEvent.keyDown(trigger, { key: 'Tab' });
+  afterInput.focus();
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(afterInput).toHaveFocus();
+
+  // Outside click leaves focus on the clicked control
+  fireEvent.click(trigger);
+  expect(await screen.findByRole('listbox')).toBeVisible();
+  fireEvent.pointerDown(afterInput);
+  afterInput.focus();
+  fireEvent.mouseDown(afterInput);
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(afterInput).toHaveFocus();
+
+  // Selecting an option restores focus to trigger
+  fireEvent.click(trigger);
+  pickSelectOption(trigger, 'price_asc');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(trigger).toHaveFocus();
+
+  // Escape restores focus to trigger
+  fireEvent.click(trigger);
+  expect(await screen.findByRole('listbox')).toBeVisible();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(trigger).toHaveFocus();
+});

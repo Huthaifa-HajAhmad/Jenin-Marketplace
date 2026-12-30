@@ -127,7 +127,12 @@ export function consumeAndApplyPendingGoogleLink(
       sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
       return 'none';
     }
-    if (options?.expectedConfirmationId !== undefined && pendingGoogleConfirmationId(tokenHash, row.subject) !== options.expectedConfirmationId) {
+    const actualConfirmationId = pendingGoogleConfirmationId(tokenHash, row.subject);
+    if (options?.expectedConfirmationId !== undefined && actualConfirmationId !== options.expectedConfirmationId) {
+      sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
+      return 'none';
+    }
+    if (user.role !== 'user' && !options?.expectedConfirmationId) {
       sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
       return 'none';
     }

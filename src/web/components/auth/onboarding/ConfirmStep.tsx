@@ -5,11 +5,20 @@ import { ErrorBanner } from '@web/components/admin/Banners';
 import { CODE_LENGTH, CodeInput } from '@web/components/auth/onboarding/CodeInput';
 import { WhatsappGlyph } from '@web/components/auth/onboarding/hero-glyphs';
 import { BIG_BUTTON, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
+import { PendingGoogleConfirmCard } from '@web/components/auth/onboarding/PendingGoogleConfirmCard';
 import type { OtpStep, SignInState } from '@web/components/auth/use-sign-in';
 import { Button, buttonClass } from '@web/components/ui';
 import { cn } from '@web/lib/cn';
+import type { PendingGoogleState } from '@web/lib/http';
 
-type StepProps = { s: SignInState; otp: OtpStep };
+type StepProps = {
+  s: SignInState;
+  otp: OtpStep;
+  pendingGoogle?: PendingGoogleState | null;
+  confirmGoogleLink?: boolean;
+  onConfirmGoogleLinkChange?: (checked: boolean) => void;
+  onCancelPendingGoogle?: () => void;
+};
 
 /** The number we are confirming, with a quiet way back to fix it. */
 export function SentTo({ s }: { s: SignInState }) {
@@ -56,7 +65,14 @@ function staffMessage(reference: string): string {
 }
 
 /** Step 2 with WhatsApp: open the ready-made message; staff confirm it and we sign in by ourselves. */
-export function WhatsappConfirm({ s, otp }: StepProps) {
+export function WhatsappConfirm({
+  s,
+  otp,
+  pendingGoogle = null,
+  confirmGoogleLink = false,
+  onConfirmGoogleLinkChange,
+  onCancelPendingGoogle,
+}: StepProps) {
   if (s.terminalKind) return (
     <div className="flex flex-1 flex-col">
       <StepHeading
@@ -79,6 +95,15 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
         <StepHeading title="بانتظار تأكيد مدير">
           <SentTo s={s} />
         </StepHeading>
+        {pendingGoogle?.confirmationId && onConfirmGoogleLinkChange && (
+          <PendingGoogleConfirmCard
+            pendingGoogle={pendingGoogle}
+            checked={confirmGoogleLink}
+            onChange={onConfirmGoogleLinkChange}
+            onCancel={onCancelPendingGoogle}
+            checkboxLabel="ربط حساب Google هذا بحساب الإدارة"
+          />
+        )}
         {s.autoPollStopped ? (
           <div className="mt-4 space-y-3">
             <ErrorBanner message={s.visibleVerifyError} />
@@ -122,6 +147,14 @@ export function WhatsappConfirm({ s, otp }: StepProps) {
       <StepHeading title="أكّد رقمك عبر واتساب">
         <SentTo s={s} />
       </StepHeading>
+      {pendingGoogle?.confirmationId && onConfirmGoogleLinkChange && (
+        <PendingGoogleConfirmCard
+          pendingGoogle={pendingGoogle}
+          checked={confirmGoogleLink}
+          onChange={onConfirmGoogleLinkChange}
+          onCancel={onCancelPendingGoogle}
+        />
+      )}
       {s.autoPollStopped ? (
         <div className="mt-4 space-y-3">
           <ErrorBanner message={s.visibleVerifyError} />
@@ -170,7 +203,14 @@ function DevCodeNote({ devCode }: { devCode: string }) {
 }
 
 /** Step 2 with a one-time code. It signs in by itself once all six digits are typed. */
-export function CodeConfirm({ s, otp }: StepProps) {
+export function CodeConfirm({
+  s,
+  otp,
+  pendingGoogle = null,
+  confirmGoogleLink = false,
+  onConfirmGoogleLinkChange,
+  onCancelPendingGoogle,
+}: StepProps) {
   const ready = s.code.length === CODE_LENGTH;
   return (
     <form
@@ -183,6 +223,14 @@ export function CodeConfirm({ s, otp }: StepProps) {
       <StepHeading title="أدخل الرمز">
         <SentTo s={s} />
       </StepHeading>
+      {pendingGoogle?.confirmationId && onConfirmGoogleLinkChange && (
+        <PendingGoogleConfirmCard
+          pendingGoogle={pendingGoogle}
+          checked={confirmGoogleLink}
+          onChange={onConfirmGoogleLinkChange}
+          onCancel={onCancelPendingGoogle}
+        />
+      )}
       {otp.devCode && <DevCodeNote devCode={otp.devCode} />}
       <label htmlFor="otp-code" className="sr-only">رمز التحقق</label>
       <CodeInput

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { OTHER_TOWN, TOWNS } from '@web/components/auth/towns';
 import { markWelcomePending } from '@web/components/auth/onboarding/is-onboarding';
-import { saveProfile, type AuthUser, type fetchMe } from '@web/lib/api';
+import { cancelPendingGoogleLink, saveProfile, type AuthUser, type fetchMe } from '@web/lib/api';
 import { clearPendingGoogleState, readPendingGoogleState, saveGoogleLinkOutcome } from '@web/lib/http';
 import { queryKeys } from '@web/lib/query-keys';
 import { useMe } from '@web/lib/use-shell';
@@ -18,24 +18,45 @@ export function useProfileStep(user: AuthUser) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: meData } = useMe();
+  const [localPending, setLocalPending] = useState(() => readPendingGoogleState());
+  const pendingGoogle = meData?.pendingGoogle ?? localPending;
+  const [confirmGoogleLink, setConfirmGoogleLink] = useState(false);
+  const pendingConfirmationId = pendingGoogle?.confirmationId;
+  useEffect(() => {
+    setConfirmGoogleLink(false);
+  }, [pendingConfirmationId]);
   const [aliasName, setAliasName] = useState(PLACEHOLDER_ALIAS.test(user.aliasName) ? '' : user.aliasName);
   const [town, setTown] = useState('');
   const [otherTown, setOtherTown] = useState('');
   const [isAdult, setIsAdult] = useState(false);
   const area = (town === OTHER_TOWN ? otherTown : town).trim();
 
+  const cancelPendingGoogle = () => {
+    clearPendingGoogleState();
+    setLocalPending(null);
+    setConfirmGoogleLink(false);
+    qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), (old) => {
+      if (!old) return old;
+      const next = { ...old };
+      delete next.pendingGoogle;
+      return next;
+    });
+    void cancelPendingGoogleLink().catch(() => undefined);
+  };
+
   const save = useMutation({
-    mutationFn: () => {
-      const linkPendingGoogle = Boolean(meData?.pendingGoogle ?? readPendingGoogleState());
-      return saveProfile({
+    mutationFn: () =>
+      saveProfile({
         aliasName: aliasName.trim(),
         area,
         isAdultConfirmed: true,
-        ...(linkPendingGoogle ? { linkPendingGoogle: true } : {}),
-      });
-    },
+        ...(confirmGoogleLink && pendingConfirmationId
+          ? { linkPendingGoogle: true, linkPendingGoogleConfirmation: pendingConfirmationId }
+          : {}),
+      }),
     onSuccess: (res) => {
       clearPendingGoogleState();
+      setLocalPending(null);
       if (res.googleLinkOutcome) {
         saveGoogleLinkOutcome(res.googleLinkOutcome);
       }
@@ -52,6 +73,7 @@ export function useProfileStep(user: AuthUser) {
 
   return {
     aliasName, setAliasName, town, setTown, otherTown, setOtherTown, isAdult, setIsAdult, area, save,
+    pendingGoogle, confirmGoogleLink, setConfirmGoogleLink, cancelPendingGoogle,
     canSave: aliasName.trim().length >= 2 && area.length >= 2 && area !== OTHER_TOWN && isAdult && !save.isPending,
   };
 }

@@ -209,3 +209,112 @@ it('preserves google_accounts on promotion of verified accounts but clears them 
   ensureBootstrapAdmin(sqlite, '+970599100034', nowIso);
   expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts WHERE user_id = ?').pluck().get('u_boot_u')).toBe(0);
 });
+
+it('requires identity-bound confirmation on verify-otp and profile for privileged accounts', async () => {
+  const { app, sqlite, mkUser, google } = setup('');
+  const getCode = async (phone: string) =>
+    ((await (await app.request('/api/auth/request-otp', {
+      method: 'POST',
+      headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json' },
+      body: JSON.stringify({ phone }),
+    })).json()) as { devCode: string }).devCode;
+
+  // A) verify-otp for staff (missing, mismatched, matching confirmationId)
+  mkUser('stf_conf', 'staff', '+970599100051');
+  const otp1 = await getCode('+970599100051');
+  const p1 = await google('stf-p1');
+  const p1Cookie = cookiePair(p1, 'jenin_google_link');
+  const p1Id = ((await p1.json()) as { confirmationId: string }).confirmationId;
+
+  const missingOtp = await app.request('/api/auth/verify-otp', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: p1Cookie },
+    body: JSON.stringify({ phone: '+970599100051', code: otp1, linkPendingGoogle: true }),
+  });
+  expect(missingOtp.status).toBe(200);
+  expect(await missingOtp.json()).toMatchObject({ user: { id: 'stf_conf', googleLinked: false } });
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+  expect(missingOtp.headers.getSetCookie().some((c) => c.startsWith('jenin_google_link=;'))).toBe(true);
+
+  const otp2 = await getCode('+970599100051');
+  const p2 = await google('stf-p2');
+  const p2Cookie = cookiePair(p2, 'jenin_google_link');
+  const p2Id = ((await p2.json()) as { confirmationId: string }).confirmationId;
+
+  const mismatchOtp = await app.request('/api/auth/verify-otp', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: p2Cookie },
+    body: JSON.stringify({ phone: '+970599100051', code: otp2, linkPendingGoogle: true, linkPendingGoogleConfirmation: p1Id }),
+  });
+  expect(mismatchOtp.status).toBe(200);
+  expect(await mismatchOtp.json()).toMatchObject({ user: { id: 'stf_conf', googleLinked: false } });
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+
+  const otp3 = await getCode('+970599100051');
+  const p3 = await google('stf-p3');
+  const p3Cookie = cookiePair(p3, 'jenin_google_link');
+  const p3Id = ((await p3.json()) as { confirmationId: string }).confirmationId;
+  expect(p3Id).not.toBe(p2Id);
+
+  const matchOtp = await app.request('/api/auth/verify-otp', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: p3Cookie },
+    body: JSON.stringify({ phone: '+970599100051', code: otp3, linkPendingGoogle: true, linkPendingGoogleConfirmation: p3Id }),
+  });
+  expect(matchOtp.status).toBe(200);
+  expect(await matchOtp.json()).toMatchObject({
+    user: { id: 'stf_conf', googleLinked: true },
+    googleLinkOutcome: 'linked',
+  });
+
+  // B) verify-otp + profile for unpassworded admin with is_adult_confirmed = 0
+  const admCookie = mkUser('adm_unconf', 'admin', '+970599100052');
+  sqlite.prepare("UPDATE users SET is_adult_confirmed = 0 WHERE id = 'adm_unconf'").run();
+  const ap0 = await google('adm-unconf-0');
+  const ap0Cookie = cookiePair(ap0, 'jenin_google_link');
+  const admOtp0 = await getCode('+970599100052');
+  const unconfDeferred = await app.request('/api/auth/verify-otp', {
+    method: 'POST',
+    headers: { host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: ap0Cookie },
+    body: JSON.stringify({ phone: '+970599100052', code: admOtp0, linkPendingGoogle: true }),
+  });
+  expect(unconfDeferred.status).toBe(200);
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+  expect(unconfDeferred.headers.getSetCookie().some((c) => c.startsWith('jenin_google_link=;'))).toBe(true);
+
+  const ap1 = await google('adm-p1');
+  const ap1Cookie = cookiePair(ap1, 'jenin_google_link');
+  const ap1Id = ((await ap1.json()) as { confirmationId: string }).confirmationId;
+  const profMissing = await app.request('/api/auth/profile', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: `${admCookie}; ${ap1Cookie}` },
+    body: JSON.stringify({ aliasName: 'مدير', area: 'جنين', isAdultConfirmed: true, linkPendingGoogle: true }),
+  });
+  expect(profMissing.status).toBe(200);
+  expect(await profMissing.json()).toMatchObject({ user: { id: 'adm_unconf', googleLinked: false } });
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+
+  sqlite.prepare("UPDATE users SET is_adult_confirmed = 0 WHERE id = 'adm_unconf'").run();
+  const ap2 = await google('adm-p2');
+  const ap2Cookie = cookiePair(ap2, 'jenin_google_link');
+  const profMismatch = await app.request('/api/auth/profile', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: `${admCookie}; ${ap2Cookie}` },
+    body: JSON.stringify({ aliasName: 'مدير', area: 'جنين', isAdultConfirmed: true, linkPendingGoogle: true, linkPendingGoogleConfirmation: ap1Id }),
+  });
+  expect(profMismatch.status).toBe(200);
+  expect(await profMismatch.json()).toMatchObject({ user: { id: 'adm_unconf', googleLinked: false } });
+  expect(sqlite.prepare('SELECT COUNT(*) FROM pending_google_links').pluck().get()).toBe(0);
+
+  sqlite.prepare("UPDATE users SET is_adult_confirmed = 0 WHERE id = 'adm_unconf'").run();
+  const ap3 = await google('adm-p3');
+  const ap3Cookie = cookiePair(ap3, 'jenin_google_link');
+  const ap3Id = ((await ap3.json()) as { confirmationId: string }).confirmationId;
+  const profMatch = await app.request('/api/auth/profile', {
+    method: 'POST',
+    headers: { origin: 'http://localhost', host: 'souqjenin.dpdns.org', 'content-type': 'application/json', cookie: `${admCookie}; ${ap3Cookie}` },
+    body: JSON.stringify({ aliasName: 'مدير', area: 'جنين', isAdultConfirmed: true, linkPendingGoogle: true, linkPendingGoogleConfirmation: ap3Id }),
+  });
+  expect(profMatch.status).toBe(200);
+  expect(await profMatch.json()).toMatchObject({ user: { id: 'adm_unconf', googleLinked: true }, googleLinkOutcome: 'linked' });
+});
