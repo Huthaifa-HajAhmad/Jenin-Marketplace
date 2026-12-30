@@ -23,6 +23,9 @@ export function useProfileStep(user: AuthUser) {
   const pendingConfirmationId = pendingGoogle?.confirmationId;
   const consentKey = pendingConfirmationId ? `${pendingConfirmationId}:${user.id}` : null;
   const [consentedKey, setConsentedKey] = useState<string | null>(null);
+  if (consentedKey !== null && consentedKey !== consentKey) {
+    setConsentedKey(null);
+  }
   const confirmGoogleLink = Boolean(consentKey && consentedKey === consentKey);
   const setConfirmGoogleLink = (checked: boolean) => setConsentedKey(checked ? consentKey : null);
   const [aliasName, setAliasName] = useState(PLACEHOLDER_ALIAS.test(user.aliasName) ? '' : user.aliasName);

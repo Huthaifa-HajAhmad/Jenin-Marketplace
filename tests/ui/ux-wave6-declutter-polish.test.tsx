@@ -18,6 +18,7 @@ import { PaymentReview } from '../../src/web/components/PaymentReview';
 import { Select } from '../../src/web/components/ui';
 import { AppHeader } from '../../src/web/components/ui/shell/AppHeader';
 import { ACCOUNT_ROUTES } from '../../src/web/lib/navigation';
+import { queryKeys } from '../../src/web/lib/query-keys';
 import { AuthPage } from '../../src/web/pages/AuthPage';
 import { ListingDetailPage } from '../../src/web/pages/ListingDetailPage';
 import { NotificationsPage } from '../../src/web/pages/NotificationsPage';
@@ -667,4 +668,59 @@ it('resets pending Google link consent when changing phone number or starting a 
   expect(verifyBodies[1]?.phone).toBe('0599333444');
   expect(verifyBodies[1]).not.toHaveProperty('linkPendingGoogle');
   expect(verifyBodies[1]).not.toHaveProperty('linkPendingGoogleConfirmation');
+});
+
+it('clears PasswordStep Google-link consent on cancel even if the same pending Google account returns after refresh', async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith('/api/auth/me')) {
+      return Response.json({
+        user: null,
+        googleClientId: 'cid.apps.googleusercontent.com',
+        pendingGoogle: {
+          label: 'other@gmail.com',
+          mode: 'link',
+          expiresAt: '2099-01-01T00:00:00.000Z',
+          confirmationId: 'cid_123',
+        },
+      });
+    }
+    if (url === '/api/auth/request-otp') return Response.json({ phoneE164: '+970599000001', passwordRequired: true });
+    if (url === '/api/auth/google/cancel') return Response.json({ error: 'تعذّر الإلغاء.' }, { status: 500 });
+    if (url === '/api/auth/password-sign-in') {
+      sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ error: 'كلمة السر غير صحيحة.' }, { status: 403 });
+    }
+    return Response.json({});
+  }));
+
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={['/auth']}>
+        <AuthPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  fireEvent.change(await screen.findByLabelText('رقم هاتفك'), { target: { value: '0599000001' } });
+  fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+  const pw = await screen.findByLabelText('كلمة السر');
+  const checkbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  fireEvent.click(checkbox);
+  expect(checkbox).toBeChecked();
+
+  fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
+  await waitFor(() => expect(screen.queryByText('other@gmail.com')).toBeNull());
+
+  await qc.invalidateQueries({ queryKey: queryKeys.me() });
+  expect(await screen.findByText('other@gmail.com')).toBeVisible();
+  const returnedCheckbox = screen.getByRole('checkbox', { name: /ربط حساب Google/ });
+  expect(returnedCheckbox).not.toBeChecked();
+
+  fireEvent.change(pw, { target: { value: 'زيتون-جنين-2026' } });
+  fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).not.toHaveProperty('linkPendingGoogleConfirmation');
 });

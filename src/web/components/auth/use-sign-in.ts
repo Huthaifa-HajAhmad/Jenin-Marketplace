@@ -167,6 +167,9 @@ export function useSignIn({ pendingConfirmationId }: { pendingConfirmationId?: s
   const [restored] = useState(() => readPendingPhoneState());
   const [phone, setPhone] = useState(restored?.phone ?? '');
   const currentConsentKey = pendingConfirmationId ? `${pendingConfirmationId}:${phone}:${attemptId}` : null;
+  if (consentedKey !== null && consentedKey !== currentConsentKey) {
+    setConsentedKey(null);
+  }
   const confirmGoogleLink = Boolean(currentConsentKey && consentedKey === currentConsentKey);
   const confirmedGoogleId = confirmGoogleLink ? pendingConfirmationId : undefined;
   const confirmedGoogleIdRef = useRef(confirmedGoogleId);
