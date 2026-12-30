@@ -16,8 +16,10 @@ export interface AuthUser {
   merchantDecisionNote?: string | null;
   shopName: string | null;
   isFlagged: boolean;
-  /** An admin who has not chosen a password yet. */
+  /** An admin who has not chosen a password yet and has no Google account linked. */
   needsPassword?: boolean;
+  /** Whether an admin account has a password set. */
+  hasPassword?: boolean;
 }
 
 export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';

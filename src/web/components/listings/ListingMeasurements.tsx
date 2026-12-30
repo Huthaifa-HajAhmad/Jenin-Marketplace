@@ -12,7 +12,7 @@ export function ListingMeasurements({ item, className = '' }: { item: ListingIte
   return (
     <section id="measurements" aria-labelledby="measurements-title" className={cn('scroll-mt-24 space-y-4', className)}>
       <h2 id="measurements-title" className="text-heading font-bold text-ink">
-        القياسات والحالة
+        {measurementEntries.length > 0 ? 'القياسات والحالة' : 'الحالة والعيوب'}
       </h2>
 
       {measurementEntries.length > 0 && (

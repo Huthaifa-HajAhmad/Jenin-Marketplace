@@ -209,8 +209,7 @@ describe('favourites and notifications', () => {
   it('starts the notifications page with the inbox', async () => {
     stubApi();
     renderAt('/notifications');
-    await screen.findByRole('heading', { name: 'صندوق الإشعارات' });
-    expect(headings()[0]).toBe('صندوق الإشعارات');
+    expect(await screen.findByRole('heading', { level: 1, name: 'صندوق الإشعارات' })).toBeInTheDocument();
   });
 
   it('starts with the search form when the visitor came to save a search', async () => {

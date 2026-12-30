@@ -36,6 +36,7 @@ const SIGNED_IN_ROUTES = [
 test('the advanced sell form with an extra size fits inside 360px at 200% text size', async ({ browser }) => {
   const page = await account(browser, origin, '+970599000001', 360);
   await page.goto('/sell');
+  await page.getByText('خيارات إضافية ومتقدمة').click();
   await page.getByRole('button', { name: 'خيارات متقدمة' }).click();
   await page.getByRole('button', { name: 'إضافة مقاس آخر' }).click();
   await page.getByRole('button', { name: 'يوجد عيوب' }).click();
@@ -51,7 +52,7 @@ test('all signed-in routes fit inside 360px at 200% text size', async ({ browser
   try {
     for (const [route, content] of SIGNED_IN_ROUTES) {
       await page.goto(route);
-      await expect(page.locator('main').getByText(content).first()).toBeVisible();
+      await expect(page.locator('main').getByText(content).filter({ visible: true }).first()).toBeVisible();
       await page.evaluate(async () => {
         document.documentElement.style.fontSize = '32px';
         await document.fonts.ready;

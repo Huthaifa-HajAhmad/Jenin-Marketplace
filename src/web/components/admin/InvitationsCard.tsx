@@ -4,7 +4,7 @@ import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { InvitationList } from '@web/components/admin/InvitationList';
 import { InviteLookup } from '@web/components/admin/InviteLookup';
 import { InviteShareBox } from '@web/components/admin/InviteShareBox';
-import { Button, Card } from '@web/components/ui';
+import { Button, Card, Disclosure } from '@web/components/ui';
 import { issueAdminInvitation } from '@web/lib/api';
 import { invalidateAfterAdminMutation } from '@web/lib/query-keys';
 
@@ -36,7 +36,9 @@ export function InvitationsCard({ userId }: { userId: string | null }) {
         </div>
       )}
       <InvitationList userId={userId} />
-      <InviteLookup />
+      <Disclosure label="البحث عن دعوة أو مشترك برقم الهاتف">
+        <InviteLookup />
+      </Disclosure>
     </Card>
   );
 }

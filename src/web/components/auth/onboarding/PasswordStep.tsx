@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { MIN_PASSWORD_LENGTH } from '@shared/contracts/password';
+import { GoogleAccess } from '@web/components/auth/GoogleAccess';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { SentTo } from '@web/components/auth/onboarding/ConfirmStep';
 import { BIG_BUTTON, OnboardingFrame, StepActions, StepHeading } from '@web/components/auth/onboarding/OnboardingFrame';
@@ -85,7 +86,8 @@ export function ChoosePasswordStep({ user }: { user: AuthUser }) {
           if (canSave && !save.isPending) save.mutate();
         }}
       >
-        <StepHeading title="اختر كلمة سر">في المرة القادمة تدخل برقمك وكلمة السر فقط.</StepHeading>
+        <StepHeading title="اختر كلمة سر">في المرة القادمة تدخل برقمك وكلمة السر أو بحساب Google.</StepHeading>
+        <div className="mt-4"><GoogleAccess link /></div>
         <Field label="كلمة السر الجديدة" hint={`${MIN_PASSWORD_LENGTH} أحرف على الأقل، من دون رقم هاتفك.`} className="mt-5">
           {(control) => <PasswordInput {...control} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>

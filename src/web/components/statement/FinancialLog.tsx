@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Receipt } from 'lucide-react';
-import { Badge, Card, Money, Segmented, type BadgeTone } from '@web/components/ui';
+import { Badge, Button, Card, Money, Segmented, type BadgeTone } from '@web/components/ui';
 import type { SellerStatementResponse } from '@web/lib/api';
 import {
   LEDGER_ENTRY_LABELS_AR,
@@ -58,6 +58,7 @@ function EntryRow({ entry }: { entry: Entry }) {
 /** Two tabs: payouts made to the seller, and every change to the balance. */
 export function FinancialLog({ data }: { data: SellerStatementResponse }) {
   const [tab, setTab] = useState<LogTab>('payouts');
+  const [limit, setLimit] = useState(8);
   return (
     <Card aria-labelledby="financial-log-title" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -76,22 +77,36 @@ export function FinancialLog({ data }: { data: SellerStatementResponse }) {
           ]}
         />
       </div>
-      <div role="tabpanel" aria-label="سجل الدفعات" hidden={tab !== 'payouts'}>
+      <div role="tabpanel" aria-label="سجل الدفعات" hidden={tab !== 'payouts'} className="space-y-3">
         {data.payouts.length === 0 ? (
           <p className="text-caption text-ink-muted">لا توجد دفعات بعد.</p>
         ) : (
-          <ul className="list-none divide-y divide-line p-0">
-            {data.payouts.map((payout) => <PayoutRow key={payout.id} payout={payout} />)}
-          </ul>
+          <>
+            <ul className="list-none divide-y divide-line p-0">
+              {data.payouts.slice(0, limit).map((payout) => <PayoutRow key={payout.id} payout={payout} />)}
+            </ul>
+            {data.payouts.length > limit && (
+              <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 10)} fullWidthOnMobile>
+                عرض المزيد
+              </Button>
+            )}
+          </>
         )}
       </div>
-      <div role="tabpanel" aria-label="حركات الرصيد" hidden={tab !== 'entries'}>
+      <div role="tabpanel" aria-label="حركات الرصيد" hidden={tab !== 'entries'} className="space-y-3">
         {data.entries.length === 0 ? (
           <p className="text-caption text-ink-muted">لا توجد حركات مالية بعد.</p>
         ) : (
-          <ul className="list-none divide-y divide-line p-0">
-            {data.entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
-          </ul>
+          <>
+            <ul className="list-none divide-y divide-line p-0">
+              {data.entries.slice(0, limit).map((entry) => <EntryRow key={entry.id} entry={entry} />)}
+            </ul>
+            {data.entries.length > limit && (
+              <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 10)} fullWidthOnMobile>
+                عرض المزيد
+              </Button>
+            )}
+          </>
         )}
       </div>
     </Card>

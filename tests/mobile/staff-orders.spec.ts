@@ -27,7 +27,9 @@ test('staff end an unpaid order, and follow courier money until it reaches the s
   await admin.goto('/admin');
   await admin.getByRole('button', { name: 'إغلاق الطلب' }).click();
   // The buyer still has time to collect it, so a missed collection is not a possible reason yet.
-  await expect(admin.getByLabel('سبب الإغلاق').getByRole('option')).toHaveText(['المشتري طلب الإلغاء', 'مشكلة في القطعة']);
+  await admin.getByLabel('سبب الإغلاق').click();
+  await expect(admin.getByRole('listbox').getByRole('option')).toHaveText(['المشتري طلب الإلغاء', 'مشكلة في القطعة']);
+  await admin.keyboard.press('Escape');
   await shot(admin, 'close');
   await admin.getByRole('button', { name: 'تأكيد الإغلاق' }).click();
   await expect(admin.getByRole('button', { name: 'إغلاق الطلب' })).toHaveCount(0);

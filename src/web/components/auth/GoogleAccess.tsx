@@ -207,7 +207,10 @@ export function GoogleAccess({
           shape: 'pill',
           theme: 'outline',
         });
-        setReady(true);
+        const frame = target.querySelector('iframe');
+        const reveal = () => { if (active) setReady(true); };
+        if (frame) frame.addEventListener('load', reveal, { once: true });
+        window.setTimeout(reveal, 400);
       })
       .catch(() => {
         if (active) setFailed(true);

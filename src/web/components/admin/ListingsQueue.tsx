@@ -134,15 +134,23 @@ export function ListingsQueue({
   onStatusChange: (status: ModerationStatus) => void;
   items: readonly ModerationListing[];
 }) {
+  const [limit, setLimit] = useState(8);
   return (
     <QueueSection id="queue-listings" title="الإعلانات" count={items.length}>
       <Segmented label="حالة الإعلانات" value={status} onChange={onStatusChange} options={STATUS_OPTIONS} />
       {items.length === 0 ? (
         <p className="text-caption text-ink-muted">لا توجد إعلانات في هذه الحالة.</p>
       ) : (
-        <QueueList>
-          {items.map((item) => <ListingRow key={item.id} item={item} isPending={status === 'pending_review'} />)}
-        </QueueList>
+        <>
+          <QueueList>
+            {items.slice(0, limit).map((item) => <ListingRow key={item.id} item={item} isPending={status === 'pending_review'} />)}
+          </QueueList>
+          {items.length > limit && (
+            <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 10)} fullWidthOnMobile>
+              عرض المزيد
+            </Button>
+          )}
+        </>
       )}
     </QueueSection>
   );

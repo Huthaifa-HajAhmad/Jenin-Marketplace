@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Bell, Check, CheckCheck, ChevronLeft, Moon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_LABELS_AR } from '@domain/notifications/rules';
@@ -18,7 +19,7 @@ function InboxHeader({ inbox }: InboxProps) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Bell className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <h2 className="text-heading font-bold text-ink">صندوق الإشعارات</h2>
+        <h1 className="text-title font-bold text-ink">صندوق الإشعارات</h1>
         <Badge tone="brand">
           غير مقروء:{' '}
           <bdi dir="ltr" className="tabular-nums">
@@ -129,7 +130,7 @@ function NotificationRow({ item, inbox }: InboxProps & { item: NotificationItemD
   );
 }
 
-function InboxList({ inbox }: InboxProps) {
+function InboxList({ inbox, limit, onShowMore }: InboxProps & { limit: number; onShowMore: () => void }) {
   if (inbox.isLoading) {
     return (
       <p role="status" className="text-body text-ink-muted">
@@ -146,25 +147,35 @@ function InboxList({ inbox }: InboxProps) {
     );
   }
   if (inbox.items.length === 0) return <EmptyState icon={Bell} title="لا توجد إشعارات مطابقة حالياً" headingLevel={3} />;
+  const visible = inbox.items.slice(0, limit);
+  const remaining = inbox.items.length - visible.length;
   return (
-    <ul className="list-none space-y-2.5 p-0">
-      {inbox.items.map((item) => (
-        <NotificationRow key={item.id} item={item} inbox={inbox} />
-      ))}
-    </ul>
+    <div className="space-y-3">
+      <ul className="list-none space-y-2.5 p-0">
+        {visible.map((item) => (
+          <NotificationRow key={item.id} item={item} inbox={inbox} />
+        ))}
+      </ul>
+      {remaining > 0 && (
+        <Button variant="secondary" size="sm" onClick={onShowMore} fullWidthOnMobile>
+          عرض إشعارات أقدم
+        </Button>
+      )}
+    </div>
   );
 }
 
 /** The notification inbox with read and category filters. */
 export function NotificationInboxSection({ userId = null }: NotificationInboxSectionProps) {
   const inbox = useNotificationInbox(userId);
+  const [limit, setLimit] = useState(6);
   return (
     <Card className="space-y-4">
       <InboxHeader inbox={inbox} />
       {inbox.mutationError && <InlineError>{(inbox.mutationError as Error).message}</InlineError>}
       <DeferredNote count={inbox.deferredCount} />
       <InboxFilters inbox={inbox} />
-      <InboxList inbox={inbox} />
+      <InboxList inbox={inbox} limit={limit} onShowMore={() => setLimit((n) => n + 10)} />
     </Card>
   );
 }

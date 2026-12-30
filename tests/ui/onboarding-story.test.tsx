@@ -215,6 +215,8 @@ it('opens a linked account when Google returns a credential', async () => {
   document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
   await waitFor(() => expect(renderButton).toHaveBeenCalled());
   initialize.mock.calls[0]![0].callback({ credential: 'signed-token' });
+  await screen.findByRole('heading', { name: 'حسابك موثّق وجاهز' });
+  fireEvent.click(screen.getByText('الأمان وإعدادات الحساب'));
   expect(await screen.findByText('حساب Google مرتبط.')).toBeVisible();
   expect(fetch).toHaveBeenCalledWith('/api/auth/google', expect.objectContaining({
     body: JSON.stringify({ credential: 'signed-token' }),
@@ -254,6 +256,7 @@ it('shows Google link outcome notices under StrictMode and supports two-tap unli
   saveGoogleLinkOutcome('linked');
   openAuth('/auth', { ...MEMBER, googleLinked: true } as typeof MEMBER, 'pilot.apps.googleusercontent.com');
   expect(await screen.findByText('تم ربط حساب Google بحسابك تلقائياً.')).toBeVisible();
+  fireEvent.click(screen.getByText('الأمان وإعدادات الحساب'));
   expect(screen.getByText('حساب Google مرتبط.')).toBeVisible();
 
   press('فك الربط');

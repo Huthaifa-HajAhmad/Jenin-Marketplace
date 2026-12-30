@@ -66,7 +66,7 @@ async function handOver(admin: Page, suffix: string) {
 async function sales(buyer: Page, shop: Page, admin: Page, owner: Page) {
   const id = await buy(buyer, 'dress_merchant');
   await buyer.goto('/auth');
-  await buyer.getByText('الخصوصية وحذف الحساب').click();
+  await buyer.getByText('الأمان وإعدادات الحساب').click();
   await buyer.getByRole('button', { name: 'حذف الحساب نهائياً' }).click();
   await buyer.getByRole('button', { name: 'تأكيد حذف الحساب' }).click();
   await expect(buyer.getByRole('alert')).toContainText('أكمل المعاملات المعلّقة');
@@ -110,7 +110,8 @@ async function recordFee(admin: Page, id: string) {
   await amount.fill('٤٫٥٠');
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
   await expect(amount).toHaveAccessibleDescription('يجب أن يطابق المبلغ رسوم الفحص.');
-  await admin.getByLabel('مستلم النقد').selectOption('courier');
+  await admin.getByLabel('مستلم النقد').click();
+  await admin.getByRole('option', { name: 'المندوب', exact: true }).click();
   await admin.getByLabel('أؤكد استلام المبلغ نقداً').check();
   await expect(submit).toBeDisabled();
   await amount.fill('٥٫٠٠');

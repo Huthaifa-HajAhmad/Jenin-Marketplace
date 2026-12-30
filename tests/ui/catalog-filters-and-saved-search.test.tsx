@@ -8,6 +8,11 @@ import { AppRoutes } from '../../src/web/App';
 import { FavoritesPage } from '../../src/web/pages/FavoritesPage';
 import { OTHER_TOWN, TOWNS } from '../../src/web/components/auth/towns';
 
+function selectOptionTexts(combobox: HTMLElement): (string | null)[] {
+  const listId = combobox.getAttribute('aria-controls')!;
+  return Array.from(document.getElementById(listId)!.querySelectorAll('[role="option"]')).map((o) => o.textContent);
+}
+
 const VERIFIED_USER = {
   id: 'usr_buyer',
   aliasName: 'سلمى',
@@ -91,8 +96,8 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     fireEvent.click(await screen.findByRole('button', { name: 'تصفية' }));
     const panel = await screen.findByRole('dialog', { name: 'تصفية' });
 
-    const townSelect = within(panel).getByLabelText('المنطقة') as HTMLSelectElement;
-    const optionLabels = Array.from(townSelect.options).map((o) => o.textContent);
+    const townSelect = within(panel).getByLabelText('المنطقة');
+    const optionLabels = selectOptionTexts(townSelect);
     expect(optionLabels).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
 
     fireEvent.change(townSelect, { target: { value: OTHER_TOWN } });
@@ -122,8 +127,8 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     fireEvent.click(await screen.findByRole('button', { name: 'تصفية' }));
     const panel = await screen.findByRole('dialog', { name: 'تصفية' });
 
-    const sortSelect = within(panel).getByLabelText('الترتيب') as HTMLSelectElement;
-    expect(Array.from(sortSelect.options).map((o) => o.textContent)).toEqual([
+    const sortSelect = within(panel).getByLabelText('الترتيب');
+    expect(selectOptionTexts(sortSelect)).toEqual([
       'الأحدث أولاً',
       'السعر: من الأقل',
       'السعر: من الأعلى',
@@ -369,8 +374,8 @@ describe('catalog filters, sort, price validation, empty states, and saved searc
     renderAt('/favorites', <FavoritesPage />);
     expect(await screen.findByText('المنطقة: سيلة الحارثية')).toBeInTheDocument();
 
-    const townSelect = screen.getByLabelText('المنطقة') as HTMLSelectElement;
-    expect(Array.from(townSelect.options).map((o) => o.textContent)).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
+    const townSelect = screen.getByLabelText('المنطقة');
+    expect(selectOptionTexts(townSelect)).toEqual(['كل المناطق', ...TOWNS, OTHER_TOWN]);
 
     fireEvent.change(townSelect, { target: { value: OTHER_TOWN } });
     // "Other" without a name must not become an alert for every town.

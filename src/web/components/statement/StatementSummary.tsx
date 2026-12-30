@@ -21,7 +21,7 @@ export function RecoverableNotice({ summary }: { summary: SellerStatementRespons
     <div className="flex items-start gap-2 rounded-control bg-accent-soft px-3 py-2.5 text-caption font-medium text-accent">
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        يوجد رصيد تسوية سالب مستحق الاسترداد قدره <Money agorot={recoverableAgorot} showDecimals /> بسبب استرداد أو رسوم
+        يوجد رصيد تسوية سالب مستحق الاسترداد قدره <Money agorot={recoverableAgorot} /> بسبب استرداد أو رسوم
         بعد صرف دفعة سابقة، وسيُخصم من الأرباح القادمة.
       </span>
     </div>
@@ -33,7 +33,7 @@ export function PayableCard({ eligiblePayableAgorot }: { eligiblePayableAgorot: 
     <Card tier="raised" aria-labelledby="payable-title" className="space-y-1">
       <h2 id="payable-title" className="text-subhead font-medium text-ink-muted">المبلغ المستحق</h2>
       <p className="text-display font-bold text-ink">
-        <Money agorot={eligiblePayableAgorot} showDecimals />
+        <Money agorot={eligiblePayableAgorot} />
       </p>
       <p className="text-caption text-ink-muted">بعد خصم العمولات والرسوم</p>
     </Card>
@@ -56,31 +56,31 @@ export function StatementTiles({ data: { summary, nextPayout, entries } }: { dat
         label="الرصيد المعلّق"
         caption={
           summary.disputedHeldAgorot > 0
-            ? <>منها متنازع عليه <Money agorot={summary.disputedHeldAgorot} showDecimals /></>
+            ? <>منها متنازع عليه <Money agorot={summary.disputedHeldAgorot} /></>
             : 'يصبح مستحقاً بعد انتهاء مهلة الإرجاع'
         }
       >
         <span className={heldAgorot > 0 ? 'text-accent' : 'text-ink'}>
-          <Money agorot={heldAgorot} showDecimals />
+          <Money agorot={heldAgorot} />
         </span>
       </StatTile>
       <StatTile
         label="الدفعة القادمة"
         caption={nextPayout?.payoutMethod === 'bank_transfer' ? 'تحويل بنكي' : nextPayout ? 'نقداً من المحل' : undefined}
       >
-        <Money agorot={nextPayout ? nextPayout.netDisbursedAgorot : summary.eligiblePayableAgorot} showDecimals />
+        <Money agorot={nextPayout ? nextPayout.netDisbursedAgorot : summary.eligiblePayableAgorot} />
       </StatTile>
       <StatTile
         label="إجمالي المبيعات"
-        caption={summary.refundedAgorot > 0 ? <>المُستردات <Money agorot={summary.refundedAgorot} showDecimals /></> : undefined}
+        caption={summary.refundedAgorot > 0 ? <>المُستردات <Money agorot={summary.refundedAgorot} /></> : undefined}
       >
-        <Money agorot={summary.grossRecordedAgorot} showDecimals />
+        <Money agorot={summary.grossRecordedAgorot} />
       </StatTile>
       <StatTile
         label="العمولات والرسوم"
-        caption={<>عمولة <Money agorot={commissionAgorot} showDecimals /> · فحص <Money agorot={summary.inspectionDeductionsAgorot} showDecimals /></>}
+        caption={<>عمولة <Money agorot={commissionAgorot} /> · فحص <Money agorot={summary.inspectionDeductionsAgorot} /></>}
       >
-        <Money agorot={feesAgorot} showDecimals />
+        <Money agorot={feesAgorot} />
       </StatTile>
     </div>
   );

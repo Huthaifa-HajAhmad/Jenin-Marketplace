@@ -115,11 +115,10 @@ export function consumeAndApplyPendingGoogleLink(
       sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
       return 'none';
     }
-    if (user.role === 'user' && !user.isAdultConfirmed) {
+    if (!user.isAdultConfirmed) {
       return 'defer';
     }
     sqlite.prepare('DELETE FROM pending_google_links WHERE token_hash = ?').run(tokenHash);
-    if (user.role !== 'user') return 'admin_not_allowed';
     const eligible = user.phoneVerified && user.isAdultConfirmed && (
       !isInviteOnly || Boolean(sqlite.prepare(
         'SELECT 1 FROM pilot_invitations WHERE user_id = ? AND revoked_at IS NULL',

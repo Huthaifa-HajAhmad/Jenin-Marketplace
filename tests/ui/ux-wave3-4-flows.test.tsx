@@ -92,6 +92,7 @@ it('shows merchant rejection note, inspection edit warning, seller order details
     return Response.json({ items: [] });
   });
   expect(await screen.findByText(/أرفق صورة الواجهة/)).toBeVisible();
+  fireEvent.click(await screen.findByText(/إعلانات مؤرشفة أو مرفوضة/));
   expect(await screen.findByText('تم التبرع بها')).toBeVisible();
   expect(await screen.findByText('وسط البلد')).toBeVisible();
   expect(await screen.findByRole('button', { name: 'إعادة المحاولة' })).toBeVisible();

@@ -79,12 +79,19 @@ describe('new listing form', () => {
 
   it('separates what publishing needs from what can stay empty', async () => {
     open('/sell');
-    const required = within(await screen.findByRole('region', { name: 'مطلوب للنشر' }));
-    const optional = within(screen.getByRole('region', { name: 'اختياري' }));
-    for (const label of ['عنوان القطعة', 'الحالة', 'المقاس', 'المنطقة', 'سعر البيع بالشيكل']) {
-      expect(required.getByLabelText(label)).toBeInTheDocument();
-      expect(required.getByText(label)).toHaveClass('required-mark');
+    expect(await screen.findByRole('region', { name: 'نوع العرض والصور' })).toBeInTheDocument();
+    const details = within(screen.getByRole('region', { name: 'تفاصيل القطعة' }));
+    const pricing = within(screen.getByRole('region', { name: 'السعر والتسليم' }));
+    for (const label of ['عنوان القطعة', 'الحالة', 'المقاس']) {
+      expect(details.getByLabelText(label)).toBeInTheDocument();
+      expect(details.getByText(label)).toHaveClass('required-mark');
     }
+    for (const label of ['المنطقة', 'سعر البيع بالشيكل']) {
+      expect(pricing.getByLabelText(label)).toBeInTheDocument();
+      expect(pricing.getByText(label)).toHaveClass('required-mark');
+    }
+    fireEvent.click(screen.getByText('خيارات إضافية ومتقدمة'));
+    const optional = within(screen.getByRole('region', { name: 'اختياري' }));
     expect(optional.getByLabelText('العلامة التجارية')).toBeInTheDocument();
     expect(optional.getByRole('switch', { name: 'تقبل عروض الأسعار من المشتري' })).toBeInTheDocument();
   });

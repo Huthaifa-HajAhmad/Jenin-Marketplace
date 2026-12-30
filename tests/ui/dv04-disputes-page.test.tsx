@@ -758,7 +758,7 @@ describe('DV-04 / DV-04B Arabic RTL DisputesPage UI', () => {
     renderDisputesPage();
 
     // Order dropdown option uses bidi-isolated currency
-    const orderOption = await screen.findByRole('option', { name: /معطف شتوي بيج/ });
+    const orderOption = await screen.findByRole('option', { name: /معطف شتوي بيج/, hidden: true });
     expect(orderOption.textContent).toContain('\u2066₪125.50\u2069');
 
     // Switch to staff queue

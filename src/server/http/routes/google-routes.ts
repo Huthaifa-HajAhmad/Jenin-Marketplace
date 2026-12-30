@@ -37,7 +37,7 @@ import {
 const credentialSchema = z.object({ credential: z.string().min(1).max(8192) });
 
 function eligibleForGoogleSignIn(deps: AppDependencies, user: DbUser | null | undefined): user is DbUser {
-  if (!user || !user.isAdultConfirmed || user.role !== 'user') return false;
+  if (!user || !user.isAdultConfirmed || (user.role !== 'user' && !user.phoneVerified)) return false;
   return !deps.config?.inviteOnly || Boolean(deps.sqlite.prepare(
     'SELECT 1 FROM pilot_invitations WHERE user_id=? AND revoked_at IS NULL',
   ).get(user.id));
@@ -73,6 +73,9 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
     if (!eligibleForGoogleSignIn(deps, member)) return c.json({ error: 'يلزم حساب عضو موثّق.' }, 403);
     if (!member.phoneVerified) {
       return c.json({ error: 'أكّد رقم هاتفك عبر واتساب أولاً قبل فك ربط Google.' }, 409);
+    }
+    if (member.role === 'admin' && deps.config?.staffWhatsapp && !member.adminPasswordHash) {
+      return c.json({ error: 'عيّن كلمة سر أولاً قبل فك ربط Google حتى لا تفقد الدخول لحساب الإدارة.' }, 409);
     }
     sqlite.prepare('DELETE FROM google_accounts WHERE user_id=?').run(member.id);
     return c.json({ linked: false });

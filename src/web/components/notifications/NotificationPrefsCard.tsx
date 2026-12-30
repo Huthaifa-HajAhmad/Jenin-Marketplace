@@ -2,7 +2,7 @@ import { AlertCircle, CheckCircle2, SlidersHorizontal } from 'lucide-react';
 import type { NotificationDigestMode, NotificationPreferencesData } from '@domain/notifications/rules';
 import { PushToggleRow } from '@web/components/notifications/PushToggleRow';
 import { useNotificationPrefs, type NotificationPrefs } from '@web/components/notifications/use-notification-prefs';
-import { Button, Card, Field, Segmented, Select, SwitchRow } from '@web/components/ui';
+import { Button, Card, Disclosure, Field, Segmented, Select, SwitchRow } from '@web/components/ui';
 
 const PREF_TOGGLES: Array<{
   key: keyof Pick<
@@ -125,25 +125,32 @@ export function NotificationPrefsCard({ userId }: { userId: string | null }) {
   const prefs = useNotificationPrefs(userId);
   const { form, setForm } = prefs;
   return (
-    <Card className="space-y-5">
-      <div className="flex items-center gap-2">
-        <SlidersHorizontal className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <h2 className="text-heading font-bold text-ink">تفضيلات الإشعارات وساعات الهدوء</h2>
-      </div>
-      <div className="max-w-2xl divide-y divide-line">
-        {PREF_TOGGLES.map(({ key, labelAr }) => (
-          <SwitchRow key={key} label={labelAr} checked={form[key]} onChange={(checked) => setForm((prev) => ({ ...prev, [key]: checked }))} />
-        ))}
-        <DigestChoice prefs={prefs} />
-        <QuietHours prefs={prefs} />
-        <PushToggleRow userId={userId} />
-        <SwitchRow
-          label="إخفاء التفاصيل الحساسة على شاشة القفل"
-          checked={form.lockScreenPrivateMode}
-          onChange={(checked) => setForm((prev) => ({ ...prev, lockScreenPrivateMode: checked }))}
-        />
-      </div>
-      <SaveRow prefs={prefs} />
+    <Card>
+      <Disclosure
+        label={
+          <span className="inline-flex items-center gap-2">
+            <SlidersHorizontal className="size-5 shrink-0 text-brand" aria-hidden="true" />
+            <span>تفضيلات الإشعارات وساعات الهدوء</span>
+          </span>
+        }
+      >
+        <div className="space-y-5 pt-2">
+          <div className="max-w-2xl divide-y divide-line">
+            {PREF_TOGGLES.map(({ key, labelAr }) => (
+              <SwitchRow key={key} label={labelAr} checked={form[key]} onChange={(checked) => setForm((prev) => ({ ...prev, [key]: checked }))} />
+            ))}
+            <DigestChoice prefs={prefs} />
+            <QuietHours prefs={prefs} />
+            <PushToggleRow userId={userId} />
+            <SwitchRow
+              label="إخفاء التفاصيل الحساسة على شاشة القفل"
+              checked={form.lockScreenPrivateMode}
+              onChange={(checked) => setForm((prev) => ({ ...prev, lockScreenPrivateMode: checked }))}
+            />
+          </div>
+          <SaveRow prefs={prefs} />
+        </div>
+      </Disclosure>
     </Card>
   );
 }

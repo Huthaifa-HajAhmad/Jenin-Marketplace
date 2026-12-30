@@ -7,7 +7,7 @@ import { ChannelBadge, InspectedProductBadge, VerifiedMerchantBadge } from '@web
 import { FavoriteButton } from '@web/components/FavoriteButton';
 import { CONDITION_META } from '@domain/listings/rules';
 import { ChannelSellerReviews } from '@web/components/listings/ChannelSellerReviews';
-import { ListingBuyPanel, VariantPicker } from '@web/components/listings/ListingBuyPanel';
+import { ListingBuyPanel, ListingSecondaryActions, VariantPicker } from '@web/components/listings/ListingBuyPanel';
 import { ListingGallery } from '@web/components/listings/ListingGallery';
 import { ListingMeasurements } from '@web/components/listings/ListingMeasurements';
 import { ListingSellerCard } from '@web/components/listings/ListingSellerCard';
@@ -129,6 +129,7 @@ function ListingPrice({ item, activeVariant }: { item: ListingItemDto; activeVar
 
 /** Trust badges, title, price and one line of size, condition and colour. */
 function ListingHeadline({ item, activeVariant }: { item: ListingItemDto; activeVariant: ListingVariantDto | undefined }) {
+  const hasMeasurements = Object.values(item.measurements).some((v) => typeof v === 'number' && v > 0);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -144,7 +145,9 @@ function ListingHeadline({ item, activeVariant }: { item: ListingItemDto; active
         <span>{CONDITION_META[item.condition]?.ar ?? item.condition}</span>
         <span aria-hidden="true">·</span>
         <span>{item.colorAr}</span>
-        <a href="#measurements" className="ms-auto font-semibold text-ink underline underline-offset-4 lg:hidden">القياسات والحالة</a>
+        {hasMeasurements && (
+          <a href="#measurements" className="ms-auto font-semibold text-ink underline underline-offset-4 lg:hidden">القياسات والحالة</a>
+        )}
       </p>
     </div>
   );
@@ -183,6 +186,9 @@ function ListingSummary({ item, user }: { item: ListingItemDto; user: AuthUser |
       />
       <p className="text-body text-ink whitespace-pre-line">{item.descriptionAr}</p>
       <ListingFacts item={item} />
+      {user && isAccountVerified(user) && user.id !== item.seller.id && item.listingType === 'sale' && (
+        <ListingSecondaryActions item={item} userId={user.id} activeVariant={activeVariant} />
+      )}
     </section>
   );
 }

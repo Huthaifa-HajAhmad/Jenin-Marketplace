@@ -213,13 +213,17 @@ export function clearGoogleLinkOutcome(): void {
   safeSessionRemove(GOOGLE_LINK_OUTCOME_KEY);
 }
 
+export function readGoogleAuthHint(): boolean | null {
+  const raw = safeStorageGet(GOOGLE_AUTH_HINT_KEY);
+  return raw === '1' ? true : raw === '0' ? false : null;
+}
+
 export function hasGoogleAuthHint(): boolean {
-  return safeStorageGet(GOOGLE_AUTH_HINT_KEY) === '1';
+  return readGoogleAuthHint() === true;
 }
 
 export function saveGoogleAuthHint(enabled: boolean): void {
-  if (enabled) safeStorageSet(GOOGLE_AUTH_HINT_KEY, '1');
-  else safeStorageRemove(GOOGLE_AUTH_HINT_KEY);
+  safeStorageSet(GOOGLE_AUTH_HINT_KEY, enabled ? '1' : '0');
 }
 
 function toApiError(status: number, payload: unknown): ApiError {

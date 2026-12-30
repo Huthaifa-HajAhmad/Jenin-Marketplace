@@ -9,7 +9,7 @@ import { TatreezField } from '@web/components/auth/onboarding/tatreez';
 import { Button } from '@web/components/ui';
 import { Skeleton } from '@web/components/ui/shadcn/skeleton';
 import { cn } from '@web/lib/cn';
-import { clearInviteToken, hasGoogleAuthHint, readInviteToken, type PendingGoogleState } from '@web/lib/http';
+import { clearInviteToken, readGoogleAuthHint, readInviteToken, type PendingGoogleState } from '@web/lib/http';
 import { useMe } from '@web/lib/use-shell';
 
 export function MarketIntro({
@@ -25,7 +25,7 @@ export function MarketIntro({
 }) {
   const { data: meData } = useMe();
   const hasGoogle = Boolean(meData?.googleClientId);
-  const expectGoogle = meData === undefined ? hasGoogleAuthHint() : hasGoogle;
+  const expectGoogle = meData === undefined ? (readGoogleAuthHint() ?? true) : hasGoogle;
   const badInvite = meData?.inviteStatus === 'invalid' || meData?.inviteStatus === 'expired';
   const [rejectedInvite, setRejectedInvite] = useState(false);
   useEffect(() => {
@@ -75,16 +75,9 @@ export function MarketIntro({
             </p>
           ) : null}
           {meData === undefined ? (
-            <div aria-hidden="true" className={cn('mt-6 space-y-3', expectGoogle ? 'min-h-[18.5rem]' : 'min-h-[7.5rem]')}>
-              <Skeleton className={cn('w-full rounded-tile', expectGoogle ? 'h-24' : 'h-14')} />
+            <div aria-hidden="true" className={cn('mt-6 space-y-3', expectGoogle ? 'min-h-[16.5rem]' : 'min-h-[7.5rem]')}>
+              <Skeleton className={cn('w-full rounded-tile', expectGoogle ? 'min-h-[7rem]' : 'h-14')} />
               <Skeleton className="h-11 w-full rounded-full" />
-              {expectGoogle && (
-                <>
-                  <Skeleton className="h-4 w-full rounded-full" />
-                  <Skeleton className="h-12 w-full rounded-full" />
-                  <Skeleton className="mx-auto h-4 w-3/4 rounded-full" />
-                </>
-              )}
             </div>
           ) : hasGoogle ? (
             <div className="mt-6 space-y-3">

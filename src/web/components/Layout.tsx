@@ -1,6 +1,6 @@
 import { Suspense, useEffect } from 'react';
-import { LoaderCircle } from 'lucide-react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { ArrowRight, LoaderCircle } from 'lucide-react';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { clearWelcomePending, isAccountUnfinished, isOnboardingView } from '@web/components/auth/onboarding/is-onboarding';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { AccountRail } from '@web/components/ui/shell/AccountRail';
@@ -80,11 +80,22 @@ export function Layout() {
 
       <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pt-6 lg:pt-8 lg:pb-16">
         <div className={showAccountNav ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8' : ''}>
-          {showAccountNav && <AccountRail counts={counts} isStaff={isStaff} hideOnMobile={pathname === '/auth'} />}
-          <div id="page-content" tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
-            <Suspense fallback={<PageLoading />}>
-              <Outlet />
-            </Suspense>
+          {showAccountNav && <AccountRail counts={counts} isStaff={isStaff} />}
+          <div className="min-w-0 space-y-3">
+            {showAccountNav && pathname !== '/auth' && (
+              <Link
+                to="/auth"
+                className="inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-ink-muted no-underline hover:text-ink lg:hidden"
+              >
+                <ArrowRight className="size-4" aria-hidden="true" />
+                <span>حسابي</span>
+              </Link>
+            )}
+            <div id="page-content" tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
+              <Suspense fallback={<PageLoading />}>
+                <Outlet />
+              </Suspense>
+            </div>
           </div>
         </div>
       </main>

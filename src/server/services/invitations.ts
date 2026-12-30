@@ -191,14 +191,16 @@ export function ensureBootstrapAdmin(sqlite: Database.Database, rawAdminPhone: s
   const placeholders = variants.map(() => '?').join(', ');
   return sqlite.transaction(() => {
     const existing = sqlite
-      .prepare(`SELECT id, role FROM users WHERE phone_e164 IN (${placeholders}) ORDER BY CASE WHEN phone_e164 = ? THEN 0 ELSE 1 END LIMIT 1`)
-      .get(...variants, parsed.e164) as { id: string; role: string } | undefined;
+      .prepare(`SELECT id, role, phone_verified FROM users WHERE phone_e164 IN (${placeholders}) ORDER BY CASE WHEN phone_e164 = ? THEN 0 ELSE 1 END LIMIT 1`)
+      .get(...variants, parsed.e164) as { id: string; role: string; phone_verified: number } | undefined;
     let userId: string;
     if (existing) {
       userId = existing.id;
       sqlite.prepare('UPDATE users SET role = ?, phone_verified = 1, is_adult_confirmed = 1 WHERE id = ?')
         .run('admin', userId);
-      sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run(userId);
+      if (!existing.phone_verified) {
+        sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run(userId);
+      }
       if (existing.role !== 'admin') endSignIns(sqlite, userId);
     } else {
       userId = `usr_${randomUUID()}`;

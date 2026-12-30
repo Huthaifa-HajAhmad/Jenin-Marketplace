@@ -133,7 +133,7 @@ it('defers pending Google linking for a new invited member until profile complet
   expect(await profileRes.json()).toMatchObject({ user: { googleLinked: true, isAdultConfirmed: true }, googleLinkOutcome: 'linked' });
 });
 
-it('clears a pending Google link without linking when an admin signs in with a password', async () => {
+it('links a pending Google account when an admin signs in with a password', async () => {
   const { app, account, send, sqlite } = fixture(true, true);
   account('adm', 'admin', '+970599000009');
   await setAdminPassword(sqlite, 'adm', 'زيتون-جنين-2026');
@@ -144,9 +144,9 @@ it('clears a pending Google link without linking when an admin signs in with a p
     body: JSON.stringify({ phone: '+970599000009', password: 'زيتون-جنين-2026' }),
   });
   expect(entered.status).toBe(200);
-  expect(await entered.json()).toMatchObject({ user: { id: 'adm', googleLinked: false }, googleLinkOutcome: 'admin_not_allowed' });
+  expect(await entered.json()).toMatchObject({ user: { id: 'adm', googleLinked: true }, googleLinkOutcome: 'linked' });
   expect(entered.headers.getSetCookie().some((c) => c.startsWith('jenin_google_link=;'))).toBe(true);
-  expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts').pluck().get()).toBe(0);
+  expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts').pluck().get()).toBe(1);
 });
 
 it('cancels a pending Google link on DELETE /api/auth/google/pending', async () => {
@@ -257,7 +257,7 @@ it('reports conflicts, rejects expired/replayed links, and unlinks on demand', a
   expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts WHERE user_id = ?').pluck().get('1')).toBe(0);
 });
 
-it('rejects linking for staff/unpassworded admins, clears link on promotion, cleans up on logout/delete, and rejects literal أخرى', async () => {
+it('links staff Google accounts, preserves verified links on promotion, cleans up on logout/delete, and rejects literal أخرى', async () => {
   const { app, account, send, sqlite } = fixture(true, true);
   account('stf', 'user', '+970599222111');
   sqlite.prepare("UPDATE users SET role = 'staff' WHERE id = 'stf'").run();
@@ -270,14 +270,16 @@ it('rejects linking for staff/unpassworded admins, clears link on promotion, cle
     method: 'POST', headers: { 'content-type': 'application/json', cookie: pending },
     body: JSON.stringify({ phone: '+970599222111', code: stfOtp.devCode, linkPendingGoogle: true }),
   });
-  expect(await stfRes.json()).toMatchObject({ user: { id: 'stf', googleLinked: false }, googleLinkOutcome: 'admin_not_allowed' });
+  expect(await stfRes.json()).toMatchObject({ user: { id: 'stf', googleLinked: true }, googleLinkOutcome: 'linked' });
 
-  // Promoting a Google-linked user deletes their Google link
+  // Promoting a phone-verified Google-linked user preserves their Google link
   const memberCookie = account('m1', 'user', '+970599222333');
+  sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run('stf');
   expect((await send(memberCookie)).status).toBe(200);
   expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts WHERE user_id = ?').pluck().get('m1')).toBe(1);
   addAdmin(sqlite, { phone: '+970599222333', name: 'm1' }, new Date().toISOString());
-  expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts WHERE user_id = ?').pluck().get('m1')).toBe(0);
+  expect(sqlite.prepare('SELECT COUNT(*) FROM google_accounts WHERE user_id = ?').pluck().get('m1')).toBe(1);
+  sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run('m1');
 
   // Logout deletes pending_google_links row
   const logoutPending = cookiePair(await send(), 'jenin_google_link');
@@ -309,9 +311,11 @@ it('rejects linking for staff/unpassworded admins, clears link on promotion, cle
   })).status).toBe(400);
 });
 
-it('rejects admin links, unverified accounts and invalid credentials', async () => {
+it('rejects unverified admin/user links and invalid credentials', async () => {
   const { account, send, sqlite } = fixture();
-  expect((await send(account('1', 'admin'))).status).toBe(403);
+  const admCookie = account('1', 'admin');
+  sqlite.exec("UPDATE users SET phone_verified=0 WHERE id='1'");
+  expect((await send(admCookie)).status).toBe(403);
   const cookie = account('2');
   sqlite.exec("UPDATE users SET phone_verified=0 WHERE id='2'");
   expect((await send(cookie)).status).toBe(403);

@@ -7,8 +7,8 @@ type AdminRow = Pick<AdminMember, 'id' | 'name' | 'phoneE164'> & { hasPassword: 
 
 function findByPhone(sqlite: Database.Database, phoneE164: string) {
   const variants = palestinePhoneVariants(phoneE164);
-  return sqlite.prepare<string[], { id: string; role: string }>(
-    `SELECT id, role FROM users WHERE phone_e164 IN (${variants.map(() => '?').join(', ')})
+  return sqlite.prepare<string[], { id: string; role: string; phone_verified: number }>(
+    `SELECT id, role, phone_verified FROM users WHERE phone_e164 IN (${variants.map(() => '?').join(', ')})
      ORDER BY CASE WHEN phone_e164 = ? THEN 0 ELSE 1 END LIMIT 1`,
   ).get(...variants, phoneE164);
 }
@@ -55,7 +55,9 @@ export function addAdmin(sqlite: Database.Database, { phone, name }: { phone: st
     const userId = existing?.id ?? `usr_${randomUUID()}`;
     if (existing) {
       sqlite.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(userId);
-      sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run(userId);
+      if (!existing.phone_verified) {
+        sqlite.prepare('DELETE FROM google_accounts WHERE user_id = ?').run(userId);
+      }
       endSignIns(sqlite, userId);
     } else {
       sqlite.prepare(`INSERT INTO users

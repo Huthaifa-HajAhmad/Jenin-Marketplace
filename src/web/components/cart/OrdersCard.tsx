@@ -2,7 +2,7 @@ import { useQueries } from '@tanstack/react-query';
 import { ConsolidationChoices } from '@web/components/cart/ConsolidationChoices';
 import { BuyerOrderItem } from '@web/components/cart/BuyerOrderItem';
 import { ShopInfo } from '@web/components/shop/ShopInfo';
-import { Badge, Card } from '@web/components/ui';
+import { Badge, Card, Disclosure } from '@web/components/ui';
 import { fetchConsolidationGroup, type ConsolidationGroupDto, type OrderDto } from '@web/lib/api';
 import {
   CONSOLIDATION_STATUS_LABELS_AR,
@@ -74,6 +74,8 @@ export function OrdersCard({
   onCancelled: () => void;
 }) {
   const groupIds = [...new Set(orders.map((order) => order.checkoutGroupId))];
+  const isAllFinished = (groupId: string) =>
+    orders.filter((order) => order.checkoutGroupId === groupId).every((o) => o.status === 'completed' || o.status === 'cancelled');
   const isAllCancelled = (groupId: string) =>
     orders.every((order) => order.checkoutGroupId !== groupId || order.status === 'cancelled');
   const groupQueries = useQueries({
@@ -83,33 +85,51 @@ export function OrdersCard({
       queryFn: () => fetchConsolidationGroup(groupId),
     })),
   });
+  const activeGroups = groupIds.filter((g) => !isAllFinished(g));
+  const finishedGroups = groupIds.filter((g) => isAllFinished(g));
+  const openFinished = Boolean(
+    highlightOrderId && orders.some((o) => o.id === highlightOrderId && finishedGroups.includes(o.checkoutGroupId)),
+  );
+  const renderGroup = (groupId: string) => {
+    const index = groupIds.indexOf(groupId);
+    const payload = groupQueries[index]?.data;
+    const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
+    return (
+      <div key={groupId} className="space-y-3">
+        {payload?.group && !isAllCancelled(groupId) && (
+          <GroupStatus
+            group={payload.group}
+            parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}
+            onChosen={onChoiceSaved}
+          />
+        )}
+        <ul className="list-none divide-y divide-line p-0">
+          {groupOrders.map((order) => (
+            <BuyerOrderItem key={order.id} order={order} highlighted={highlightOrderId === order.id} onCancelled={onCancelled} />
+          ))}
+        </ul>
+      </div>
+    );
+  };
 
   return (
     <Card aria-labelledby="orders-title" className="space-y-4">
       <h2 id="orders-title" className="text-heading font-semibold text-ink">
-        طلباتي <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
+        سجل الطلبات <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
       </h2>
       {orders.some(awaitsPickup) && <PickupPlace />}
-      {groupIds.map((groupId, index) => {
-        const payload = groupQueries[index]?.data;
-        const groupOrders = orders.filter((order) => order.checkoutGroupId === groupId);
-        return (
-          <div key={groupId} className="space-y-3">
-            {payload?.group && !isAllCancelled(groupId) && (
-              <GroupStatus
-                group={payload.group}
-                parcelFeeAgorot={payload.defaultParcelDeliveryFeeAgorot ?? defaultParcelFeeAgorot}
-                onChosen={onChoiceSaved}
-              />
-            )}
-            <ul className="list-none divide-y divide-line p-0">
-              {groupOrders.map((order) => (
-                <BuyerOrderItem key={order.id} order={order} highlighted={highlightOrderId === order.id} onCancelled={onCancelled} />
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      {activeGroups.length > 0 ? (
+        <>
+          {activeGroups.map(renderGroup)}
+          {finishedGroups.length > 0 && (
+            <Disclosure label={<>طلبات سابقة ومنتهية (<bdi dir="ltr" className="tabular-nums">{finishedGroups.length}</bdi>)</>} defaultOpen={openFinished}>
+              <div className="space-y-3">{finishedGroups.map(renderGroup)}</div>
+            </Disclosure>
+          )}
+        </>
+      ) : (
+        finishedGroups.map(renderGroup)
+      )}
     </Card>
   );
 }
