@@ -3,13 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Package } from 'lucide-react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
-import { InspectionsCard } from '@web/components/cart/InspectionsCard';
+import { InspectionsCard, isCurrentInspection } from '@web/components/cart/InspectionsCard';
 import { OffersCard } from '@web/components/cart/OffersCard';
 import { OrdersCard } from '@web/components/cart/OrdersCard';
 import { useCartData } from '@web/components/cart/use-cart-data';
 import { useCheckoutNotice } from '@web/components/cart/use-checkout-notice';
 import { useDecisionDeadlines } from '@web/components/cart/use-decision-deadlines';
-import { Button, Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
+import { Button, Card, Disclosure, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { registerCheckoutHold } from '@web/lib/checkout-hold';
 import { queryKeys } from '@web/lib/query-keys';
@@ -120,7 +120,7 @@ export function OrdersPage() {
         : null;
     if (!domId) return;
     scrollToDeepLink(document.getElementById(domId));
-  }, [searchParams, data.orders.length, inspections.length, data.offers.length]);
+  }, [searchParams, data.orders.length, inspections.length, data.offers.length, data.inspectionsQuery.isLoading, data.offersQuery.isLoading]);
 
   if (me.isLoading) return <PageLoading />;
   if (!user || !verified) {
@@ -147,10 +147,26 @@ export function OrdersPage() {
     void data.offersQuery.refetch();
   };
   const isEmpty = !hasError && inspections.length === 0 && data.offers.length === 0 && data.orders.length === 0;
-  const isLoading =
-    (data.ordersQuery.isLoading || data.inspectionsQuery.isLoading || data.offersQuery.isLoading) &&
-    inspections.length === 0 && data.offers.length === 0 && data.orders.length === 0;
+  const isLoading = data.ordersQuery.isLoading || data.inspectionsQuery.isLoading || data.offersQuery.isLoading;
   const parcelFeeAgorot = data.ordersQuery.data?.defaultParcelDeliveryFeeAgorot ?? DEFAULT_PARCEL_FEE_AGOROT;
+  const foldHistory = data.orders.every((order) => ['completed', 'cancelled'].includes(order.status)) &&
+    (inspections.some(isCurrentInspection) ||
+      data.offers.some((offer) => {
+        const deadline = offer.status === 'accepted' ? offer.acceptedCheckoutExpiresAt : offer.expiresAt;
+        return !offer.consumedAt && ['pending', 'countered', 'accepted'].includes(offer.status) &&
+          (!deadline || Date.parse(deadline) > nowMs);
+      }));
+  const orders = (
+    <OrdersCard
+      orders={data.orders}
+      userId={userId}
+      defaultParcelFeeAgorot={parcelFeeAgorot}
+      highlightOrderId={searchParams.get('orderId')}
+      highlightGroupId={searchParams.get('groupId')}
+      onCancelled={() => setNotice({ text: 'أُلغي الطلب. يمكنك متابعة بقية طلباتك من هنا.', tone: 'warning', focus: true })}
+      onChoiceSaved={() => setNotice({ text: 'تم تحديث قرار التجميع.', focus: true })}
+    />
+  );
   const restriction = data.ordersQuery.data?.buyerFulfillmentRestriction;
 
   return (
@@ -202,16 +218,14 @@ export function OrdersPage() {
         />
       )}
 
-      {data.orders.length > 0 && (
-        <OrdersCard
-          orders={data.orders}
-          userId={userId}
-          defaultParcelFeeAgorot={parcelFeeAgorot}
-          highlightOrderId={searchParams.get('orderId')}
-          highlightGroupId={searchParams.get('groupId')}
-          onCancelled={() => setNotice({ text: 'أُلغي الطلب. يمكنك متابعة بقية طلباتك من هنا.', tone: 'warning', focus: true })}
-          onChoiceSaved={() => setNotice({ text: 'تم تحديث قرار التجميع.', focus: true })}
-        />
+      {!isLoading && data.orders.length > 0 && (
+        <Card className="space-y-group">
+          {foldHistory ? (
+            <Disclosure label={<>الطلبات السابقة (<bdi dir="ltr" className="tabular-nums">{data.orders.length}</bdi>)</>} defaultOpen={Boolean(searchParams.get('orderId') || searchParams.get('groupId'))}>
+              {orders}
+            </Disclosure>
+          ) : orders}
+        </Card>
       )}
     </div>
   );

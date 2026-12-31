@@ -5,7 +5,7 @@ import { OrderRow, type AdminOrder } from '@web/components/admin/OrderRow';
 import type { OrderPages } from '@web/components/admin/use-admin-orders';
 import { Button, Disclosure, Input, Segmented } from '@web/components/ui';
 import { QueueList, QueueSection } from '@web/components/admin/QueueSection';
-import { ORDER_STATUS_LABELS_AR } from '@web/lib/formatters';
+import { ORDER_STATUS_LABELS_AR, shortReference } from '@web/lib/formatters';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'all', label: 'كل الحالات' },
@@ -52,7 +52,7 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
     if (activeStatus !== 'all' && order.status !== activeStatus) return false;
     if (!needle) return true;
     const text = [
-      order.id, order.buyerAlias, order.sellerDisplayName ?? '', order.buyerPhone ?? '',
+      order.id, shortReference(order.id), order.buyerAlias, order.sellerDisplayName ?? '', order.buyerPhone ?? '',
       ...order.items.map((it) => it.titleArSnapshot),
     ].join(' ').toLowerCase();
     return text.includes(needle);
@@ -116,7 +116,7 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
       )}
       {recorded && (
         <NoticeBanner>
-          تم تسجيل {recorded.label}. رقم الإيصال: <bdi dir="ltr">{recorded.receiptRef.replace(/^(?:cash|bank):/, '')}</bdi>
+          تم تسجيل {recorded.label}. {recorded.label === 'تسليم الطلب' && 'انتقل الطلب إلى الطلبات المنتهية. '}رقم الإيصال: <bdi dir="ltr">{recorded.receiptRef.replace(/^(?:cash|bank):/, '')}</bdi>
         </NoticeBanner>
       )}
       {actionNotice && <NoticeBanner>{actionNotice}</NoticeBanner>}

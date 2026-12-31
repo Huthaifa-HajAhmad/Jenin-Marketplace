@@ -1,6 +1,6 @@
+import { ProductLink } from '@web/components/ProductLink';
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { ManagedIntakeForm } from '@web/components/admin/ManagedIntakeForm';
 import { useStaffAction } from '@web/components/admin/staff-actions';
@@ -22,17 +22,14 @@ const STATUS_OPTIONS: ReadonlyArray<{ value: ModerationStatus; label: string }> 
 function ListingSummary({ item, isPending }: { item: ModerationListing; isPending: boolean }) {
   return (
     <div className="flex gap-3">
-      {item.thumbUrl && (
-        <img src={item.thumbUrl} alt="" className="size-14 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
-      )}
       <div className="min-w-0 space-y-1">
         <p className="text-subhead font-semibold text-ink">
-          <Link to={`/items/${item.id}`} className="text-inherit no-underline hover:underline">{item.titleAr}</Link>
+          <ProductLink id={item.id} title={item.titleAr} photo={item.thumbUrl} />
         </p>
         <p>
           {item.sellerChannel === 'merchant' ? `محل (${item.shopName ?? item.sellerAlias})` : `شخصي (${item.sellerAlias})`}
           {' · '}
-          {item.listingType === 'donation' ? 'تبرع' : <Money agorot={item.priceAgorot} />}
+          {item.listingType === 'donation' ? 'تبرع' : <Money className="text-subhead font-bold text-ink" agorot={item.priceAgorot} />}
           {item.discountPct !== null && <> · خصم <bdi dir="ltr" className="tabular-nums">{item.discountPct}%</bdi></>}
         </p>
         {!isPending && item.archiveReason && (

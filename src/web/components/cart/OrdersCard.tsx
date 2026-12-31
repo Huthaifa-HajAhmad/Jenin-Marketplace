@@ -3,7 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import { ConsolidationChoices } from '@web/components/cart/ConsolidationChoices';
 import { BuyerOrderItem } from '@web/components/cart/BuyerOrderItem';
 import { ShopInfo } from '@web/components/shop/ShopInfo';
-import { Badge, Button, Card, Disclosure } from '@web/components/ui';
+import { Badge, Button, Disclosure } from '@web/components/ui';
 import { fetchConsolidationGroup, type ConsolidationGroupDto, type OrderDto } from '@web/lib/api';
 import {
   CONSOLIDATION_STATUS_LABELS_AR,
@@ -111,7 +111,7 @@ export function OrdersCard({
       <div
         key={groupId}
         id={`buyer-group-${groupId}`}
-        className={`space-y-group ${highlightGroupId === groupId ? 'rounded-tile ring-2 ring-brand p-inset-pad' : ''}`}
+        className={`space-y-group [&+div[id]]:border-t [&+div[id]]:border-line [&+div[id]]:pt-group ${highlightGroupId === groupId ? 'rounded-tile ring-2 ring-brand p-inset-pad' : ''}`}
       >
         {payload?.group && !isAllCancelled(groupId) && (
           <GroupStatus
@@ -130,9 +130,9 @@ export function OrdersCard({
   };
 
   return (
-    <Card aria-labelledby="orders-title" className="space-y-group">
-      <h2 id="orders-title" className="text-heading font-semibold text-ink">
-        سجل الطلبات <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
+    <section aria-labelledby="orders-title" className="space-y-group">
+      <h2 id="orders-title" className="text-heading font-semibold text-ink in-[details]:hidden">
+        {activeGroups.length ? 'سجل الطلبات' : 'الطلبات السابقة'} <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
       </h2>
       {orders.some(awaitsPickup) && <PickupPlace />}
       {activeGroups.length > 0 ? (
@@ -144,7 +144,7 @@ export function OrdersCard({
             </Button>
           )}
           {finishedGroups.length > 0 && (
-            <Disclosure label={<>طلبات سابقة ومنتهية (<bdi dir="ltr" className="tabular-nums">{finishedGroups.length}</bdi>)</>} defaultOpen={openFinished}>
+            <Disclosure label={<>الطلبات السابقة (<bdi dir="ltr" className="tabular-nums">{finishedGroups.length}</bdi>)</>} defaultOpen={openFinished}>
               <div className="space-y-3">
                 {shownFinished.map(renderGroup)}
                 {finishedGroups.length > shownFinished.length && (
@@ -166,6 +166,6 @@ export function OrdersCard({
           )}
         </>
       )}
-    </Card>
+    </section>
   );
 }

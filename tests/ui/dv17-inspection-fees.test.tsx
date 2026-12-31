@@ -76,3 +76,32 @@ it('refreshes a report when its decision timer runs out without a click', async 
   await waitFor(() => expect(reads).toBeGreaterThan(1));
   expect(screen.queryByText('تراجع وتحرير القطعة')).toBeNull();
 });
+
+it('folds cancelled orders behind a current inspection and opens a linked order', async () => {
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url === '/api/auth/me') return Response.json({ user: { id: 'buyer', phoneVerified: true } });
+    if (url === '/api/inspections/mine') return Response.json({ items: [{
+      id: 'ins_1', listingId: 'one', status: 'requested', listingTitle: 'معطف', sizeLabel: 'M',
+    }, {
+      id: 'ins_2', listingId: 'two', status: 'declined', listingTitle: 'فستان', sizeLabel: 'M',
+      feePayer: 'requester', feeCollectionStatus: 'pending', feeAgorot: 500,
+    }] });
+    if (url === '/api/orders/buyer') return Response.json({ items: [{
+      id: 'ord_1', checkoutGroupId: 'group', status: 'cancelled', subtotalAgorot: 2500,
+      items: [{ id: 'item', titleArSnapshot: 'قميص', quantity: 1, sizeLabel: 'M' }],
+    }] });
+    return Response.json({ items: [] });
+  });
+  for (const linked of [false, true]) {
+    const view = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[linked ? '/orders?orderId=ord_1' : '/orders']}><OrdersPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText('طلبات الفحص الحالية');
+    expect(screen.getByText(/المستحقة عليك/).closest('details')).toBeNull();
+    const history = (await screen.findByText(/قميص/)).closest('details');
+    expect(history?.open).toBe(linked);
+    view.unmount();
+  }
+});

@@ -53,8 +53,8 @@ export function QueueRow({
 }) {
   return (
     <li className={`flex flex-col gap-group py-group transition-opacity duration-200 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${isLeaving ? 'opacity-50' : ''}`}>
-      <div className="min-w-0 space-y-tight text-caption text-ink-muted">{details}</div>
-      {actions && <div className="flex flex-wrap items-center gap-related">{actions}</div>}
+      <div className="min-w-0 max-w-full space-y-related text-caption text-ink-muted [overflow-wrap:anywhere]">{details}</div>
+      {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-related">{actions}</div>}
       {footer && <div className="w-full space-y-related">{footer}</div>}
     </li>
   );

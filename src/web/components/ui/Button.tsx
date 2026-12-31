@@ -16,7 +16,7 @@ export interface ButtonStyleOptions {
 
 const BASE =
   'inline-flex max-w-full items-center justify-center gap-2 rounded-full text-center font-semibold leading-tight no-underline select-none ' +
-  'transition-[transform,background-color,box-shadow,color] duration-160 ease-out-strong ' +
+  'transition-[transform,background-color,box-shadow,color] duration-120 ease-out-strong ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-muted disabled:shadow-none disabled:ring-0 ' +
   'aria-disabled:cursor-not-allowed aria-disabled:bg-sunken aria-disabled:text-ink-muted aria-disabled:shadow-none aria-disabled:ring-0';
 

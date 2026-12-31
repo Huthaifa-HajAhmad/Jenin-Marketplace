@@ -106,7 +106,7 @@ export function Layout() {
             {showAccountNav && pathname !== '/auth' && (
               <Link
                 to="/auth"
-                className="inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-ink-muted no-underline hover:text-ink lg:hidden"
+                className="inline-flex min-h-11 items-center gap-tight rounded-control px-related text-subhead font-semibold text-brand no-underline transition-colors hover:bg-brand-soft active:bg-brand-soft lg:hidden"
               >
                 <ArrowRight className="size-4" aria-hidden="true" />
                 <span>حسابي</span>

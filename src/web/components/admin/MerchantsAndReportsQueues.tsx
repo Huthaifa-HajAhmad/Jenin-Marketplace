@@ -1,5 +1,5 @@
+import { ProductLink } from '@web/components/ProductLink';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
 import { QueueList, QueueRow, QueueSection } from '@web/components/admin/QueueSection';
@@ -27,7 +27,7 @@ function MerchantRow({ merchant }: { merchant: Merchant }) {
         <>
           <p className="text-subhead font-semibold text-ink">{merchant.shopName}</p>
           <p>
-            {merchant.aliasName} · {merchant.area}
+            مقدّم الطلب: <bdi className="font-semibold text-ink">{merchant.aliasName}</bdi> · {merchant.area}
             {merchant.merchantProofNote && ` — ${merchant.merchantProofNote}`}
           </p>
         </>
@@ -65,16 +65,13 @@ export function MerchantsQueue({ items }: { items: readonly Merchant[] }) {
 function ReportSummary({ report, isOpen }: { report: Report; isOpen: boolean }) {
   return (
     <div className="flex gap-3">
-      {report.thumbUrl && (
-        <img src={report.thumbUrl} alt="" className="size-12 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
-      )}
       <div className="min-w-0 space-y-1">
         <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
-          <Link to={`/items/${report.listingId}`} className="text-inherit no-underline hover:underline">{report.listingTitle}</Link>
+          <ProductLink id={report.listingId} title={report.listingTitle} photo={report.thumbUrl} />
           <Badge tone={isOpen ? 'accent' : 'neutral'}>{labelOrFallback(REPORT_STATUS_LABELS_AR, report.status)}</Badge>
         </p>
         <p>
-          {labelOrFallback(REPORT_REASON_LABELS_AR, report.reason)}
+          <strong className="text-ink">سبب البلاغ: {labelOrFallback(REPORT_REASON_LABELS_AR, report.reason)}</strong>
           {report.details && ` — ${report.details}`}
         </p>
       </div>

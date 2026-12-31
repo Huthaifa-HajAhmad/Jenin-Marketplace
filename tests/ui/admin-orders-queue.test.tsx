@@ -122,3 +122,10 @@ it('counts every order, also those that are not loaded yet, and loads older ones
   fireEvent.click(screen.getByText('عرض طلبات أقدم'));
   expect(loadMore).toHaveBeenCalledOnce();
 });
+
+it('finds an order by the copied reference including its hash', () => {
+  renderQueue([order({}), order({ id: 'ord_other', buyerAlias: 'عمر' })]);
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '#2a07_lon' } });
+  expect(screen.getByText('سلمى')).toBeVisible();
+  expect(screen.queryByText('عمر')).toBeNull();
+});

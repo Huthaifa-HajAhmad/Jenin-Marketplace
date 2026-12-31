@@ -71,7 +71,10 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
   return (
     <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-cluster lg:col-span-8">
       <Card className="space-y-cluster">
-        <PageTitle icon={PlusCircle}>إضافة قطعة جديدة</PageTitle>
+        <div className="flex flex-wrap items-center justify-between gap-related">
+          <PageTitle icon={PlusCircle}>إضافة قطعة جديدة</PageTitle>
+          <Link to="/my-listings" className="inline-flex min-h-11 items-center text-subhead font-semibold text-brand underline underline-offset-4">إعلاناتي</Link>
+        </div>
         {form.isRestored && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-related rounded-tile bg-sunken py-tight ps-card-pad pe-tight text-caption text-ink">
             رجّعنا ما كتبته سابقاً.
