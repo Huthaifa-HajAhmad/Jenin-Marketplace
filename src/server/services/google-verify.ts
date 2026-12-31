@@ -53,14 +53,14 @@ export async function verifyGoogleAuth(
   try {
     res = await fetch(USERINFO_URL, {
       headers: { Authorization: `Bearer ${input.accessToken}` },
+      redirect: 'manual',
       signal: AbortSignal.timeout(5000),
     });
   } catch {
     res = null;
   }
   if (res) {
-    if (res.status >= 400 && res.status < 500) return null;
-    if (res.ok) {
+    if (res.status === 200) {
       const profile = (await res.json().catch(() => null)) as {
         sub?: unknown;
         name?: unknown;
@@ -71,6 +71,8 @@ export async function verifyGoogleAuth(
       if (typeof profile.name === 'string') name = profile.name;
       if (typeof profile.email === 'string') email = profile.email;
       if (typeof profile.email_verified === 'boolean') emailVerified = profile.email_verified;
+    } else if (res.status < 500 || res.status >= 600) {
+      return null;
     }
   }
 

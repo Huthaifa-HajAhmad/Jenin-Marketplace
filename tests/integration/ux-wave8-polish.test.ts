@@ -189,6 +189,21 @@ it('rejects accessToken on HTTP 401/403/400/malformed userinfo, non-finite/missi
     };
     const rejectCases: Array<{ name: string; info: Record<string, unknown>; fetchImpl: () => Promise<Response> }> = [
       {
+        name: 'userinfo 302 redirect',
+        info: validInfo,
+        fetchImpl: async () => new Response(null, { status: 302, headers: { location: 'https://evil.example' } }),
+      },
+      {
+        name: 'userinfo 304 not modified',
+        info: validInfo,
+        fetchImpl: async () => new Response(null, { status: 304 }),
+      },
+      {
+        name: 'userinfo 204 no content',
+        info: validInfo,
+        fetchImpl: async () => new Response(null, { status: 204 }),
+      },
+      {
         name: 'userinfo 401',
         info: validInfo,
         fetchImpl: async () => new Response('unauthorized', { status: 401 }),
