@@ -206,34 +206,36 @@ it('only loads Google when configured and keeps phone sign-in available', async 
   expect(screen.getByRole('button', { name: 'المتابعة برقم الهاتف' })).toBeEnabled();
 });
 
-it('opens a linked account when Google returns a credential', async () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+it('opens a linked account when Google returns an access token', async () => {
+  let callback: ((res: { access_token?: string }) => void) | undefined;
+  const requestAccessToken = vi.fn(() => callback?.({ access_token: 'signed-access-token' }));
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn((cfg) => { callback = cfg.callback; return { requestAccessToken }; }) } },
+  });
   openAuth('/auth', null, 'pilot.apps.googleusercontent.com');
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'signed-token' });
+  const btn = await screen.findByRole('button', { name: 'الدخول بحساب Google' });
+  await waitFor(() => expect(btn).toBeEnabled());
+  fireEvent.click(btn);
   await screen.findByRole('heading', { name: 'حسابك موثّق وجاهز' });
   fireEvent.click(screen.getByText('الأمان وإعدادات الحساب'));
   expect(await screen.findByText('حساب Google مرتبط.')).toBeVisible();
   expect(fetch).toHaveBeenCalledWith('/api/auth/google', expect.objectContaining({
-    body: JSON.stringify({ credential: 'signed-token' }),
+    body: JSON.stringify({ accessToken: 'signed-access-token' }),
   }));
 });
 
 it('moves smoothly to phone input with a calm notice when Google needs linking, and allows cancelling', async () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  let callback: ((res: { access_token?: string }) => void) | undefined;
+  const requestAccessToken = vi.fn(() => callback?.({ access_token: 'unlinked-access-token' }));
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn((cfg) => { callback = cfg.callback; return { requestAccessToken }; }) } },
+  });
   openAuth('/auth', null, 'pilot.apps.googleusercontent.com', {
     googleResponse: { pendingLink: true, googleLabel: 'huthaifa@gmail.com', expiresAt: new Date(Date.now() + 600_000).toISOString() },
   });
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'unlinked-token' });
+  const btn = await screen.findByRole('button', { name: 'الدخول بحساب Google' });
+  await waitFor(() => expect(btn).toBeEnabled());
+  fireEvent.click(btn);
 
   expect(await screen.findByLabelText('رقم هاتفك')).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -277,9 +279,11 @@ it('puts Google first on MarketIntro when configured, shows legal links, and kee
 });
 
 it('completes a new Google signup in one profile screen without WhatsApp verification', async () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  let callback: ((res: { access_token?: string }) => void) | undefined;
+  const requestAccessToken = vi.fn(() => callback?.({ access_token: 'signup-access-token' }));
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn((cfg) => { callback = cfg.callback; return { requestAccessToken }; }) } },
+  });
   openAuth('/auth', null, 'pilot.apps.googleusercontent.com', {
     googleResponse: {
       pendingLink: true,
@@ -289,10 +293,9 @@ it('completes a new Google signup in one profile screen without WhatsApp verific
       expiresAt: new Date(Date.now() + 600_000).toISOString(),
     },
   });
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'signup-token' });
+  const btn = await screen.findByRole('button', { name: 'الدخول بحساب Google' });
+  await waitFor(() => expect(btn).toBeEnabled());
+  fireEvent.click(btn);
 
   const nameInput = await screen.findByLabelText('الاسم الظاهر للمشترين');
   expect(nameInput).toHaveValue('سارة');
@@ -406,9 +409,11 @@ it('renders invite-only sign-in prompt when a shared product link returns 403', 
 });
 
 it('clears stale pendingGoogle state and offers restart on 401/409 session errors in GoogleProfileStep', async () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  let callback: ((res: { access_token?: string }) => void) | undefined;
+  const requestAccessToken = vi.fn(() => callback?.({ access_token: 'expired-access-token' }));
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn((cfg) => { callback = cfg.callback; return { requestAccessToken }; }) } },
+  });
   openAuth('/auth', null, 'pilot.apps.googleusercontent.com', {
     googleResponse: {
       pendingLink: true,
@@ -422,10 +427,9 @@ it('clears stale pendingGoogle state and offers restart on 401/409 session error
       { status: 401 },
     ),
   });
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy(), { timeout: 5000 });
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach(script => fireEvent.load(script));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'expired-token' });
+  const btn = await screen.findByRole('button', { name: 'الدخول بحساب Google' });
+  await waitFor(() => expect(btn).toBeEnabled());
+  fireEvent.click(btn);
 
   await screen.findByLabelText('الاسم الظاهر للمشترين');
   fireEvent.click(screen.getByLabelText('جنين'));

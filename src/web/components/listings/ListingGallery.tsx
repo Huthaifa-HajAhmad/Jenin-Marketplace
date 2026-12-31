@@ -42,7 +42,7 @@ export function ListingGallery({ photos, title, hasCatalogPhoto, leadingAction, 
 
   return (
     <div className="space-y-3">
-      <figure className="relative max-lg:-mx-4">
+      <figure className="relative -mx-shell sm:-mx-cluster lg:mx-0">
         {/* Shares its transition name with the card photo, so opening a card glides the photo here. */}
         <div
           className="aspect-[4/5] w-full overflow-hidden bg-sunken max-lg:max-h-[68svh] lg:rounded-card"

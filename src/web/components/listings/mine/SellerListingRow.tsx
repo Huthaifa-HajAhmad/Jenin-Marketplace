@@ -13,7 +13,7 @@ import type { SellerOwnListingDto } from '@web/lib/api';
 type Variant = NonNullable<SellerOwnListingDto['variants']>[number];
 
 /** Published, but nothing is left: neither on the shelf nor held for an order. */
-function isSoldOut(listing: SellerOwnListingDto): boolean {
+export function isSoldOut(listing: SellerOwnListingDto): boolean {
   const variants = listing.variants ?? [];
   return listing.moderationStatus === 'active' && variants.length > 0 && variants.every((v) => v.physicalStock === 0);
 }
@@ -73,13 +73,15 @@ function ListingActions({ listing, hasStock, actions: { panel, toggle, renew } }
   hasStock: boolean;
   actions: SellerListingActions;
 }) {
-  const isLive = listing.moderationStatus === 'active' || listing.moderationStatus === 'pending_review';
+  const soldOut = isSoldOut(listing);
+  const isLive = !soldOut && (listing.moderationStatus === 'active' || listing.moderationStatus === 'pending_review');
   const canRenew =
-    !isSoldOut(listing) &&
-    listing.moderationStatus !== 'rejected' &&
-    !(listing.moderationStatus === 'archived' && listing.archiveReason !== 'expired');
+    !soldOut &&
+    (listing.moderationStatus === 'active' ||
+      (listing.moderationStatus === 'archived' && listing.archiveReason === 'expired'));
+  if (!isLive && !canRenew) return null;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-related">
       {isLive && (
         <Button size="sm" variant="secondary" aria-expanded={panel === 'edit'} onClick={() => toggle('edit')}>
           <Pencil className="size-4" aria-hidden="true" />تعديل
@@ -142,7 +144,7 @@ export function SellerListingRow({
   const hasStock = variants.some((v) => v.availableStock > 0);
 
   return (
-    <Card as="article" id={`seller-listing-${listing.id}`} className={`space-y-4 ${highlighted ? 'ring-2 ring-brand' : ''}`}>
+    <Card as="article" id={`seller-listing-${listing.id}`} className={`space-y-group ${highlighted ? 'ring-2 ring-brand' : ''}`}>
       <ListingSummary listing={listing} variants={variants} />
       <ListingActions listing={listing} hasStock={hasStock} actions={actions} />
 

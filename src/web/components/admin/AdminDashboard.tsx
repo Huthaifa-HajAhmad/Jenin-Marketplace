@@ -74,8 +74,8 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
   const isShown = (id: string) => visible.some((queue) => queue.id === id);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-cluster">
+      <div className="flex flex-wrap items-center justify-between gap-related">
         <PageTitle icon={ClipboardCheck}>لوحة الإدارة</PageTitle>
         <Button size="sm" variant="secondary" disabled={queues.isFetching} onClick={queues.refreshAll}>
           <RefreshCw className={`size-4 ${queues.isFetching ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
@@ -102,7 +102,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
       />
       <QueueSummary chips={chips} />
 
-      <div id="admin-panel-ops" role="tabpanel" aria-labelledby="admin-tab-ops" hidden={tab !== 'ops'} className="space-y-4">
+      <div id="admin-panel-ops" role="tabpanel" aria-labelledby="admin-tab-ops" hidden={tab !== 'ops'} className="space-y-cluster">
         {tab === 'ops' && (
           <>
             <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />
@@ -117,7 +117,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
         )}
       </div>
 
-      <div id="admin-panel-finance" role="tabpanel" aria-labelledby="admin-tab-finance" hidden={tab !== 'finance'} className="space-y-4">
+      <div id="admin-panel-finance" role="tabpanel" aria-labelledby="admin-tab-finance" hidden={tab !== 'finance'} className="space-y-cluster">
         {tab === 'finance' && (
           <>
             {queues.courierCashItems.length > 0 && <CourierCashQueue items={queues.courierCashItems} />}
@@ -127,7 +127,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
         )}
       </div>
 
-      <div id="admin-panel-team" role="tabpanel" aria-labelledby="admin-tab-team" hidden={tab !== 'team'} className="space-y-4">
+      <div id="admin-panel-team" role="tabpanel" aria-labelledby="admin-tab-team" hidden={tab !== 'team'} className="space-y-cluster">
         {tab === 'team' && (
           <>
             {phoneCard}

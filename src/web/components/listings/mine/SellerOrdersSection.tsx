@@ -19,22 +19,35 @@ export function SellerOrdersSection({
   orders,
   highlightOrderId,
   sellerHasPhone = true,
+  mode = 'all',
 }: {
   orders: OrderDto[];
   highlightOrderId?: string | null;
   sellerHasPhone?: boolean;
+  mode?: 'all' | 'active' | 'history';
 }) {
   const { shop, contact } = useShop();
   const [limit, setLimit] = useState(6);
   if (orders.length === 0) return null;
 
-  const isFinished = (o: OrderDto) => (o.status === 'completed' || o.status === 'cancelled') && o.id !== highlightOrderId;
+  const isActiveOrder = (o: OrderDto) => o.status !== 'completed' && o.status !== 'cancelled';
+  const activeOrders = orders.filter(isActiveOrder);
+  const finishedOnly = orders.filter((o) => !isActiveOrder(o));
+  const isFinished = (o: OrderDto) => !isActiveOrder(o) && o.id !== highlightOrderId;
   const openOrders = orders.filter((o) => !isFinished(o));
   const finishedOrders = orders.filter(isFinished);
   const headingCount = openOrders.length > 0 ? openOrders.length : orders.length;
-  const shownList = openOrders.length > 0 ? openOrders : orders.slice(0, limit);
+  const pickVisible = (rows: OrderDto[]) => {
+    const head = rows.slice(0, limit);
+    if (highlightOrderId && !head.some((o) => o.id === highlightOrderId)) {
+      const target = rows.find((o) => o.id === highlightOrderId);
+      if (target) return [...head, target];
+    }
+    return head;
+  };
+  const shownList = openOrders.length > 0 ? openOrders : pickVisible(orders);
   const renderRows = (rows: OrderDto[]) => (
-    <ul className="list-none space-y-2.5 p-0">
+    <ul className="list-none space-y-related p-0">
       {rows.map((order) => (
         <SellerOrderRow
           key={order.id}
@@ -48,8 +61,42 @@ export function SellerOrdersSection({
     </ul>
   );
 
+  if (mode === 'active') {
+    if (activeOrders.length === 0) return null;
+    return (
+      <Card aria-labelledby="seller-orders-title" className="space-y-group">
+        <h2 id="seller-orders-title" className="text-heading font-bold text-ink">
+          طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{activeOrders.length}</bdi>)
+        </h2>
+        {renderRows(activeOrders)}
+      </Card>
+    );
+  }
+  if (mode === 'history') {
+    if (finishedOnly.length === 0) return null;
+    const openHistory = Boolean(highlightOrderId && finishedOnly.some((o) => o.id === highlightOrderId));
+    const shownHistory = pickVisible(finishedOnly);
+    return (
+      <Card>
+        <Disclosure
+          defaultOpen={openHistory}
+          label={<>سجل طلبات الشراء السابقة (<bdi dir="ltr" className="tabular-nums">{finishedOnly.length}</bdi>)</>}
+        >
+          <div className="space-y-related">
+            {renderRows(shownHistory)}
+            {finishedOnly.length > shownHistory.length && (
+              <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
+                عرض المزيد
+              </Button>
+            )}
+          </div>
+        </Disclosure>
+      </Card>
+    );
+  }
+
   return (
-    <Card aria-labelledby="seller-orders-title" className="space-y-3">
+    <Card aria-labelledby="seller-orders-title" className="space-y-group">
       <h2 id="seller-orders-title" className="text-heading font-bold text-ink">
         طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{headingCount}</bdi>)
       </h2>

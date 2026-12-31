@@ -16,8 +16,8 @@ export function QueueSection({
   children: ReactNode;
 }) {
   return (
-    <Card id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Card id={id} aria-labelledby={`${id}-title`} className="scroll-mt-28 space-y-group">
+      <div className="flex flex-wrap items-center justify-between gap-related">
         <h2 id={`${id}-title`} className="text-heading font-semibold text-ink">
           {title}
           {count !== undefined && (
@@ -52,10 +52,10 @@ export function QueueRow({
   isLeaving?: boolean;
 }) {
   return (
-    <li className={`flex flex-col gap-3 py-3 transition-opacity duration-200 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${isLeaving ? 'opacity-50' : ''}`}>
-      <div className="min-w-0 space-y-0.5 text-caption text-ink-muted">{details}</div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      {footer && <div className="w-full space-y-2">{footer}</div>}
+    <li className={`flex flex-col gap-group py-group transition-opacity duration-200 first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${isLeaving ? 'opacity-50' : ''}`}>
+      <div className="min-w-0 space-y-tight text-caption text-ink-muted">{details}</div>
+      {actions && <div className="flex flex-wrap items-center gap-related">{actions}</div>}
+      {footer && <div className="w-full space-y-related">{footer}</div>}
     </li>
   );
 }

@@ -88,7 +88,7 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
         options={CATEGORY_OPTIONS}
         value={browse.filterState.category}
         onChange={(category) => browse.updateFilters({ category })}
-        className="-mx-4 max-w-none px-4 max-sm:flex sm:mx-0 sm:max-w-full sm:px-0"
+        className="-mx-shell max-w-none px-shell max-sm:flex sm:mx-0 sm:max-w-full sm:px-0"
       />
     </>
   );
@@ -161,9 +161,9 @@ function CatalogProblem({ browse }: { browse: CatalogBrowse }) {
 export function CatalogResults({ browse }: { browse: CatalogBrowse }) {
   const { catalog } = browse;
   return (
-    <section aria-live="polite" aria-busy={catalog.isLoading} aria-label="القطع المعروضة" className="space-y-6">
+    <section aria-live="polite" aria-busy={catalog.isLoading} aria-label="القطع المعروضة" className="space-y-cluster">
       <CatalogProblem browse={browse} />
-      <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-group gap-y-section sm:grid-cols-3 sm:gap-x-cluster lg:grid-cols-4">
         {catalog.isLoading
           ? Array.from({ length: 8 }, (_, index) => <ListingCardSkeleton key={index} />)
           : browse.items.map((item) => <ListingCard key={item.id} item={item} />)}

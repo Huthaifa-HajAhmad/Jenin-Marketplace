@@ -11,7 +11,7 @@ export function QueueSummary({ chips }: { chips: readonly QueueChip[] }) {
   return (
     <nav
       aria-label="ملخص الطوابير"
-      className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-1 overflow-x-auto [scrollbar-width:none] bg-canvas/90 px-1 py-2 backdrop-blur"
+      className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-tight overflow-x-auto [scrollbar-width:none] bg-canvas/90 px-tight py-related backdrop-blur"
     >
       <ul className="flex list-none gap-2 p-0">
         {active.map((chip) => (

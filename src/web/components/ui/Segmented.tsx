@@ -12,14 +12,14 @@ export interface SegmentedOption<T extends string> {
 
 const APPEARANCE = {
   track: {
-    frame: 'gap-1 rounded-tile bg-sunken p-1',
-    segmentShape: 'rounded-control px-2 sm:px-3.5',
+    frame: 'gap-tight rounded-tile bg-sunken p-tight',
+    segmentShape: 'rounded-control px-related sm:px-group',
     selectedLook: 'bg-surface font-semibold text-ink shadow-segment',
     restingLook: 'font-medium text-ink-muted hover:text-ink',
   },
   chips: {
-    frame: 'gap-2',
-    segmentShape: 'rounded-full px-4',
+    frame: 'gap-related',
+    segmentShape: 'rounded-full px-cluster',
     selectedLook: 'bg-ink font-semibold text-canvas',
     restingLook: 'bg-surface font-medium text-ink-muted ring-1 ring-inset ring-line hover:text-ink hover:ring-line-strong',
   },
@@ -79,7 +79,7 @@ function SegmentButton<T extends string>({
       tabIndex={isTabs && !selected ? -1 : undefined}
       disabled={option.disabled}
       onClick={() => onSelect(option.value)}
-      className={`inline-flex min-h-10 items-center justify-center gap-1.5 ${segmentShape} text-subhead ${canWrap ? 'min-w-0 py-1 leading-tight' : 'shrink-0 whitespace-nowrap'} transition-[background-color,box-shadow,color] duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex min-h-10 items-center justify-center gap-related ${segmentShape} text-subhead ${canWrap ? 'min-w-0 py-tight leading-tight' : 'shrink-0 whitespace-nowrap'} transition-[background-color,box-shadow,color] duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
         selected ? selectedLook : restingLook
       }`}
     >

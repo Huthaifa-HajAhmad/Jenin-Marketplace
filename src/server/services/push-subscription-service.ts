@@ -26,7 +26,17 @@ export function upsertPushSubscription(
   now = new Date(),
 ): { ok: true; id: string } | { ok: false; status: 400; error: string } {
   const endpoint = input.endpoint.trim();
+  const parsedEndpoint = URL.parse(endpoint);
+  const endpointHost = parsedEndpoint?.hostname.toLowerCase() ?? 'invalid';
+  if (endpointHost.endsWith('.invalid')) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'هذا المتصفح يعطّل خدمة الإشعارات الفورية. افتح الموقع في Chrome أو Safari أو Firefox لتفعيلها.',
+    };
+  }
   if (!isAllowedPushEndpoint(endpoint)) {
+    logFailure('push.endpoint_rejected', new Error(`host=${endpointHost}`));
     return { ok: false, status: 400, error: 'رابط إشعارات الجهاز غير مدعوم أو غير آمن.' };
   }
   const p256dhBytes = Buffer.from(input.keys.p256dh, 'base64url');

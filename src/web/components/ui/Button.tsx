@@ -30,8 +30,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 // Both sizes keep a 44px hit area on touch screens; "sm" only gets shorter on desktop.
 const SIZES: Record<ButtonSize, string> = {
-  md: 'min-h-11 px-5 py-2 text-subhead',
-  sm: 'min-h-11 px-3.5 py-1.5 text-caption lg:min-h-9',
+  md: 'min-h-11 px-section py-related text-subhead',
+  sm: 'min-h-11 px-group py-tight text-caption lg:min-h-9',
 };
 
 /** Class string for anything that should look like a button, such as a router <Link>. */

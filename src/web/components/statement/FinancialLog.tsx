@@ -23,7 +23,7 @@ function PayoutRow({ payout, highlighted }: { payout: Payout; highlighted: boole
         highlighted ? 'rounded-tile bg-info-soft/40 px-3' : ''
       }`}
     >
-      <div className="min-w-0 space-y-0.5 text-caption text-ink-muted">
+      <div className="min-w-0 space-y-tight text-caption text-ink-muted">
         <p className="text-subhead font-semibold text-ink">
           <Money agorot={payout.netDisbursedAgorot} showDecimals />
         </p>
@@ -76,7 +76,7 @@ export function FinancialLog({
     if (target && !shownPayouts.some((p) => p.id === target.id)) shownPayouts.push(target);
   }
   return (
-    <Card aria-labelledby="financial-log-title" className="space-y-4">
+    <Card aria-labelledby="financial-log-title" className="space-y-group">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="financial-log-title" className="flex items-center gap-2 text-heading font-semibold text-ink">
           <Receipt className="size-5 text-brand" aria-hidden="true" />

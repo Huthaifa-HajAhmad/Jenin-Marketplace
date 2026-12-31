@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { GoogleLinkedCard, GoogleMark } from '@web/components/auth/GoogleLinkedCard';
 import { useEnterAccount } from '@web/components/auth/use-enter-account';
-import { Skeleton } from '@web/components/ui/shadcn/skeleton';
+import { Button } from '@web/components/ui';
 import { type fetchMe } from '@web/lib/api';
 import { cn } from '@web/lib/cn';
 import {
   apiFetch,
   clearInviteToken,
+  readGoogleAuthHint,
   savePendingGoogleState,
   type PendingGoogleState,
 } from '@web/lib/http';
@@ -18,51 +19,73 @@ import { useMe } from '@web/lib/use-shell';
 
 export { GoogleLinkedCard, GoogleMark };
 
-type GoogleIdentity = {
-  initialize(options: { client_id: string; callback: (result: { credential: string }) => void }): void;
-  renderButton(
-    container: HTMLElement,
-    options: { locale: string; size: string; text: string; shape?: string; theme?: string; width?: number },
-  ): void;
-};
+interface TokenResponse {
+  access_token?: string;
+  error?: string;
+}
+
+interface TokenClient {
+  requestAccessToken(overrideConfig?: { prompt?: string }): void;
+}
+
+interface GoogleOAuth2 {
+  initTokenClient(options: {
+    client_id: string;
+    scope: string;
+    callback: (response: TokenResponse) => void;
+    error_callback?: (error: { type?: string }) => void;
+  }): TokenClient;
+}
 
 declare global {
-  interface Window { google?: { accounts: { id: GoogleIdentity } } }
+  interface Window {
+    google?: { accounts?: { oauth2?: GoogleOAuth2 } };
+  }
 }
 
 type GoogleAuthResponse =
   | (Awaited<ReturnType<typeof fetchMe>> & { pendingLink?: false })
-  | { pendingLink: true; pendingMode?: 'link' | 'signup'; googleLabel: string | null; suggestedName?: string | null; expiresAt: string; confirmationId?: string };
+  | {
+      pendingLink: true;
+      pendingMode?: 'link' | 'signup';
+      googleLabel: string | null;
+      suggestedName?: string | null;
+      expiresAt: string;
+      confirmationId?: string;
+    };
 
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
+const POPUP_BLOCKED_AR =
+  'حظر المتصفح نافذة Google المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع أو أعد المحاولة.';
+const GOOGLE_AUTH_FAILED_AR = 'تعذّر إكمال الدخول عبر Google. حاول مرة أخرى.';
+const GOOGLE_LOAD_FAILED_AR = 'تعذّر تحميل Google. يمكنك الدخول برقم الهاتف.';
 
-let loading: Promise<GoogleIdentity> | undefined;
-let initializedId: GoogleIdentity | null = null;
-let initializedClientId: string | null = null;
-let activeCallback: ((credential: string) => void) | null = null;
+let scriptPromise: Promise<GoogleOAuth2> | undefined;
 
-function loadGoogle() {
-  if (loading && !document.querySelector(`script[src="${GSI_SRC}"]`)) {
-    loading = undefined;
-    initializedId = null;
-    initializedClientId = null;
+function loadGoogleOAuth2(): Promise<GoogleOAuth2> {
+  if (window.google?.accounts?.oauth2) {
+    return Promise.resolve(window.google.accounts.oauth2);
   }
-  loading ??= new Promise<GoogleIdentity>((resolve, reject) => {
+  if (scriptPromise && !document.querySelector(`script[src="${GSI_SRC}"]`)) {
+    scriptPromise = undefined;
+  }
+  scriptPromise ??= new Promise<GoogleOAuth2>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = GSI_SRC;
     script.async = true;
     const fail = () => {
       script.remove();
-      loading = undefined;
-      reject();
+      scriptPromise = undefined;
+      reject(new Error('GSI_LOAD_FAILED'));
     };
-    script.onload = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : fail());
+    script.onload = () => (window.google?.accounts?.oauth2 ? resolve(window.google.accounts.oauth2) : fail());
     script.onerror = fail;
     document.head.append(script);
   });
-  return loading;
+  return scriptPromise;
 }
 
+/** Native IBM Plex Sans Arabic Google button backed by GIS OAuth2 token client (no iframe flicker). */
 export function GoogleAccess({
   link = false,
   variant = 'secondary',
@@ -76,12 +99,13 @@ export function GoogleAccess({
   const qc = useQueryClient();
   const clientId = data?.googleClientId;
   const enterAccount = useEnterAccount();
-  const container = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
-  const { mutate, error, isPending } = useMutation({
-    mutationFn: async (credential: string): Promise<GoogleAuthResponse | undefined> => {
-      const options = { method: 'POST', body: JSON.stringify({ credential }) };
+  const tokenClientRef = useRef<{ clientId: string; client: TokenClient } | null>(null);
+  const [isOpening, setIsOpening] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const { mutate, error, isPending, reset } = useMutation({
+    mutationFn: async (accessToken: string): Promise<GoogleAuthResponse | undefined> => {
+      const options = { method: 'POST', body: JSON.stringify({ accessToken }) };
       if (link) {
         await apiFetch('/api/auth/google/link', options);
         return undefined;
@@ -114,6 +138,7 @@ export function GoogleAccess({
       clearInviteToken();
       enterAccount(account);
     },
+    onSettled: () => setIsOpening(false),
   });
 
   const mutateRef = useRef(mutate);
@@ -121,125 +146,106 @@ export function GoogleAccess({
     mutateRef.current = mutate;
   }, [mutate]);
 
+  const shouldPreload = Boolean(clientId || (!link && data === undefined && readGoogleAuthHint() === true));
   useEffect(() => {
-    const target = container.current;
-    if (!target || !clientId) return;
+    if (!shouldPreload) return;
     let active = true;
-    let attachedFrame: HTMLIFrameElement | null = null;
-    let observer: MutationObserver | undefined;
-    let frameObserver: MutationObserver | undefined;
-    let settleTimer: number | undefined;
-    let maxSettleTimer: number | undefined;
-    let fallbackTimer: number | undefined;
-    setReady(false);
-    const clearTimers = () => {
-      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
-      if (maxSettleTimer !== undefined) window.clearTimeout(maxSettleTimer);
-      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
-    };
-    const reveal = () => {
-      frameObserver?.disconnect();
-      clearTimers();
-      if (active) setReady(true);
-    };
-    const scheduleSettle = () => {
-      if (settleTimer !== undefined) window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(reveal, 220);
-    };
-    const onFrameLoad = () => {
-      if (!active || !attachedFrame) return;
-      if (typeof MutationObserver !== 'undefined') {
-        frameObserver = new MutationObserver(scheduleSettle);
-        frameObserver.observe(attachedFrame, { attributes: true, attributeFilter: ['style', 'width', 'height', 'class'] });
-      }
-      scheduleSettle();
-      maxSettleTimer = window.setTimeout(reveal, 600);
-    };
-    const attachToFrame = (frame: HTMLIFrameElement) => {
-      if (attachedFrame === frame) return;
-      if (attachedFrame) attachedFrame.removeEventListener('load', onFrameLoad);
-      attachedFrame = frame;
-      frame.addEventListener('load', onFrameLoad, { once: true });
-    };
-    const onCredential = (credential: string) => {
-      if (active) mutateRef.current(credential);
-    };
-    activeCallback = onCredential;
-    void loadGoogle()
-      .then((id) => {
-        if (!active) return;
-        const gsi = window.google?.accounts?.id ?? id;
-        if (initializedId !== gsi || initializedClientId !== clientId) {
-          gsi.initialize({
-            client_id: clientId,
-            callback: ({ credential }) => activeCallback?.(credential),
-          });
-          initializedId = gsi;
-          initializedClientId = clientId;
-        }
-        target.replaceChildren();
-        gsi.renderButton(target, { locale: 'ar', size: 'large', text: 'continue_with', shape: 'pill', theme: 'outline', width: 280 });
-        const frame = target.querySelector('iframe');
-        if (frame) {
-          attachToFrame(frame);
-        } else if (typeof MutationObserver !== 'undefined') {
-          observer = new MutationObserver(() => {
-            const added = target.querySelector('iframe');
-            if (added) {
-              observer?.disconnect();
-              attachToFrame(added);
-            }
-          });
-          observer.observe(target, { childList: true, subtree: true });
-        }
-        fallbackTimer = window.setTimeout(reveal, 3000);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
+    void loadGoogleOAuth2().catch(() => {
+      if (active) setLocalError(GOOGLE_LOAD_FAILED_AR);
+    });
     return () => {
       active = false;
-      observer?.disconnect();
-      frameObserver?.disconnect();
-      clearTimers();
-      if (attachedFrame) attachedFrame.removeEventListener('load', onFrameLoad);
-      if (activeCallback === onCredential) activeCallback = null;
-      target.replaceChildren();
     };
-  }, [clientId]);
+  }, [shouldPreload]);
 
   const isLoadingConfig = data === undefined;
   if (!clientId && (link || !isLoadingConfig)) return null;
 
-  const buttonSlot = !failed && (
-    <div className="relative flex min-h-[44px] w-full items-center justify-center">
-      {!ready && !isPending && (
-        <Skeleton aria-hidden="true" className="absolute h-11 w-[280px] max-w-full rounded-full" />
+  const ensureClient = (oauth2: GoogleOAuth2, activeClientId: string): TokenClient => {
+    if (tokenClientRef.current?.clientId === activeClientId) {
+      return tokenClientRef.current.client;
+    }
+    const client = oauth2.initTokenClient({
+      client_id: activeClientId,
+      scope: 'openid email profile',
+      callback: (response) => {
+        if (response.access_token) {
+          mutateRef.current(response.access_token);
+          return;
+        }
+        setIsOpening(false);
+        if (response.error) setLocalError(GOOGLE_AUTH_FAILED_AR);
+      },
+      error_callback: (err) => {
+        setIsOpening(false);
+        if (err?.type === 'popup_closed') return;
+        setLocalError(err?.type === 'popup_failed_to_open' ? POPUP_BLOCKED_AR : GOOGLE_AUTH_FAILED_AR);
+      },
+    });
+    tokenClientRef.current = { clientId: activeClientId, client };
+    return client;
+  };
+
+  const handleClick = () => {
+    if (!clientId || isPending || isOpening) return;
+    reset();
+    setLocalError(null);
+    setIsOpening(true);
+    const readyOAuth2 = window.google?.accounts?.oauth2;
+    if (readyOAuth2) {
+      // Trigger popup synchronously within the tap/click gesture to avoid mobile popup blockers.
+      ensureClient(readyOAuth2, clientId).requestAccessToken();
+      return;
+    }
+    void loadGoogleOAuth2()
+      .then((oauth2) => {
+        ensureClient(oauth2, clientId).requestAccessToken();
+      })
+      .catch(() => {
+        setIsOpening(false);
+        setLocalError(GOOGLE_LOAD_FAILED_AR);
+      });
+  };
+
+  const busy = isPending || isOpening;
+  const errorMessage = localError ?? error?.message;
+  const idleLabel = link
+    ? 'ربط حساب Google'
+    : variant === 'primary'
+      ? 'الدخول بحساب Google'
+      : 'الدخول السريع عبر Google';
+
+  const triggerButton = (extraClassName?: string) => (
+    <Button
+      variant="secondary"
+      disabled={busy || !clientId}
+      onClick={handleClick}
+      fullWidthOnMobile={link}
+      className={cn(
+        !link && 'h-12 w-full text-subhead font-semibold',
+        variant === 'primary' && !link && 'shadow-card',
+        extraClassName,
       )}
-      {isPending && (
-        <div role="status" className="flex h-11 items-center justify-center gap-2 text-caption font-medium text-ink-muted">
+    >
+      {busy ? (
+        <>
           <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
           <span>جارٍ التحقق من حساب Google…</span>
-        </div>
+        </>
+      ) : (
+        <>
+          <GoogleMark className={link ? 'size-4 shrink-0' : 'size-5 shrink-0'} />
+          <span>{idleLabel}</span>
+        </>
       )}
-      <div
-        hidden={isPending}
-        className={cn(
-          'mx-auto flex w-[280px] max-w-full justify-center overflow-hidden transition-opacity duration-150',
-          ready ? 'opacity-100' : 'pointer-events-none opacity-0',
-        )}
-        ref={container}
-      />
-    </div>
+    </Button>
   );
-
-  const errorMessage = failed ? 'تعذّر تحميل Google. يمكنك الدخول برقم الهاتف.' : error?.message;
 
   if (link) {
     return (
-      <div className="space-y-3 rounded-tile bg-sunken p-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-subhead font-semibold text-ink">
+      <div className="space-y-related rounded-tile bg-sunken p-tile-pad">
+        <div className="space-y-tight">
+          <div className="flex items-center gap-related text-subhead font-semibold text-ink">
             <GoogleMark className="size-5 shrink-0" />
             <span>الدخول السريع عبر Google</span>
           </div>
@@ -247,7 +253,7 @@ export function GoogleAccess({
             اربط حساب Google للدخول بضغطة واحدة في المرة القادمة.
           </p>
         </div>
-        {buttonSlot}
+        {triggerButton()}
         <ErrorBanner message={errorMessage} />
       </div>
     );
@@ -255,32 +261,22 @@ export function GoogleAccess({
 
   if (variant === 'primary') {
     return (
-      <div className="space-y-3 rounded-tile bg-surface p-4 shadow-card ring-1 ring-inset ring-line-strong">
-        <div className="flex items-center justify-center gap-2 text-subhead font-semibold text-ink">
-          <GoogleMark className="size-5 shrink-0" />
-          <span>الدخول بحساب Google</span>
-        </div>
-        {buttonSlot}
+      <div className="space-y-related">
+        {triggerButton()}
         <ErrorBanner message={errorMessage} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3" aria-hidden="true">
+    <div className="space-y-group">
+      <div className="flex items-center gap-group" aria-hidden="true">
         <span className="h-px flex-1 bg-line" />
         <span className="text-caption text-ink-muted">أو</span>
         <span className="h-px flex-1 bg-line" />
       </div>
-      <div className="space-y-2.5 rounded-tile bg-surface p-3.5 shadow-card">
-        <div className="flex items-center justify-center gap-2 text-caption font-semibold text-ink">
-          <GoogleMark className="size-4 shrink-0" />
-          <span>الدخول السريع عبر Google</span>
-        </div>
-        {buttonSlot}
-        <ErrorBanner message={errorMessage} />
-      </div>
+      {triggerButton()}
+      <ErrorBanner message={errorMessage} />
     </div>
   );
 }

@@ -14,12 +14,19 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'ready_for_handover', label: ORDER_STATUS_LABELS_AR.ready_for_handover! },
 ] as const;
 
-/** Group tools are shown once per consolidated parcel with an active collection window. */
+/** Group tools are shown once per shop-pickup parcel with an active collection window. */
 function groupToolsOwners(orders: readonly AdminOrder[]): Set<string> {
   const owners = new Set<string>();
   const seenGroups = new Set<string>();
   for (const order of orders) {
-    if (order.custodyStatus !== 'at_hub' || !order.collectionExpiresAt || seenGroups.has(order.checkoutGroupId)) continue;
+    if (
+      order.fulfillmentMethod !== 'shop_pickup' ||
+      order.custodyStatus !== 'at_hub' ||
+      !order.collectionExpiresAt ||
+      seenGroups.has(order.checkoutGroupId)
+    ) {
+      continue;
+    }
     seenGroups.add(order.checkoutGroupId);
     owners.add(order.id);
   }
@@ -52,6 +59,10 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
   };
   const filteredOpen: OrderPages = { ...open, orders: open.orders.filter(matchesFilter) };
   const owners = groupToolsOwners(filteredOpen.orders);
+  const groupCounts = new Map<string, number>();
+  for (const order of open.orders) {
+    groupCounts.set(order.checkoutGroupId, (groupCounts.get(order.checkoutGroupId) ?? 0) + 1);
+  }
   const loadMoreButton = ({ loadMore, isLoadingMore }: OrderPages) => loadMore && (
     <Button variant="secondary" size="sm" disabled={isLoadingMore} onClick={loadMore} fullWidthOnMobile>عرض طلبات أقدم</Button>
   );
@@ -71,7 +82,12 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
               setRecorded(undefined);
               setActionNotice(msg);
             }}
-            groupControls={withGroupControls && owners.has(order.id) ? <GroupControls groupId={order.checkoutGroupId} /> : undefined}
+            groupControls={withGroupControls && owners.has(order.id) ? (
+              <GroupControls
+                groupId={order.checkoutGroupId}
+                isConsolidatedGroup={(order.groupOrderCount ?? groupCounts.get(order.checkoutGroupId) ?? 1) > 1}
+              />
+            ) : undefined}
           />
         ))}
       </QueueList>

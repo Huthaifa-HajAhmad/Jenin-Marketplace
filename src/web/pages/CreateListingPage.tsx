@@ -35,7 +35,7 @@ function CreateListingContent({ user }: { user: AuthUser }) {
     return <ManagedDropoffCard listingId={form.managedSubmittedId} onReset={form.startOver} />;
   }
   return (
-    <div className="grid grid-cols-1 gap-6 max-lg:pb-28 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-cluster max-lg:pb-28 lg:grid-cols-12">
       <CreateListingForm form={form} isShop={user.isApprovedMerchant} />
 
       <div className="lg:col-span-4">

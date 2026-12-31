@@ -111,7 +111,7 @@ export function OrdersCard({
       <div
         key={groupId}
         id={`buyer-group-${groupId}`}
-        className={`space-y-3 ${highlightGroupId === groupId ? 'rounded-tile ring-2 ring-brand p-2' : ''}`}
+        className={`space-y-group ${highlightGroupId === groupId ? 'rounded-tile ring-2 ring-brand p-inset-pad' : ''}`}
       >
         {payload?.group && !isAllCancelled(groupId) && (
           <GroupStatus
@@ -130,7 +130,7 @@ export function OrdersCard({
   };
 
   return (
-    <Card aria-labelledby="orders-title" className="space-y-4">
+    <Card aria-labelledby="orders-title" className="space-y-group">
       <h2 id="orders-title" className="text-heading font-semibold text-ink">
         سجل الطلبات <span className="text-subhead font-medium text-ink-muted">(<bdi dir="ltr" className="tabular-nums">{orders.length}</bdi>)</span>
       </h2>

@@ -97,12 +97,12 @@ function NotificationRow({ item, inbox }: InboxProps & { item: NotificationItemD
   const isUnread = !item.readAt;
   return (
     <li
-      className={`relative rounded-tile p-3.5 transition-colors duration-150 ${
+      className={`relative rounded-tile p-tile-pad transition-colors duration-150 ${
         isUnread ? 'bg-brand-soft/60 ring-1 ring-inset ring-brand-line' : 'bg-surface ring-1 ring-inset ring-line'
       } ${item.actionPath ? 'hover:bg-sunken' : ''}`}
     >
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex items-center gap-related">
+        <div className="min-w-0 flex-1 space-y-tight">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={item.category === 'donations' ? 'donation' : 'brand'}>{NOTIFICATION_CATEGORY_LABELS_AR[item.category]}</Badge>
             <span className="text-caption text-ink-muted">{formatPalestineDateTime(item.deliveredAt ?? item.createdAt)}</span>
@@ -151,7 +151,7 @@ function InboxList({ inbox, limit, onShowMore }: InboxProps & { limit: number; o
   const remaining = inbox.items.length - visible.length;
   return (
     <div className="space-y-3">
-      <ul className="list-none space-y-2.5 p-0">
+      <ul className="list-none space-y-related p-0">
         {visible.map((item) => (
           <NotificationRow key={item.id} item={item} inbox={inbox} />
         ))}
@@ -170,7 +170,7 @@ export function NotificationInboxSection({ userId = null }: NotificationInboxSec
   const inbox = useNotificationInbox(userId);
   const [limit, setLimit] = useState(6);
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-group">
       <InboxHeader inbox={inbox} />
       {inbox.mutationError && <InlineError>{(inbox.mutationError as Error).message}</InlineError>}
       <DeferredNote count={inbox.deferredCount} />

@@ -52,10 +52,10 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
   // The buyer's own hold also lowers the stock, so a held item is not missing.
   const isMissing = !isHeld && item.availableStock < item.quantity;
   return (
-    <li className={`space-y-2 py-3 transition-opacity duration-200 first:pt-0 last:pb-0 ${isLeaving ? 'opacity-50' : ''}`}>
-      <div className="flex items-center gap-3">
+    <li className={`space-y-related py-group transition-opacity duration-200 first:pt-0 last:pb-0 ${isLeaving ? 'opacity-50' : ''}`}>
+      <div className="flex items-center gap-group">
         <ItemPhoto item={item} />
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-0 flex-1 space-y-tight">
           <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
             {item.titleAr}
           </Link>
@@ -121,9 +121,9 @@ export function CartGroups({
   const remove = useRemoveCartItem(onRemoved);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-cluster">
       {groups.map((group) => (
-        <div key={`${group.sellerId}-${group.sellerChannel}-${group.serviceMode ?? 'self'}`} className="space-y-3">
+        <div key={`${group.sellerId}-${group.sellerChannel}-${group.serviceMode ?? 'self'}`} className="space-y-group">
           <GroupHeading group={group} />
           <ul className="list-none divide-y divide-line p-0">
             {group.items.map((item) => <CartItemRow key={item.cartItemId} item={item} isHeld={isHeld} remove={remove} />)}

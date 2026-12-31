@@ -99,10 +99,10 @@ export function Layout() {
       />
       {isUnavailable && <ServerStatusStrip error={me.error} />}
 
-      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pt-6 lg:pt-8 lg:pb-16">
-        <div className={showAccountNav ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8' : ''}>
+      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-shell pt-cluster pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-cluster sm:pt-section lg:pt-section-lg lg:pb-16">
+        <div className={showAccountNav ? 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-region' : ''}>
           {showAccountNav && <AccountRail counts={counts} isStaff={isStaff} />}
-          <div className="min-w-0 space-y-3">
+          <div className="min-w-0 space-y-related">
             {showAccountNav && pathname !== '/auth' && (
               <Link
                 to="/auth"

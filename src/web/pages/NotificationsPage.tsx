@@ -40,7 +40,7 @@ export function NotificationsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-cluster">
       <NotificationInboxSection userId={user.id} />
       <NotificationPrefsCard userId={user.id} />
     </div>

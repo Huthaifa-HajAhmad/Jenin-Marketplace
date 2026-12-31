@@ -57,17 +57,17 @@ export function MyListingsPage() {
     );
   }
 
+  const sellerHasPhone = Boolean(user.phoneVerified || (user.phoneMasked && user.phoneMasked !== 'غير مؤكد'));
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <MyListingsHeader />
-      <SellerOrders
-        orders={orders}
-        highlightOrderId={orderId}
-        sellerHasPhone={Boolean(user.phoneVerified || (user.phoneMasked && user.phoneMasked !== 'غير مؤكد'))}
-      />
-      <IncomingOffers offers={offers} userId={user.id} highlightOfferId={offerId} />
-      <SellerInspections inspections={inspections} highlightInspectionId={inspectionId} />
+      <SellerOrders orders={orders} highlightOrderId={orderId} sellerHasPhone={sellerHasPhone} mode="active" />
+      <IncomingOffers offers={offers} userId={user.id} highlightOfferId={offerId} mode="active" />
+      <SellerInspections inspections={inspections} highlightInspectionId={inspectionId} mode="active" />
       <MyListingsList listings={listings} highlightListingId={listingId} />
+      <SellerOrders orders={orders} highlightOrderId={orderId} sellerHasPhone={sellerHasPhone} mode="history" />
+      <IncomingOffers offers={offers} userId={user.id} highlightOfferId={offerId} mode="history" />
+      <SellerInspections inspections={inspections} highlightInspectionId={inspectionId} mode="history" />
       {!user.isApprovedMerchant && <MerchantApplicationCard user={user} defaultOpen={applyMerchant} />}
     </div>
   );

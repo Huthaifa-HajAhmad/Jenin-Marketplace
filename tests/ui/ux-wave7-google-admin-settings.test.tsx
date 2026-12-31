@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminDashboard } from '../../src/web/components/admin/AdminDashboard';
@@ -199,52 +199,22 @@ it('excludes collected/declined inspections from admin badges, collapses empty d
   await waitFor(() => expect(modeBodies).toEqual([{ inviteOnly: true }]));
 });
 
-it('renders MarketIntro Google chrome immediately, stabilizes GoogleAccess iframe reveal at width 280, and merges AppHeader classes cleanly', async () => {
+it('renders MarketIntro Google chrome immediately as a native button without iframe and merges AppHeader classes cleanly', async () => {
   saveGoogleAuthHint(true);
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
-  render(wrap(<MarketIntro onPhone={vi.fn()} onStory={vi.fn()} />, '/auth'));
-  expect(screen.getByText('الدخول بحساب Google')).toBeVisible();
+  const { container: introContainer } = render(wrap(<MarketIntro onPhone={vi.fn()} onStory={vi.fn()} />, '/auth'));
+  expect(screen.getByRole('button', { name: 'الدخول بحساب Google' })).toBeVisible();
+  expect(introContainer.querySelector('iframe')).toBeNull();
   cleanup();
 
-  vi.useFakeTimers();
-  try {
-    let injectedFrame: HTMLIFrameElement | null = null;
-    const renderButton = vi.fn((el: HTMLElement, _options?: Record<string, unknown>) => {
-      injectedFrame = document.createElement('iframe');
-      el.appendChild(injectedFrame);
-    });
-    vi.stubGlobal('google', {
-      accounts: { id: { initialize: vi.fn(), renderButton } },
-    });
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null, googleClientId: 'cid.apps.googleusercontent.com' })));
-    const { container } = render(wrap(<GoogleAccess variant="primary" />));
-    await vi.waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy());
-    document.querySelectorAll('script[src*="accounts.google.com"]').forEach((s) => fireEvent.load(s));
-    await vi.waitFor(() => expect(renderButton).toHaveBeenCalled());
-    expect(renderButton.mock.calls[0]?.[1]).toMatchObject({ width: 280 });
-    expect(injectedFrame).toBeTruthy();
-
-    fireEvent.load(injectedFrame!);
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    // Personalized resize/attribute mutation resets the quiet window
-    await act(async () => {
-      injectedFrame!.setAttribute('style', 'width: 280px; height: 44px;');
-      await Promise.resolve();
-    });
-    await act(async () => {
-      vi.advanceTimersByTime(180);
-    });
-    expect(container.querySelector('.opacity-0')).toBeTruthy();
-
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(container.querySelector('.opacity-100')).toBeTruthy();
-  } finally {
-    vi.useRealTimers();
-  }
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn(() => ({ requestAccessToken: vi.fn() })) } },
+  });
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null, googleClientId: 'cid.apps.googleusercontent.com' })));
+  const { container } = render(wrap(<GoogleAccess variant="primary" />));
+  const btn = await screen.findByRole('button', { name: 'الدخول بحساب Google' });
+  await waitFor(() => expect(btn).toBeEnabled());
+  expect(container.querySelector('iframe')).toBeNull();
   cleanup();
 
   render(wrap(<AppHeader user={GOOGLE_USER} isUnavailable={false} counts={undefined} isStaff={false} />));

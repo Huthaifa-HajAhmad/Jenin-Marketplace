@@ -56,7 +56,7 @@ export function DonationDiscoverySection(props: DonationDiscoverySectionProps) {
   const { items, focusedItem, isLoading, isSubmitting, onSearchChange, onCategoryChange, onSelectListing } = props;
   const form = useDonationRequestForm(focusedItem, props.onSubmitRequest);
   return (
-    <div className="space-y-6">
+    <div className="space-y-cluster">
       <DonationFilters {...props} />
       {focusedItem && (
         <DonationRequestCard item={focusedItem} form={form} isSubmitting={isSubmitting} onClose={() => onSelectListing(null)} />

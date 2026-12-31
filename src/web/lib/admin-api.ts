@@ -199,7 +199,7 @@ export function fetchAdminOrders(state: 'open' | 'finished', offset: number) {
         sellerArea?: string | null;
         sellerPhone?: string | null;
         buyerPhone?: string | null;
-        isParcelIncomplete?: boolean;
+        isParcelIncomplete?: boolean; groupOrderCount?: number;
         /** The buyer may collect the item until this moment. Null while it is not at the shop. */
         collectionExpiresAt: string | null;
         /** Only for a delivery that has not arrived yet. */

@@ -10,7 +10,7 @@ function contentSecurityPolicy(google: boolean) {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src 'self'${gsi}`,
-    `frame-src 'self'${gsi}`,
+    `frame-src 'self'${google ? ' https://accounts.google.com/' : ''}`,
     "manifest-src 'self'",
     "worker-src 'self'",
     "base-uri 'self'",

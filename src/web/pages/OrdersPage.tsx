@@ -154,12 +154,12 @@ export function OrdersPage() {
   const restriction = data.ordersQuery.data?.buyerFulfillmentRestriction;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-cluster sm:space-y-section">
       <PageTitle icon={Package}>طلباتي</PageTitle>
       <OrdersStatusBanner notice={notice} statusRef={statusRef} />
 
       {hasError && (
-        <Card className="space-y-3">
+        <Card className="space-y-group">
           <ErrorBanner message={errorMessage ?? 'تعذّر تحميل بيانات طلباتك.'} />
           <Button variant="secondary" onClick={retryAll}>إعادة المحاولة</Button>
         </Card>

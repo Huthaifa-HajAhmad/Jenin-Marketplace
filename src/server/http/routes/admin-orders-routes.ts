@@ -26,6 +26,7 @@ export function registerAdminOrdersRoutes(app: Hono, deps: AppDependencies): voi
         sellerPhone: order.sellerPhone,
         buyerPhone: order.buyerPhone,
         isParcelIncomplete: order.isParcelIncomplete,
+        groupOrderCount: order.groupOrderCount,
         delivery: order.delivery,
         collectionExpiresAt: order.collectionExpiresAt,
         hasBlockingDisputeCase: order.hasBlockingDisputeCase,

@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 /** The page's main heading, with the same icon the navigation uses for that page. */
 export function PageTitle({ icon: Icon, id, children }: { icon: LucideIcon; id?: string; children: ReactNode }) {
   return (
-    <h1 id={id} className="flex items-center gap-2.5 text-title font-bold text-ink">
+    <h1 id={id} className="flex items-center gap-related text-title font-bold text-ink">
       <Icon className="size-6 shrink-0 text-brand" aria-hidden="true" />
       {children}
     </h1>

@@ -49,7 +49,7 @@ function ProfileHeader({ user, onEdit, editButtonRef }: { user: AuthUser; onEdit
         <AvatarInitial name={user.aliasName} />
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-heading font-bold text-ink"><bdi>{user.aliasName}</bdi></span>
+            <span className="max-w-full truncate text-heading font-bold text-ink"><bdi>{user.aliasName}</bdi></span>
             {roleLabel && (
               <Badge tone={user.role === 'staff' ? 'info' : 'brand'} icon={user.role !== 'user' ? ShieldCheck : undefined}>
                 {roleLabel}
@@ -79,14 +79,14 @@ function AccountRows({ user }: { user: AuthUser }) {
   const { data: counts } = useNavCounts(user.id);
   const byPath = new Map(ACCOUNT_NAV.filter((item) => isStaff || !item.staffOnly).map((item) => [item.to, item]));
   return (
-    <nav aria-label="خدمات حسابي" className="space-y-4 lg:hidden">
+    <nav aria-label="خدمات حسابي" className="space-y-group lg:hidden">
       {GROUPS.map((group) => {
         const rows = group.paths.map((p) => byPath.get(p)).filter((r): r is NonNullable<typeof r> => Boolean(r));
         if (rows.length === 0) return null;
         return (
-          <section key={group.title} className="space-y-1.5">
+          <section key={group.title} className="space-y-tight">
             <h3 className="text-caption font-semibold text-ink-muted">{group.title}</h3>
-            <ul className="list-none divide-y divide-line rounded-tile bg-sunken/60 px-3 p-0">
+            <ul className="list-none divide-y divide-line rounded-tile bg-sunken/60 px-tile-pad p-0">
               {rows.map((row) => {
                 const countId = `${idPrefix}${row.to.replace('/', '-')}`;
                 const count = navCount(row.count, counts, isStaff);
@@ -167,7 +167,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
 
   return (
     <div className="mx-auto max-w-lg">
-      <Card className="space-y-4">
+      <Card className="space-y-cluster">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-title font-bold text-ink">حسابي</h1>
           <h2 ref={heading} tabIndex={-1} className="flex items-center gap-1.5 text-caption font-semibold text-brand">
@@ -196,7 +196,7 @@ export function AccountHub({ user }: { user: AuthUser }) {
         )}
         <AccountRows user={user} />
         <Disclosure label="الأمان وإعدادات الحساب">
-          <div className="space-y-3 pt-2">
+          <div className="space-y-group pt-related">
             {user.googleLinked ? (
               <GoogleLinkedCard canUnlink={canUnlinkGoogle} requiresPasswordToUnlink={requiresPasswordToUnlink} />
             ) : (

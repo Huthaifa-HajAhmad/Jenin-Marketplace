@@ -52,10 +52,20 @@ export function isAllowedPushEndpoint(raw: string): boolean {
   }
   return (
     host === 'fcm.googleapis.com' ||
+    host.endsWith('.fcm.googleapis.com') ||
     host === 'android.googleapis.com' ||
+    /^jmt\d+\.google\.com$/.test(host) ||
+    host === 'push.services.mozilla.com' ||
     host.endsWith('.push.services.mozilla.com') ||
+    host.endsWith('.push.mozaws.net') ||
+    host === 'notify.windows.com' ||
     host.endsWith('.notify.windows.com') ||
-    host.endsWith('.push.apple.com')
+    host.endsWith('.wns.windows.com') ||
+    host === 'push.apple.com' ||
+    host.endsWith('.push.apple.com') ||
+    host.endsWith('.push.brave.com') ||
+    host.endsWith('.push.opera.com') ||
+    host.endsWith('.push.samsungosp.com')
   );
 }
 

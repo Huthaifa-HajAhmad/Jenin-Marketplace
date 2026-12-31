@@ -67,7 +67,7 @@ export function ReportPicker({ selected, onSelect }: { selected: ReportKey | 'al
     <div
       role="group"
       aria-label="تصفية التقارير"
-      className="-mx-5 flex snap-x gap-1.5 overflow-x-auto px-5 pb-1 [scroll-padding-inline:1.25rem] [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0"
+      className="-mx-card-pad flex snap-x gap-related overflow-x-auto px-card-pad pb-tight [scroll-padding-inline:var(--spacing-card-pad)] [scrollbar-width:none] sm:-mx-section sm:px-section lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0"
     >
       <button type="button" aria-pressed={selected === 'all'} onClick={() => onSelect('all')} className={chipClass(selected === 'all')}>
         عرض الكل (<Digits>9</Digits>)
