@@ -11,7 +11,7 @@ import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 
 function DonationsHeader({ isVerified }: { isVerified: boolean }) {
   return (
-    <header className="space-y-2 rounded-card bg-donation-soft p-5 sm:p-6">
+    <header className="space-y-related rounded-card bg-donation-soft p-card-pad sm:p-section">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Gift className="size-6 shrink-0 text-donation" aria-hidden="true" />
@@ -122,7 +122,7 @@ function DonationsBody({ page }: { page: DonationsPageState }) {
 export function DonationsPage() {
   const page = useDonationsPage();
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <DonationsHeader isVerified={page.isVerified} />
       {page.me.isLoading ? <PageLoading /> : !page.isVerified ? (
         <PhoneRequired />

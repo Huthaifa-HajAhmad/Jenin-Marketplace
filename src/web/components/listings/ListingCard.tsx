@@ -10,7 +10,8 @@ import type { ListingItemDto } from '@web/lib/api';
 import { queryKeys } from '@web/lib/query-keys';
 import { LISTING_PHOTO_TRANSITION, runViewTransition } from '@web/lib/view-transition';
 
-const PHOTO_FRAME = 'relative aspect-[4/5] w-full overflow-hidden rounded-tile bg-sunken';
+const PHOTO_FRAME =
+  'relative aspect-[4/5] w-full overflow-hidden rounded-tile bg-sunken after:pointer-events-none after:absolute after:inset-0 after:rounded-tile after:ring-1 after:ring-inset after:ring-black/[0.06]';
 const CHIP = 'absolute bottom-2 inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-micro font-semibold';
 
 /**
@@ -90,7 +91,7 @@ export function ListingCard({ item }: { item: ListingItemDto }) {
   const { to, frameRef, onClick } = useOpenWithTransition(item);
   return (
     <div className="relative">
-      <Link to={to} onClick={onClick} className="group flex flex-col gap-2.5 text-inherit no-underline">
+      <Link to={to} onClick={onClick} className="group flex flex-col gap-related text-inherit no-underline">
         <div ref={frameRef} className={PHOTO_FRAME}>
           {photo ? (
             <FadeInImage
@@ -98,7 +99,7 @@ export function ListingCard({ item }: { item: ListingItemDto }) {
               alt={item.titleAr}
               loading="lazy"
               fallback={<NoPhoto />}
-              className="pointer-events-none size-full object-cover transition-[opacity,transform] duration-500 ease-out-strong group-hover:scale-[1.03]"
+              className="pointer-events-none size-full object-cover outline-none transition-[opacity,transform] duration-500 ease-out-strong group-hover:scale-[1.03]"
             />
           ) : (
             <NoPhoto />
@@ -106,14 +107,14 @@ export function ListingCard({ item }: { item: ListingItemDto }) {
           <PhotoChip item={item} />
         </div>
 
-        <div className="flex flex-col gap-0.5 px-0.5">
+        <div className="flex flex-col gap-tight px-0.5">
           <h2 className="line-clamp-1 text-subhead font-semibold text-ink">{item.titleAr}</h2>
           <p className="line-clamp-1 text-caption text-ink-muted">
             <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi>
             {' · '}
             {CONDITION_META[item.condition]?.ar ?? item.condition}
           </p>
-          <p className="mt-1 flex items-baseline gap-2">
+          <p className="flex items-baseline gap-related">
             <span className="text-heading font-bold text-ink">
               <Money agorot={item.priceAgorot} />
             </span>

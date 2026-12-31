@@ -108,15 +108,15 @@ describe('listing photos', () => {
 describe('parcel group tools', () => {
   it('removes an earlier success message when extending the pickup fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-      String(input).endsWith('/check-reminders') ? jsonResponse({}) : jsonResponse({ error: 'تعذر التمديد' }, 400)));
+      String(input).endsWith('/check-reminders') ? jsonResponse({ sentNow: [2] }) : jsonResponse({ error: 'تعذر التمديد' }, 400)));
     render(<GroupControls groupId="grp_12345678" />, { wrapper: wrapperFor(makeClient()) });
-    fireEvent.click(screen.getByRole('button', { name: 'فحص تذكيرات الاستلام' }));
-    expect(await screen.findByText('تم فحص تذكيرات الاستلام لهذه المجموعة.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إرسال تذكير بالاستلام' }));
+    expect(await screen.findByText('أُرسل تذكير الاستلام للمشتري.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'تمديد مهلة الاستلام' }));
     fireEvent.change(screen.getByLabelText('سبب التمديد'), { target: { value: 'سفر المشتري' } });
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد التمديد' }));
     expect(await screen.findByText('تعذر التمديد')).toBeInTheDocument();
-    expect(screen.queryByText('تم فحص تذكيرات الاستلام لهذه المجموعة.')).not.toBeInTheDocument();
+    expect(screen.queryByText('أُرسل تذكير الاستلام للمشتري.')).not.toBeInTheDocument();
   });
 });
 

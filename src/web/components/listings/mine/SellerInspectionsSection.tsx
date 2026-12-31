@@ -13,9 +13,11 @@ const isActiveInspection = (i: InspectionRecordDto) =>
 export function SellerInspectionsSection({
   inspections,
   highlightInspectionId,
+  mode = 'all',
 }: {
   inspections: InspectionRecordDto[];
   highlightInspectionId?: string | null;
+  mode?: 'all' | 'active' | 'history';
 }) {
   const client = useQueryClient();
   const confirm = useMutation({
@@ -28,12 +30,12 @@ export function SellerInspectionsSection({
   const active = inspections.filter(isActiveInspection);
   const finished = inspections.filter((i) => !isActiveInspection(i));
   const renderRows = (rows: InspectionRecordDto[]) => (
-    <ul className="list-none space-y-2 p-0">
+    <ul className="list-none space-y-related p-0">
       {rows.map((inspection) => (
         <li
           key={inspection.id}
           id={`seller-inspection-${inspection.id}`}
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken p-3 text-body ${
+          className={`flex flex-wrap items-center justify-between gap-related rounded-tile bg-sunken p-tile-pad text-body ${
             inspection.id === highlightInspectionId ? 'ring-2 ring-brand' : ''
           }`}
         >
@@ -55,8 +57,23 @@ export function SellerInspectionsSection({
     </ul>
   );
 
+  if (mode === 'active' && active.length === 0) return null;
+  if (mode === 'history') {
+    if (active.length > 0 || finished.length === 0) return null;
+    return (
+      <Card>
+        <Disclosure
+          defaultOpen={Boolean(highlightInspectionId && finished.some((i) => i.id === highlightInspectionId))}
+          label={<>فحوصات سابقة (<bdi dir="ltr" className="tabular-nums">{finished.length}</bdi>)</>}
+        >
+          {renderRows(finished)}
+        </Disclosure>
+      </Card>
+    );
+  }
+
   return (
-    <Card aria-labelledby="seller-inspections-title" className="space-y-3">
+    <Card aria-labelledby="seller-inspections-title" className="space-y-group">
       <h2 id="seller-inspections-title" className="text-heading font-bold text-ink">
         طلبات الفحص الواردة (<Money agorot={OPTIONAL_INSPECTION_FEE_AGOROT} />)
       </h2>

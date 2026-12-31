@@ -3486,6 +3486,15 @@
           "text": "Wave 6 implementation complete on branch `feat/ux-polish-declutter` (pending final mobile Playwright verification, Codex 6.3 Astra review, PR merge, and deployment):\n- Restored strict `phone_verified = 1` enforcement for `staff`/`admin` in `isVerifiedAccount`, `toAuthUserDto`, and donation recipient verification while allowing verified admins/staff to link and sign in with Google (`needsPassword: false` when linked, `409` unlink guard without fallback password).\n- Replaced native OS `<select>` popups with a custom Levantine-themed combobox/listbox (`Select.tsx`, accessible name scoped to open state so labels resolve uniquely).\n- Fixed duplicate mobile header avatar, `/auth` Google card cold-load flicker, synchronous `PushToggleRow` permission flow with denied/iOS hints, `/terms` and non-Jenin-exclusive hero copy, and decluttered navigation, `AccountHub` (with explicit phone verification status), `/notifications`, `/items/:id`, `/sell`, `/orders`, `/my-listings`, `/admin`, and `/statement`.\n- Updated `PRODUCT.md` and `DESIGN.md`, and verified all targeted tests pass ahead of full Vitest + 3-browser Playwright runs."
         }
       ]
+    },
+    {
+      "id": "UX-07",
+      "title": "Wave 8: Native Google button, Web Push fix, admin/seller/orders clarity, and 4px Gestalt spacing",
+      "state": "proposed",
+      "group": "UX",
+      "at": "2026-12-31T09:33:30Z",
+      "by": "gemini",
+      "desc": "Fix Web Push allowlist for jmt*.google.com and Mozilla/WNS/Brave/Opera/Samsung gateways, replace Google GSI iframe button with native IBM Plex Sans Arabic button using oauth2 token flow, clarify admin GroupControls and /sell delivery cards, fix orphan FormSection dividers and clipped listing photo outlines, reorder /my-listings active vs sold/history with clear heading and valid actions, clean /orders em-dashes and redundancy, and apply global 4px-multiple tokenized Gestalt spacing across shared primitives and core routes."
     }
   ]
 }

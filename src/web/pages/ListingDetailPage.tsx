@@ -97,8 +97,8 @@ function ListingDetail({ id }: { id: string }) {
   const user = meData?.user ?? null;
   const canBuy = user !== null && isAccountVerified(user) && user.id !== item.seller.id && item.listingType === 'sale';
   return (
-    <div className="grid grid-cols-1 gap-6 max-lg:pb-20 lg:grid-cols-12 lg:gap-10">
-      <div className="contents lg:col-span-7 lg:block lg:space-y-8">
+    <div className="grid grid-cols-1 gap-cluster max-lg:pb-20 lg:grid-cols-12 lg:gap-region">
+      <div className="contents lg:col-span-7 lg:block lg:space-y-region">
         <ListingGallery
           photos={item.photos}
           title={item.titleAr}
@@ -113,7 +113,7 @@ function ListingDetail({ id }: { id: string }) {
         />
         <ListingMeasurements item={item} className="max-lg:order-last" />
       </div>
-      <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+      <div className="space-y-section lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
         <ListingSummary item={item} user={user} />
         <ListingSellerCard item={item} canReport={Boolean(user && isAccountVerified(user) && user.id !== item.seller.id)} />
         {canBuy && <ListingChat listingId={item.id} userId={user.id} />}
@@ -149,8 +149,8 @@ function ListingPrice({ item, activeVariant }: { item: ListingItemDto; activeVar
 function ListingHeadline({ item, activeVariant }: { item: ListingItemDto; activeVariant: ListingVariantDto | undefined }) {
   const hasMeasurements = Object.values(item.measurements).some((v) => typeof v === 'number' && v > 0);
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="space-y-related">
+      <div className="flex flex-wrap items-center gap-tight">
         <ChannelBadge channel={item.sellerChannel} listingType={item.listingType} serviceMode={item.serviceMode} />
         {item.seller.isVerifiedMerchant && <VerifiedMerchantBadge />}
         {(item.isInspected || activeVariant?.isInspected) && <InspectedProductBadge />}
@@ -176,13 +176,13 @@ function ListingFacts({ item }: { item: ListingItemDto }) {
   return (
     <ul className="list-none divide-y divide-line border-y border-line p-0 text-caption text-ink">
       {item.fulfillmentOptions.includes('shop_pickup') && (
-        <li className="flex items-center gap-3 py-3"><Store className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />{FULFILLMENT_LABELS_AR.shop_pickup}</li>
+        <li className="flex items-center gap-group py-group"><Store className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />{FULFILLMENT_LABELS_AR.shop_pickup}</li>
       )}
       {item.fulfillmentOptions.includes('courier_delivery') && (
-        <li className="flex items-center gap-3 py-3"><Truck className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />توصيل عبر شركة معتمدة على حساب المشتري</li>
+        <li className="flex items-center gap-group py-group"><Truck className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />توصيل عبر شركة معتمدة على حساب المشتري</li>
       )}
       {item.listingType !== 'donation' && (
-        <li className="flex items-start gap-3 py-3"><RotateCcw className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden="true" /><ReturnTerms channel={item.sellerChannel} /></li>
+        <li className="flex items-start gap-group py-group"><RotateCcw className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden="true" /><ReturnTerms channel={item.sellerChannel} /></li>
       )}
     </ul>
   );
@@ -193,7 +193,7 @@ function ListingSummary({ item, user }: { item: ListingItemDto; user: AuthUser |
   const variants = item.variants ?? [];
   const activeVariant = variants.find((v) => v.id === selectedVariantId) ?? variants[0];
   return (
-    <section aria-labelledby="listing-title" className="space-y-5">
+    <section aria-labelledby="listing-title" className="space-y-cluster">
       <ListingHeadline item={item} activeVariant={activeVariant} />
       <ListingActions
         item={item}

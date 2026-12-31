@@ -103,7 +103,7 @@ export function CartCheckoutPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-cluster sm:space-y-section">
       <CheckoutStatus page={page} />
       <ActiveHold page={page} />
       <CartCard page={page} />

@@ -3,11 +3,11 @@ import type { FulfillmentOption } from '@domain/listings/rules';
 import { QuestionGroup } from '@web/components/listings/create/QuestionGroup';
 
 const OPTIONS = [
-  { id: 'shop_pickup', label: 'استلام من المحل في جنين', note: 'مجاني للمشتري', icon: Store },
-  { id: 'courier_delivery', label: 'توصيل عبر شركة معتمدة', note: 'أجرة التوصيل على المشتري', icon: Truck },
+  { id: 'shop_pickup', label: 'استلام من المحل في جنين', note: 'تُسلّمها للمحل بجنين · مجاني للمشتري', icon: Store },
+  { id: 'courier_delivery', label: 'توصيل عبر شركة معتمدة', note: 'يستلمها المندوب منك · الأجرة على المشتري', icon: Truck },
 ] as const;
 
-/** Two selectable cards; at least one delivery way is required. */
+/** Two selectable cards; sellers may enable one or both options. */
 export function DeliveryOptionCards({
   value,
   error,
@@ -19,14 +19,15 @@ export function DeliveryOptionCards({
 }) {
   return (
     <QuestionGroup legend="طرق التسليم" isRequired legendClass="text-subhead font-medium" error={error}>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <p className="text-caption text-ink-muted">يمكنك تفعيل الخيارين معاً ليختار المشتري الأنسب عند الطلب.</p>
+      <div className="grid grid-cols-1 gap-group sm:grid-cols-2">
         {OPTIONS.map((option) => {
           const checked = value.includes(option.id);
           const Icon = option.icon;
           return (
             <label
               key={option.id}
-              className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-tile px-4 py-3 transition-[background-color,box-shadow] duration-150 ${
+              className={`flex min-h-14 cursor-pointer items-center gap-group rounded-tile px-card-pad py-tile-pad transition-[background-color,box-shadow] duration-150 ${
                 checked ? 'bg-surface ring-2 ring-ink' : 'bg-surface ring-1 ring-line hover:bg-sunken'
               }`}
             >

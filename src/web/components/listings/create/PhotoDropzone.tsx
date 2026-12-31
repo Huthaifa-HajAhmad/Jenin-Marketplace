@@ -86,8 +86,8 @@ export function PhotoDropzone({
   };
 
   return (
-    <div onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} className="space-y-3">
-      <div className={`flex flex-col items-center gap-3 rounded-[22px] border-2 border-dashed p-6 text-center ${missingPhoto ? 'border-danger' : 'border-line-strong'}`}>
+    <div onDragOver={(event) => event.preventDefault()} onDrop={handleDrop} className="space-y-group">
+      <div className={`flex flex-col items-center gap-group rounded-[22px] border-2 border-dashed p-tile-pad text-center sm:p-card-pad ${missingPhoto ? 'border-danger' : 'border-line-strong'}`}>
         <Camera className="size-8 text-brand" aria-hidden="true" />
         <p id={PHOTO_HINT_ID} className={`${optional ? '' : 'required-mark '}text-subhead font-medium text-ink`}>
           <span className="pointer-coarse:hidden">اسحب الصور هنا أو اخترها</span>

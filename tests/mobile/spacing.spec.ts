@@ -11,15 +11,30 @@ const ROUTES = ['/', '/items/lst_seed_dress_merchant', '/sell', '/my-listings', 
 /** Neighbours inside a "space-y-*" parent that sit closer together than that class asks for. */
 function lostGaps() {
   const lost: string[] = [];
+  const rootStyle = getComputedStyle(document.documentElement);
+  const rootFontPx = parseFloat(rootStyle.fontSize) || 16;
+  const resolveSpacePx = (token: string): number | null => {
+    if (/^\d+(?:\.\d+)?$/.test(token)) return Number(token) * rootFontPx * 0.25;
+    const raw = rootStyle.getPropertyValue(`--spacing-${token}`).trim();
+    if (!raw) return null;
+    if (raw.endsWith('px')) return parseFloat(raw);
+    if (raw.endsWith('rem')) return parseFloat(raw) * rootFontPx;
+    return null;
+  };
   for (const parent of document.querySelectorAll('main [class*="space-y-"]')) {
-    const step = String(parent.className).match(/(?:^|\s)space-y-([\d.]+)/)?.[1];
-    if (!step) continue;
-    const wanted = Number(step) * 4;
+    const match = String(parent.className).match(/(?:^|\s)space-y-([a-z0-9.-]+)/);
+    const token = match?.[1];
+    if (!token || token === 'reverse') continue;
+    const wanted = resolveSpacePx(token);
+    if (wanted === null || !Number.isFinite(wanted) || wanted <= 0) {
+      lost.push(`unrecognized spacing token: space-y-${token}`);
+      continue;
+    }
     const children = [...parent.children].filter((child) =>
       child.getBoundingClientRect().height > 1 && !['absolute', 'fixed'].includes(getComputedStyle(child).position));
     children.slice(1).forEach((child, i) => {
       const gap = child.getBoundingClientRect().top - children[i]!.getBoundingClientRect().bottom;
-      if (gap < wanted - 1.5) lost.push(`${children[i]!.textContent?.trim().slice(0, 30)}: ${Math.round(gap)}px, wanted ${wanted}px`);
+      if (gap < wanted - 1.5) lost.push(`${children[i]!.textContent?.trim().slice(0, 30)}: ${Math.round(gap)}px, wanted ${wanted}px (space-y-${token})`);
     });
   }
   return lost;

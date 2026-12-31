@@ -138,13 +138,27 @@ describe('RFC 8291 & RFC 8292 Web Push helpers', () => {
     expect(validateVapidKeyPair('bad', 'bad')).toBe(false);
 
     expect(isAllowedPushEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://sub.fcm.googleapis.com/wp/abc')).toBe(true);
     expect(isAllowedPushEndpoint('https://android.googleapis.com/gcm/send/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://jmt17.google.com/encryption/v1/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://push.services.mozilla.com/wpush/v2/abc')).toBe(true);
     expect(isAllowedPushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://updates.push.mozaws.net/wpush/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://notify.windows.com/w/?token=abc')).toBe(true);
     expect(isAllowedPushEndpoint('https://wns2-bl2p.notify.windows.com/w/?token=abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://wns.wns.windows.com/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://push.apple.com/abc')).toBe(true);
     expect(isAllowedPushEndpoint('https://web.push.apple.com/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://p1.push.brave.com/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://p1.push.opera.com/abc')).toBe(true);
+    expect(isAllowedPushEndpoint('https://p1.push.samsungosp.com/abc')).toBe(true);
 
     for (const bad of [
       'https://attacker.example/x',
+      'https://storage.googleapis.com/bucket/x',
+      'https://script.google.com/macros/x',
+      'https://jmt.google.com/x',
+      'https://permanently-removed.invalid/abc',
       'https://localhost/x',
       'https://127.0.0.1/x',
       'https://[::1]/x',

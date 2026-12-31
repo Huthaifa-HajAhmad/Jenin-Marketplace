@@ -104,7 +104,7 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
   const unread = navCount('account', counts, isStaff);
   return (
     <>
-      <Link to="/auth" aria-label="حسابي" className="flex size-[44px] shrink-0 items-center justify-center rounded-full no-underline hover:bg-sunken sm:hidden">
+      <Link to="/auth" aria-label="حسابي" className="flex size-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full no-underline hover:bg-sunken sm:hidden">
         <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
       </Link>
       <Link to="/auth" className={cn(PILL_CLASS, 'hidden max-w-[30vw] sm:inline-flex lg:hidden')}>
@@ -130,7 +130,7 @@ export function AppHeader({ user, isLoadingAuth = false, isUnavailable, counts, 
   const visibleNav = HEADER_NAV.filter((item) => isStaff || !item.staffOnly);
   return (
     <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-related px-shell sm:gap-cluster sm:px-cluster">
         <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-ink no-underline lg:flex-none">
           <BrandMark className="size-9 max-sm:size-8 shrink-0" />
           <span className="truncate text-heading font-bold tracking-tight max-sm:text-subhead">{APP_SHORT_NAME_AR}</span>

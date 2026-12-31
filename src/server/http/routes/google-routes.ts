@@ -21,6 +21,7 @@ import {
   invitationRequired,
   invitationTokenAccess,
 } from '../../services/invitations';
+import { verifyGoogleAuth } from '../../services/google-verify';
 import { sha256Hex } from '../../services/phone-requests';
 import { profileTextError } from '../../services/profile-service';
 import { recordRateLimitHit } from '../../services/rate-limit';
@@ -36,7 +37,10 @@ import {
   type DbUser,
 } from '../context';
 
-const credentialSchema = z.object({ credential: z.string().min(1).max(8192) });
+const credentialSchema = z.union([
+  z.object({ credential: z.string().min(1).max(8192), accessToken: z.undefined().optional() }),
+  z.object({ accessToken: z.string().min(1).max(8192), credential: z.undefined().optional() }),
+]);
 
 function eligibleForGoogleSignIn(deps: AppDependencies, user: DbUser | null | undefined): user is DbUser {
   if (!user || !user.isAdultConfirmed || (user.role !== 'user' && !user.phoneVerified)) return false;
@@ -225,8 +229,11 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
     if (member && !eligibleForGoogleLink(deps, member)) return c.json({ error: 'يلزم حساب عضو برقم موثّق.' }, 403);
     const body = credentialSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'بيانات غير صالحة.' }, 400);
-    const ticket = await client.verifyIdToken({ idToken: body.data.credential, audience }).catch(() => null);
-    const payload = ticket?.getPayload();
+    const now = deps.now?.() ?? new Date();
+    if (!recordRateLimitHit(sqlite, `google-verify:${resolveClientKey(c, deps)}`, now.getTime(), 10 * 60 * 1000, 30)) {
+      return c.json({ error: 'محاولات كثيرة. انتظر بضع دقائق ثم حاول من جديد.' }, 429);
+    }
+    const payload = await verifyGoogleAuth(client, body.data, audience, now.getTime());
     const subject = payload?.sub;
     if (!subject) return c.json({ error: 'تعذّر تأكيد حساب Google.' }, 401);
 
@@ -241,7 +248,6 @@ export function registerGoogleRoutes(app: Hono, deps: AppDependencies) {
       return c.json({ linked: true });
     }
 
-    const now = deps.now?.() ?? new Date();
     const id = linkedUser.get(subject);
     if (!id) {
       if (!recordRateLimitHit(sqlite, `google:${resolveClientKey(c, deps)}`, now.getTime(), 10 * 60 * 1000, 20)) {

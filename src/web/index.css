@@ -35,6 +35,20 @@
   --color-danger: #9b1c1c;
   --color-danger-soft: #fdf0ef;
 
+  /* Spacing tokens: strict 4px Gestalt scale (preserved root-relative numeric scale for control sizing). */
+  --spacing: 0.25rem;
+  --spacing-tight: 4px;
+  --spacing-related: 8px;
+  --spacing-group: 12px;
+  --spacing-cluster: 16px;
+  --spacing-section: 20px;
+  --spacing-section-lg: 24px;
+  --spacing-region: 32px;
+  --spacing-shell: 12px;
+  --spacing-card-pad: 16px;
+  --spacing-tile-pad: 12px;
+  --spacing-inset-pad: 8px;
+
   /* Radii follow the concentric rule: outer radius = inner radius + padding */
   --radius-control: 10px;
   --radius-tile: 14px;
@@ -117,7 +131,8 @@
   }
 
   img {
-    outline: 1px solid oklch(0 0 0 / 0.1);
+    border-radius: inherit;
+    outline: 1px solid oklch(0 0 0 / 0.08);
     outline-offset: -1px;
   }
 

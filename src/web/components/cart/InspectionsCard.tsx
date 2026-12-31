@@ -96,11 +96,11 @@ function InspectionItem({
   return (
     <li
       id={`buyer-item-${inspection.id}`}
-      className={`space-y-2 py-4 first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-3' : ''}`}
+      className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link to={`/items/${inspection.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
-          {inspection.listingTitle} — <bdi dir="ltr">{inspection.sizeLabel}</bdi>
+          {inspection.listingTitle} (<bdi dir="ltr">{inspection.sizeLabel}</bdi>)
         </Link>
         <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
       </div>
@@ -155,7 +155,7 @@ export function InspectionsCard({
   });
 
   return (
-    <Card aria-labelledby="inspections-title" className="space-y-3">
+    <Card aria-labelledby="inspections-title" className="space-y-group">
       <h2 id="inspections-title" className="text-heading font-semibold text-ink">طلبات الفحص</h2>
       <ul className="list-none divide-y divide-line p-0">
         {inspections.map((inspection) => (

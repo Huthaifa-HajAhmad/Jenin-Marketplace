@@ -106,7 +106,7 @@ export function MerchantApplicationCard({ user, defaultOpen = false }: { user: A
     <Card
       tier={isIdle ? 'sunken' : undefined}
       aria-labelledby="merchant-application-title"
-      className={isIdle ? 'px-4 py-3 sm:px-5 sm:py-3.5' : 'space-y-4'}
+      className={isIdle ? 'px-card-pad py-tile-pad' : 'space-y-group'}
     >
       <div className={isIdle ? 'flex flex-wrap items-center justify-between gap-2' : 'flex flex-wrap items-center justify-between gap-3'}>
         {isIdle ? (

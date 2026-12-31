@@ -34,7 +34,7 @@ export function Field({
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-related', className)}>
       <label htmlFor={id} className={cn('text-subhead font-medium text-ink', isRequired && 'required-mark')}>
         {label}
       </label>
@@ -54,7 +54,7 @@ export function Field({
 }
 
 export const CONTROL_CLASS =
-  'w-full min-w-0 rounded-control bg-surface px-3.5 text-body text-ink ring-1 ring-inset ring-line-strong ' +
+  'w-full min-w-0 rounded-control bg-surface px-group text-body text-ink ring-1 ring-inset ring-line-strong ' +
   'placeholder:text-ink-muted transition-[box-shadow] duration-150 ' +
   'focus:ring-2 focus:ring-ink aria-invalid:ring-2 aria-invalid:ring-danger ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-muted';
@@ -64,5 +64,5 @@ export function Input({ className = '', ...props }: ComponentProps<'input'>) {
 }
 
 export function Textarea({ className = '', rows = 4, ...props }: ComponentProps<'textarea'>) {
-  return <textarea rows={rows} className={cn('min-h-24 py-2.5', CONTROL_CLASS, className)} {...props} />;
+  return <textarea rows={rows} className={cn('min-h-24 py-related', CONTROL_CLASS, className)} {...props} />;
 }

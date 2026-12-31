@@ -3,7 +3,7 @@ import { Layers, PlusCircle, Shirt } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { SellerInspectionsSection } from '@web/components/listings/mine/SellerInspectionsSection';
-import { SellerListingRow } from '@web/components/listings/mine/SellerListingRow';
+import { isSoldOut, SellerListingRow } from '@web/components/listings/mine/SellerListingRow';
 import { SellerOrdersSection } from '@web/components/listings/mine/SellerOrdersSection';
 import type { SellerDashboard } from '@web/components/listings/mine/use-seller-dashboard';
 import { SellerOffer } from '@web/components/SellerOffer';
@@ -57,40 +57,42 @@ export function MyListingsList({
       </Card>
     );
   }
-  const active = items.filter((it) => it.moderationStatus !== 'archived' && it.moderationStatus !== 'rejected');
-  const folded = items.filter((it) => it.moderationStatus === 'archived' || it.moderationStatus === 'rejected');
+  const active = items.filter((it) => !isSoldOut(it) && it.moderationStatus !== 'archived' && it.moderationStatus !== 'rejected');
+  const folded = items.filter((it) => isSoldOut(it) || it.moderationStatus === 'archived' || it.moderationStatus === 'rejected');
   const highlightedActive = highlightListingId ? active.find((it) => it.id === highlightListingId) : undefined;
   const shownActive = active.slice(0, limit);
   if (highlightedActive && !shownActive.some((it) => it.id === highlightedActive.id)) {
     shownActive.push(highlightedActive);
   }
-  const primary = active.length > 0 ? shownActive : items.slice(0, limit);
-  const hasMore = active.length > 0 ? active.length > shownActive.length : items.length > primary.length;
-  const openFolded = Boolean(highlightListingId && folded.some((it) => it.id === highlightListingId));
+  const hasMore = active.length > shownActive.length;
+  const openFolded = active.length === 0 || Boolean(highlightListingId && folded.some((it) => it.id === highlightListingId));
   return (
-    <div className="space-y-3">
-      {primary.map((item) => <SellerListingRow key={item.id} listing={item} highlighted={item.id === highlightListingId} />)}
+    <section aria-labelledby="my-listings-list-title" className="space-y-group">
+      <h2 id="my-listings-list-title" className="text-heading font-bold text-ink">
+        قطعك المعروضة (<bdi dir="ltr" className="tabular-nums">{active.length}</bdi>)
+      </h2>
+      {shownActive.map((item) => <SellerListingRow key={item.id} listing={item} highlighted={item.id === highlightListingId} />)}
       {hasMore && (
         <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
           عرض المزيد
         </Button>
       )}
-      {active.length > 0 && folded.length > 0 && (
+      {folded.length > 0 && (
         <Card>
-          <Disclosure defaultOpen={openFolded} label={<>إعلانات مؤرشفة أو مرفوضة (<bdi dir="ltr" className="tabular-nums">{folded.length}</bdi>)</>}>
-            <div className="space-y-3 pt-2">
+          <Disclosure defaultOpen={openFolded} label={<>قطع مباعة أو مؤرشفة (<bdi dir="ltr" className="tabular-nums">{folded.length}</bdi>)</>}>
+            <div className="space-y-group">
               {folded.map((item) => <SellerListingRow key={item.id} listing={item} highlighted={item.id === highlightListingId} />)}
             </div>
           </Disclosure>
         </Card>
       )}
-    </div>
+    </section>
   );
 }
 
 function SectionRetry({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
-    <Card className="space-y-3">
+    <Card className="space-y-group">
       <ErrorBanner message={error} />
       <Button size="sm" variant="secondary" onClick={onRetry}>إعادة المحاولة</Button>
     </Card>
@@ -100,14 +102,16 @@ function SectionRetry({ error, onRetry }: { error: string; onRetry: () => void }
 export function SellerInspections({
   inspections,
   highlightInspectionId,
+  mode = 'all',
 }: {
   inspections: SellerDashboard['inspections'];
   highlightInspectionId?: string | null;
+  mode?: 'all' | 'active' | 'history';
 }) {
   return (
     <>
-      {inspections.isError && <SectionRetry error={inspections.error.message} onRetry={() => void inspections.refetch()} />}
-      <SellerInspectionsSection inspections={inspections.data?.items ?? []} highlightInspectionId={highlightInspectionId} />
+      {mode !== 'history' && inspections.isError && <SectionRetry error={inspections.error.message} onRetry={() => void inspections.refetch()} />}
+      <SellerInspectionsSection inspections={inspections.data?.items ?? []} highlightInspectionId={highlightInspectionId} mode={mode} />
     </>
   );
 }
@@ -116,31 +120,80 @@ export function SellerOrders({
   orders,
   highlightOrderId,
   sellerHasPhone,
+  mode = 'all',
 }: {
   orders: SellerDashboard['orders'];
   highlightOrderId?: string | null;
   sellerHasPhone?: boolean;
+  mode?: 'all' | 'active' | 'history';
 }) {
   return (
     <>
-      {orders.isError && <SectionRetry error={orders.error.message} onRetry={() => void orders.refetch()} />}
-      <SellerOrdersSection orders={orders.data?.items ?? []} highlightOrderId={highlightOrderId} sellerHasPhone={sellerHasPhone} />
+      {mode !== 'history' && orders.isError && <SectionRetry error={orders.error.message} onRetry={() => void orders.refetch()} />}
+      <SellerOrdersSection orders={orders.data?.items ?? []} highlightOrderId={highlightOrderId} sellerHasPhone={sellerHasPhone} mode={mode} />
     </>
   );
 }
 
+function isActiveOffer(offer: NonNullable<SellerDashboard['offers']['data']>['items'][number]): boolean {
+  if (offer.consumedAt) return false;
+  if (offer.status === 'pending' || offer.status === 'countered') return true;
+  if (offer.status === 'accepted') {
+    return !offer.acceptedCheckoutExpiresAt || Date.parse(offer.acceptedCheckoutExpiresAt) > Date.now();
+  }
+  return false;
+}
+
 /** Offers buyers made on this seller's listings. The same request also returns the user's own offers as a buyer. */
-export function IncomingOffers({ offers, userId, highlightOfferId }: { offers: SellerDashboard['offers']; userId: string; highlightOfferId?: string | null }) {
+export function IncomingOffers({
+  offers,
+  userId,
+  highlightOfferId,
+  mode = 'all',
+}: {
+  offers: SellerDashboard['offers'];
+  userId: string;
+  highlightOfferId?: string | null;
+  mode?: 'all' | 'active' | 'history';
+}) {
   const incomingOffers = (offers.data?.items ?? []).filter((offer) => offer.sellerId === userId);
+  const active = incomingOffers.filter(isActiveOffer);
+  const history = incomingOffers.filter((offer) => !isActiveOffer(offer));
+  if (mode === 'history') {
+    if (active.length > 0 || history.length === 0) return null;
+    return (
+      <Card>
+        <Disclosure
+          defaultOpen={Boolean(highlightOfferId && history.some((offer) => offer.id === highlightOfferId))}
+          label={<>عروض سابقة (<bdi dir="ltr" className="tabular-nums">{history.length}</bdi>)</>}
+        >
+          <div className="space-y-related">
+            {history.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
+          </div>
+        </Disclosure>
+      </Card>
+    );
+  }
+  const shown = mode === 'active' ? active : incomingOffers;
   return (
     <>
       {offers.isError && <SectionRetry error={offers.error.message} onRetry={() => void offers.refetch()} />}
-      {incomingOffers.length > 0 && (
-        <Card aria-labelledby="seller-offers-title" className="space-y-3">
+      {shown.length > 0 && (
+        <Card aria-labelledby="seller-offers-title" className="space-y-group">
           <h2 id="seller-offers-title" className="text-heading font-bold text-ink">عروض المشترين الواردة</h2>
-          <div className="space-y-2">
-            {incomingOffers.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
+          <div className="space-y-related">
+            {shown.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
           </div>
+          {mode === 'active' && history.length > 0 && (
+            <Disclosure
+              defaultOpen={Boolean(highlightOfferId && history.some((offer) => offer.id === highlightOfferId))}
+              label={<>عروض سابقة (<bdi dir="ltr" className="tabular-nums">{history.length}</bdi>)</>}
+            >
+              <div className="space-y-related">
+                {history.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
+              </div>
+            </Disclosure>
+          )}
         </Card>
       )}
     </>

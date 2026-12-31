@@ -45,7 +45,7 @@ export function SellerStatementPage() {
   if (isLoading || !data) return <p role="status" className="text-body text-ink-muted">جاري تحميل كشف الحساب...</p>;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-cluster">
       <PageTitle icon={Wallet}>كشف الحساب</PageTitle>
       <RecoverableNotice summary={data.summary} />
       <PayableCard eligiblePayableAgorot={data.summary.eligiblePayableAgorot} />

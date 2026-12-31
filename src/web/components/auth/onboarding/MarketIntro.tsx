@@ -48,7 +48,7 @@ export function MarketIntro({
         {closable && <CloseLink />}
         <BrandHero />
       </header>
-      <section className={cn(SHEET_CLASS, 'flex-1 pt-7')}>
+      <section className={cn(SHEET_CLASS, 'flex-1 pt-section')}>
         <div className={cn(COLUMN_CLASS, 'flex flex-1 flex-col wide:flex-none')}>
           <StepHeading title="بيع، اشتري، وتبرّع">
             اعرض ملابس لم تعد تلبسها، اكتشف عروض المحلات، أو تبرّع بقطعة لمن يحتاجها.
@@ -80,10 +80,10 @@ export function MarketIntro({
               <Skeleton className="h-11 w-full rounded-full" />
             </div>
           ) : (meData === undefined ? expectGoogle : hasGoogle) ? (
-            <div className="mt-6 space-y-3">
+            <div className="mt-6 space-y-group">
               <GoogleAccess variant="primary" onPendingLink={onPendingGoogle} />
               <Button className="w-full" variant="ghost" onClick={onStory}>كيف يعمل السوق؟</Button>
-              <div className="flex items-center gap-3 pt-1" aria-hidden="true">
+              <div className="flex items-center gap-group pt-tight" aria-hidden="true">
                 <span className="h-px flex-1 bg-line" />
                 <span className="text-caption text-ink-muted">أو</span>
                 <span className="h-px flex-1 bg-line" />

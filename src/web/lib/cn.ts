@@ -12,6 +12,11 @@ const twMerge = extendTailwindMerge({
       text: ['display', 'title', 'heading', 'subhead', 'body', 'caption', 'micro'],
       radius: ['control', 'tile', 'card'],
       shadow: ['card', 'raised', 'dock', 'segment'],
+      spacing: [
+        'tight', 'related', 'group', 'cluster',
+        'section', 'section-lg', 'region',
+        'shell', 'card-pad', 'tile-pad', 'inset-pad',
+      ],
     },
   },
 });

@@ -23,13 +23,13 @@ const EDITOR_MODES = [
   { value: 'advanced', label: 'خيارات متقدمة' },
 ] as const;
 
-/** One of the two halves of the form, with its own heading. */
+/** One section of the listing form, separated by a divider only when preceded by other content. */
 function FormSection({ title, note, action, children }: { title: string; note: ReactNode; action?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="space-y-6 border-t border-line pt-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
+    <section aria-labelledby={id} className="space-y-group border-t border-line pt-cluster first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-center justify-between gap-group">
+        <div className="space-y-tight">
           <h2 id={id} className="text-heading font-bold text-ink">{title}</h2>
           <p className="text-caption text-ink-muted">{note}</p>
         </div>
@@ -69,11 +69,11 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
   const openOptional = draft.editorMode === 'advanced' || hasOptionalErrors;
 
   return (
-    <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-4 lg:col-span-8">
-      <Card className="space-y-5">
+    <form noValidate onSubmit={form.handleSubmit} className="max-lg:[&_:is(input,select,textarea,button)]:scroll-my-40 space-y-cluster lg:col-span-8">
+      <Card className="space-y-cluster">
         <PageTitle icon={PlusCircle}>إضافة قطعة جديدة</PageTitle>
         {form.isRestored && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-sunken py-1 ps-4 pe-1 text-caption text-ink">
+          <div role="status" className="flex flex-wrap items-center justify-between gap-related rounded-tile bg-sunken py-tight ps-card-pad pe-tight text-caption text-ink">
             رجّعنا ما كتبته سابقاً.
             <Button variant="ghost" size="sm" onClick={form.startOver}>ابدأ من جديد</Button>
           </div>
@@ -92,7 +92,7 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
         </FormSection>
       </Card>
 
-      <Card className="space-y-5">
+      <Card className="space-y-cluster">
         <FormSection title="تفاصيل القطعة" note="اكتب وصفاً واضحاً وحالة القطعة لمساعدة المشتري.">
           <CategoryAndCondition {...fields} />
           <TitleAndDescription {...fields} />
@@ -102,7 +102,7 @@ export function CreateListingForm({ form, isShop }: { form: FormState; isShop: b
         </FormSection>
       </Card>
 
-      <Card className="space-y-5">
+      <Card className="space-y-cluster">
         <FormSection title="السعر والتسليم" note="حدد السعر وكيف يستلم المشتري القطعة.">
           {form.isSale && <PricingFields {...fields} onPriceTouched={form.markPriceTouched} />}
           <TownField key={form.resets} area={draft.area} error={errors.area} onChange={(area) => patch({ area })} />

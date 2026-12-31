@@ -13,7 +13,7 @@ export function QuestionGroup({ legend, legendClass = 'text-heading font-semibol
 }) {
   const errorId = useId();
   return (
-    <fieldset data-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} className="space-y-3 border-0 p-0">
+    <fieldset data-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} className="space-y-related border-0 p-0">
       <legend className={`text-ink ${legendClass} ${isRequired ? 'required-mark' : ''}`}>{legend}</legend>
       {children}
       {error && <p id={errorId} className="text-caption font-medium text-danger">{error}</p>}

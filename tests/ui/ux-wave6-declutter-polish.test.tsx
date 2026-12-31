@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Direction } from 'radix-ui';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -345,9 +345,11 @@ it('supports first-password setup for Google-only admins and completes ChoosePas
 
   // Linking Google during mandatory ChoosePasswordStep clears needsPassword immediately
   let setupUser = { ...ADMIN, googleLinked: false, hasPassword: false, needsPassword: true };
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } });
+  let callback: ((res: { access_token?: string }) => void) | undefined;
+  const requestAccessToken = vi.fn(() => callback?.({ access_token: 'tok' }));
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn((cfg) => { callback = cfg.callback; return { requestAccessToken }; }) } },
+  });
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.startsWith('/api/auth/me')) return Response.json({ user: setupUser, googleClientId: 'cid.apps.googleusercontent.com' });
@@ -359,10 +361,7 @@ it('supports first-password setup for Google-only admins and completes ChoosePas
   }));
   render(wrap(<AuthPage />, '/auth'));
   await screen.findByLabelText('كلمة السر الجديدة');
-  await waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy());
-  document.querySelectorAll('script[src*="accounts.google.com"]').forEach((s) => fireEvent.load(s));
-  await waitFor(() => expect(renderButton).toHaveBeenCalled());
-  initialize.mock.calls[0]![0].callback({ credential: 'tok' });
+  fireEvent.click(await screen.findByRole('button', { name: 'ربط حساب Google' }));
   expect(await screen.findByRole('heading', { name: 'حسابك موثّق وجاهز' })).toBeVisible();
 });
 
@@ -415,11 +414,11 @@ it('caps OrdersCard groups at 6 while keeping highlighted notification order vis
       onCancelled={vi.fn()}
     />,
   ));
-  expect(screen.getByText('قطعة طلب 1')).toBeVisible();
-  expect(screen.getByText('قطعة طلب 8')).toBeVisible();
-  expect(screen.queryByText('قطعة طلب 7')).toBeNull();
+  expect(screen.getByText(/قطعة طلب 1/)).toBeVisible();
+  expect(screen.getByText(/قطعة طلب 8/)).toBeVisible();
+  expect(screen.queryByText(/قطعة طلب 7/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'عرض المزيد' }));
-  expect(screen.getByText('قطعة طلب 7')).toBeVisible();
+  expect(screen.getByText(/قطعة طلب 7/)).toBeVisible();
 });
 
 it('checks server push config for desktop-mode iPadOS, keeps Google skeleton until iframe load, and isolates bidi text', async () => {
@@ -440,37 +439,14 @@ it('checks server push config for desktop-mode iPadOS, keeps Google skeleton unt
   Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 0 });
   cleanup();
 
-  // Slow Google iframe stays behind skeleton past 500ms until load fires
-  vi.useFakeTimers();
-  try {
-    let injectedFrame: HTMLIFrameElement | null = null;
-    vi.stubGlobal('google', {
-      accounts: {
-        id: {
-          initialize: vi.fn(),
-          renderButton: (el: HTMLElement) => {
-            injectedFrame = document.createElement('iframe');
-            el.appendChild(injectedFrame);
-          },
-        },
-      },
-    });
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null, googleClientId: 'cid.apps.googleusercontent.com' })));
-    const { container } = render(wrap(<GoogleAccess variant="primary" />));
-    await vi.waitFor(() => expect(document.querySelector('script[src*="accounts.google.com"]')).toBeTruthy());
-    document.querySelectorAll('script[src*="accounts.google.com"]').forEach((s) => fireEvent.load(s));
-    await vi.waitFor(() => expect(injectedFrame).toBeTruthy());
-    vi.advanceTimersByTime(500);
-    expect(container.querySelector('.opacity-0')).toBeTruthy();
-    fireEvent.load(injectedFrame!);
-    expect(container.querySelector('.opacity-0')).toBeTruthy();
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
-    expect(container.querySelector('.opacity-100')).toBeTruthy();
-  } finally {
-    vi.useRealTimers();
-  }
+  // Native Google button renders immediately without an iframe
+  vi.stubGlobal('google', {
+    accounts: { oauth2: { initTokenClient: vi.fn(() => ({ requestAccessToken: vi.fn() })) } },
+  });
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ user: null, googleClientId: 'cid.apps.googleusercontent.com' })));
+  const { container } = render(wrap(<GoogleAccess variant="primary" />));
+  expect(await screen.findByRole('button', { name: 'الدخول بحساب Google' })).toBeVisible();
+  expect(container.querySelector('iframe')).toBeNull();
   cleanup();
 
   // Bidi isolation on AccountHub alias/area and tabular-nums on TermsPage countdown

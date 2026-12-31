@@ -46,6 +46,8 @@ function isIosNeedsInstall(): boolean {
 const DENIED_HELP_AR =
   'الإشعارات محظورة من إعدادات المتصفح. افتح إعدادات الموقع من أيقونة القفل بجانب العنوان واسمح بالإشعارات، ثم أعد المحاولة.';
 const DISMISSED_HELP_AR = 'لم يُمنح الإذن بعد. اضغط المفتاح مرة أخرى واختر «سماح».';
+const UNSUPPORTED_BROWSER_PUSH_AR =
+  'هذا المتصفح يعطّل خدمة الإشعارات الفورية. افتح الموقع في Chrome أو Safari أو Firefox لتفعيلها.';
 
 async function enableBrowserPush(publicKey: string, permPromise: Promise<NotificationPermission>): Promise<string> {
   const permission = await permPromise;
@@ -67,6 +69,15 @@ async function enableBrowserPush(publicKey: string, permPromise: Promise<Notific
   const json = subscription.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
     throw new Error('تعذّر قراءة بيانات اشتراك الجهاز.');
+  }
+  let endpointHost = '';
+  try {
+    endpointHost = new URL(json.endpoint).hostname.toLowerCase();
+  } catch {
+    throw new Error('تعذّر قراءة بيانات اشتراك الجهاز.');
+  }
+  if (endpointHost.endsWith('.invalid')) {
+    throw new Error(UNSUPPORTED_BROWSER_PUSH_AR);
   }
   await subscribePushApi({
     endpoint: json.endpoint,

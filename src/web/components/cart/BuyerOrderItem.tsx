@@ -99,13 +99,30 @@ function nextStepNote(order: OrderDto): string | null {
 export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { order: OrderDto; highlighted?: boolean; onCancelled: () => void }) {
   const step = orderStepIndex(order.status);
   const note = nextStepNote(order);
+  const singleItem = order.items.length === 1 ? order.items[0] : null;
   return (
     <li
       id={`buyer-item-${order.id}`}
-      className={`space-y-3 py-4 first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-3' : ''}`}
+      className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="min-w-0 text-subhead font-semibold text-ink">{order.items.map((item) => item.titleArSnapshot).join('، ')}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-related">
+        <h3 className="min-w-0 text-subhead font-semibold text-ink">
+          {singleItem ? (
+            <>
+              {singleItem.listingId ? (
+                <Link to={`/items/${singleItem.listingId}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:underline">
+                  {singleItem.titleArSnapshot}
+                </Link>
+              ) : (
+                singleItem.titleArSnapshot
+              )}{' '}
+              (<bdi dir="ltr">{singleItem.sizeLabel}</bdi>
+              {singleItem.quantity > 1 && <> × <bdi dir="ltr" className="tabular-nums">{singleItem.quantity}</bdi></>})
+            </>
+          ) : (
+            order.items.map((item) => item.titleArSnapshot).join('، ')
+          )}
+        </h3>
         <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
       </div>
       {step !== null && <OrderStepper currentStep={step} />}
@@ -116,20 +133,22 @@ export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { or
         {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
         {' · '}طلب <bdi dir="ltr">{shortReference(order.id)}</bdi>
       </p>
-      <ul className="list-disc space-y-0.5 ps-5 text-caption text-ink">
-        {order.items.map((item) => (
-          <li key={item.id}>
-            {item.listingId ? (
-              <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:underline">
-                {item.titleArSnapshot}
-              </Link>
-            ) : (
-              item.titleArSnapshot
-            )}{' '}
-            (<bdi dir="ltr">{item.sizeLabel} × {item.quantity}</bdi>) — <Money agorot={item.lineTotalAgorot} />
-          </li>
-        ))}
-      </ul>
+      {!singleItem && (
+        <ul className="list-none space-y-tight p-0 text-caption text-ink">
+          {order.items.map((item) => (
+            <li key={item.id}>
+              {item.listingId ? (
+                <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:underline">
+                  {item.titleArSnapshot}
+                </Link>
+              ) : (
+                item.titleArSnapshot
+              )}{' '}
+              (<bdi dir="ltr">{item.sizeLabel}</bdi> × <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi>) · <Money agorot={item.lineTotalAgorot} />
+            </li>
+          ))}
+        </ul>
+      )}
       <OrderHelp order={order} onCancelled={onCancelled} />
     </li>
   );

@@ -68,14 +68,14 @@ export function DisputesPage() {
   if (!isAccountVerified(page.user)) return <PhoneRequired />;
   const { notice, errorMsg } = page.feedback;
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       <DisputesHeader />
       {notice && <InlineNotice>{notice}</InlineNotice>}
       {errorMsg && <InlineError>{errorMsg}</InlineError>}
       <ComplaintIntakeCard page={page} />
-      <section className="space-y-4">
+      <section className="space-y-group">
         <CaseQueueHeader page={page} />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-cluster lg:grid-cols-12 lg:gap-section">
           <DisputeCaseList page={page} />
           <DisputeCaseDetail page={page} />
         </div>
