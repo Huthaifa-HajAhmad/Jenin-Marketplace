@@ -36,7 +36,7 @@ function SettlementRow({
           {settlement.transferFeeAgorot > 0 && (
             <span>· رسوم تحويل <Money agorot={settlement.transferFeeAgorot} showDecimals /></span>
           )}
-          <span>· صافي الصرف <Money agorot={settlement.netDisbursedAgorot} showDecimals /></span>
+          <span className="text-subhead font-bold text-brand">صافي الصرف <Money agorot={settlement.netDisbursedAgorot} showDecimals /></span>
           <Badge tone={STATUS_TONES[settlement.status] ?? 'neutral'}>
             {labelOrFallback(SETTLEMENT_STATUS_LABELS_AR, settlement.status)}
           </Badge>

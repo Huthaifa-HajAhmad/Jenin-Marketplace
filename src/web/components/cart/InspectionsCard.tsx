@@ -1,12 +1,13 @@
+import { ReferenceCopy } from '@web/components/ReferenceCopy';
+import { ProductLink } from '@web/components/ProductLink';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { BuyerInspectionFee } from '@web/components/BuyerInspectionFee';
 import { computeFulfillmentSupport, pickEffectiveMethod, visibleFulfillmentMethods } from '@web/components/cart/fulfillment-support';
 import type { FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
-import { Badge, Button, Card, Field, Select } from '@web/components/ui';
+import { Badge, Button, Card, Disclosure, Field, Select } from '@web/components/ui';
 import { decideInspection, type BuyerFulfillmentRestriction, type InspectionRecordDto } from '@web/lib/api';
 import {
   FULFILLMENT_LABELS_AR,
@@ -15,10 +16,13 @@ import {
   formatDeadlineCountdown,
   formatPalestineDateTime,
   labelOrFallback,
-  shortReference,
 } from '@web/lib/formatters';
 import type { CheckoutHold } from '@web/lib/checkout-hold';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
+
+export const isCurrentInspection = (item: InspectionRecordDto) =>
+  (item.feePayer === 'requester' && item.feeCollectionStatus === 'pending') ||
+  ['requested', 'confirmed_reserved', 'report_ready'].includes(item.status);
 
 type Decision = Awaited<ReturnType<typeof decideInspection>>;
 
@@ -99,14 +103,13 @@ function InspectionItem({
       className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/items/${inspection.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
-          {inspection.listingTitle} (<bdi dir="ltr">{inspection.sizeLabel}</bdi>)
-        </Link>
+        <ProductLink id={inspection.listingId} title={inspection.listingTitle} size={inspection.sizeLabel} photo={inspection.thumbUrl} />
         <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
       </div>
       <p className="text-caption text-ink-muted [overflow-wrap:anywhere]">
-        رقم الفحص: <bdi dir="ltr">{shortReference(inspection.id)}</bdi>
+        رقم الفحص: <ReferenceCopy id={inspection.id} />
       </p>
+      {inspection.status === 'requested' && <p className="text-caption font-medium text-brand">لا يلزمك إجراء الآن. تابع حالة الفحص هنا بعد تأكيد البائع.</p>}
       <BuyerInspectionFee inspection={inspection} />
       <ErrorBanner message={error} />
       {inspection.reportNotes && (
@@ -154,23 +157,35 @@ export function InspectionsCard({
     },
   });
 
+  const active = inspections.filter(isCurrentInspection);
+  const past = inspections.filter((item) => !isCurrentInspection(item));
+  const list = (items: readonly InspectionRecordDto[]) => (
+    <ul className="list-none divide-y divide-line p-0">
+      {items.map((inspection) => (
+        <InspectionItem
+          key={inspection.id}
+          inspection={inspection}
+          nowMs={nowMs}
+          busy={decide.isPending}
+          buyerRestriction={buyerRestriction}
+          highlighted={highlightId === inspection.id}
+          error={decide.variables?.id === inspection.id ? decide.error?.message : undefined}
+          onDecide={(action, method) => decide.mutate({ id: inspection.id, action, method })}
+        />
+      ))}
+    </ul>
+  );
   return (
     <Card aria-labelledby="inspections-title" className="space-y-group">
-      <h2 id="inspections-title" className="text-heading font-semibold text-ink">طلبات الفحص</h2>
-      <ul className="list-none divide-y divide-line p-0">
-        {inspections.map((inspection) => (
-          <InspectionItem
-            key={inspection.id}
-            inspection={inspection}
-            nowMs={nowMs}
-            busy={decide.isPending}
-            buyerRestriction={buyerRestriction}
-            highlighted={highlightId === inspection.id}
-            error={decide.variables?.id === inspection.id ? decide.error?.message : undefined}
-            onDecide={(action, method) => decide.mutate({ id: inspection.id, action, method })}
-          />
-        ))}
-      </ul>
+      <h2 id="inspections-title" className="text-heading font-semibold text-ink">
+        {active.length ? 'طلبات الفحص الحالية' : 'طلبات الفحص السابقة'}
+      </h2>
+      {list(active.length ? active : past)}
+      {active.length > 0 && past.length > 0 && (
+        <Disclosure label={<>طلبات الفحص السابقة (<bdi dir="ltr" className="tabular-nums">{past.length}</bdi>)</>} defaultOpen={past.some((item) => item.id === highlightId)}>
+          {list(past)}
+        </Disclosure>
+      )}
     </Card>
   );
 }

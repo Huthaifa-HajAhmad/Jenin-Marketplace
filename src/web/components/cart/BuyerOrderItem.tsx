@@ -1,3 +1,5 @@
+import { ReferenceCopy } from '@web/components/ReferenceCopy';
+import { ProductLink } from '@web/components/ProductLink';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle } from 'lucide-react';
@@ -80,6 +82,7 @@ function OrderHelp({ order, onCancelled }: { order: OrderDto; onCancelled: () =>
 }
 
 function nextStepNote(order: OrderDto): string | null {
+  if (order.status === 'pending_seller_confirmation') return 'لا يلزمك إجراء الآن. ننتظر تأكيد البائع.';
   if (order.status === 'confirmed_preparing') {
     return order.fulfillmentMethod === 'direct_courier'
       ? 'أكّد البائع الطلب وبدأ تجهيزه للشحن.'
@@ -110,17 +113,14 @@ export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { or
           {singleItem ? (
             <>
               {singleItem.listingId ? (
-                <Link to={`/items/${singleItem.listingId}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:underline">
-                  {singleItem.titleArSnapshot}
-                </Link>
+                <ProductLink id={singleItem.listingId} title={singleItem.titleArSnapshot} size={singleItem.sizeLabel} />
               ) : (
-                singleItem.titleArSnapshot
+                <>{singleItem.titleArSnapshot} · المقاس <bdi dir="ltr">{singleItem.sizeLabel}</bdi></>
               )}{' '}
-              (<bdi dir="ltr">{singleItem.sizeLabel}</bdi>
-              {singleItem.quantity > 1 && <> × <bdi dir="ltr" className="tabular-nums">{singleItem.quantity}</bdi></>})
+              {singleItem.quantity > 1 && <> × <bdi dir="ltr" className="tabular-nums">{singleItem.quantity}</bdi></>}
             </>
           ) : (
-            order.items.map((item) => item.titleArSnapshot).join('، ')
+            <>قطع الطلب (<bdi dir="ltr" className="tabular-nums">{order.items.length}</bdi>)</>
           )}
         </h3>
         <Badge tone={order.status === 'cancelled' ? 'danger' : 'brand'}>{labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}</Badge>
@@ -128,23 +128,21 @@ export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { or
       {step !== null && <OrderStepper currentStep={step} />}
       {note && <p className="text-caption font-medium text-brand">{note}</p>}
       <p className="text-caption text-ink-muted">
-        المجموع <Money agorot={order.subtotalAgorot} />
-        {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /></>}
+        قيمة القطع <Money agorot={order.subtotalAgorot} />
+        {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /> · المجموع <Money agorot={order.subtotalAgorot + (order.quotedDeliveryFeeAgorot ?? 0)} /></>}
         {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
-        {' · '}طلب <bdi dir="ltr">{shortReference(order.id)}</bdi>
+        {' · '}طلب <ReferenceCopy id={order.id} />
       </p>
       {!singleItem && (
         <ul className="list-none space-y-tight p-0 text-caption text-ink">
           {order.items.map((item) => (
             <li key={item.id}>
               {item.listingId ? (
-                <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:underline">
-                  {item.titleArSnapshot}
-                </Link>
+                <ProductLink id={item.listingId} title={item.titleArSnapshot} size={item.sizeLabel} />
               ) : (
-                item.titleArSnapshot
+                <>{item.titleArSnapshot} · المقاس <bdi dir="ltr">{item.sizeLabel}</bdi></>
               )}{' '}
-              (<bdi dir="ltr">{item.sizeLabel}</bdi> × <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi>) · <Money agorot={item.lineTotalAgorot} />
+              × <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi> · <Money agorot={item.lineTotalAgorot} />
             </li>
           ))}
         </ul>

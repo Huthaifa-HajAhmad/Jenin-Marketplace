@@ -1,3 +1,4 @@
+import { ProductLink } from '@web/components/ProductLink';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
@@ -88,9 +89,7 @@ function OfferItem({
       className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/items/${offer.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
-          {offer.listingTitle} (<bdi dir="ltr">{offer.sizeLabel}</bdi>)
-        </Link>
+        <ProductLink id={offer.listingId} title={offer.listingTitle} size={offer.sizeLabel} />
         <Badge tone={acceptedExpired || counteredExpired ? 'danger' : isConsumed ? 'brand' : 'neutral'}>
           {labelOrFallback(OFFER_STATUS_LABELS_AR, badgeKey)}
         </Badge>

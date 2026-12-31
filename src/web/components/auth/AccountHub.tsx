@@ -27,7 +27,9 @@ const GOOGLE_OUTCOME_NOTICES: Record<GoogleLinkOutcome, string> = {
 
 const GROUPS: ReadonlyArray<{ title: string; paths: readonly string[] }> = [
   { title: 'الإدارة', paths: ['/admin', '/reports'] },
-  { title: 'البيع والمحفظة', paths: ['/my-listings', '/statement', '/donations', '/favorites'] },
+  { title: 'البيع', paths: ['/my-listings', '/statement'] },
+  { title: 'التسوّق', paths: ['/favorites'] },
+  { title: 'المساهمات', paths: ['/donations'] },
   { title: 'المتابعة والدعم', paths: ['/notifications', '/disputes', '/reviews', '/help'] },
 ];
 
@@ -95,7 +97,7 @@ function AccountRows({ user }: { user: AuthUser }) {
                     <Link
                       to={row.to}
                       aria-describedby={count > 0 ? countId : undefined}
-                      className="flex min-h-12 items-center gap-3 text-subhead font-medium text-ink no-underline"
+                      className="flex min-h-12 items-center gap-3 rounded-control text-subhead font-medium text-ink no-underline transition-colors hover:bg-brand-soft active:bg-brand-soft"
                     >
                       <row.icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
                       <span className="flex-1">{row.label}</span>

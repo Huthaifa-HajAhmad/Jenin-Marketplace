@@ -205,7 +205,7 @@ it('removes em-dashes and duplicate single-item lines on /orders and removes ima
     <>
       <InspectionsCard
         inspections={[{
-          id: 'ins_1', listingId: 'l1', variantId: 'v1', listingTitle: 'صواني تقديم', sizeLabel: '40', colorAr: 'خشبي',
+          id: 'ins_1', thumbUrl: '/tray.jpg', listingId: 'l1', variantId: 'v1', listingTitle: 'صواني تقديم', sizeLabel: '40', colorAr: 'خشبي',
           status: 'requested', feeAgorot: 500, finding: null, feePayer: null, feeCollectionStatus: 'pending',
           feeReceiptRef: null, fulfillmentExpiresAt: null, decisionExpiresAt: null, reportNotes: null, createdAt: '2026-12-30T10:00:00.000Z',
         }]}
@@ -241,6 +241,7 @@ it('removes em-dashes and duplicate single-item lines on /orders and removes ima
   ));
 
   await waitFor(() => expect(screen.getByText(/صواني تقديم/)).toBeVisible());
+  expect(screen.getByRole('link', { name: /صواني تقديم/ }).querySelector('img')).toHaveAttribute('src', '/tray.jpg');
   expect(container.textContent).not.toContain('—');
   // Single-item order appears once, not duplicated as a bullet list item
   expect(screen.getAllByText(/فستان صيفي/)).toHaveLength(1);

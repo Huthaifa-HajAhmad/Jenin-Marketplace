@@ -203,7 +203,11 @@ it('shows seller pickup town/phone and courier dispatch action on admin OrderRow
   expect(screen.getByRole('link', { name: '+970598765432' })).toHaveAttribute('href', 'tel:+970598765432');
   expect(screen.getByText(/التوصيل إلى:/)).toBeVisible();
 
+  expect(screen.getByText(/المطلوب تحصيله/)).toHaveTextContent('₪100');
+  expect(screen.getByText(/رسوم التوصيل/)).toHaveTextContent('₪20');
   fireEvent.click(screen.getByRole('button', { name: 'تسليم للمندوب' }));
+  expect(fetchMock).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'تأكيد استلام المندوب' }));
   await vi.waitFor(() => {
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/admin/orders/ord_adm_dc/dispatch-courier',

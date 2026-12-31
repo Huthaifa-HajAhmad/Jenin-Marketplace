@@ -55,7 +55,7 @@ export function SheetContent({
           }
         }}
         className={cn(
-          'fixed z-50 flex flex-col bg-surface text-ink shadow-raised outline-none duration-300 ease-out-strong data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:pointer-events-none',
+          'fixed z-50 flex flex-col bg-surface text-ink shadow-raised outline-none duration-260 ease-out-strong data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:pointer-events-none',
           SIDES[side],
           className,
         )}

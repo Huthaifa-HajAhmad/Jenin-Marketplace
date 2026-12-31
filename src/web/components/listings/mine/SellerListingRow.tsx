@@ -1,5 +1,5 @@
+import { ProductLink } from '@web/components/ProductLink';
 import { Archive, Ellipsis, PackageCheck, Pencil, RefreshCw } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { ChannelBadge } from '@web/components/Badges';
 import { ListingEditPanel } from '@web/components/listings/mine/ListingEditPanel';
 import { ListingStatusBadge } from '@web/components/listings/mine/ListingStatusBadge';
@@ -33,12 +33,9 @@ function VariantStock({ variants }: { variants: readonly Variant[] }) {
 function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; variants: readonly Variant[] }) {
   return (
     <div className="flex gap-3">
-      {listing.thumbUrl && (
-        <img src={listing.thumbUrl} alt="" className="size-16 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
-      )}
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/items/${listing.id}`} className="text-subhead font-bold text-ink no-underline hover:underline">{listing.titleAr}</Link>
+          <ProductLink id={listing.id} title={listing.titleAr} photo={listing.thumbUrl} />
           <ListingStatusBadge listing={listing} isSoldOut={isSoldOut(listing)} />
           <ChannelBadge channel={listing.sellerChannel} listingType={listing.listingType} serviceMode={listing.serviceMode} />
         </div>

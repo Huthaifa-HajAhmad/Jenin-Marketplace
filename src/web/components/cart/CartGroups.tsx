@@ -1,7 +1,7 @@
+import { ProductLink } from '@web/components/ProductLink';
 import type { SellerChannel } from '@domain/pricing/fees';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ImageOff, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { ReturnTerms } from '@web/components/ReturnTerms';
 import { Badge, Money } from '@web/components/ui';
@@ -36,16 +36,6 @@ function useRemoveCartItem(onRemoved: (res?: RemovedResult) => void) {
   });
 }
 
-function ItemPhoto({ item }: { item: CartItem }) {
-  return item.thumbUrl ? (
-    <img src={item.thumbUrl} alt="" loading="lazy" className="aspect-[4/5] w-18 shrink-0 rounded-control bg-sunken object-cover" />
-  ) : (
-    <span className="flex aspect-[4/5] w-18 shrink-0 items-center justify-center rounded-control bg-sunken text-ink-muted">
-      <ImageOff className="size-5" aria-hidden="true" />
-    </span>
-  );
-}
-
 /** One cart line. A failed removal shows its error under the line that was being removed. */
 function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean; remove: ReturnType<typeof useRemoveCartItem> }) {
   const isLeaving = remove.isPending && remove.variables === item.cartItemId;
@@ -54,11 +44,8 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
   return (
     <li className={`space-y-related py-group transition-opacity duration-200 first:pt-0 last:pb-0 ${isLeaving ? 'opacity-50' : ''}`}>
       <div className="flex items-center gap-group">
-        <ItemPhoto item={item} />
         <div className="min-w-0 flex-1 space-y-tight">
-          <Link to={`/items/${item.listingId}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink no-underline hover:underline">
-            {item.titleAr}
-          </Link>
+          <ProductLink id={item.listingId} title={item.titleAr} photo={item.thumbUrl} reservePhoto />
           <p className="text-caption text-ink-muted">
             المقاس <bdi dir="ltr">{item.sizeLabel}</bdi> · {item.colorAr}
             {item.quantity > 1 && <> · الكمية <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi></>}

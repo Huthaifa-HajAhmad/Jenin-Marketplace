@@ -5,7 +5,7 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 const positions = new Map<string, number>();
 /** A page may still be loading its list when Back returns to it, so restoring keeps trying for this long. */
 const RESTORE_LIMIT_MS = 1_500;
-const DEEP_LINK_PARAMS = ['orderId', 'offerId', 'inspectionId', 'disputeId', 'applyMerchant', 'request', 'listingId'];
+const DEEP_LINK_PARAMS = ['orderId', 'groupId', 'offerId', 'inspectionId', 'disputeId', 'applyMerchant', 'request', 'listingId'];
 let activeStop: (() => void) | null = null;
 
 /** Stops any running scroll restoration when a notification deep-link or target takes over. */

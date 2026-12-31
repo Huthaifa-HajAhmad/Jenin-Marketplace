@@ -1,5 +1,6 @@
+import { ReferenceCopy } from '@web/components/ReferenceCopy';
+import { ProductLink } from '@web/components/ProductLink';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { isActionableInspection } from '@web/components/admin/admin-queue-layout';
 import { ErrorBanner, NoticeBanner } from '@web/components/admin/Banners';
 import { useStaffAction } from '@web/components/admin/staff-actions';
@@ -8,7 +9,7 @@ import { InspectionFeeForm } from '@web/components/InspectionFeeForm';
 import { StaffReceipt } from '@web/components/StaffReceipt';
 import { Badge, Button, Disclosure, Input } from '@web/components/ui';
 import { collectInspectionFee, submitInspectionReport, type InspectionRecordDto } from '@web/lib/api';
-import { INSPECTION_STATUS_LABELS_AR, labelOrFallback, shortReference } from '@web/lib/formatters';
+import { INSPECTION_STATUS_LABELS_AR, labelOrFallback } from '@web/lib/formatters';
 
 type Finding = 'match' | 'disclosed_flaw' | 'material_mismatch';
 
@@ -62,17 +63,12 @@ function InspectionRow({
     <QueueRow
       details={
         <div className="flex gap-3">
-          {inspection.thumbUrl && (
-            <img src={inspection.thumbUrl} alt="" className="size-12 shrink-0 rounded-tile object-cover outline outline-1 -outline-offset-1 outline-black/10" />
-          )}
           <div className="min-w-0 space-y-1">
             <p className="flex flex-wrap items-center gap-2 text-subhead font-semibold text-ink">
-              <Link to={`/items/${inspection.listingId}`} className="text-inherit no-underline hover:underline">
-                {inspection.listingTitle} (<bdi dir="ltr">{inspection.sizeLabel}</bdi>)
-              </Link>
+              <ProductLink id={inspection.listingId} title={inspection.listingTitle} size={inspection.sizeLabel} photo={inspection.thumbUrl} />
               <Badge tone="info">{labelOrFallback(INSPECTION_STATUS_LABELS_AR, inspection.status)}</Badge>
             </p>
-            <p className="[overflow-wrap:anywhere]">رقم الفحص: <bdi dir="ltr">{shortReference(inspection.id)}</bdi></p>
+            <p className="[overflow-wrap:anywhere]">رقم الفحص: <ReferenceCopy id={inspection.id} /></p>
           </div>
         </div>
       }

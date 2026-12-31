@@ -36,6 +36,8 @@ test('staff end an unpaid order, and follow courier money until it reaches the s
 
   await order(buyer, 'jeans_layla', true);
   await admin.reload();
+  await admin.getByRole('button', { name: 'تسليم للمندوب' }).click();
+  await admin.getByRole('button', { name: 'تأكيد استلام المندوب' }).click();
   await admin.getByRole('button', { name: 'تسليم وتحصيل المبلغ' }).click();
   await admin.getByRole('button', { name: 'تأكيد التسليم والتحصيل' }).click();
   await admin.getByRole('tab', { name: /الصندوق والتسويات/ }).click();

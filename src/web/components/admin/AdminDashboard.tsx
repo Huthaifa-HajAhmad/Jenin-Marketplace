@@ -102,7 +102,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
       />
       <QueueSummary chips={chips} />
 
-      <div id="admin-panel-ops" role="tabpanel" aria-labelledby="admin-tab-ops" hidden={tab !== 'ops'} className="space-y-cluster">
+      <div id="admin-panel-ops" role="tabpanel" aria-labelledby="admin-tab-ops" hidden={tab !== 'ops'} className="motion-safe:animate-in motion-safe:fade-in-0 duration-180 space-y-cluster">
         {tab === 'ops' && (
           <>
             <ListingsQueue status={listingStatus} onStatusChange={setListingStatus} items={queues.listingItems} />
@@ -117,7 +117,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
         )}
       </div>
 
-      <div id="admin-panel-finance" role="tabpanel" aria-labelledby="admin-tab-finance" hidden={tab !== 'finance'} className="space-y-cluster">
+      <div id="admin-panel-finance" role="tabpanel" aria-labelledby="admin-tab-finance" hidden={tab !== 'finance'} className="motion-safe:animate-in motion-safe:fade-in-0 duration-180 space-y-cluster">
         {tab === 'finance' && (
           <>
             {queues.courierCashItems.length > 0 && <CourierCashQueue items={queues.courierCashItems} />}
@@ -127,7 +127,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
         )}
       </div>
 
-      <div id="admin-panel-team" role="tabpanel" aria-labelledby="admin-tab-team" hidden={tab !== 'team'} className="space-y-cluster">
+      <div id="admin-panel-team" role="tabpanel" aria-labelledby="admin-tab-team" hidden={tab !== 'team'} className="motion-safe:animate-in motion-safe:fade-in-0 duration-180 space-y-cluster">
         {tab === 'team' && (
           <>
             {phoneCard}

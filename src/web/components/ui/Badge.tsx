@@ -26,7 +26,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-start text-micro font-medium leading-snug ring-1 ring-inset ${TONES[tone]} ${className}`.trim()}
+      className={`inline-flex transition-colors duration-180 min-h-6 max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-start text-micro font-medium leading-snug ring-1 ring-inset ${TONES[tone]} ${className}`.trim()}
     >
       {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
       <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>

@@ -28,9 +28,9 @@ function ConfirmStep({ children, label, variant, action }: {
 }) {
   const run = useStaffAction(action);
   return (
-    <div className={cardClass('sunken', 'w-full space-y-3 text-body sm:w-80')}>
+    <div className={cardClass('sunken', 'w-full animate-reveal space-y-3 text-body sm:w-80')}>
       <p className="text-caption text-ink">{children}</p>
-      <Button variant={variant} disabled={run.isPending} onClick={() => run.mutate()} fullWidthOnMobile>{label}</Button>
+      <Button variant={variant} disabled={run.isPending || run.isSuccess} onClick={() => run.mutate()} fullWidthOnMobile>{label}</Button>
       <ErrorBanner message={run.error?.message} />
     </div>
   );
@@ -84,7 +84,7 @@ function RefundStep({ order, staffReceipts, onRecorded }: OrderActionProps) {
 
 function OpenOrderActions(props: OrderActionProps) {
   const { order } = props;
-  const [panel, setPanel] = useState<'handover' | 'close' | null>(null);
+  const [panel, setPanel] = useState<'dispatch' | 'handover' | 'close' | null>(null);
   const arrive = useStaffAction(() =>
     markOrderArrivedAtHub(order.id).then((res) => {
       props.onNotice?.('سُجّل وصول القطعة إلى المحل.');
@@ -93,25 +93,32 @@ function OpenOrderActions(props: OrderActionProps) {
   );
   const dispatch = useStaffAction(() =>
     dispatchAdminOrderToCourier(order.id).then((res) => {
+      setPanel(null);
       props.onNotice?.('تم تسليم الطلب للمندوب. بانتظار تأكيد التسليم للمشتري.');
       return res;
     }),
   );
   const step = openOrderStep(order);
   const showDispatch = canDispatchOrder(order);
-  const toggle = (next: 'handover' | 'close') => setPanel(panel === next ? null : next);
+  const toggle = (next: 'dispatch' | 'handover' | 'close') => setPanel(panel === next ? null : next);
   return (
     <div className="grid w-full gap-3 sm:w-auto sm:justify-items-end">
-      {step === 'wait' && <p className="text-caption text-ink-muted">الخطوة التالية: ننتظر تأكيد البائع.</p>}
-      <div className="flex flex-wrap gap-2">
-        {step === 'arrive' && <Button variant="secondary" size="sm" disabled={arrive.isPending} onClick={() => arrive.mutate()}>وصلت القطعة إلى المحل</Button>}
-        {showDispatch && <Button variant="secondary" size="sm" disabled={dispatch.isPending} onClick={() => dispatch.mutate()}>تسليم للمندوب</Button>}
-        {step === 'handover' && <Button size="sm" aria-expanded={panel === 'handover'} onClick={() => toggle('handover')}>تسليم وتحصيل المبلغ</Button>}
-        <Button variant="secondary" size="sm" aria-expanded={panel === 'close'} onClick={() => toggle('close')}>إغلاق الطلب</Button>
-      </div>
+      {step === 'wait' && !showDispatch && <p className="text-caption text-ink-muted">الخطوة التالية: ننتظر تأكيد البائع.</p>}
+      <fieldset disabled={dispatch.isPending || arrive.isPending} className="flex min-w-0 flex-wrap gap-2">
+        {step === 'arrive' && <Button size="sm" disabled={arrive.isPending} onClick={() => arrive.mutate()}>وصلت القطعة إلى المحل</Button>}
+        {showDispatch && <Button size="sm" aria-expanded={panel === 'dispatch'} onClick={() => toggle('dispatch')}>تسليم للمندوب</Button>}
+        {step === 'handover' && <Button variant={showDispatch ? 'secondary' : 'primary'} size="sm" aria-expanded={panel === 'handover'} onClick={() => toggle('handover')}>{showDispatch ? 'استلم المشتري ودفع بالفعل' : 'تسليم وتحصيل المبلغ'}</Button>}
+        <Button variant="ghost" className="text-danger!" size="sm" aria-expanded={panel === 'close'} onClick={() => toggle('close')}>إغلاق الطلب</Button>
+      </fieldset>
       <ErrorBanner message={arrive.error?.message ?? dispatch.error?.message} />
-      {step === 'handover' && panel === 'handover' && <HandoverStep {...props} />}
-      {panel === 'close' && <CloseOrderStep order={order} />}
+      {showDispatch && panel === 'dispatch' && (
+        <div className={cardClass('sunken', 'w-full min-w-0 animate-reveal space-y-related sm:w-80')}>
+          <p className="text-caption">استلم المندوب الطلب للتوصيل. سيبقى المبلغ بانتظار التحصيل من المشتري.</p>
+          <Button fullWidthOnMobile disabled={dispatch.isPending || dispatch.isSuccess} onClick={() => dispatch.mutate()}>تأكيد استلام المندوب</Button>
+        </div>
+      )}
+      {step === 'handover' && panel === 'handover' && <div className={props.staffReceipts ? 'w-full min-w-0 animate-reveal' : 'w-full min-w-0'}><HandoverStep {...props} /></div>}
+      {panel === 'close' && <div className="w-full min-w-0 animate-reveal"><CloseOrderStep order={order} /></div>}
     </div>
   );
 }
