@@ -29,8 +29,8 @@ Use utility classes derived from `@theme` tokens. **Never** write raw `[#hex]` c
 Outer radius = inner radius + padding.
 - `rounded-control` (`10px`): inputs, segments. Buttons, chips, the search field and nav pills use `rounded-full`.
 - `rounded-tile` (`14px`): stat tiles and read-only key/value boxes without nested controls; segmented-control track (`10px + 4px = 14px`).
-- `rounded-card` (`20px`): section cards (`p-5 sm:p-6`).
-- Inset panel holding controls (avoid when `<fieldset>` + `divide-y` works): `p-3 rounded-[22px]`.
+- `rounded-card` (`20px`): section cards (`p-card-pad sm:p-section`).
+- Inset panel holding controls (avoid when `<fieldset>` + `divide-y` works): `p-inset-pad rounded-[18px]`.
 
 ## 4. Elevation & Borders
 - Base rule: `*, ::before, ::after { border-color: var(--color-line); }` (fixes Tailwind v4 default `currentColor` black borders).

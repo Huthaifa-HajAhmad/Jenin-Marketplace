@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { LocalDiskImageStorage } from '../../src/server/adapters/image-storage';
 import { DevPhoneVerificationAdapter } from '../../src/server/adapters/phone-verification';
 import { openDatabase } from '../../src/server/db/connection';
-import { users } from '../../src/server/db/schema';
+import { checkoutSessions, orders, users } from '../../src/server/db/schema';
 import { createApp } from '../../src/server/http/app';
 import { ensureInvited } from '../../src/server/services/admins';
 import { createSession } from '../../src/server/services/auth-service';
@@ -172,6 +172,162 @@ it('rejects accessToken with wrong aud, missing sub, expired expiry_date, or mis
       });
       expect(res.status, testCase.name).toBe(401);
     }
+  } finally {
+    sqlite.close();
+  }
+});
+
+it('rejects accessToken on HTTP 401/403/400/malformed userinfo, non-finite/missing expiry, and azp mismatch; allows transient 503/network fallback', async () => {
+  const { app, sqlite } = setup();
+  try {
+    const validInfo = {
+      aud: 'pilot.apps.googleusercontent.com',
+      sub: 's1',
+      email: 'ok@example.com',
+      email_verified: true,
+      expiry_date: Date.parse('2026-12-31T11:00:00.000Z'),
+    };
+    const rejectCases: Array<{ name: string; info: Record<string, unknown>; fetchImpl: () => Promise<Response> }> = [
+      {
+        name: 'userinfo 401',
+        info: validInfo,
+        fetchImpl: async () => new Response('unauthorized', { status: 401 }),
+      },
+      {
+        name: 'userinfo 403',
+        info: validInfo,
+        fetchImpl: async () => new Response('forbidden', { status: 403 }),
+      },
+      {
+        name: 'userinfo malformed json',
+        info: validInfo,
+        fetchImpl: async () => new Response('{bad', { status: 200, headers: { 'content-type': 'application/json' } }),
+      },
+      {
+        name: 'NaN expiry_date',
+        info: { ...validInfo, expiry_date: Number.NaN },
+        fetchImpl: async () => Response.json({ sub: 's1' }),
+      },
+      {
+        name: 'undefined expiry_date',
+        info: { aud: validInfo.aud, sub: validInfo.sub },
+        fetchImpl: async () => Response.json({ sub: 's1' }),
+      },
+      {
+        name: 'accessToken azp mismatch',
+        info: { ...validInfo, azp: 'other.apps.googleusercontent.com' },
+        fetchImpl: async () => Response.json({ sub: 's1' }),
+      },
+    ];
+    for (const tc of rejectCases) {
+      mocks.getTokenInfo.mockResolvedValueOnce(tc.info);
+      vi.stubGlobal('fetch', vi.fn(tc.fetchImpl));
+      const res = await app.request('/api/auth/google', {
+        method: 'POST',
+        headers: { origin: 'http://localhost', 'content-type': 'application/json' },
+        body: JSON.stringify({ accessToken: 'probe' }),
+      });
+      expect(res.status, tc.name).toBe(401);
+    }
+
+    // ID token azp mismatch rejected
+    mocks.verifyIdToken.mockResolvedValueOnce({
+      getPayload: () => ({ sub: 's1', azp: 'other.apps.googleusercontent.com' }),
+    });
+    const badIdRes = await app.request('/api/auth/google', {
+      method: 'POST',
+      headers: { origin: 'http://localhost', 'content-type': 'application/json' },
+      body: JSON.stringify({ credential: 'bad-azp-id-token' }),
+    });
+    expect(badIdRes.status).toBe(401);
+
+    // Transient 503 and network failure keep validated tokenInfo identity
+    mocks.getTokenInfo.mockResolvedValueOnce(validInfo);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('unavailable', { status: 503 })));
+    const s503 = await app.request('/api/auth/google', {
+      method: 'POST',
+      headers: { origin: 'http://localhost', 'content-type': 'application/json' },
+      body: JSON.stringify({ accessToken: 'valid-503' }),
+    });
+    expect(s503.status).toBe(200);
+
+    mocks.getTokenInfo.mockResolvedValueOnce(validInfo);
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network down'); }));
+    const sNet = await app.request('/api/auth/google', {
+      method: 'POST',
+      headers: { origin: 'http://localhost', 'content-type': 'application/json' },
+      body: JSON.stringify({ accessToken: 'valid-net' }),
+    });
+    expect(sNet.status).toBe(200);
+  } finally {
+    sqlite.close();
+  }
+});
+
+it('returns cross-page groupOrderCount on GET /api/admin/orders so consolidated pickups stay labelled across pagination', async () => {
+  const { app, db, sqlite, now, makeUser } = setup();
+  try {
+    makeUser('u_buyer', '+970599111010');
+    makeUser('u_sel1', '+970599111011');
+    makeUser('u_sel2', '+970599111012');
+    const createdAt = now().toISOString();
+    db.db.insert(users).values({
+      id: 'u_admin',
+      role: 'admin',
+      aliasName: 'إدارة',
+      phoneE164: '+970599111099',
+      phoneVerified: true,
+      isAdultConfirmed: true,
+      createdAt,
+    }).run();
+    ensureInvited(sqlite, 'u_admin', '', createdAt);
+    const adminCookie = `jenin_session=${createSession(db.db, 'u_admin', now()).rawToken}`;
+
+    db.db.insert(checkoutSessions).values({
+      id: 'cs_split_page',
+      buyerId: 'u_buyer',
+      fulfillmentMethod: 'hub_delivery',
+      status: 'submitted',
+      quotedDeliveryFeeAgorot: 2000,
+      itemsSnapshotJson: '[]',
+      expiresAt: createdAt,
+      createdAt,
+      updatedAt: createdAt,
+    }).run();
+
+    const base = {
+      checkoutGroupId: 'grp_split_page',
+      checkoutSessionId: 'cs_split_page',
+      buyerId: 'u_buyer',
+      sellerChannel: 'personal' as const,
+      serviceMode: 'self' as const,
+      fulfillmentMethod: 'hub_delivery' as const,
+      status: 'ready_for_handover' as const,
+      custodyStatus: 'at_hub' as const,
+      paymentStatus: 'outstanding' as const,
+      subtotalAgorot: 5000,
+      deliveryFeeAgorot: 2000,
+      commissionRateBps: 500,
+      commissionAgorot: 250,
+      sellerProceedsAgorot: 4750,
+      confirmByAt: createdAt,
+      readyByAt: createdAt,
+      createdAt,
+      updatedAt: createdAt,
+    };
+    db.db.insert(orders).values([
+      { ...base, id: 'ord_p1', sellerId: 'u_sel1' },
+      { ...base, id: 'ord_p2', sellerId: 'u_sel2' },
+    ]).run();
+
+    const res = await app.request('/api/admin/orders?state=open&limit=1&offset=0', {
+      headers: { cookie: adminCookie },
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json() as { total: number; items: Array<{ id: string; groupOrderCount?: number }> };
+    expect(body.total).toBe(2);
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]?.groupOrderCount).toBe(2);
   } finally {
     sqlite.close();
   }

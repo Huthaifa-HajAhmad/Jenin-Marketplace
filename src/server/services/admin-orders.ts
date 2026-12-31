@@ -65,11 +65,14 @@ export function listAdminOrders(deps: AdminOrdersDeps, { state, offset, limit }:
     : new Map<string, string>();
   const groupIds = [...new Set(rows.map((order) => order.checkoutGroupId))];
   const incompleteGroups = new Set<string>();
+  const groupOrderCounts = new Map<string, number>();
   if (groupIds.length > 0) {
     const siblings = deps.db.select({ groupId: orders.checkoutGroupId, status: orders.status, custodyStatus: orders.custodyStatus })
       .from(orders).where(inArray(orders.checkoutGroupId, groupIds)).all();
     for (const grp of groupIds) {
-      const active = siblings.filter((s) => s.groupId === grp && s.status !== 'cancelled' && s.status !== 'completed');
+      const groupRows = siblings.filter((s) => s.groupId === grp);
+      groupOrderCounts.set(grp, groupRows.filter((s) => s.status !== 'cancelled').length);
+      const active = groupRows.filter((s) => s.status !== 'cancelled' && s.status !== 'completed');
       if (active.length > 1 && active.some((s) => s.custodyStatus === 'with_seller')) {
         incompleteGroups.add(grp);
       }
@@ -97,6 +100,7 @@ export function listAdminOrders(deps: AdminOrdersDeps, { state, offset, limit }:
         sellerPhone: needsSellerPickup ? (order.sellerPickupPhone ?? validSellerAccountPhone) : null,
         buyerPhone: isOpenPickup ? validPhone : null,
         isParcelIncomplete: incompleteGroups.has(order.checkoutGroupId),
+        groupOrderCount: groupOrderCounts.get(order.checkoutGroupId) ?? 1,
         items: items.filter((item) => item.orderId === order.id),
         hasBlockingDisputeCase: isRefundBlockedByDispute(deps, order),
       };

@@ -28,6 +28,7 @@ export async function verifyGoogleAuth(
     const ticket = await client.verifyIdToken({ idToken: input.credential, audience }).catch(() => null);
     const payload = ticket?.getPayload();
     if (!payload?.sub) return null;
+    if (payload.azp !== undefined && payload.azp !== audience) return null;
     return {
       sub: payload.sub,
       email: payload.email,
@@ -39,31 +40,38 @@ export async function verifyGoogleAuth(
   if (!input.accessToken) return null;
   const info = await client.getTokenInfo(input.accessToken).catch(() => null);
   if (!info || info.aud !== audience || !info.sub) return null;
-  if (Number.isFinite(info.expiry_date) && info.expiry_date <= nowMs) return null;
+  if (info.azp !== undefined && info.azp !== audience) return null;
+  if (typeof info.expiry_date !== 'number' || !Number.isFinite(info.expiry_date) || info.expiry_date <= nowMs) {
+    return null;
+  }
 
   let name: string | undefined;
   let email = info.email;
   let emailVerified = info.email_verified;
 
+  let res: Response | null = null;
   try {
-    const res = await fetch(USERINFO_URL, {
+    res = await fetch(USERINFO_URL, {
       headers: { Authorization: `Bearer ${input.accessToken}` },
       signal: AbortSignal.timeout(5000),
     });
+  } catch {
+    res = null;
+  }
+  if (res) {
+    if (res.status >= 400 && res.status < 500) return null;
     if (res.ok) {
-      const profile = (await res.json()) as {
+      const profile = (await res.json().catch(() => null)) as {
         sub?: unknown;
         name?: unknown;
         email?: unknown;
         email_verified?: unknown;
-      };
-      if (profile.sub !== info.sub) return null;
+      } | null;
+      if (!profile || profile.sub !== info.sub) return null;
       if (typeof profile.name === 'string') name = profile.name;
       if (typeof profile.email === 'string') email = profile.email;
       if (typeof profile.email_verified === 'boolean') emailVerified = profile.email_verified;
     }
-  } catch {
-    // Keep validated tokenInfo identity if userinfo network lookup transiently fails.
   }
 
   return {

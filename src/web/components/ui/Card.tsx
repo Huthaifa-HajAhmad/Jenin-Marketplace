@@ -14,7 +14,7 @@ const TIERS: Record<CardTier, string> = {
   card: 'bg-surface rounded-card shadow-card p-card-pad sm:p-section',
   raised: 'bg-surface rounded-card shadow-raised p-card-pad sm:p-section',
   sunken: 'bg-sunken rounded-tile p-tile-pad',
-  inset: 'bg-sunken rounded-[22px] p-tile-pad',
+  inset: 'bg-sunken rounded-[18px] p-inset-pad',
 };
 
 export function cardClass(tier: CardTier = 'card', className = ''): string {

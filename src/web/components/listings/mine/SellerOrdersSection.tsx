@@ -37,7 +37,15 @@ export function SellerOrdersSection({
   const openOrders = orders.filter((o) => !isFinished(o));
   const finishedOrders = orders.filter(isFinished);
   const headingCount = openOrders.length > 0 ? openOrders.length : orders.length;
-  const shownList = openOrders.length > 0 ? openOrders : orders.slice(0, limit);
+  const pickVisible = (rows: OrderDto[]) => {
+    const head = rows.slice(0, limit);
+    if (highlightOrderId && !head.some((o) => o.id === highlightOrderId)) {
+      const target = rows.find((o) => o.id === highlightOrderId);
+      if (target) return [...head, target];
+    }
+    return head;
+  };
+  const shownList = openOrders.length > 0 ? openOrders : pickVisible(orders);
   const renderRows = (rows: OrderDto[]) => (
     <ul className="list-none space-y-related p-0">
       {rows.map((order) => (
@@ -55,10 +63,19 @@ export function SellerOrdersSection({
 
   if (mode === 'active') {
     if (activeOrders.length === 0) return null;
+    return (
+      <Card aria-labelledby="seller-orders-title" className="space-y-group">
+        <h2 id="seller-orders-title" className="text-heading font-bold text-ink">
+          طلبات الشراء الواردة (<bdi dir="ltr" className="tabular-nums">{activeOrders.length}</bdi>)
+        </h2>
+        {renderRows(activeOrders)}
+      </Card>
+    );
   }
   if (mode === 'history') {
-    if (activeOrders.length > 0 || finishedOnly.length === 0) return null;
+    if (finishedOnly.length === 0) return null;
     const openHistory = Boolean(highlightOrderId && finishedOnly.some((o) => o.id === highlightOrderId));
+    const shownHistory = pickVisible(finishedOnly);
     return (
       <Card>
         <Disclosure
@@ -66,8 +83,8 @@ export function SellerOrdersSection({
           label={<>سجل طلبات الشراء السابقة (<bdi dir="ltr" className="tabular-nums">{finishedOnly.length}</bdi>)</>}
         >
           <div className="space-y-related">
-            {renderRows(finishedOnly.slice(0, limit))}
-            {finishedOnly.length > limit && (
+            {renderRows(shownHistory)}
+            {finishedOnly.length > shownHistory.length && (
               <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
                 عرض المزيد
               </Button>

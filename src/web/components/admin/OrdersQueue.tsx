@@ -85,7 +85,7 @@ export function OrdersQueue({ open, finished, staffReceipts }: { open: OrderPage
             groupControls={withGroupControls && owners.has(order.id) ? (
               <GroupControls
                 groupId={order.checkoutGroupId}
-                isConsolidatedGroup={(groupCounts.get(order.checkoutGroupId) ?? 1) > 1}
+                isConsolidatedGroup={(order.groupOrderCount ?? groupCounts.get(order.checkoutGroupId) ?? 1) > 1}
               />
             ) : undefined}
           />

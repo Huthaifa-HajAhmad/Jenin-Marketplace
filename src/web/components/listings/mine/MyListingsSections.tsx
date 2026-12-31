@@ -156,11 +156,21 @@ export function IncomingOffers({
   highlightOfferId?: string | null;
   mode?: 'all' | 'active' | 'history';
 }) {
+  const [limit, setLimit] = useState(6);
   const incomingOffers = (offers.data?.items ?? []).filter((offer) => offer.sellerId === userId);
   const active = incomingOffers.filter(isActiveOffer);
   const history = incomingOffers.filter((offer) => !isActiveOffer(offer));
+  const pickVisible = (rows: typeof incomingOffers) => {
+    const head = rows.slice(0, limit);
+    if (highlightOfferId && !head.some((offer) => offer.id === highlightOfferId)) {
+      const target = rows.find((offer) => offer.id === highlightOfferId);
+      if (target) return [...head, target];
+    }
+    return head;
+  };
   if (mode === 'history') {
-    if (active.length > 0 || history.length === 0) return null;
+    if (history.length === 0) return null;
+    const shownHistory = pickVisible(history);
     return (
       <Card>
         <Disclosure
@@ -168,7 +178,12 @@ export function IncomingOffers({
           label={<>عروض سابقة (<bdi dir="ltr" className="tabular-nums">{history.length}</bdi>)</>}
         >
           <div className="space-y-related">
-            {history.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
+            {shownHistory.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
+            {history.length > shownHistory.length && (
+              <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + 6)} fullWidthOnMobile>
+                عرض المزيد
+              </Button>
+            )}
           </div>
         </Disclosure>
       </Card>
@@ -184,16 +199,6 @@ export function IncomingOffers({
           <div className="space-y-related">
             {shown.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
           </div>
-          {mode === 'active' && history.length > 0 && (
-            <Disclosure
-              defaultOpen={Boolean(highlightOfferId && history.some((offer) => offer.id === highlightOfferId))}
-              label={<>عروض سابقة (<bdi dir="ltr" className="tabular-nums">{history.length}</bdi>)</>}
-            >
-              <div className="space-y-related">
-                {history.map((offer) => <SellerOffer key={offer.id} offer={offer} highlighted={offer.id === highlightOfferId} />)}
-              </div>
-            </Disclosure>
-          )}
         </Card>
       )}
     </>
