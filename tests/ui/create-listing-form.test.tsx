@@ -53,6 +53,7 @@ async function addPhoto(container: HTMLElement) {
 }
 
 function fillGarment() {
+  type('التصنيف', 'jackets');
   type('الحالة', 'good');
   type('عنوان القطعة', 'جاكيت صوف');
   type('الوصف', 'جاكيت صوف دافئ');
@@ -77,6 +78,9 @@ describe('new listing form', () => {
   it('leaves the condition and the defects question for the seller to answer', async () => {
     open('/sell');
     expect(await screen.findByLabelText('الحالة')).toHaveValue('');
+    expect(screen.getByLabelText('التصنيف')).toHaveValue('');
+    expect(screen.getByLabelText('التصنيف')).toHaveAttribute('aria-required', 'true');
+    expect(screen.queryByLabelText('عرض الصدر (مفرود)')).toBeNull();
     expect(screen.getByRole('button', { name: 'لا توجد عيوب' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'يوجد عيوب' })).toHaveAttribute('aria-pressed', 'false');
   });
@@ -86,7 +90,7 @@ describe('new listing form', () => {
     expect(await screen.findByRole('region', { name: 'نوع العرض والصور' })).toBeInTheDocument();
     const details = within(screen.getByRole('region', { name: 'تفاصيل القطعة' }));
     const pricing = within(screen.getByRole('region', { name: 'السعر والتسليم' }));
-    for (const label of ['عنوان القطعة', 'الحالة', 'المقاس']) {
+    for (const label of ['التصنيف', 'عنوان القطعة', 'الحالة', 'المقاس']) {
       expect(details.getByLabelText(label)).toBeInTheDocument();
       expect(details.getByText(label)).toHaveClass('required-mark');
     }
@@ -120,7 +124,10 @@ describe('new listing form', () => {
 
   it.each(['/donations', '/donations?tab=mine'])('opens as a donation from the donation buttons on %s', async (route) => {
     open(route);
-    fireEvent.click((await screen.findAllByRole('link', { name: /أضف قطعة للتبرع|كن أول من يتبرع/ }, { timeout: 5000 })).at(-1)!);
+    await screen.findByText(route === '/donations' ? /عد لاحقاً/ : 'لم تنشر قطعاً للتبرع بعد');
+    if (route.includes('mine')) expect(screen.getByText(/اختر قطعة من/)).toBeVisible();
+    expect(screen.queryByText('كن أول من يتبرع')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'أضف قطعة للتبرع' }));
     expect(await screen.findByRole('button', { name: 'للتبرع' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByLabelText(/سعر البيع/)).not.toBeInTheDocument();
   });
@@ -131,7 +138,10 @@ describe('new listing form', () => {
     await addPhoto(container);
     publish();
     const condition = screen.getByLabelText('الحالة');
-    await waitFor(() => expect(condition).toHaveFocus());
+    const category = screen.getByLabelText('التصنيف');
+    await waitFor(() => expect(category).toHaveFocus());
+    expect(category).toHaveAccessibleDescription('اختر التصنيف.');
+    type('التصنيف', 'jackets');
     expect(condition).toHaveAccessibleDescription('اختر حالة القطعة.');
     expect(screen.getByLabelText('عنوان القطعة')).toHaveAccessibleDescription('اكتب عنواناً من 3 أحرف على الأقل.');
     expect(screen.getByLabelText('عرض الصدر (مفرود)')).toHaveAttribute('aria-invalid', 'true');
@@ -154,9 +164,10 @@ describe('new listing form', () => {
   });
 
   it('opens a draft saved by an older version of the form', async () => {
-    window.sessionStorage.setItem('jenin:listing-draft', JSON.stringify({ userId: USER.id, photosSince: 0, draft: { titleAr: 'فستان قديم' }, photos: [] }));
+    window.sessionStorage.setItem('jenin:listing-draft', JSON.stringify({ userId: USER.id, photosSince: 0, draft: { titleAr: 'فستان قديم', category: 'retired' }, photos: [] }));
     open('/sell');
     expect(await screen.findByLabelText('عنوان القطعة')).toHaveValue('فستان قديم');
+    expect(screen.getByLabelText('التصنيف')).toHaveValue('');
   });
 
   it('points to the photo picker when no photo was added', async () => {
@@ -190,15 +201,19 @@ describe('new listing form', () => {
     const { container, unmount } = open('/sell');
     await screen.findByLabelText('عنوان القطعة');
     type('عنوان القطعة', 'جاكيت صوف');
+    type('التصنيف', 'trousers');
+    type('الطول الداخلي للساق', '75');
     type('المنطقة', 'أخرى');
     type('اسم القرية أو البلدة', 'جبع');
     await addPhoto(container);
     unmount();
     open('/sell');
     expect(await screen.findByLabelText('عنوان القطعة')).toHaveValue('جاكيت صوف');
+    expect(screen.getByLabelText('الطول الداخلي للساق')).toHaveValue('75');
     expect(screen.getByLabelText('اسم القرية أو البلدة')).toHaveValue('جبع');
     expect(screen.getByRole('img', { name: 'صورة القطعة 1' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'ابدأ من جديد' }));
+    expect(screen.getByLabelText('التصنيف')).toHaveValue('');
     expect(screen.getByLabelText('عنوان القطعة')).toHaveValue('');
     expect(screen.queryByRole('img', { name: 'صورة القطعة 1' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('المنطقة')).toHaveValue('قباطية');

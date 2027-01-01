@@ -14,6 +14,7 @@ export function MeasurementFields({
   isRequired = false,
   group = isRequired ? 'primary' : 'extra',
 }: FieldsProps & { isRequired?: boolean; group?: 'primary' | 'extra' }) {
+  if (!draft.category) return null;
   const spec = CATEGORY_SPECS[draft.category];
   const keys = group === 'primary' ? spec.requiredMeasurements : spec.optionalMeasurements;
   if (keys.length === 0) return null;

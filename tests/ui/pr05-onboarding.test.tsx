@@ -50,15 +50,28 @@ function renderAuth(path = '/auth') {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
-          <Route path="/donations" element={<h1>صفحة التبرعات</h1>} />
+          <Route path="*" element={<ReturnAddress />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
-it('walks a new visitor from phone to code to profile to welcome, then back to where they were', async () => {
-  rememberReturnPath('/donations');
+function ReturnAddress() {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+}
+
+it.each([
+  ['/donations', 'الذهاب إلى التبرعات'],
+  ['/donations/', 'الذهاب إلى التبرعات'],
+  ['/items/first', 'الذهاب إلى تفاصيل القطعة'],
+  ['/old-page', 'متابعة التسوق', '/'],
+  ['/sell', 'أضف قطعة'],
+  ['/sell?type=donation', 'أضف قطعة للتبرع'],
+  ['/', 'متابعة التسوق'],
+])('names and opens %s after a new visitor completes registration', async (destination, action, expected = destination) => {
+  rememberReturnPath(destination);
   let me: unknown = null;
   const calls = stubApi({
     '/api/auth/me': () => [200, { user: me }],
@@ -100,8 +113,8 @@ it('walks a new visitor from phone to code to profile to welcome, then back to w
   expect(await screen.findByRole('heading', { name: 'أهلاً أم محمد' })).toBeInTheDocument();
   const profileCall = calls.mock.calls.find(([url]) => String(url) === '/api/auth/profile');
   expect(JSON.parse(String(profileCall?.[1]?.body))).toEqual({ aliasName: 'أم محمد', area: 'قباطية', isAdultConfirmed: true });
-  fireEvent.click(screen.getByRole('button', { name: 'متابعة التسوق' }));
-  expect(await screen.findByRole('heading', { name: 'صفحة التبرعات' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: action }));
+  expect((await screen.findByRole('status')).textContent).toBe(expected);
 });
 
 it('lets a visitor type a town that is not in the list', async () => {

@@ -20,16 +20,17 @@ export function CategoryAndCondition({ draft, patch, errors }: FieldsProps) {
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="التصنيف">
+        <Field isRequired label="التصنيف" error={errors.category}>
           {(control) => (
-            <Select {...control} value={draft.category} onChange={(e) => patch({ category: e.target.value as AllowedCategory, measurements: {} })}>
+            <Select {...control} required value={draft.category} onChange={(e) => patch({ category: e.target.value as AllowedCategory, measurements: {} })}>
+              <option value="" disabled>اختر التصنيف</option>
               {ALLOWED_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_SPECS[c].labelAr}</option>)}
             </Select>
           )}
         </Field>
         <Field isRequired label="الحالة" hint={draft.condition && CONDITION_META[draft.condition].descriptionAr} error={errors.condition}>
           {(control) => (
-            <Select {...control} value={draft.condition} onChange={(e) => patch({ condition: e.target.value as ConditionGrade })}>
+            <Select {...control} required value={draft.condition} onChange={(e) => patch({ condition: e.target.value as ConditionGrade })}>
               <option value="" disabled>اختر الحالة</option>
               {CONDITION_GRADES.map((g) => <option key={g} value={g}>{CONDITION_META[g].ar}</option>)}
             </Select>

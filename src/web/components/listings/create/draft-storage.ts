@@ -1,3 +1,4 @@
+import { isAllowedCategory } from '@domain/listings/rules';
 import type { ListingDraft } from '@web/components/listings/create/listing-draft';
 import type { UploadedPhoto } from '@web/components/listings/create/use-photo-uploads';
 
@@ -28,6 +29,10 @@ function readSaved(userId: string): SavedDraft | null {
 export function readListingDraft(userId: string, nowMs = Date.now()) {
   const saved = readSaved(userId);
   if (!saved) return null;
+  if (!isAllowedCategory(saved.draft.category)) {
+    saved.draft.category = '';
+    saved.draft.measurements = {};
+  }
   return { draft: saved.draft, visit: saved.visit, photos: nowMs - saved.photosSince < PHOTO_LIFETIME_MS ? saved.photos : [] };
 }
 

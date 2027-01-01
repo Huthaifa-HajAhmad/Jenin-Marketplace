@@ -373,6 +373,7 @@ it('preserves measurements when reselecting the current category on /sell', asyn
     return Response.json({ items: [] });
   }));
   render(wrap(<CreateListingPage />, '/sell'));
+  pickSelectOption(await screen.findByLabelText('التصنيف'), 'jackets');
   const chest = await screen.findByLabelText('عرض الصدر (مفرود)');
   fireEvent.change(chest, { target: { value: '52' } });
   const category = screen.getByLabelText('التصنيف');

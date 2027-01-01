@@ -9,6 +9,7 @@ export const measurementErrorKey = (key: string) => `measurement-${key}`;
 
 function garmentErrors(draft: ListingDraft): DraftErrors {
   const errors: DraftErrors = {};
+  if (!draft.category) errors.category = 'اختر التصنيف.';
   if (!draft.condition) errors.condition = 'اختر حالة القطعة.';
   if (draft.category === 'socks_sealed') {
     if (draft.condition && draft.condition !== 'new_with_tags') errors.condition = 'هذا التصنيف يقبل الجديد مع التاغ فقط.';
@@ -25,7 +26,7 @@ function garmentErrors(draft: ListingDraft): DraftErrors {
 function detailErrors(draft: ListingDraft): DraftErrors {
   const errors: DraftErrors = {};
   const isManaged = draft.listingType === 'sale' && draft.serviceMode === 'managed';
-  if (!isManaged) {
+  if (!isManaged && draft.category) {
     const measured = parseMeasurements(draft.measurements);
     for (const key of CATEGORY_SPECS[draft.category].requiredMeasurements) {
       if (!measured[key]) errors[measurementErrorKey(key)] = `اكتب ${MEASUREMENT_META[key].labelAr}.`;

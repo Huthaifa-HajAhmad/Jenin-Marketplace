@@ -1,9 +1,8 @@
 import { Gift, MapPin } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { DONATION_STATUS_LABELS_AR } from '@domain/donations/rules';
 import { CATEGORY_SPECS, CONDITION_META, type AllowedCategory } from '@domain/listings/rules';
 import { DonationBadge } from '@web/components/Badges';
-import { Badge, Button, buttonClass, Card, EmptyState, Money } from '@web/components/ui';
+import { Badge, Button, Card, EmptyState, Money } from '@web/components/ui';
 import type { DonationDiscoveryItemDto } from '@web/lib/donation-api';
 
 function CardAction({ item, onSelect }: { item: DonationDiscoveryItemDto; onSelect: () => void }) {
@@ -74,13 +73,9 @@ export function DonationGrid({ items, isLoading, hasFilters, onClearFilters, onS
       <Card>
         <EmptyState
           icon={Gift}
-          title="لا توجد تبرعات الآن"
+          title={hasFilters ? 'لا توجد تبرعات تطابق بحثك' : 'لا توجد تبرعات الآن'}
+          description={hasFilters ? undefined : 'عد لاحقاً للاطّلاع على القطع الجديدة وطلب ما يناسبك بسرية.'}
           action={
-            <Link to="/sell?type=donation" className={buttonClass({ variant: 'primary' })}>
-              كن أول من يتبرع
-            </Link>
-          }
-          secondaryAction={
             hasFilters ? (
               <Button variant="secondary" onClick={onClearFilters}>
                 مسح التصفية
