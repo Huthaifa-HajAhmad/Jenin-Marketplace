@@ -155,7 +155,7 @@ export function CatalogResults({ browse }: { browse: CatalogBrowse }) {
   return (
     <section aria-live="polite" aria-busy={catalog.isLoading} aria-label="القطع المعروضة" className="space-y-cluster">
       <CatalogProblem browse={browse} />
-      <div className="grid grid-cols-2 gap-x-group gap-y-section sm:grid-cols-3 sm:gap-x-cluster lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-related gap-y-group sm:grid-cols-3 sm:gap-cluster lg:grid-cols-4">
         {catalog.isLoading
           ? Array.from({ length: 8 }, (_, index) => <ListingCardSkeleton key={index} />)
           : browse.items.map((item) => <ListingCard key={item.id} item={item} />)}

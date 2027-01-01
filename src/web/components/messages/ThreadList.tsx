@@ -15,14 +15,14 @@ export function ThreadList({ threads, activeId }: { threads: ThreadSummary[]; ac
             <Link
               to={`/messages?threadId=${encodeURIComponent(thread.id)}`}
               aria-current={isActive ? 'true' : undefined}
-              className={`flex gap-3 px-3 py-3 text-inherit no-underline transition-[background-color] duration-150 ${
-                isActive ? 'bg-sunken' : 'hover:bg-sunken'
+              className={`flex gap-group p-tile-pad text-inherit no-underline transition-[background-color] duration-150 active:bg-brand-soft ${
+                isActive ? 'bg-brand-soft' : 'hover:bg-brand-soft'
               }`}
             >
               {thread.listingThumbUrl ? (
                 <img src={thread.listingThumbUrl} alt="" className="size-12 shrink-0 rounded-control object-cover outline outline-1 -outline-offset-1 outline-black/10" />
               ) : (
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-sunken text-ink-muted">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-sunken text-ink-muted outline outline-1 -outline-offset-1 outline-black/10">
                   <ImageOff className="size-5" aria-hidden="true" />
                 </span>
               )}

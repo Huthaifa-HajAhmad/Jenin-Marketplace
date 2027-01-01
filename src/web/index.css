@@ -82,6 +82,7 @@
 
   /* Named motions. Each starts hidden and ends in the element's normal look, so nothing stays hidden without them. */
   --animate-reveal: reveal 200ms var(--ease-out-strong);
+  --animate-favorite-pop: favorite-pop 290ms ease-out;
   --animate-count: count 260ms var(--ease-out-strong);
   --animate-sew: sew 640ms steps(8) 160ms backwards;
   --animate-stitch: stitch 200ms var(--ease-out-strong) backwards;
@@ -196,7 +197,20 @@
   color: var(--color-danger);
 }
 
-/* A short answer, or the content of an opened section, settles into place. */
+@keyframes favorite-pop {
+  from { transform: scale(.78); }
+  55% { transform: scale(1.18); }
+}
+
+@keyframes product-entry {
+  from { opacity: .72; transform: translateY(6px); }
+}
+
+[data-product-entry] figure {
+  animation: product-entry 190ms var(--ease-out-strong);
+}
+
+/* A short answer or an opened section settles into place. */
 @keyframes reveal {
   from { opacity: 0; transform: translateY(-6px); }
 }
@@ -240,7 +254,7 @@ details[open] > :not(summary) {
 }
 
 ::view-transition-group(listing-photo) {
-  animation-duration: 380ms;
+  animation-duration: 300ms;
   animation-timing-function: var(--ease-out-strong);
 }
 

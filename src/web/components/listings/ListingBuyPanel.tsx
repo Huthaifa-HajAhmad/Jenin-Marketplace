@@ -1,53 +1,16 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShoppingBag } from 'lucide-react';
+import { Check, LoaderCircle, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { OPTIONAL_INSPECTION_FEE_AGOROT } from '@domain/pricing/fees';
 import { Notice } from '@web/components/listings/Notice';
 import { OfferForm } from '@web/components/listings/OfferForm';
 import { StickyActionBar } from '@web/components/listings/StickyActionBar';
+import { VariantPicker } from '@web/components/listings/VariantPicker';
 import { Button, Money, Select, buttonClass } from '@web/components/ui';
 import { addToCart, createOffer, fetchCart, requestInspection, type ListingItemDto, type ListingVariantDto } from '@web/lib/api';
 import { invalidateAfterOrderMutation, queryKeys } from '@web/lib/query-keys';
-
-function stockLabel(variant: ListingVariantDto): string {
-  if (variant.isInspectionReserved) {
-    return variant.availableStock > 0 ? `المتوفر: ${variant.availableStock} (قطعة محجوزة للفحص)` : 'محجوز للفحص';
-  }
-  return variant.availableStock > 0 ? `المتوفر: ${variant.availableStock}` : 'غير متوفر';
-}
-
-export function VariantPicker({
-  variants,
-  activeId,
-  onSelect,
-}: {
-  variants: ListingVariantDto[];
-  activeId: string | undefined;
-  onSelect: (variantId: string) => void;
-}) {
-  return (
-    <fieldset className="space-y-2 border-0 p-0">
-      <legend className="mb-2 text-subhead font-medium text-ink">المقاس</legend>
-      <div className="flex flex-wrap gap-2">
-        {variants.map((variant) => (
-          <button
-            key={variant.id}
-            type="button"
-            aria-pressed={activeId === variant.id}
-            onClick={() => onSelect(variant.id)}
-            className={`min-h-11 rounded-control px-3 text-caption font-medium transition-[background-color,box-shadow] duration-150 ${
-              activeId === variant.id ? 'bg-surface text-ink ring-2 ring-brand' : 'bg-surface text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken'
-            }`}
-          >
-            <bdi dir="ltr">{variant.sizeLabel}</bdi> · {variant.colorAr} · {stockLabel(variant)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 /** The answer to one action: its own success text, or why it failed. */
 function ActionNotice({ action, success }: { action: { isSuccess: boolean; error: Error | null }; success: ReactNode }) {
@@ -63,7 +26,7 @@ function CartLink({ wasJustAdded }: { wasJustAdded: boolean }) {
   }, [wasJustAdded]);
   return (
     <Link ref={linkRef} to="/cart" className={buttonClass({ className: wasJustAdded ? 'h-12 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-200' : 'h-12' })}>
-      <ShoppingBag className="size-4" aria-hidden="true" />
+      {wasJustAdded ? <Check className="size-5" aria-hidden="true" /> : <ShoppingBag className="size-4" aria-hidden="true" />}
       عرض السلة
     </Link>
   );
@@ -105,9 +68,17 @@ function CartAction({ item, variant, userId }: { item: ListingItemDto; variant: 
         {isInCart ? (
           <CartLink wasJustAdded={add.isSuccess} />
         ) : (
-          <Button className="h-12" disabled={variant.availableStock < 1 || add.isPending} onClick={() => add.mutate()}>
-            <ShoppingBag className="size-4" aria-hidden="true" />
-            أضف إلى السلة
+          // While adding, the button ignores presses instead of being disabled, because disabling it would drop keyboard focus.
+          <Button
+            className="h-12"
+            disabled={variant.availableStock < 1 && !add.isPending}
+            aria-busy={add.isPending}
+            onClick={() => { if (!add.isPending) add.mutate(); }}
+          >
+            {add.isPending
+              ? <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+              : <ShoppingBag className="size-4" aria-hidden="true" />}
+            {add.isPending ? 'جارٍ الإضافة…' : 'أضف إلى السلة'}
           </Button>
         )}
       </StickyActionBar>
@@ -205,15 +176,10 @@ export function ListingBuyPanel({
   activeVariant: ListingVariantDto | undefined;
   onSelectVariant: (variantId: string) => void;
 }) {
-  const variants = item.variants ?? [];
   if (!activeVariant) return null;
-  // One piece in stock is the normal case here, so only anything else is worth a line.
-  const isPlainSingle = activeVariant.availableStock === 1 && !activeVariant.isInspectionReserved;
-
   return (
     <div className="space-y-4">
-      {variants.length > 1 && <VariantPicker variants={variants} activeId={activeVariant.id} onSelect={onSelectVariant} />}
-      {variants.length === 1 && !isPlainSingle && <p className="text-subhead font-medium text-ink">{stockLabel(activeVariant)}</p>}
+      <VariantPicker isShop={item.sellerChannel === 'merchant'} variants={item.variants ?? []} active={activeVariant} onSelect={onSelectVariant} />
       {/* A new size starts with no message from the previous one. */}
       <CartAction key={activeVariant.id} item={item} variant={activeVariant} userId={userId} />
     </div>

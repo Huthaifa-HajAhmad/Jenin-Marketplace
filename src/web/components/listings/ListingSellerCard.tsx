@@ -1,6 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ReportListingForm } from '@web/components/listings/ReportListingForm';
+import { Card } from '@web/components/ui';
 import { AvatarInitial } from '@web/components/ui/shell/AccountMenu';
 import type { ListingItemDto } from '@web/lib/api';
 
@@ -10,7 +11,7 @@ export function ListingSellerCard({ item, canReport }: { item: ListingItemDto; c
   const isShop = item.sellerChannel === 'merchant';
 
   return (
-    <section aria-label="البائع" className="space-y-3">
+    <Card aria-label="البائع" className="space-y-group">
       <div className="flex items-center gap-3">
         <AvatarInitial name={seller.displayName} />
         <div className="min-w-0 flex-1">
@@ -34,6 +35,6 @@ export function ListingSellerCard({ item, canReport }: { item: ListingItemDto; c
         </div>
       </div>
       {canReport && <ReportListingForm listingId={item.id} />}
-    </section>
+    </Card>
   );
 }

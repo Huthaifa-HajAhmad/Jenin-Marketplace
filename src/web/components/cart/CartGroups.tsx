@@ -50,7 +50,7 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
             المقاس <bdi dir="ltr">{item.sizeLabel}</bdi> · {item.colorAr}
             {item.quantity > 1 && <> · الكمية <bdi dir="ltr" className="tabular-nums">{item.quantity}</bdi></>}
           </p>
-          <p className="text-subhead font-semibold text-ink"><Money agorot={item.unitPriceAgorot * item.quantity} /></p>
+          <p className="text-heading font-bold text-ink"><Money agorot={item.unitPriceAgorot * item.quantity} /></p>
           {(item.offerNoticeAr || item.offerExpired) && (
             <p className="text-caption font-medium text-accent">
               {item.offerNoticeAr ?? 'انتهت مهلة السعر المتفق عليه وعاد السعر الأصلي.'}
@@ -64,7 +64,7 @@ function CartItemRow({ item, isHeld, remove }: { item: CartItem; isHeld: boolean
             disabled={remove.isPending}
             aria-label={`إزالة من السلة: ${item.titleAr}، ${item.sizeLabel}، ${item.colorAr}`}
             onClick={() => remove.mutate(item.cartItemId)}
-            className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger active:bg-danger-soft active:text-danger"
           >
             <Trash2 className="size-5" aria-hidden="true" />
           </button>
@@ -112,7 +112,7 @@ export function CartGroups({
       {groups.map((group) => (
         <div key={`${group.sellerId}-${group.sellerChannel}-${group.serviceMode ?? 'self'}`} className="space-y-group">
           <GroupHeading group={group} />
-          <ul className="list-none divide-y divide-line p-0">
+          <ul className="list-none divide-y divide-line rounded-tile bg-sunken/60 p-tile-pad">
             {group.items.map((item) => <CartItemRow key={item.cartItemId} item={item} isHeld={isHeld} remove={remove} />)}
           </ul>
         </div>

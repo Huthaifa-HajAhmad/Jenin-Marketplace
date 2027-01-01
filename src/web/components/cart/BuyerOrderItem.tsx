@@ -106,7 +106,7 @@ export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { or
   return (
     <li
       id={`buyer-item-${order.id}`}
-      className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
+      className={`space-y-related rounded-tile p-tile-pad ring-1 ring-inset ring-line ${highlighted ? 'bg-info-soft/40' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-related">
         <h3 className="min-w-0 text-subhead font-semibold text-ink">
@@ -128,8 +128,8 @@ export function BuyerOrderItem({ order, highlighted = false, onCancelled }: { or
       {step !== null && <OrderStepper currentStep={step} />}
       {note && <p className="text-caption font-medium text-brand">{note}</p>}
       <p className="text-caption text-ink-muted">
-        قيمة القطع <Money agorot={order.subtotalAgorot} />
-        {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /> · المجموع <Money agorot={order.subtotalAgorot + (order.quotedDeliveryFeeAgorot ?? 0)} /></>}
+        قيمة القطع <Money agorot={order.subtotalAgorot} className={(order.quotedDeliveryFeeAgorot ?? 0) > 0 ? '' : 'font-semibold text-ink'} />
+        {(order.quotedDeliveryFeeAgorot ?? 0) > 0 && <> · التوصيل <Money agorot={order.quotedDeliveryFeeAgorot ?? 0} /> · المجموع <Money agorot={order.subtotalAgorot + (order.quotedDeliveryFeeAgorot ?? 0)} className="font-semibold text-ink" /></>}
         {' · '}{labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)}
         {' · '}طلب <ReferenceCopy id={order.id} />
       </p>

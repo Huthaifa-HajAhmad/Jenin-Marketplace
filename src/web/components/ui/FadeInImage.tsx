@@ -28,7 +28,7 @@ export function FadeInImage({
         onLoad?.(event);
       }}
       onError={() => setFailedSrc(src)}
-      className={cn('transition-opacity duration-300 ease-out-strong', loadedSrc === src ? 'opacity-100' : 'opacity-0', className)}
+      className={cn('transition-opacity duration-200 ease-out-strong', loadedSrc === src ? 'opacity-100' : 'opacity-0', className)}
       {...props}
     />
   );

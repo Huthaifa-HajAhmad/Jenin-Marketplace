@@ -112,7 +112,7 @@ export function Layout() {
                 <span>حسابي</span>
               </Link>
             )}
-            <div id="page-content" tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
+            <div id="page-content" data-product-entry={state === 'product-entry' || undefined} tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
               <Suspense fallback={<PageLoading />}>
                 <Outlet />
               </Suspense>

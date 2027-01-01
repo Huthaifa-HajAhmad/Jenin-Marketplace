@@ -19,35 +19,37 @@ function NoPhoto() {
 /** A saved item, shaped like a card in the browse grid. A lower price than when it was saved is marked. */
 function FavoriteCard({ item }: { item: FavoriteItemDto }) {
   return (
-    <li className="relative">
-      <Link to={`/items/${item.listingId}`} className="flex flex-col gap-2.5 text-inherit no-underline">
-        <div className="relative flex aspect-[4/5] w-full overflow-hidden rounded-tile bg-sunken">
-          {item.thumbUrl ? (
-            <FadeInImage src={item.thumbUrl} alt="" loading="lazy" fallback={<NoPhoto />} className="size-full object-cover" />
-          ) : (
-            <NoPhoto />
-          )}
-          {item.hasPriceDrop && (
-            <span className="absolute start-2 bottom-2 inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-micro font-semibold text-white">
-              <TrendingDown className="size-3.5" aria-hidden="true" />
-              <span>انخفض <bdi dir="ltr" className="tabular-nums">{item.priceDropPct}%</bdi></span>
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col gap-0.5 px-0.5">
-          <h2 className="line-clamp-1 text-subhead font-semibold text-ink">{item.titleAr}</h2>
-          <p className="line-clamp-1 text-caption text-ink-muted">
-            <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi> · {item.area}
-          </p>
-          <p className="mt-1 flex items-baseline gap-2">
-            <span className="text-heading font-bold text-ink"><Money agorot={item.currentPriceAgorot} /></span>
-            {item.hasPriceDrop && (
-              <span className="text-caption text-ink-muted line-through"><Money agorot={item.lastSeenPriceAgorot} /></span>
+    <li className="relative rounded-tile bg-surface p-1.5 pb-3 shadow-card ring-1 ring-line motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out-strong motion-safe:has-[a:active]:scale-[0.98]">
+      <div className="relative h-full">
+        <Link to={`/items/${item.listingId}`} state="product-entry" className="flex h-full flex-col gap-related text-inherit no-underline">
+          <div className="relative flex aspect-[3/4] w-full overflow-hidden rounded-[12px] bg-sunken after:pointer-events-none after:absolute after:inset-0 after:rounded-[12px] after:ring-1 after:ring-inset after:ring-black/[0.06]">
+            {item.thumbUrl ? (
+              <FadeInImage src={item.thumbUrl} alt="" loading="lazy" fallback={<NoPhoto />} className="size-full object-cover outline-none" />
+            ) : (
+              <NoPhoto />
             )}
-          </p>
-        </div>
-      </Link>
-      <CardFavoriteButton listingId={item.listingId} title={item.titleAr} />
+            {item.hasPriceDrop && (
+              <span className="absolute start-2 bottom-2 inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-micro font-semibold text-white">
+                <TrendingDown className="size-3.5" aria-hidden="true" />
+                <span>انخفض <bdi dir="ltr" className="tabular-nums">{item.priceDropPct}%</bdi></span>
+              </span>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col gap-tight px-1.5">
+            <h2 className="line-clamp-2 min-h-12 text-subhead font-medium text-ink">{item.titleAr}</h2>
+            <p className="line-clamp-1 text-caption text-ink-muted">
+              <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi> · {item.area}
+            </p>
+            <p className="mt-auto flex flex-wrap items-baseline gap-x-related">
+              <span className="text-heading font-bold text-ink"><Money agorot={item.currentPriceAgorot} /></span>
+              {item.hasPriceDrop && (
+                <span className="text-caption text-ink-muted line-through"><Money agorot={item.lastSeenPriceAgorot} /></span>
+              )}
+            </p>
+          </div>
+        </Link>
+        <CardFavoriteButton listingId={item.listingId} title={item.titleAr} />
+      </div>
     </li>
   );
 }
@@ -68,7 +70,7 @@ function FavoritesGrid({ userId }: { userId: string }) {
     );
   }
   return (
-    <ul className="grid list-none grid-cols-2 gap-x-3 gap-y-7 p-0 sm:grid-cols-3 sm:gap-x-5">
+    <ul className="grid list-none grid-cols-2 gap-x-related gap-y-group p-0 sm:grid-cols-3 sm:gap-cluster">
       {favorites.data
         ? favorites.data.items.map((item) => <FavoriteCard key={item.listingId} item={item} />)
         : Array.from({ length: 4 }, (_, index) => <li key={index}><ListingCardSkeleton /></li>)}

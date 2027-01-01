@@ -40,7 +40,7 @@ export function CategoryRail({ value, onChange }: { value: string; onChange: (va
             className="group flex w-20 shrink-0 flex-col items-center gap-related rounded-tile lg:w-auto lg:min-w-0 lg:[overflow-wrap:anywhere]"
           >
             <span
-              className={`flex size-18 lg:size-16 items-center justify-center rounded-full bg-brand text-canvas transition-transform duration-150 ease-out-strong group-active:scale-95 ${
+              className={`flex size-18 lg:size-16 items-center justify-center rounded-full bg-brand text-canvas motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out-strong motion-safe:group-active:scale-95 ${
                 selected ? 'ring-2 ring-inset ring-canvas outline-2 outline-brand' : ''
               }`}
             >

@@ -11,7 +11,7 @@ function SellCircle() {
     <span className="relative h-8 w-14 max-w-full">
       <span
         data-slot="dock-action"
-        className="absolute -bottom-0.5 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-canvas ring-4 ring-surface transition-[background-color,transform] duration-150 ease-out-strong group-hover:bg-brand-hover group-active:scale-[0.96]"
+        className="absolute -bottom-0.5 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-canvas ring-4 ring-surface transition-[background-color,scale] duration-150 ease-out-strong group-hover:bg-brand-hover motion-safe:group-active:scale-[0.96]"
       >
         <Plus className="size-6" aria-hidden="true" />
       </span>
@@ -23,7 +23,7 @@ function DockIcon({ item, active, count, descriptionId }: { item: NavItem; activ
   const Icon = item.icon;
   return (
     <span
-      className={`relative isolate flex h-8 w-14 max-w-full items-center justify-center before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-brand-soft before:transition-[opacity,transform] before:duration-200 before:ease-out-strong ${
+      className={`relative isolate flex h-8 w-14 max-w-full items-center justify-center before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-brand-soft before:transition-[opacity,scale] before:duration-200 before:ease-out-strong ${
         active ? '' : 'before:scale-x-50 before:opacity-0'
       }`}
     >

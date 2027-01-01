@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type PointerEvent } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { ALLOWED_CATEGORIES, CATEGORY_SPECS, CONDITION_GRADES, CONDITION_META } from '@domain/listings/rules';
 import type { CatalogSort } from '@shared/contracts/api';
@@ -206,6 +206,44 @@ function CatalogFilterFields({
   );
 }
 
+/** Only the heading drags, so scrolling through the filter fields never closes the sheet. */
+function FilterHeader({ dismiss }: { dismiss: () => void }) {
+  const drag = useRef<{ start: number; panel: HTMLElement } | null>(null);
+
+  function finish(event: PointerEvent<HTMLDivElement>) {
+    if (!drag.current || !event.isPrimary) return;
+    const { panel, start } = drag.current;
+    drag.current = null;
+    delete panel.dataset.dragging;
+    if (event.type === 'pointerup' && event.clientY - start >= 80) dismiss();
+    else panel.style.removeProperty('translate');
+  }
+
+  return (
+    <SheetHeader
+      className="relative max-lg:touch-none max-lg:select-none"
+      onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0 || window.matchMedia('(min-width: 64rem)').matches) return;
+        const panel = event.currentTarget.closest<HTMLElement>('[role="dialog"]');
+        if (!panel) return;
+        panel.dataset.dragging = '';
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { start: event.clientY, panel };
+      }}
+      onPointerMove={event => {
+        if (!drag.current || !event.isPrimary || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        drag.current.panel.style.translate = `0 ${Math.max(0, event.clientY - drag.current.start)}px`;
+      }}
+      onPointerUp={finish}
+      onPointerCancel={finish}
+      onLostPointerCapture={finish}
+    >
+      <span aria-hidden="true" className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-line-strong lg:hidden" />
+      <SheetTitle>تصفية</SheetTitle>
+    </SheetHeader>
+  );
+}
+
 /**
  * The "تصفية" button and the panel it opens: from the bottom on phones,
  * from the inline end (the left in Arabic) on desktop. Results update live behind it.
@@ -228,18 +266,17 @@ export function CatalogFilterSheet({
   onReset: () => void;
 }) {
   const [resets, setResets] = useState(0);
+  const [open, setOpen] = useState(false);
   const active = countPanelFilters(filters, preferred);
   const handleReset = () => {
     setResets((count) => count + 1);
     onReset();
   };
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <FilterTrigger active={active} />
-      <SheetContent side="adaptive">
-        <SheetHeader>
-          <SheetTitle>تصفية</SheetTitle>
-        </SheetHeader>
+      <SheetContent side="adaptive" className="motion-safe:transition-[translate] data-[dragging]:transition-none">
+        <FilterHeader dismiss={() => setOpen(false)} />
         <CatalogFilterFields
           key={resets}
           filters={filters}

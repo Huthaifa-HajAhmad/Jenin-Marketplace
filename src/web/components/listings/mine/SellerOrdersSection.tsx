@@ -158,7 +158,7 @@ function SellerOrderRow({
   return (
     <li
       id={`seller-order-${order.id}`}
-      className={`space-y-3 rounded-tile bg-sunken p-3 ${highlighted ? 'ring-2 ring-brand' : ''}`}
+      className={`space-y-group rounded-tile bg-sunken p-tile-pad ${highlighted ? 'ring-2 ring-brand' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
@@ -166,7 +166,7 @@ function SellerOrderRow({
             طلب <bdi dir="ltr">{shortReference(order.id)}</bdi> · {labelOrFallback(ORDER_STATUS_LABELS_AR, order.status)}
           </p>
           <p className="text-caption text-ink-muted">
-            {labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)} · الإجمالي <Money agorot={order.subtotalAgorot} />
+            {labelOrFallback(FULFILLMENT_LABELS_AR, order.fulfillmentMethod)} · الإجمالي <Money agorot={order.subtotalAgorot} className="font-semibold text-ink" />
             {order.sellerProceedsAgorot !== undefined && <> · صافي ربحك <Money agorot={order.sellerProceedsAgorot} showDecimals /></>}
           </p>
           <p className="text-caption text-ink-muted">

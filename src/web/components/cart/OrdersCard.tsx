@@ -120,7 +120,7 @@ export function OrdersCard({
             onChosen={onChoiceSaved}
           />
         )}
-        <ul className="list-none divide-y divide-line p-0">
+        <ul className="list-none space-y-related p-0">
           {groupOrders.map((order) => (
             <BuyerOrderItem key={order.id} order={order} highlighted={highlightOrderId === order.id} onCancelled={onCancelled} />
           ))}

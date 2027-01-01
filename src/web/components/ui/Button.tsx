@@ -16,7 +16,7 @@ export interface ButtonStyleOptions {
 
 const BASE =
   'inline-flex max-w-full items-center justify-center gap-2 rounded-full text-center font-semibold leading-tight no-underline select-none ' +
-  'transition-[transform,background-color,box-shadow,color] duration-120 ease-out-strong ' +
+  'transition-[scale,background-color,box-shadow,color] duration-150 active:duration-100 ease-out-strong ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-muted disabled:shadow-none disabled:ring-0 ' +
   'aria-disabled:cursor-not-allowed aria-disabled:bg-sunken aria-disabled:text-ink-muted aria-disabled:shadow-none aria-disabled:ring-0';
 
@@ -46,7 +46,7 @@ export function buttonClass({
     BASE,
     VARIANTS[variant],
     SIZES[size],
-    !isStatic && 'motion-safe:active:scale-[0.96] disabled:active:scale-100',
+    !isStatic && 'motion-safe:active:scale-[0.98] disabled:active:scale-100 aria-disabled:active:scale-100',
     fullWidthOnMobile && 'w-full sm:w-auto sm:justify-self-start',
     className,
   );

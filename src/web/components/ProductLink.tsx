@@ -14,7 +14,7 @@ export function ProductLink({ id, title, size, photo, reservePhoto }: {
   // Reuse a viewed photo without requesting a product page for every past order.
   const client = useQueryClient();
   const thumbnail = photo ?? client.getQueryData<{ listing: ListingItemDto }>(queryKeys.listing(id))?.listing?.photos?.[0]?.thumbUrl;
-  const frame = 'aspect-[4/5] w-12 shrink-0 rounded-control bg-sunken';
+  const frame = 'aspect-[4/5] w-12 shrink-0 rounded-control bg-sunken outline outline-1 -outline-offset-1 outline-black/10';
   return (
     <Link to={`/items/${id}`} className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-related rounded-control text-subhead font-semibold text-brand no-underline transition-colors duration-150 hover:bg-brand-soft active:bg-brand-soft">
       {thumbnail ? (

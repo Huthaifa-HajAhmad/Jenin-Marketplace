@@ -41,7 +41,7 @@ function ListingSummary({ listing, variants }: { listing: SellerOwnListingDto; v
         </div>
         {listing.listingType === 'sale' ? (
           <p className="text-caption text-ink-muted">
-            السعر <Money agorot={listing.priceAgorot} /> · صافي ربحك <Money agorot={listing.expectedProceedsAgorot} showDecimals />
+            السعر <Money agorot={listing.priceAgorot} className="text-heading font-bold text-ink" /> · صافي ربحك <Money agorot={listing.expectedProceedsAgorot} showDecimals />
           </p>
         ) : (
           <p className="text-caption text-ink-muted">تبرع مجاني</p>

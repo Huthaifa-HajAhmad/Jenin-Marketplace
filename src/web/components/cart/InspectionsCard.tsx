@@ -100,7 +100,7 @@ function InspectionItem({
   return (
     <li
       id={`buyer-item-${inspection.id}`}
-      className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
+      className={`space-y-related rounded-tile p-tile-pad ring-1 ring-inset ring-line ${highlighted ? 'bg-info-soft/40' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ProductLink id={inspection.listingId} title={inspection.listingTitle} size={inspection.sizeLabel} photo={inspection.thumbUrl} />
@@ -160,7 +160,7 @@ export function InspectionsCard({
   const active = inspections.filter(isCurrentInspection);
   const past = inspections.filter((item) => !isCurrentInspection(item));
   const list = (items: readonly InspectionRecordDto[]) => (
-    <ul className="list-none divide-y divide-line p-0">
+    <ul className="list-none space-y-related p-0">
       {items.map((inspection) => (
         <InspectionItem
           key={inspection.id}

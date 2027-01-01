@@ -1,6 +1,5 @@
 import { DEFECT_LABELS_AR, MEASUREMENT_META, type MeasurementKey } from '@domain/listings/rules';
-import { Badge } from '@web/components/ui';
-import { cn } from '@web/lib/cn';
+import { Badge, Card } from '@web/components/ui';
 import type { ListingItemDto } from '@web/lib/api';
 
 /** Measurements and declared defects. Size, condition and colour sit under the title. The page links here with #measurements. */
@@ -10,7 +9,7 @@ export function ListingMeasurements({ item, className = '' }: { item: ListingIte
   ) as [MeasurementKey, number][];
 
   return (
-    <section id="measurements" aria-labelledby="measurements-title" className={cn('scroll-mt-24 space-y-4', className)}>
+    <Card id="measurements" aria-labelledby="measurements-title" className={`scroll-mt-24 space-y-cluster ${className}`}>
       <h2 id="measurements-title" className="text-heading font-bold text-ink">
         {measurementEntries.length > 0 ? 'القياسات والحالة' : 'الحالة والعيوب'}
       </h2>
@@ -41,7 +40,7 @@ export function ListingMeasurements({ item, className = '' }: { item: ListingIte
       )}
 
       <DeclaredDefects item={item} />
-    </section>
+    </Card>
   );
 }
 

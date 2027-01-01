@@ -86,7 +86,7 @@ function OfferItem({
   return (
     <li
       id={`buyer-item-${offer.id}`}
-      className={`space-y-related py-group first:pt-0 last:pb-0 ${highlighted ? 'rounded-tile bg-info-soft/40 p-tile-pad' : ''}`}
+      className={`space-y-related rounded-tile p-tile-pad ring-1 ring-inset ring-line ${highlighted ? 'bg-info-soft/40' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ProductLink id={offer.listingId} title={offer.listingTitle} size={offer.sizeLabel} />
@@ -174,7 +174,7 @@ export function OffersCard({
   return (
     <Card aria-labelledby="offers-title" className="space-y-group">
       <h2 id="offers-title" className="text-heading font-semibold text-ink">عروضي السعرية</h2>
-      <ul className="list-none divide-y divide-line p-0">
+      <ul className="list-none space-y-related p-0">
         {offers.map((offer) => (
           <OfferItem key={offer.id} offer={offer} actions={actions} nowMs={nowMs} highlighted={highlightId === offer.id} />
         ))}

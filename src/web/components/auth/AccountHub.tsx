@@ -88,7 +88,7 @@ function AccountRows({ user }: { user: AuthUser }) {
         return (
           <section key={group.title} className="space-y-tight">
             <h3 className="text-caption font-semibold text-ink-muted">{group.title}</h3>
-            <ul className="list-none divide-y divide-line rounded-tile bg-sunken/60 px-tile-pad p-0">
+            <ul className="list-none divide-y divide-line rounded-tile bg-sunken/60 p-tight">
               {rows.map((row) => {
                 const countId = `${idPrefix}${row.to.replace('/', '-')}`;
                 const count = navCount(row.count, counts, isStaff);
@@ -97,9 +97,11 @@ function AccountRows({ user }: { user: AuthUser }) {
                     <Link
                       to={row.to}
                       aria-describedby={count > 0 ? countId : undefined}
-                      className="flex min-h-12 items-center gap-3 rounded-control text-subhead font-medium text-ink no-underline transition-colors hover:bg-brand-soft active:bg-brand-soft"
+                      className="flex min-h-12 items-center gap-group rounded-control px-related py-tight text-subhead font-medium text-ink no-underline transition-colors hover:bg-brand-soft active:bg-brand-soft"
                     >
-                      <row.icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-brand">
+                        <row.icon className="size-5" aria-hidden="true" />
+                      </span>
                       <span className="flex-1">{row.label}</span>
                       <CountBadge count={count} descriptionId={countId} />
                       <ChevronLeft className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />

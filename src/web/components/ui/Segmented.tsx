@@ -79,7 +79,7 @@ function SegmentButton<T extends string>({
       tabIndex={isTabs && !selected ? -1 : undefined}
       disabled={option.disabled}
       onClick={() => onSelect(option.value)}
-      className={`inline-flex min-h-10 items-center justify-center gap-related ${segmentShape} text-subhead ${canWrap ? 'min-w-0 py-tight leading-tight' : 'shrink-0 whitespace-nowrap'} transition-[background-color,box-shadow,color] duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex min-h-10 items-center justify-center gap-related ${segmentShape} text-subhead ${canWrap ? 'min-w-0 py-tight leading-tight' : 'shrink-0 whitespace-nowrap'} transition-[background-color,box-shadow,border-color,color,scale] duration-150 motion-safe:enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${
         selected ? selectedLook : restingLook
       }`}
     >

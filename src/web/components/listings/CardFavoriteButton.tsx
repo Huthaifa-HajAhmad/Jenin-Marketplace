@@ -1,4 +1,5 @@
 import { Heart } from 'lucide-react';
+import { useState } from 'react';
 import { useCardFavorite } from '@web/components/listings/use-card-favorite';
 
 /**
@@ -9,6 +10,8 @@ import { useCardFavorite } from '@web/components/listings/use-card-favorite';
  */
 export function CardFavoriteButton({ listingId, title }: { listingId: string; title: string }) {
   const { userId, favorites, isSaved, toggle } = useCardFavorite(listingId);
+  // Only a heart the user has just saved pops, never one that loads already saved.
+  const [poppedId, setPoppedId] = useState<string | null>(null);
 
   if (userId === null) return null;
   // While the request runs, show the state the tap asked for.
@@ -20,12 +23,17 @@ export function CardFavoriteButton({ listingId, title }: { listingId: string; ti
         aria-pressed={isSaved}
         aria-label={isSaved ? `إزالة ${title} من المفضلة` : `إضافة ${title} للمفضلة`}
         disabled={!favorites.isSuccess || toggle.isPending}
-        onClick={() => toggle.mutate()}
+        onClick={() => {
+          setPoppedId(isSaved ? null : listingId);
+          toggle.mutate();
+        }}
         className="absolute end-1 top-1 flex size-11 items-center justify-center rounded-full text-ink"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-segment backdrop-blur transition-transform duration-150 ease-out-strong active:scale-90">
+        <span className="flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-segment backdrop-blur motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out-strong motion-safe:active:scale-90">
           <Heart
-            className={`size-4 transition-[color,fill] duration-200 ${shown ? 'fill-danger text-danger' : 'fill-transparent'}`}
+            className={`size-4 transition-[color,fill] duration-200 ${shown ? 'fill-danger text-danger' : 'fill-transparent'} ${
+              shown && poppedId === listingId ? 'motion-safe:animate-favorite-pop' : ''
+            }`}
             aria-hidden="true"
           />
         </span>
