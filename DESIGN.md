@@ -1,25 +1,25 @@
-# Design System: Monochrome Marketplace with an Olive Accent
+# Design System: Rounded Olive
 
 Single visual contract for **سوق جنين للملابس** (`src/web/`). Implemented in Tailwind v4 `@theme` inside [src/web/index.css](src/web/index.css).
 
 ## 1. Visual Character
-Near-white canvas and near-black ink, like a high-end fashion store: the clothing photos carry the colour. Olive marks identity, trust and success only; terracotta marks shop discounts; plum marks private donations; slate-blue marks inspected items. Depth comes from layered soft shadows, never box-in-box borders. Zero taglines, zero redundant helper paragraphs, zero duplicate disclaimers: if a screen needs explanatory text to make sense, fix the layout.
+Deep olive headers, ivory artwork and a warm canvas frame the clothing photos. Use round category illustrations, pill-shaped actions and soft shadows. Keep titles short and let the layout explain the next step.
 
-**Colour roles.** `ink` = actions, selection, focus (primary buttons, active nav, chips, switches, focus rings). `brand` (olive) = logo, avatars, verified badges, success notices, order progress. Never use `brand` for a primary button or a selected state.
+**Colour roles.** Use `ink` for reading and `brand` for primary actions, active controls and identity. On olive, use `canvas` text and a visible light focus outline. Reserve terracotta for discounts, plum for private donations and slate blue for inspections.
 
 ## 2. Color Tokens (`@theme`)
 Use utility classes derived from `@theme` tokens. **Never** write raw `[#hex]` classes or Tailwind `emerald-*`/`stone-*`/`red-800` overrides in components.
 
 | Token | Value | Role |
 |---|---|---|
-| `canvas` | `#fafaf8` | Page background (tier 0) |
+| `canvas` | `#fffcf6` | Page background (tier 0) |
 | `surface` | `#ffffff` | Cards, inputs, modals (tier 1+) |
-| `sunken` | `#f0f0ec` | Stat tiles, segmented control tracks |
-| `line` | `#e7e7e3` | Structural dividers & default border color |
-| `line-strong` | `#d0d0ca` | Input rings, secondary button rings |
-| `ink` / `ink-hover` | `#141414` / `#2e2e2c` | Primary text, primary buttons, selected states, focus rings |
-| `ink-muted` | `#52524e` | Secondary text (≥ 7:1 on canvas) |
-| `brand` / `brand-hover` / `brand-soft` | `#2f5d46` / `#234836` / `#ebf2ee` | Logo, avatars, verified badges, success notices, order progress |
+| `sunken` | `#f3f0e9` | Stat tiles, segmented control tracks |
+| `line` | `#e7e4db` | Structural dividers & default border color |
+| `line-strong` | `#cfcdc3` | Input rings, secondary button rings |
+| `ink` / `ink-hover` | `#212820` / `#303c32` | Primary text and neutral hover states |
+| `ink-muted` | `#52574e` | Secondary text (≥ 7:1 on canvas) |
+| `brand` / `brand-hover` / `brand-soft` | `#193f33` / `#102e25` / `#e9f0e9` | Header, actions, selection, category art, focus, trust and progress |
 | `accent` / `accent-soft` | `#b0412a` / `#fbeeea` | Shop deals, positive nonzero holds/warnings |
 | `donation` / `donation-soft` | `#6b4e71` / `#f4eef6` | Private donations (replaces emerald/stone) |
 | `info` / `info-soft` | `#1d5b79` / `#e7f2f7` | Inspected badge, informational states |
@@ -27,9 +27,9 @@ Use utility classes derived from `@theme` tokens. **Never** write raw `[#hex]` c
 
 ## 3. Radii (Concentric Rule)
 Outer radius = inner radius + padding.
-- `rounded-control` (`10px`): inputs, segments. Buttons, chips, the search field and nav pills use `rounded-full`.
-- `rounded-tile` (`14px`): stat tiles and read-only key/value boxes without nested controls; segmented-control track (`10px + 4px = 14px`).
-- `rounded-card` (`20px`): section cards (`p-card-pad sm:p-section`).
+- `rounded-control` (`14px`): inputs, segments. Buttons, chips, the search field and nav pills use `rounded-full`.
+- `rounded-tile` (`18px`): stat tiles and read-only key/value boxes without nested controls; segmented-control track (`14px + 4px = 18px`).
+- `rounded-card` (`24px`): section cards (`p-card-pad sm:p-section`).
 - Inset panel holding controls (avoid when `<fieldset>` + `divide-y` works): `p-inset-pad rounded-[18px]`.
 
 ## 4. Elevation & Borders
@@ -47,14 +47,14 @@ Outer radius = inner radius + padding.
 - Wrap all currency, phone numbers, IDs, percentages next to text, and mixed Latin/Arabic strings in `<bdi dir="ltr" className="tabular-nums">` or `<Money>`. Never render raw agorot integers.
 
 ## 6. Controls & Motion
-- **Buttons:** `primary` (near-black `ink`), `secondary` (white + `line-strong` ring), `tonal` (`sunken`), `ghost`, `danger`. All share `min-h-11`, `rounded-full` (pill), and labels wrap instead of overflowing when the reader enlarges text, `transition-[transform,background-color,box-shadow] duration-160 ease-out-strong active:scale-[0.96]`. Disabled buttons use `bg-sunken text-ink-muted shadow-none` (no washed-out opacity slabs) plus a short reason line when needed.
+- **Buttons:** `primary` (deep olive `brand`), `secondary` (white + `line-strong` ring), `tonal` (`sunken`), `ghost`, `danger`. All share `min-h-11`, `rounded-full` (pill), and labels wrap instead of overflowing when the reader enlarges text, `transition-[transform,background-color,box-shadow] duration-160 ease-out-strong active:scale-[0.96]`. Disabled buttons use `bg-sunken text-ink-muted shadow-none` (no washed-out opacity slabs) plus a short reason line when needed.
 - **Long forms:** the submit button stays active. Pressing it marks every unanswered question with a message and `aria-invalid`, and moves focus to the first one. A disabled button cannot say what is missing. Required choices start empty, so nobody publishes a guess. Unfinished listings are kept in `sessionStorage` for this tab only, and signing out removes them.
 - **Spacing (4px Gestalt System):** Tailwind `@theme` in [src/web/index.css](src/web/index.css) defines semantic fixed-pixel spacing tokens (`tight` 4px, `related` 8px, `group` 12px, `cluster` 16px, `section` 20px, `section-lg` 24px, `region` 32px, `shell` 12px, `card-pad` 16px, `tile-pad` 12px, `inset-pad` 8px) registered in `src/web/lib/cn.ts` while preserving `--spacing: 0.25rem` for control sizing. Nested surfaces step down padding (`16px` card → `12px` tile → `8px` inset). The parent sets the gaps (`space-y-*`, `gap-*`); never put a margin class such as `m-0` or `mb-2` on a direct child, as it cancels the parent's gap. `tests/mobile/spacing.spec.ts` checks both numeric and semantic `space-y-*` tokens on every main route and fails on unrecognized tokens.
 - **Images:** `img` inherits `border-radius` so rounded photo frames never clip outlines into vertical side streaks; `ListingCard` applies its soft inset ring on the outer `PHOTO_FRAME` with `outline-none` on the zooming `FadeInImage`.
 - **Large text:** every page must fit 360px at 200% text size (`tests/mobile/large-text.spec.ts`). For tiles use `grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))]`, never a fixed column count on phones.
 - **Width rule:** full width `< 640px`, `sm:w-auto` start-aligned `>= 640px` (plus `sm:justify-self-start` inside grids).
-- **Inputs & Selects:** white `bg-surface` fill (never beige), `ring-1 ring-inset ring-line-strong`, `focus:ring-2 focus:ring-ink`. Keep `16px` below `1024px`. `Select` (`src/web/components/ui/Select.tsx`) renders a custom Levantine-themed `role="combobox"` + Radix `Popover` `role="listbox"` (with collision-aware portaling, nested `Escape` stacking inside `Sheet`/`Dialog`, checkmark selection, keyboard navigation, and a visually hidden native `<select>` for `name`/`required`/`disabled` form participation) instead of native OS `<option>` popups.
-- **Segmented control:** `appearance="track"` (default): `bg-sunken p-1 rounded-[14px]` track, active item `bg-surface shadow-segment text-ink font-semibold`, for forms and sections. `appearance="chips"`: separate pills that scroll sideways, active `bg-ink text-canvas`, for browsing categories.
+- **Inputs & Selects:** white `bg-surface` fill (never beige), `ring-1 ring-inset ring-line-strong`, `focus:ring-2 focus:ring-brand`. Keep `16px` below `1024px`. `Select` (`src/web/components/ui/Select.tsx`) renders a custom Levantine-themed `role="combobox"` + Radix `Popover` `role="listbox"` (with collision-aware portaling, nested `Escape` stacking inside `Sheet`/`Dialog`, checkmark selection, keyboard navigation, and a visually hidden native `<select>` for `name`/`required`/`disabled` form participation) instead of native OS `<option>` popups.
+- **Segmented control:** `appearance="track"` (default): `bg-sunken p-1 rounded-tile` track, active item `bg-surface shadow-segment text-brand font-semibold`, for forms and sections. `appearance="chips"`: separate pills that scroll sideways, active `bg-brand text-canvas`.
 - **Switches:** `role="switch"` toggle at inline end of a bounded row (`max-w-2xl divide-y`).
 - **Card → product transition:** `ListingCard` primes the product query with the card's data, navigates inside `runViewTransition()`, which names the card photo `listing-photo` (`LISTING_PHOTO_TRANSITION`) only while the animation runs and ignores a second start meanwhile. The primed copy is marked old, so the product page still fetches the latest (`src/web/lib/view-transition.ts`), so the photo grows into the product gallery. Safari and iPhone browsers (the animation can crash their page), browsers without the View Transitions API, and reduced-motion users get a plain navigation. Ctrl/⌘/middle clicks are left to the browser.
 - **Photos:** use `FadeInImage` for listing photos; it fades in once loaded, shows already-cached images at once, fades again when `src` changes and shows its `fallback` if the file fails. The product gallery keeps the cached card thumbnail underneath while the larger photo loads.
@@ -63,9 +63,9 @@ Outer radius = inner radius + padding.
 - **Safe areas & touch targets:** `viewport-fit=cover`, `env(safe-area-inset-bottom)` on dock/footer, unlayered `:focus-visible` and `< 64rem` `44px` minimum hit areas.
 
 ## 7. Navigation Shell
-- **Logo:** `BrandMark` (`src/web/components/ui/BrandMark.tsx`): a white shopping bag on a near-black (`ink`) rounded tile, with "ج" cut out of the bag. The ج is an outline taken from IBM Plex Sans Arabic Bold, so the favicon and app icons need no font. The same drawing is `public/favicon.svg`; the PNG app icons are the same mark on a full-bleed `ink` square. The header shows the short name `سوق جنين` (`APP_SHORT_NAME_AR`, also the manifest `short_name`); page titles and the installed app keep the full `سوق جنين للملابس`. The logo is the one identity element in `ink`; olive stays for trust and success.
-- **Header (`h-16`, `bg-canvas/85` + blur, hairline bottom border):** olive logo + brand name (zero tagline) + utility icon links (`السلة`, `الإشعارات`, `المفضلة` from `sm:`, and `المساعدة` for guests) using `<span className="sr-only">` labels so visible `<CountBadge>` numbers never violate WCAG 2.5.3 + a single compact avatar link below `640px` (switching to the account pill from `sm:` to `lg:`; guests get a black `دخول` pill, hidden on `/auth`); desktop primary nav as text links with a black pill for the active one. Header checkout countdown pill when a hold is active. No footer.
-- **Bottom dock (`< 1024px`):** always 5 role-consistent items (`تصفح · طلباتي · أضف · الرسائل · حسابي`), `bg-sunken` pill + heavier icon + `font-semibold text-ink` for active state, live badges on `طلباتي`/`الرسائل`/`حسابي`. Centered floating pill dock at `768–1023px`.
+- **Logo.** The olive sprig in `BrandMark` inherits the surrounding text colour. The favicon and installed app icons show it on olive. The header uses the short Arabic name, while page titles and the installed app retain the full name.
+- **Header.** Keep the olive header sticky with ivory controls and a light focus outline. Signed-in members can open the cart, notifications and favourites. Preserve the countdown during checkout and account access through the dock on phones.
+- **Bottom dock.** Below 1024px keep five destinations with a raised round sell action in the middle. Mark the active destination in olive and show counts for orders, messages and account. Float the dock on tablets from 768px.
 - **Account rail / sidebar:** desktop-only (`hidden lg:flex`) sticky start-side sidebar on `>= 1024px` account routes. Below `1024px`, account subpages show a compact `← حسابي` back-link, and `AccountHub` (`/auth`) groups destinations (`الإدارة`, `البيع والمحفظة`, `المتابعة والدعم`) without duplicating Bottom Dock links, while folding Google linking, password changes, and account deletion under `الأمان وإعدادات الحساب`.
 - **1:1 Route Titles:** Nav labels match page `<h1>` text directly.
 
@@ -76,7 +76,7 @@ Outer radius = inner radius + padding.
 - One-line empty states with an icon and a clear next action.
 
 ## 9. Browsing & Product Pages
-- **Browse (`/`):** search pill + filter button on one row; section tabs (track) + donations link; category chips; a grid of portrait (`aspect-[4/5]`) photo cards, 2 columns on phones, 3 from `sm`, 4 from `lg`. Cards have no box: photo, title, size · condition, price. A photo carries at most one label (shop discount, else donation / shop / managed), at its bottom start corner so it never meets the heart. Trust badges live on the product page. Loading shows `ListingCardSkeleton`, never a text line.
+- **Browse (`/`):** a pill-shaped search field with a filter button on olive. Round garment illustrations fit in one row on desktops and scroll horizontally on smaller screens above the underlined seller tabs and donations link. Results use a grid of portrait (`aspect-[3/4]`) photo cards, 2 columns on phones, 3 from `sm`, 4 from `lg`. Cards have no box: photo, title, size · condition, price. A photo carries at most one label (shop discount, else donation / shop / managed), at its bottom start corner so it never meets the heart. Trust badges live on the product page. Loading shows `ListingCardSkeleton`, never a text line.
 - **Filters:** `CatalogFilterSheet` (a shadcn `Sheet`, `side="adaptive"`): from the bottom on phones and tablets, from the inline end on desktop; position and slide direction switch together. The button's count badge is hidden from screen readers, which hear "تصفية، 2 مفعّلة" instead. Sorting (newest, price) lives inside it (a price order is exact, so the category preference hides), with a town filter that also matches areas inside a town (`matchesArabicTown`). An empty result offers to clear the filters only when that would show items. Its main button shows the live result count.
 - **Favourites on cards:** `CardFavoriteButton` (heart at the top inline end of the photo) shows only to users the server lets save (verified phone and age confirmation) and reads the one shared favourites list query, never one status request per card. It stays disabled until that list arrives; a failed save shows its reason under the heart. A saved heart is filled `danger`.
 - **Sticky buy bar:** `StickyActionBar` pins the main product action above the dock on phones and tablets and sits inline from `lg`. Pages that use it add `max-lg:pb-20` so the bar never covers content.

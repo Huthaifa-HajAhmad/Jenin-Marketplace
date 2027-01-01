@@ -37,7 +37,7 @@ function TownChoices({
               onClick={() => onTown(choice)}
               className={`min-h-11 rounded-full px-4 text-subhead font-medium transition-colors ${
                 active
-                  ? 'bg-ink text-canvas'
+                  ? 'bg-brand text-canvas'
                   : 'bg-surface text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken'
               }`}
             >

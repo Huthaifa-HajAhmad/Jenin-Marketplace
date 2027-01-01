@@ -1,8 +1,8 @@
 import { HeartHandshake, Lock, Search, SearchX, ShoppingBag, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ALLOWED_CATEGORIES, CATEGORY_SPECS } from '@domain/listings/rules';
 import { CatalogFilterSheet } from '@web/components/listings/CatalogFilterSheet';
 import type { CatalogFilters } from '@web/components/listings/catalog-query';
+import { CategoryRail } from '@web/components/listings/CategoryRail';
 import { ListingCard, ListingCardSkeleton } from '@web/components/listings/ListingCard';
 import { Notice } from '@web/components/listings/Notice';
 import { type CatalogBrowse } from '@web/components/listings/use-catalog-browse';
@@ -15,17 +15,16 @@ const CHANNEL_TABS = [
   { value: 'merchant', label: 'محلات' },
 ] as const;
 
-const CATEGORY_OPTIONS = [
-  { value: 'all', label: 'كل التصنيفات' },
-  ...ALLOWED_CATEGORIES.map((id) => ({ value: id, label: CATEGORY_SPECS[id].labelAr })),
-];
+// Turns the shared segmented track into underlined text tabs.
+const UNDERLINE_TABS =
+  'rounded-none bg-transparent p-0 [&_[role=tab]]:min-h-11 [&_[role=tab]]:rounded-none [&_[role=tab]]:border-b-2 [&_[role=tab]]:bg-transparent [&_[role=tab]]:shadow-none [&_[aria-selected=false]]:border-transparent [&_[aria-selected=true]]:border-brand [&_[aria-selected=true]]:text-brand';
 
-/** The search pill and the filter button on one row. */
+/** One rounded search field with the filter button inside it. */
 export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
   const { catalog } = browse;
   return (
-    <form onSubmit={browse.submitSearch} role="search" className="flex items-center gap-2">
-      <div className="relative flex-1">
+    <form onSubmit={browse.submitSearch} role="search" className="flex items-center gap-tight rounded-full bg-surface pe-tight shadow-card ring-1 ring-inset ring-line">
+      <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
         <Input
           type="search"
@@ -42,7 +41,7 @@ export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
           placeholder="ابحث بالعربي أو الإنجليزي"
           aria-label="ابحث في سوق جنين للملابس"
           enterKeyHint="search"
-          className="h-12 rounded-full ps-12 shadow-card ring-0 focus:ring-2"
+          className="h-12 rounded-full bg-transparent ps-12 ring-0 focus:ring-0"
         />
       </div>
       <CatalogFilterSheet
@@ -58,11 +57,12 @@ export function CatalogSearchBar({ browse }: { browse: CatalogBrowse }) {
   );
 }
 
-/** Market sections, the donations link and the category chips. */
+/** The category pictures, then the seller tabs with the donations link. */
 export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <CategoryRail value={browse.filterState.category} onChange={(category) => browse.updateFilters({ category })} />
+      <div className="flex flex-wrap items-center gap-2 border-b border-line">
         {!browse.sellerId && (
           <Segmented<CatalogFilters['sellerChannel']>
             mode="tabs"
@@ -71,7 +71,7 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
             options={CHANNEL_TABS}
             value={browse.filterState.sellerChannel}
             onChange={(sellerChannel) => browse.updateFilters({ sellerChannel })}
-            className="min-w-0 flex-1 sm:max-w-md"
+            className={`min-w-0 flex-1 sm:max-w-md ${UNDERLINE_TABS}`}
           />
         )}
         <Link
@@ -82,14 +82,6 @@ export function CatalogSections({ browse }: { browse: CatalogBrowse }) {
           <span>تبرعات<span className="max-sm:sr-only"> خاصة</span></span>
         </Link>
       </div>
-      <Segmented
-        appearance="chips"
-        label="التصنيفات"
-        options={CATEGORY_OPTIONS}
-        value={browse.filterState.category}
-        onChange={(category) => browse.updateFilters({ category })}
-        className="-mx-shell max-w-none px-shell max-sm:flex sm:mx-0 sm:max-w-full sm:px-0"
-      />
     </>
   );
 }

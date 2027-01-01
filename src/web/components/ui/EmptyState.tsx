@@ -23,7 +23,7 @@ export function EmptyState({
   const headingClass = headingLevel === 1 ? 'text-title font-bold text-ink' : 'text-heading font-semibold text-ink';
   return (
     <div className={`flex flex-col items-center gap-related px-related py-cluster text-center ${className}`.trim()}>
-      <span className="flex size-12 items-center justify-center rounded-full bg-sunken text-ink-muted">
+      <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
         <Icon className="size-6" aria-hidden="true" />
       </span>
       <Heading className={headingClass}>{title}</Heading>

@@ -11,7 +11,7 @@ import { queryKeys } from '@web/lib/query-keys';
 import { LISTING_PHOTO_TRANSITION, runViewTransition } from '@web/lib/view-transition';
 
 const PHOTO_FRAME =
-  'relative aspect-[4/5] w-full overflow-hidden rounded-tile bg-sunken after:pointer-events-none after:absolute after:inset-0 after:rounded-tile after:ring-1 after:ring-inset after:ring-black/[0.06]';
+  'relative aspect-[3/4] w-full overflow-hidden rounded-tile bg-sunken after:pointer-events-none after:absolute after:inset-0 after:rounded-tile after:ring-1 after:ring-inset after:ring-black/[0.06]';
 const CHIP = 'absolute bottom-2 inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-micro font-semibold';
 
 /**
@@ -108,14 +108,14 @@ export function ListingCard({ item }: { item: ListingItemDto }) {
         </div>
 
         <div className="flex flex-col gap-tight px-0.5">
-          <h2 className="line-clamp-1 text-subhead font-semibold text-ink">{item.titleAr}</h2>
+          <h2 className="line-clamp-1 text-subhead font-medium text-ink">{item.titleAr}</h2>
           <p className="line-clamp-1 text-caption text-ink-muted">
             <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi>
             {' · '}
             {CONDITION_META[item.condition]?.ar ?? item.condition}
           </p>
           <p className="flex items-baseline gap-related">
-            <span className="text-heading font-bold text-ink">
+            <span className={`text-heading font-bold ${item.discountPct === null ? 'text-ink' : 'text-accent'}`}>
               <Money agorot={item.priceAgorot} />
             </span>
             {item.regularPriceAgorot !== null && (

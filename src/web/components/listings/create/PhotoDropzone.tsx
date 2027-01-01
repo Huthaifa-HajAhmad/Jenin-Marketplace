@@ -12,7 +12,7 @@ const ICON_BUTTON = 'flex size-11 shrink-0 items-center justify-center rounded-f
 function PhotoPicker({ disabled, isUploading, hasError, onFiles }: { disabled: boolean; isUploading: boolean; hasError: boolean; onFiles: (files: File[]) => void }) {
   return (
     <label
-      className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-control bg-surface px-5 text-subhead font-semibold text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken has-focus-visible:ring-2 has-focus-visible:ring-ink ${
+      className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-control bg-surface px-5 text-subhead font-semibold text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken has-focus-visible:ring-2 has-focus-visible:ring-brand ${
         disabled ? 'pointer-events-none bg-sunken text-ink-muted' : ''
       }`}
     >

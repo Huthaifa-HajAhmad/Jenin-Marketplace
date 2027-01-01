@@ -38,7 +38,7 @@ export function VariantPicker({
             aria-pressed={activeId === variant.id}
             onClick={() => onSelect(variant.id)}
             className={`min-h-11 rounded-control px-3 text-caption font-medium transition-[background-color,box-shadow] duration-150 ${
-              activeId === variant.id ? 'bg-surface text-ink ring-2 ring-ink' : 'bg-surface text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken'
+              activeId === variant.id ? 'bg-surface text-ink ring-2 ring-brand' : 'bg-surface text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken'
             }`}
           >
             <bdi dir="ltr">{variant.sizeLabel}</bdi> · {variant.colorAr} · {stockLabel(variant)}

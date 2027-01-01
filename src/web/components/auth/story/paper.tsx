@@ -8,7 +8,7 @@ import { useId, type ReactNode } from 'react';
 export const INK = '#1d1a18';
 export const CREAM = '#fff6e9';
 export const WHITE = '#fff';
-export const GREEN = '#2f5d46';
+export const GREEN = '#193f33';
 export const GOLD = '#f0b04a';
 
 /** Draws the same shape twice in faint black, slightly lower. The shape must not set its own fill. */

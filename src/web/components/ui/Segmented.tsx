@@ -14,13 +14,13 @@ const APPEARANCE = {
   track: {
     frame: 'gap-tight rounded-tile bg-sunken p-tight',
     segmentShape: 'rounded-control px-related sm:px-group',
-    selectedLook: 'bg-surface font-semibold text-ink shadow-segment',
+    selectedLook: 'bg-surface font-semibold text-brand shadow-segment',
     restingLook: 'font-medium text-ink-muted hover:text-ink',
   },
   chips: {
     frame: 'gap-related',
     segmentShape: 'rounded-full px-cluster',
-    selectedLook: 'bg-ink font-semibold text-canvas',
+    selectedLook: 'bg-brand font-semibold text-canvas',
     restingLook: 'bg-surface font-medium text-ink-muted ring-1 ring-inset ring-line hover:text-ink hover:ring-line-strong',
   },
 } as const;

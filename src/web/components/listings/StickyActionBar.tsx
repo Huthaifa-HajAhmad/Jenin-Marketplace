@@ -11,7 +11,7 @@ export function StickyActionBar({ message, price, children }: { message?: ReactN
   return (
     <div
       data-slot="sticky-action-bar"
-      className="space-y-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(3.75rem+max(env(safe-area-inset-bottom),0.25rem))] max-lg:z-20 max-lg:border-t max-lg:border-line/70 max-lg:bg-canvas/90 max-lg:px-4 max-lg:py-2.5 max-lg:backdrop-blur-md md:max-lg:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+      className="space-y-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(4.625rem+max(env(safe-area-inset-bottom),0.25rem))] max-lg:z-20 max-lg:border-t max-lg:border-line/70 max-lg:bg-canvas/90 max-lg:px-4 max-lg:py-2.5 max-lg:backdrop-blur-md md:max-lg:bottom-[calc(5.625rem+env(safe-area-inset-bottom))]"
     >
       {message}
       <div className="flex items-center gap-4">

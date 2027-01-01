@@ -29,14 +29,14 @@ function MethodOption({ method, support: { supported, reason }, checked, parcelF
 }) {
   return (
     <label
-      className={`flex min-h-14 items-start gap-3 rounded-tile bg-sunken p-3 has-[:checked]:bg-surface has-[:checked]:ring-2 has-[:checked]:ring-ink ${
+      className={`flex min-h-14 items-start gap-3 rounded-tile bg-sunken p-3 has-[:checked]:bg-surface has-[:checked]:ring-2 has-[:checked]:ring-brand ${
         supported ? 'cursor-pointer' : 'cursor-not-allowed'
       }`}
     >
       <input
         type="radio"
         name="fulfillment"
-        className="mt-0.5 size-5 shrink-0 accent-ink"
+        className="mt-0.5 size-5 shrink-0 accent-brand"
         checked={checked}
         disabled={!supported}
         onChange={() => onChange(method)}

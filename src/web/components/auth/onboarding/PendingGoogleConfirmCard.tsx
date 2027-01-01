@@ -40,7 +40,7 @@ export function PendingGoogleConfirmCard({
           type="checkbox"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
-          className="size-5 shrink-0 accent-ink"
+          className="size-5 shrink-0 accent-brand"
         />
         {checkboxLabel}
       </label>

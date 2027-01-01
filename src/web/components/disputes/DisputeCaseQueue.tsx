@@ -71,7 +71,7 @@ function CaseListItem({ dispute: d, selected, onSelect }: { dispute: DisputeCase
       type="button"
       onClick={onSelect}
       className={`w-full rounded-card p-4 text-start transition-[background-color,box-shadow] duration-150 ${
-        selected ? 'bg-surface shadow-raised ring-2 ring-ink' : 'bg-surface shadow-card hover:bg-sunken/50'
+        selected ? 'bg-surface shadow-raised ring-2 ring-brand' : 'bg-surface shadow-card hover:bg-sunken/50'
       }`}
     >
       <div className="flex items-start justify-between gap-2">

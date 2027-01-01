@@ -56,7 +56,7 @@ export function Field({
 export const CONTROL_CLASS =
   'w-full min-w-0 rounded-control bg-surface px-group text-body text-ink ring-1 ring-inset ring-line-strong ' +
   'placeholder:text-ink-muted transition-[box-shadow] duration-150 ' +
-  'focus:ring-2 focus:ring-ink aria-invalid:ring-2 aria-invalid:ring-danger ' +
+  'focus:ring-2 focus:ring-brand aria-invalid:ring-2 aria-invalid:ring-danger ' +
   'disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-muted';
 
 export function Input({ className = '', ...props }: ComponentProps<'input'>) {

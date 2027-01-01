@@ -57,7 +57,7 @@ export function PeriodFilter({ period }: { period: ReportPeriod }) {
 
 function chipClass(pressed: boolean) {
   return `inline-flex h-11 shrink-0 snap-start items-center rounded-full px-3.5 text-caption font-semibold whitespace-nowrap transition-colors duration-150 lg:h-9 ${
-    pressed ? 'bg-ink text-canvas' : 'bg-sunken text-ink-muted hover:bg-line hover:text-ink'
+    pressed ? 'bg-brand text-canvas' : 'bg-sunken text-ink-muted hover:bg-line hover:text-ink'
   }`;
 }
 

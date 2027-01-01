@@ -103,7 +103,7 @@ function ReportRow({ report, onNotice }: { report: Report; onNotice: (message: s
             <label className="flex min-h-11 items-center gap-2 text-caption text-ink">
               <input
                 type="checkbox"
-                className="size-5 shrink-0 accent-ink"
+                className="size-5 shrink-0 accent-brand"
                 checked={flagSeller}
                 disabled={resolve.isPending}
                 onChange={(e) => setFlagSeller(e.target.checked)}

@@ -101,7 +101,7 @@ function GalleryThumbnails({
           aria-pressed={index === activeIndex}
           onClick={() => onSelect(index)}
           className={`aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-control transition-opacity duration-150 ${
-            index === activeIndex ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : 'opacity-70 hover:opacity-100'
+            index === activeIndex ? 'ring-2 ring-brand ring-offset-2 ring-offset-canvas' : 'opacity-70 hover:opacity-100'
           }`}
         >
           <img src={photo.thumbUrl} alt="" className="size-full object-cover" />

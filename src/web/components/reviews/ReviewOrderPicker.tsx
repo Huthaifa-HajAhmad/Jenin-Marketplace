@@ -18,7 +18,7 @@ function OrderCard({ order: ord, selected, onSelect }: { order: MyReviewOrderDto
       type="button"
       onClick={onSelect}
       className={`w-full rounded-tile p-3.5 text-start transition-[background-color,box-shadow] duration-150 ${
-        selected ? 'bg-surface shadow-segment ring-2 ring-ink' : 'bg-sunken hover:bg-line/50'
+        selected ? 'bg-surface shadow-segment ring-2 ring-brand' : 'bg-sunken hover:bg-line/50'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

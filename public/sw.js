@@ -6,11 +6,11 @@ const WAKEUP_HTML = `<!doctype html><html lang="ar" dir="rtl">
   <meta http-equiv="refresh" content="4">
   <title>سوق جنين للملابس</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:2rem;background:#fafaf8;color:#141414;font-family:system-ui,-apple-system,sans-serif;text-align:center}
-    main{max-width:26rem;background:#fff;padding:2rem;border-radius:20px;box-shadow:0 8px 24px rgba(20,20,20,.08)}
-    h1{margin:0 0 .75rem;font-size:1.25rem;color:#141414}
-    p{margin:0 0 1.25rem;color:#52524e;line-height:1.6}
-    a{display:inline-block;padding:.65rem 1.25rem;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font-weight:600}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:2rem;background:#fffcf6;color:#212820;font-family:system-ui,-apple-system,sans-serif;text-align:center}
+    main{max-width:26rem;background:#fff;padding:2rem;border-radius:24px;box-shadow:0 8px 24px rgba(20,20,20,.08)}
+    h1{margin:0 0 .75rem;font-size:1.25rem;color:#212820}
+    p{margin:0 0 1.25rem;color:#52574e;line-height:1.6}
+    a{display:inline-block;padding:.65rem 1.25rem;border-radius:999px;background:#193f33;color:#fff;text-decoration:none;font-weight:600}
   </style>
 </head>
 <body>
@@ -28,11 +28,11 @@ const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>سوق جنين للملابس</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:2rem;background:#fafaf8;color:#141414;font-family:system-ui,-apple-system,sans-serif;text-align:center}
-    main{max-width:26rem;background:#fff;padding:2rem;border-radius:20px;box-shadow:0 8px 24px rgba(20,20,20,.08)}
-    h1{margin:0 0 .75rem;font-size:1.25rem;color:#141414}
-    p{margin:0 0 1.25rem;color:#52524e;line-height:1.6}
-    a{display:inline-block;padding:.65rem 1.25rem;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font-weight:600}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:2rem;background:#fffcf6;color:#212820;font-family:system-ui,-apple-system,sans-serif;text-align:center}
+    main{max-width:26rem;background:#fff;padding:2rem;border-radius:24px;box-shadow:0 8px 24px rgba(20,20,20,.08)}
+    h1{margin:0 0 .75rem;font-size:1.25rem;color:#212820}
+    p{margin:0 0 1.25rem;color:#52574e;line-height:1.6}
+    a{display:inline-block;padding:.65rem 1.25rem;border-radius:999px;background:#193f33;color:#fff;text-decoration:none;font-weight:600}
   </style>
 </head>
 <body>

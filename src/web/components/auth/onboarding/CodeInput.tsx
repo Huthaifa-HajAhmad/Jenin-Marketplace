@@ -13,7 +13,7 @@ function CodeCell({ digit, isNext, isInvalid }: { digit: string; isNext: boolean
       data-slot="code-cell"
       className={cn(
         'grid h-16 min-w-0 flex-1 place-items-center rounded-tile bg-surface text-[1.75rem] font-semibold tabular-nums ring-1 ring-inset ring-line-strong transition-[box-shadow] duration-150',
-        isNext && !isInvalid && 'group-focus-within:ring-2 group-focus-within:ring-ink',
+        isNext && !isInvalid && 'group-focus-within:ring-2 group-focus-within:ring-brand',
         isInvalid && 'text-danger ring-2 ring-danger',
       )}
     >

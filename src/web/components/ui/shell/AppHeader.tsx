@@ -13,9 +13,9 @@ import { SIGN_IN_AND_RETURN } from '@web/lib/return-path';
 import { useCheckoutHold } from '@web/lib/use-shell';
 
 const PILL_CLASS =
-  'h-11 items-center gap-2 rounded-full ps-1.5 pe-3 text-subhead font-medium text-ink no-underline transition-[background-color] duration-150 hover:bg-sunken';
+  'h-11 items-center gap-2 rounded-full ps-1.5 pe-3 text-subhead font-medium text-canvas no-underline transition-[background-color] duration-150 hover:bg-white/10';
 const ICON_BTN_CLASS =
-  'relative flex size-11 max-sm:size-[44px] shrink-0 items-center justify-center rounded-full text-ink transition-[background-color] duration-150 hover:bg-sunken aria-[current=page]:bg-sunken';
+  'relative flex size-11 max-sm:size-[44px] shrink-0 items-center justify-center rounded-full text-canvas transition-[background-color] duration-150 hover:bg-white/10 aria-[current=page]:bg-white/15';
 
 function HeaderIconLink({ to, label, count, active, className = '', icon: Icon }: {
   to: string;
@@ -35,7 +35,7 @@ function HeaderIconLink({ to, label, count, active, className = '', icon: Icon }
     >
       <span className="sr-only">{label}</span>
       <Icon className="size-5" aria-hidden="true" />
-      <CountBadge count={count} descriptionId={descriptionId} className="absolute -top-0.5 -end-0.5" />
+      <CountBadge count={count} descriptionId={descriptionId} className="absolute -top-0.5 -end-0.5 ring-1 ring-canvas" />
     </Link>
   );
 }
@@ -47,9 +47,9 @@ function HeaderLink({ item, active, count }: { item: NavItem; active: boolean; c
       to={item.to}
       aria-current={active ? 'page' : undefined}
       aria-describedby={count > 0 ? descriptionId : undefined}
-      className={`relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-subhead no-underline transition-colors duration-150 ${
-        active ? 'bg-ink font-semibold text-canvas' : 'font-medium text-ink-muted hover:bg-sunken hover:text-ink'
-      }`}
+      className={`relative inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-subhead whitespace-nowrap no-underline xl:px-3.5 transition-colors duration-150 ${
+        active ? 'bg-canvas font-semibold text-brand' : 'font-medium text-canvas hover:bg-white/10'
+      } ${item.to === '/sell' && !active ? 'ring-1 ring-inset ring-canvas/60' : ''}`}
     >
       <span>{item.label}</span>
       <CountBadge count={count} descriptionId={descriptionId} />
@@ -66,7 +66,7 @@ function CheckoutHoldPill() {
     <Link
       to={`/cart?${query.toString()}`}
       data-slot="checkout-hold"
-      className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-caption font-semibold text-accent no-underline"
+      className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-caption font-semibold text-accent no-underline"
     >
       <Timer className="size-4" aria-hidden="true" />
       <span className="sr-only">حجز السلة</span>
@@ -75,7 +75,10 @@ function CheckoutHoldPill() {
   );
 }
 
-/** What the account corner shows: a spinner while the server answers, sign-in for guests, the alias otherwise. */
+/**
+ * What the account corner shows: a spinner while the server answers, sign-in for guests, the alias
+ * otherwise. Phones leave the alias out, because "حسابي" is always in the bottom dock there.
+ */
 function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pathname }: {
   pathname: string;
   user: AuthUser | null;
@@ -86,7 +89,7 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
 }) {
   if (isUnavailable || isLoadingAuth) {
     return (
-      <span className="inline-flex h-11 items-center gap-2 px-2 text-caption text-ink-muted">
+      <span className="inline-flex h-11 items-center gap-2 px-2 text-caption text-canvas">
         <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
         <span className="max-sm:sr-only">{isUnavailable ? 'جارٍ الاتصال…' : 'جارٍ التحقق…'}</span>
       </span>
@@ -96,7 +99,7 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
     // The sign-in page is the destination of this button, so it hides there.
     if (pathname === '/auth') return null;
     return (
-      <Link to={pathname === '/' ? '/auth' : SIGN_IN_AND_RETURN} className="inline-flex h-11 shrink-0 items-center rounded-full bg-ink px-4 sm:px-5 text-subhead font-semibold text-canvas no-underline transition-[background-color] duration-150 hover:bg-ink-hover">
+      <Link to={pathname === '/' ? '/auth' : SIGN_IN_AND_RETURN} className="inline-flex h-11 shrink-0 items-center rounded-full bg-canvas px-4 sm:px-5 text-subhead font-semibold text-brand no-underline transition-[background-color] duration-150 hover:bg-brand-soft">
         دخول
       </Link>
     );
@@ -104,9 +107,6 @@ function AccountCorner({ user, isLoadingAuth, isUnavailable, counts, isStaff, pa
   const unread = navCount('account', counts, isStaff);
   return (
     <>
-      <Link to="/auth" aria-label="حسابي" className="flex size-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full no-underline hover:bg-sunken sm:hidden">
-        <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
-      </Link>
       <Link to="/auth" className={cn(PILL_CLASS, 'hidden max-w-[30vw] sm:inline-flex lg:hidden')}>
         <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
         <span className="truncate">{user.aliasName}</span>
@@ -129,11 +129,11 @@ export function AppHeader({ user, isLoadingAuth = false, isUnavailable, counts, 
   const { pathname } = useLocation();
   const visibleNav = HEADER_NAV.filter((item) => isStaff || !item.staffOnly);
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header data-on-brand className="sticky top-0 z-30 bg-brand pt-[env(safe-area-inset-top)] text-canvas">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-related px-shell sm:gap-cluster sm:px-cluster">
-        <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-ink no-underline lg:flex-none">
+        <Link to="/" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-canvas no-underline lg:flex-none">
           <BrandMark className="size-9 max-sm:size-8 shrink-0" />
-          <span className="truncate text-heading font-bold tracking-tight max-sm:text-subhead">{APP_SHORT_NAME_AR}</span>
+          <span className="truncate text-title font-bold max-[350px]:text-subhead lg:max-xl:text-heading">{APP_SHORT_NAME_AR}</span>
         </Link>
 
         <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 lg:flex">
@@ -164,7 +164,6 @@ export function AppHeader({ user, isLoadingAuth = false, isUnavailable, counts, 
                 count={0}
                 active={pathname === '/favorites'}
                 icon={Heart}
-                className="hidden sm:flex"
               />
             </>
           )}

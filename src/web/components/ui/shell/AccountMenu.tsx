@@ -15,10 +15,13 @@ import { ACCOUNT_NAV, navCount, type NavItem } from '@web/lib/navigation';
 import type { NavCountsDto } from '@web/lib/pilot-ops-api';
 import { useMe } from '@web/lib/use-shell';
 
-/** The first letter of the alias, shown in a round avatar. The dot says something is waiting in the account. */
+/**
+ * The first letter of the alias, shown in a round avatar. The dot says something is waiting in the account.
+ * On an olive background (`data-on-brand`) the avatar turns ivory, otherwise its circle would disappear.
+ */
 export function AvatarInitial({ name, hasNews = false }: { name: string; hasNews?: boolean }) {
   return (
-    <span aria-hidden="true" className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-caption font-bold text-white">
+    <span aria-hidden="true" className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-caption font-bold text-white in-[[data-on-brand]]:bg-canvas in-[[data-on-brand]]:text-brand">
       {name.trim().charAt(0) || '؟'}
       {hasNews && <span className="absolute -top-0.5 -end-0.5 size-2.5 rounded-full bg-accent ring-2 ring-surface" />}
     </span>
@@ -31,10 +34,10 @@ export function AccountMenu({ user, counts, isStaff }: { user: AuthUser; counts:
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group relative inline-flex h-11 max-w-56 items-center gap-2 rounded-full ps-1.5 pe-3 text-subhead font-medium text-ink transition-[background-color] duration-150 hover:bg-sunken data-[state=open]:bg-sunken">
+      <DropdownMenuTrigger className="group relative inline-flex h-11 max-w-36 items-center xl:max-w-56 gap-2 rounded-full ps-1.5 pe-3 text-subhead font-medium text-canvas transition-[background-color] duration-150 hover:bg-white/10 data-[state=open]:bg-white/15">
         <AvatarInitial name={user.aliasName} hasNews={unread > 0} />
         <span className="truncate">{user.aliasName}</span>
-        <ChevronDown className="size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-out-strong group-data-[state=open]:rotate-180" aria-hidden="true" />
+        <ChevronDown className="size-4 shrink-0 transition-transform duration-200 ease-out-strong group-data-[state=open]:rotate-180" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <DropdownMenuItem asChild>

@@ -28,14 +28,14 @@ export function DeliveryOptionCards({
             <label
               key={option.id}
               className={`flex min-h-14 cursor-pointer items-center gap-group rounded-tile px-card-pad py-tile-pad transition-[background-color,box-shadow] duration-150 ${
-                checked ? 'bg-surface ring-2 ring-ink' : 'bg-surface ring-1 ring-line hover:bg-sunken'
+                checked ? 'bg-surface ring-2 ring-brand' : 'bg-surface ring-1 ring-line hover:bg-sunken'
               }`}
             >
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => onChange(checked ? value.filter((x) => x !== option.id) : [...value, option.id])}
-                className="size-5 shrink-0 accent-ink"
+                className="size-5 shrink-0 accent-brand"
               />
               <Icon className="size-5 shrink-0 text-brand" aria-hidden="true" />
               <span className="flex flex-col">

@@ -83,7 +83,7 @@ function ReceiptConfirmation({ receipt }: { receipt: StaffReceiptState }) {
     <label className="flex min-h-11 items-center gap-2.5 text-subhead text-ink">
       <input
         type="checkbox"
-        className="size-5 shrink-0 accent-ink"
+        className="size-5 shrink-0 accent-brand"
         checked={receipt.confirmed}
         onChange={(e) => receipt.setConfirmed(e.target.checked)}
       />

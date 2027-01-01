@@ -38,7 +38,7 @@ export function Switch({
       <span
         aria-hidden="true"
         className={`relative h-7 w-12 rounded-full transition-[background-color] duration-160 ease-out-strong ${
-          checked ? 'bg-ink' : 'bg-line-strong'
+          checked ? 'bg-brand' : 'bg-line-strong'
         }`}
       >
         <span

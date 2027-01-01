@@ -4,7 +4,7 @@ import { Field, Input } from '@web/components/ui';
 
 const CHIP =
   'flex h-10 cursor-pointer items-center rounded-full bg-surface px-4 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[background-color,color,box-shadow,transform] duration-150 ease-out-strong motion-safe:active:scale-[0.96] ' +
-  'has-[:checked]:bg-ink has-[:checked]:text-canvas has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink';
+  'has-[:checked]:bg-brand has-[:checked]:text-canvas has-[:checked]:ring-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand';
 
 /** Opens in a new tab, so typed onboarding details are not lost. */
 export function LegalLink({ to, children }: { to: string; children: string }) {
@@ -69,14 +69,14 @@ export function TownPicker({
 export function AdultCheck({ checked, onChange, error }: { checked: boolean; onChange: (checked: boolean) => void; error?: string }) {
   return (
     <div className="mt-6 space-y-1.5">
-      <label className="flex min-h-13 cursor-pointer items-center gap-3 rounded-tile bg-surface px-3.5 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[box-shadow] duration-150 has-[:checked]:ring-ink">
+      <label className="flex min-h-13 cursor-pointer items-center gap-3 rounded-tile bg-surface px-3.5 text-subhead text-ink ring-1 ring-inset ring-line-strong transition-[box-shadow] duration-150 has-[:checked]:ring-brand">
         <span className="relative grid size-6 shrink-0 place-items-center">
           <input
             type="checkbox"
             checked={checked}
             aria-invalid={error ? true : undefined}
             onChange={(e) => onChange(e.target.checked)}
-            className="peer absolute inset-0 size-6 cursor-pointer appearance-none rounded-[7px] bg-surface ring-1 ring-inset ring-line-strong transition-[background-color,box-shadow] duration-150 checked:bg-ink checked:ring-ink forced-colors:appearance-auto"
+            className="peer absolute inset-0 size-6 cursor-pointer appearance-none rounded-[7px] bg-surface ring-1 ring-inset ring-line-strong transition-[background-color,box-shadow] duration-150 checked:bg-brand checked:ring-brand forced-colors:appearance-auto"
           />
           <Check
             aria-hidden="true"

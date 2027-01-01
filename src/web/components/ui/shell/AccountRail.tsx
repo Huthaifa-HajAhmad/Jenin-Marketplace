@@ -27,7 +27,7 @@ function RailLink({ item, index, active, count }: { item: NavItem; index: number
       aria-current={active ? 'page' : undefined}
       aria-describedby={count > 0 ? descriptionId : undefined}
       className={`inline-flex h-11 shrink-0 snap-start items-center gap-2 rounded-control px-3.5 text-subhead whitespace-nowrap no-underline transition-colors duration-150 lg:w-full ${
-        active ? 'bg-ink font-semibold text-canvas' : 'font-medium text-ink-muted hover:bg-sunken hover:text-ink'
+        active ? 'bg-brand font-semibold text-canvas' : 'font-medium text-ink-muted hover:bg-sunken hover:text-ink'
       }`}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />

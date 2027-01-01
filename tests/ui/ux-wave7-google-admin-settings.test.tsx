@@ -218,12 +218,12 @@ it('renders MarketIntro Google chrome immediately as a native button without ifr
   cleanup();
 
   render(wrap(<AppHeader user={GOOGLE_USER} isUnavailable={false} counts={undefined} isStaff={false} />));
-  const favLink = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/favorites');
-  expect(favLink).toBeTruthy();
-  const classes = favLink!.className.split(/\s+/);
+  const accountPill = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/auth');
+  expect(accountPill).toBeTruthy();
+  const classes = accountPill!.className.split(/\s+/);
   expect(classes).toContain('hidden');
-  expect(classes).toContain('sm:flex');
-  expect(classes).not.toContain('flex');
+  expect(classes).toContain('sm:inline-flex');
+  expect(classes).not.toContain('inline-flex');
 });
 
 it('shows a Back button on ListingDetailPage returning to history or /', async () => {

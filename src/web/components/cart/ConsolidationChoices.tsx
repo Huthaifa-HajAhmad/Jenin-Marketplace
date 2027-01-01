@@ -19,7 +19,7 @@ function SplitDeliveryConsent({ parcelFeeAgorot, pending, onChoose }: {
       <label className="flex min-h-11 items-start gap-2.5 text-caption text-ink">
         <input
           type="checkbox"
-          className="mt-0.5 size-5 shrink-0 accent-ink"
+          className="mt-0.5 size-5 shrink-0 accent-brand"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
         />

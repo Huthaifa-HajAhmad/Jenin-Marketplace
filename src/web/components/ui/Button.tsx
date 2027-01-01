@@ -21,7 +21,7 @@ const BASE =
   'aria-disabled:cursor-not-allowed aria-disabled:bg-sunken aria-disabled:text-ink-muted aria-disabled:shadow-none aria-disabled:ring-0';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-canvas hover:bg-ink-hover',
+  primary: 'bg-brand text-canvas hover:bg-brand-hover',
   secondary: 'bg-surface text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken',
   tonal: 'bg-sunken text-ink hover:bg-line',
   ghost: 'bg-transparent text-ink hover:bg-sunken',

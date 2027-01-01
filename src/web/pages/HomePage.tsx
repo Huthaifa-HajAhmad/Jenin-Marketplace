@@ -7,7 +7,9 @@ export function HomePage() {
   return (
     <div className="space-y-cluster sm:space-y-section">
       <h1 className="sr-only">تصفّح الملابس</h1>
-      <CatalogSearchBar browse={browse} />
+      <div className="-mx-shell -mt-cluster bg-brand px-shell pt-tight pb-cluster sm:-mx-cluster sm:-mt-section sm:px-cluster lg:-mt-section-lg min-[72rem]:rounded-b-card">
+        <CatalogSearchBar browse={browse} />
+      </div>
       <CatalogSections browse={browse} />
       <ActiveSearchChips browse={browse} />
       <CatalogResults browse={browse} />

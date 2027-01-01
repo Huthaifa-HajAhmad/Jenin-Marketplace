@@ -73,7 +73,7 @@ function CashHolderSelect({ holder, onChange }: { holder: CashHolder; onChange: 
 function CashReceivedCheckbox({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="flex min-h-11 items-center gap-2.5 text-subhead text-ink">
-      <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       أؤكد استلام المبلغ نقداً
     </label>
   );

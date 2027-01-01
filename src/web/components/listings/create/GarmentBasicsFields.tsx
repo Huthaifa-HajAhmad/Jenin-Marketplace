@@ -40,7 +40,7 @@ export function CategoryAndCondition({ draft, patch, errors }: FieldsProps) {
       {draft.category === 'socks_sealed' && (
         <div className="space-y-1.5">
           <label className="flex min-h-14 items-center gap-3 rounded-tile bg-brand-soft px-4 py-3 text-subhead text-ink">
-          <input type="checkbox" aria-invalid={errors.sealed ? true : undefined} aria-describedby={errors.sealed ? 'sealed-error' : undefined} checked={draft.isSealed} onChange={(e) => patch({ isSealed: e.target.checked })} className="size-5 shrink-0 accent-ink" />
+          <input type="checkbox" aria-invalid={errors.sealed ? true : undefined} aria-describedby={errors.sealed ? 'sealed-error' : undefined} checked={draft.isSealed} onChange={(e) => patch({ isSealed: e.target.checked })} className="size-5 shrink-0 accent-brand" />
           القطعة جديدة مع التاغ ومغلّفة بالكامل
         </label>
         {errors.sealed && <p id="sealed-error" className="text-caption font-medium text-danger">{errors.sealed}</p>}

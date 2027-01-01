@@ -53,7 +53,7 @@ export function PaymentDecision({ id }: { id: string }) {
         {outcome === 'paid' && <PaidFields amountError={amountError} />}
         {outcome !== 'unknown' && (
           <label key={outcome} className="flex min-h-11 items-center gap-2.5 text-subhead text-ink sm:col-span-2">
-            <input type="checkbox" required className="size-5 shrink-0 accent-ink" />
+            <input type="checkbox" required className="size-5 shrink-0 accent-brand" />
             تحققت من الدليل وأؤكد القرار النهائي
           </label>
         )}
