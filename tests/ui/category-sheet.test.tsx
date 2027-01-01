@@ -8,7 +8,7 @@ import { CategoryRail } from '../../src/web/components/listings/CategoryRail';
 
 afterEach(cleanup);
 
-const trigger = () => screen.getByRole('button', { name: 'عرض التصنيفات' });
+const trigger = () => screen.getByRole('button', { name: 'التصنيفات' });
 const rail = () => screen.getByRole('group', { name: 'التصنيفات' });
 
 function openSheet() {
@@ -59,10 +59,18 @@ it('closes without changing the filter when the shopper presses Escape', async (
   expect(onChange).not.toHaveBeenCalled();
 });
 
-it('keeps the one-tap reset in the row, outside the panel', () => {
+it('puts the drawer button first in the category row', () => {
+  render(<CategoryRail value="all" onChange={() => {}} />);
+  expect(within(rail()).getAllByRole('button')[0]).toBe(trigger());
+  expect(trigger()).toHaveTextContent('التصنيفات');
+  expect(screen.queryByRole('button', { name: 'إلغاء التصنيف' })).not.toBeInTheDocument();
+});
+
+it('clears the category with one tap in the row and keeps the keyboard focus there', () => {
   const onChange = vi.fn();
   render(<Browse onChange={onChange} />);
-  fireEvent.click(within(rail()).getByRole('button', { name: 'كل التصنيفات' }));
+  fireEvent.click(within(rail()).getByRole('button', { name: 'إلغاء التصنيف' }));
   expect(onChange.mock.calls).toEqual([['all']]);
-  expect(rail()).not.toContainElement(trigger());
+  expect(screen.queryByRole('button', { name: 'إلغاء التصنيف' })).not.toBeInTheDocument();
+  expect(trigger()).toHaveFocus();
 });

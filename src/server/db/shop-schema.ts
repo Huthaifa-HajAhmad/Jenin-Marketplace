@@ -1,5 +1,6 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { checkoutSessions } from './schema-commerce';
+import type { StorefrontTheme } from '../../shared/contracts/storefront-theme';
 import { users } from './schema-core';
 
 /** The shop's public details. There is one shop, so the table holds one row, always with id 1. */
@@ -32,6 +33,7 @@ export const appSettings = sqliteTable('app_settings', {
   id: integer('id').primaryKey(),
   inviteOnly: integer('invite_only', { mode: 'boolean' }),
   parcelDeliveryFeeAgorot: integer('parcel_delivery_fee_agorot'),
+  theme: text('theme').$type<StorefrontTheme>(),
   updatedById: text('updated_by_id').references(() => users.id),
   updatedAt: text('updated_at'),
 });

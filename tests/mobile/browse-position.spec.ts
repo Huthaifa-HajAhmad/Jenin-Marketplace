@@ -74,7 +74,8 @@ test('Back from the plain list returns to the same place in the filtered list', 
   await expect.poll(scrollY).toBe(300);
   await page.locator('header').getByRole('link', { name: 'سوق جنين' }).click();
   // The plain list is on screen, not only in the address.
-  await expect(page.getByRole('button', { name: 'كل التصنيفات' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(categories.getByRole('button', { pressed: true })).toHaveCount(0);
+  await expect(categories.getByRole('button', { name: 'إلغاء التصنيف' })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 40));
   await expect.poll(scrollY).toBe(40);
   await page.goBack();

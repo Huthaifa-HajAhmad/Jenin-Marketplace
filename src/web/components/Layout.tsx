@@ -14,6 +14,7 @@ import { PUBLIC_INFO_ROUTES, isAccountRoute, navCount } from '@web/lib/navigatio
 import { rememberReturnPath } from '@web/lib/return-path';
 import { useScrollPosition } from '@web/lib/use-scroll-position';
 import { useAppBadge, useRouteTitleAndFocus, useShellAccount } from '@web/lib/use-shell';
+import { PreviewBar, ThemeContext, useStorefrontTheme } from './StorefrontTheme';
 
 /** Shown while the account request fails, instead of wrongly treating the visitor as signed out. */
 function ServerStatusStrip({ error }: { error: unknown }) {
@@ -46,6 +47,7 @@ export function Layout() {
   const qc = useQueryClient();
   const handledNotifRead = useRef<string | null>(null);
   const { me, user, isLoadingAuth, isUnavailable, isStaff, counts } = useShellAccount();
+  const theme = useStorefrontTheme(me.data?.theme, user?.role === 'admin' ? user.id : undefined);
   const unreadTotal = navCount('account', counts, isStaff);
   const showAccountNav = Boolean(user) && isAccountRoute(pathname);
 
@@ -97,6 +99,7 @@ export function Layout() {
         counts={counts}
         isStaff={isStaff}
       />
+      <PreviewBar {...theme} />
       {isUnavailable && <ServerStatusStrip error={me.error} />}
 
       <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-shell pt-cluster pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-cluster sm:pt-section lg:pt-section-lg lg:pb-16">
@@ -114,7 +117,7 @@ export function Layout() {
             )}
             <div id="page-content" data-product-entry={state === 'product-entry' || undefined} tabIndex={-1} className="min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
               <Suspense fallback={<PageLoading />}>
-                <Outlet />
+                <ThemeContext.Provider value={theme}><Outlet /></ThemeContext.Provider>
               </Suspense>
             </div>
           </div>

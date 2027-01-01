@@ -1,19 +1,47 @@
-import { useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { StorefrontTheme } from '@shared/contracts/storefront-theme';
+import { palettes } from '@shared/storefront-palettes';
+import { ThemeContext } from '@web/components/StorefrontTheme';
+import { ErrorBanner, NoticeBanner } from './Banners';
+import { apiFetch } from '@web/lib/http';
+import type { fetchMe } from '@web/lib/auth-api';
+import { queryKeys } from '@web/lib/query-keys';
 import { Check, ChevronDown, Heart, Palette, Search } from 'lucide-react';
 import { CategoryArt } from '@web/components/listings/category-art';
-import { Card, Money } from '@web/components/ui';
+import { Button, Card, Money } from '@web/components/ui';
 
-const palettes = [
-  { name: 'زيتوني', brand: 'var(--color-brand)', canvas: 'var(--color-canvas)', tint: 'var(--color-brand-soft)' },
-  { name: 'عنّابي', brand: '#612437', canvas: '#fffaf7', tint: '#f5e8e9' },
-  { name: 'نيلي', brand: '#303963', canvas: '#fafaff', tint: '#e9ecf9' },
-];
+function usePublishTheme() {
+  const qc = useQueryClient();
+  const { setPreview } = useContext(ThemeContext);
+  return useMutation({
+    mutationFn: (theme: StorefrontTheme) => apiFetch<{ theme: StorefrontTheme }>('/api/admin/settings/theme', {
+      method: 'PUT', body: JSON.stringify({ theme }),
+    }),
+    onSuccess: async ({ theme }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.me() });
+      qc.setQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me(), current => current && { ...current, theme });
+      setPreview(null);
+    },
+  });
+}
 
 export function StorefrontPreview() {
-  const [palette, select] = useState(palettes[0]!);
+  const { live, preview, setPreview } = useContext(ThemeContext);
+  const [palette, select] = useState(palettes.find(p => p.id === (preview ?? live)) ?? palettes[0]);
+  const navigate = useNavigate();
+  const publish = usePublishTheme();
+  const { hash, key } = useLocation();
+  const panel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (hash !== '#storefront-preview' || !panel.current) return;
+    panel.current.open = true;
+    panel.current.scrollIntoView?.({ block: 'center' });
+  }, [hash, key]);
   return (
-    <Card aria-labelledby="preview-title">
-      <details>
+    <Card id="storefront-preview" aria-labelledby="preview-title">
+      <details ref={panel}>
         <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <h2 id="preview-title" className="flex min-h-11 items-center gap-related text-subhead font-semibold text-ink">
             <Palette aria-hidden className="size-5 shrink-0 text-brand" />
@@ -22,10 +50,11 @@ export function StorefrontPreview() {
           </h2>
         </summary>
         <div className="space-y-group pt-related">
-          <p className="text-caption text-ink-muted">معاينة خاصة بك فقط. يبقى المتجر باللون الزيتوني للزوّار.</p>
+          <p className="text-caption text-ink-muted">اللون الحالي للجميع: {palettes.find(p => p.id === live)?.name}. المعاينة خاصة بك في هذه الصفحة وتستمر أثناء التصفّح.</p>
           <div role="group" aria-label="ألوان المعاينة" className="flex flex-wrap gap-related">
             {palettes.map(option => (
-              <button key={option.name} type="button" aria-pressed={palette === option} onClick={() => select(option)}
+              <button key={option.id} type="button" disabled={publish.isPending} aria-pressed={palette === option}
+                onClick={() => { publish.reset(); select(option); }}
                 className="flex min-h-11 items-center gap-tight rounded-full border border-line-strong px-2 text-caption aria-pressed:border-brand aria-pressed:bg-brand-soft">
                 <span className="grid size-5 place-items-center rounded-full text-white" style={{ background: option.brand }}>
                   {palette === option && <Check aria-hidden className="size-4" />}
@@ -35,6 +64,12 @@ export function StorefrontPreview() {
             ))}
           </div>
           <Sample palette={palette} />
+          <div className="flex flex-wrap gap-related">
+            <Button variant="secondary" disabled={publish.isPending} onClick={() => { setPreview(palette.id === live ? null : palette.id); navigate('/'); }}>معاينة المتجر</Button>
+            <Button disabled={publish.isPending || palette.id === live} onClick={() => publish.mutate(palette.id)}>تطبيق على الجميع</Button>
+          </div>
+          {publish.isSuccess && <NoticeBanner>تم تطبيق ألوان المتجر: {palette.name}</NoticeBanner>}
+          <ErrorBanner message={publish.error?.message} />
         </div>
       </details>
     </Card>

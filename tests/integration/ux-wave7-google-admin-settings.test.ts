@@ -451,7 +451,7 @@ it('upgrades a pre-fix migration-25 DB via migration 26 without missing columns 
   `);
   db.sqlite.pragma('foreign_keys = ON');
 
-  expect(runMigrations(db.sqlite)).toEqual([26]);
+  expect(runMigrations(db.sqlite)).toEqual([26, 27]);
   const cols = db.sqlite.prepare('PRAGMA table_info(checkout_sessions)').all() as Array<{ name: string }>;
   expect(cols.some((c) => c.name === 'quoted_delivery_fee_agorot')).toBe(true);
   expect((await req('GET', '/api/cart', { cookie: buyerCookie })).status).toBe(200);

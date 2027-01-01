@@ -24,7 +24,7 @@ it('requires confirmation, protects open activity and removes access from every 
   expect((await remove()).status).toBe(200);
   expect((await remove()).status).toBe(401);
   const me = await app.request('/api/auth/me', { headers: { cookie: other.cookie } });
-  expect(await me.json()).toEqual({ user: null });
+  expect(await me.json()).toEqual({ user: null, theme: 'olive' });
   expect(sqlite.prepare('SELECT 1 FROM otp_challenges WHERE phone_e164=?').get(phone)).toBeUndefined();
   expect(sqlite.prepare('SELECT phone_e164,alias_name FROM users WHERE id=?').get(userId))
     .toEqual({ phone_e164: 'deleted-' + userId, alias_name: 'حساب محذوف' });

@@ -169,19 +169,19 @@ it('cancels a pending Google link on DELETE /api/auth/google/pending', async () 
 it('omits googleClientId on bare IP hosts and includes it on domains', async () => {
   const { app } = fixture();
   const onIp = await app.request('/api/auth/me', { headers: { host: '34.139.53.39' } });
-  expect(await onIp.json()).toEqual({ user: null, inviteOnly: true });
+  expect(await onIp.json()).toEqual({ user: null, theme: 'olive', inviteOnly: true });
   const spoofed = await app.request('/api/auth/me', { headers: { 'x-forwarded-host': 'evil.example, 34.139.53.39' } });
-  expect(await spoofed.json()).toEqual({ user: null, inviteOnly: true });
+  expect(await spoofed.json()).toEqual({ user: null, theme: 'olive', inviteOnly: true });
   const userinfo = await app.request('/api/auth/me', { headers: { host: '34.139.53.39@example.com' } });
-  expect(await userinfo.json()).toEqual({ user: null, inviteOnly: true });
+  expect(await userinfo.json()).toEqual({ user: null, theme: 'olive', inviteOnly: true });
   const ipPort = await app.request('/api/auth/me', { headers: { host: '34.139.53.39:443' } });
-  expect(await ipPort.json()).toEqual({ user: null, inviteOnly: true });
+  expect(await ipPort.json()).toEqual({ user: null, theme: 'olive', inviteOnly: true });
   const ipv6 = await app.request('/api/auth/me', { headers: { host: '[::1]:3001' } });
-  expect(await ipv6.json()).toEqual({ user: null, inviteOnly: true });
+  expect(await ipv6.json()).toEqual({ user: null, theme: 'olive', inviteOnly: true });
   const forwardedDomain = await app.request('/api/auth/me', { headers: { 'x-forwarded-host': '34.139.53.39, souqjenin.dpdns.org' } });
-  expect(await forwardedDomain.json()).toEqual({ user: null, googleClientId: 'pilot.apps.googleusercontent.com', inviteOnly: true });
+  expect(await forwardedDomain.json()).toEqual({ user: null, theme: 'olive', googleClientId: 'pilot.apps.googleusercontent.com', inviteOnly: true });
   const onDomain = await app.request('/api/auth/me', { headers: { host: 'souqjenin.dpdns.org' } });
-  expect(await onDomain.json()).toEqual({ user: null, googleClientId: 'pilot.apps.googleusercontent.com', inviteOnly: true });
+  expect(await onDomain.json()).toEqual({ user: null, theme: 'olive', googleClientId: 'pilot.apps.googleusercontent.com', inviteOnly: true });
 });
 
 it('does not link a pending Google cookie without explicit linkPendingGoogle confirmation', async () => {

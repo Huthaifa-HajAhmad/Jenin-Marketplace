@@ -383,7 +383,7 @@ it('Wave 5 remediation: keeps OrdersQueue pagination and group controls under fi
       }]}
     />,
   ));
-  expect(screen.getByRole('button', { name: /استلام وفحص خلّيها علينا/ })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'استلام وفحص القطعة' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'موافقة' })).toBeNull();
   cleanup();
 

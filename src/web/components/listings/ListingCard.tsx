@@ -96,11 +96,11 @@ function isLastShopPiece(item: ListingItemDto) {
   return item.variants.reduce((total, variant) => total + variant.availableStock, 0) === 1;
 }
 
-/** The words under the photo. The two-line title space keeps neighbouring cards level. */
+/** The words under the photo. A title takes one or two lines, as long as it needs. */
 function CardText({ item }: { item: ListingItemDto }) {
   return (
     <div className="flex flex-1 flex-col gap-tight px-1.5">
-      <h2 className="line-clamp-2 min-h-12 text-subhead font-medium text-ink">{item.titleAr}</h2>
+      <h2 className="line-clamp-2 text-subhead font-medium text-ink">{item.titleAr}</h2>
       <p className="line-clamp-1 text-caption text-ink-muted">
         <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi>
         {' · '}
@@ -173,10 +173,7 @@ export function ListingCardSkeleton() {
       <div className="flex flex-col gap-related">
         <Skeleton className={PHOTO_FRAME} />
         <div className="flex flex-col gap-tight px-1.5">
-          <div className="flex min-h-12 flex-col justify-center gap-related">
-            <Skeleton className="h-3.5 w-full" />
-            <Skeleton className="h-3.5 w-2/3" />
-          </div>
+          <Skeleton className="h-6 w-full" />
           <Skeleton className="h-5 w-1/2" />
           <Skeleton className="h-7 w-1/3" />
         </div>

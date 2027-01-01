@@ -36,7 +36,7 @@ function FavoriteCard({ item }: { item: FavoriteItemDto }) {
             )}
           </div>
           <div className="flex flex-1 flex-col gap-tight px-1.5">
-            <h2 className="line-clamp-2 min-h-12 text-subhead font-medium text-ink">{item.titleAr}</h2>
+            <h2 className="line-clamp-2 text-subhead font-medium text-ink">{item.titleAr}</h2>
             <p className="line-clamp-1 text-caption text-ink-muted">
               <bdi dir="ltr" className="font-semibold text-ink">{item.sizeLabel}</bdi> · {item.area}
             </p>

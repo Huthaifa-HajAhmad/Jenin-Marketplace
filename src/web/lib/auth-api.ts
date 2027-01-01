@@ -1,3 +1,4 @@
+import type { StorefrontTheme } from '@shared/contracts/storefront-theme';
 import type { ChoosePasswordInput } from '@shared/contracts/password';
 import { apiFetch, clearInviteToken, type GoogleLinkOutcome, type PendingGoogleState } from '@web/lib/http';
 
@@ -27,6 +28,7 @@ export type PilotPaymentsMode = 'cash_only' | 'cash_and_bank' | 'rehearsal';
 export function fetchMe() {
   return apiFetch<{
     user: AuthUser | null;
+    theme?: StorefrontTheme;
     googleClientId?: string;
     pendingGoogle?: PendingGoogleState;
     staffReceipts?: boolean;

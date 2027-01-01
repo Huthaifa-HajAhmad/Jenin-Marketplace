@@ -22,7 +22,10 @@ Private, invite-only Arabic RTL clothing marketplace (`من الناس لكل ا
 - **Locale:** Arabic (`ar`, `dir="rtl"`), `Asia/Hebron` time zone, Western digits (`0-9`) with `<bdi dir="ltr">` bidi isolation for currency (`₪`), phone numbers, IDs, and mixed Latin/Arabic strings.
 - **Zero-clutter UX:** Cut taglines, redundant helper text, and repeated disclaimers. Layouts should explain themselves through hierarchy, clear labels, empty states with actions, and progressive disclosure.
 
+- **Storefront colors.** Admins can preview colors privately while navigating the marketplace. Applying a palette changes the public setting on the next page load. Olive is the default and can be restored through the same control.
+
 ## Engineering Experience Principles
+
 - **UX:** Tactile, cohesive Modern Levantine design system, single-tap mobile flows, honest disabled states, wake-up resilience on serverless sleep.
 - **DX:** Tailwind v4 `@theme` tokens as the single source of truth, thin UI primitives (`src/web/components/ui/`), centralized HTTP/query-key/image-upload helpers, strict TypeScript + ESLint + Vitest + Playwright verification.
 - **AX:** Clean module boundaries (`src/web/` `<=300` lines/file, `src/server/` split into focused modules `<=450` lines/file with barrel re-exports), accurate Arabic/English domain semantics, explicit contracts (`src/shared/contracts/api.ts`), zero dead dependencies/routes, self-documenting `DESIGN.md` and `PRODUCT.md`.

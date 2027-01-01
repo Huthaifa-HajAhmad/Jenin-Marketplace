@@ -90,6 +90,20 @@
   --animate-panel-fill: panel-fill 560ms var(--ease-out-strong);
 }
 
+:root[data-palette]:not([data-palette="olive"]) {
+  --color-brand: var(--store-brand);
+  --color-brand-hover: color-mix(in srgb, var(--store-brand) 78%, black);
+  --color-brand-line: color-mix(in srgb, var(--store-brand) 25%, transparent);
+  --color-brand-soft: var(--store-tint);
+  --color-canvas: var(--store-canvas);
+  --color-sunken: color-mix(in srgb, var(--store-tint) 66%, var(--store-canvas));
+  --color-line: color-mix(in srgb, var(--store-brand) 14%, var(--store-canvas));
+  --color-line-strong: color-mix(in srgb, var(--store-brand) 25%, var(--store-canvas));
+  --color-ink: color-mix(in srgb, var(--store-brand) 55%, #181818);
+  --color-ink-hover: var(--store-brand);
+  --color-ink-muted: color-mix(in srgb, var(--store-brand) 30%, #606060);
+}
+
 /* Leave the linked card below the header, queue buttons and desktop scrollbar. */
 .queue-summary ~ [role="tabpanel"] section[id] {
   scroll-margin-top: calc(9rem + env(safe-area-inset-top));

@@ -51,6 +51,7 @@ export function useEndSession() {
       const current = qc.getQueryData<Awaited<ReturnType<typeof fetchMe>>>(queryKeys.me());
       qc.setQueryData(queryKeys.me(), {
         user: null,
+        theme: current?.theme,
         ...(current?.googleClientId ? { googleClientId: current.googleClientId } : {}),
         ...(current?.inviteOnly ? { inviteOnly: current.inviteOnly } : {}),
       });

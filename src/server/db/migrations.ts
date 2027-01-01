@@ -322,6 +322,18 @@ export const MIGRATIONS: readonly SqliteMigration[] = [
       sqlite.exec(wave7NotificationTriggersSql);
     },
   },
+  {
+    version: 27,
+    name: '027_storefront_theme',
+    apply(sqlite) {
+      ensureColumn(
+        sqlite,
+        'app_settings',
+        'theme',
+        "TEXT CHECK (theme IN ('olive', 'burgundy', 'indigo', 'mocha', 'obsidian'))",
+      );
+    },
+  },
 ];
 
 export function runMigrations(sqlite: Database.Database): number[] {

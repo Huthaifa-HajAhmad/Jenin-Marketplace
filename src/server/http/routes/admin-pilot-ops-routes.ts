@@ -18,6 +18,7 @@ import { deleteAccount } from '../../services/account-deletion';
 import { issueInvite, listInvitations, listRecentPhoneConfirmations, lookupInvite, revokeInvite } from '../../services/invitations';
 import { confirmSender, isAdminPhone, listPendingPhoneRequests } from '../../services/staff-confirmation';
 import { isInviteOnly, requireStaff, resolveClientKey, resolveParcelDeliveryFeeAgorot, type AppDependencies } from '../context';
+import { updateStorefrontThemeSchema } from '../../../shared/contracts/storefront-theme';
 import { wholeNumber } from '../../../shared/contracts/zod3-behaviour';
 import { computeDbSizeBytes, computeDirectoryBytes, lastBackupByDb, readAppVersion, resolveDataDir, resolveLastBackupAt } from './admin-helpers';
 
@@ -114,6 +115,26 @@ export function registerAdminPilotOpsRoutes(app: Hono, deps: AppDependencies): v
       )
       .run(parsed.data.parcelDeliveryFeeAgorot, staffOrRes.id, nowIso);
     return c.json({ parcelDeliveryFeeAgorot: parsed.data.parcelDeliveryFeeAgorot });
+  });
+
+  app.put('/api/admin/settings/theme', async (c) => {
+    const staffOrRes = requireStaff(c, deps);
+    if (staffOrRes instanceof Response) return staffOrRes;
+    if (staffOrRes.role !== 'admin') return c.json({ error: 'تغيير ألوان المتجر للمدير فقط.' }, 403);
+    const parsed = updateStorefrontThemeSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? 'قيمة غير صالحة.' }, 400);
+    const nowIso = (deps.now ?? (() => new Date()))().toISOString();
+    deps.sqlite
+      .prepare(
+        `INSERT INTO app_settings (id, theme, updated_by_id, updated_at)
+         VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           theme = excluded.theme,
+           updated_by_id = excluded.updated_by_id,
+           updated_at = excluded.updated_at`,
+      )
+      .run(parsed.data.theme, staffOrRes.id, nowIso);
+    return c.json({ theme: parsed.data.theme });
   });
 
   app.post('/api/admin/invitations', async (c) => {

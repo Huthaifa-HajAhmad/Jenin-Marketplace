@@ -75,7 +75,7 @@ function ListingRow({
           <>
             {needsIntake ? (
               <Button size="sm" disabled={busy} aria-expanded={intakeOpen} onClick={() => setIntakeOpen((v) => !v)}>
-                استلام وفحص خلّيها علينا وتفعيل
+                استلام وفحص القطعة
               </Button>
             ) : (
               <>

@@ -16,7 +16,8 @@ import { CONDITION_META } from '../../domain/listings/rules';
 import { formatShekels } from '../../shared/arabic/normalize';
 import { SimulatedCashCollectionAdapter, StaffReceipts } from '../adapters/cash-collection';
 import { getPublicListingById, type PublicListingDto } from '../services/listing-search';
-import { getAuthenticatedUser, guestAuthMeta, isInviteOnly, isVerifiedAccount, createCsrfOriginMiddleware, type AppDependencies } from './context';
+import { palettes } from '../../shared/storefront-palettes';
+import { getAuthenticatedUser, guestAuthMeta, isInviteOnly, isVerifiedAccount, createCsrfOriginMiddleware, resolveStorefrontTheme, type AppDependencies } from './context';
 import { registerAdminRoutes } from './routes/admin-routes';
 import { registerAdminsRoutes } from './routes/admins-routes';
 import { registerGoogleRoutes } from './routes/google-routes';
@@ -83,6 +84,14 @@ function contentTypeForStatic(filePath: string): string {
 }
 
 export function createApp(deps: AppDependencies): Hono {
+  // Send the public palette with the page so rendering does not wait for the account request.
+  const withTheme = (html: string) => {
+    const id = resolveStorefrontTheme(deps.sqlite);
+    const p = palettes.find(option => option.id === id) ?? palettes[0];
+    const colors = `--store-brand:${p.brand};--store-canvas:${p.canvas};--store-tint:${p.tint}`;
+    return html.replace('<html ', `<html data-storefront="${p.id}" data-palette="${p.id}" style="${colors}" `)
+      .replace('name="theme-color" content="#193f33"', `name="theme-color" content="${p.brand}"`);
+  };
   const app = new Hono();
   app.use('*', createSecurityHeadersMiddleware(deps));
   app.use('*', compress());
@@ -262,7 +271,8 @@ export function createApp(deps: AppDependencies): Hono {
       try {
         const html = await fs.readFile(indexPath, 'utf8');
         const injected = html.replace(/<title>.*?<\/title>/s, () => ogTags);
-        return c.html(injected);
+        c.header('Cache-Control', 'no-cache');
+        return c.html(withTheme(injected));
       } catch {
         // Fall through to minimal HTML preview when dist/web is absent (e.g. unit/integration tests)
       }
@@ -306,6 +316,7 @@ export function createApp(deps: AppDependencies): Hono {
             ) {
               headers['Cache-Control'] = 'no-cache';
             }
+            if (normalizedPath === 'index.html') return new Response(withTheme(bytes.toString('utf8')), { headers });
             return new Response(new Uint8Array(bytes), {
               status: 200,
               headers,
@@ -319,7 +330,7 @@ export function createApp(deps: AppDependencies): Hono {
       try {
         const indexHtml = await fs.readFile(path.join(distRoot, 'index.html'), 'utf8');
         c.header('Cache-Control', 'no-cache');
-        return c.html(indexHtml);
+        return c.html(withTheme(indexHtml));
       } catch {
         return next();
       }

@@ -17,6 +17,7 @@ import {
 } from '../services/google-link';
 import { DEFAULT_PARCEL_DELIVERY_FEE_AGOROT } from '../../domain/orders/consolidation';
 import { invitationTokenAccess } from '../services/invitations';
+import { DEFAULT_STOREFRONT_THEME, type StorefrontTheme } from '../../shared/contracts/storefront-theme';
 import type { PilotPaymentsMode } from '../settings';
 
 export const SESSION_COOKIE_NAME = 'jenin_session';
@@ -85,6 +86,13 @@ export function resolveParcelDeliveryFeeAgorot(deps: Pick<AppDependencies, 'sqli
     deps.config?.defaultParcelDeliveryFeeAgorot ??
     DEFAULT_PARCEL_DELIVERY_FEE_AGOROT
   );
+}
+
+export function resolveStorefrontTheme(sqlite: Database.Database): StorefrontTheme {
+  const row = sqlite
+    .prepare<[], { theme: StorefrontTheme | null }>('SELECT theme FROM app_settings WHERE id = 1')
+    .get();
+  return row?.theme ?? DEFAULT_STOREFRONT_THEME;
 }
 
 export function hasGoogleAccount(sqlite: Database.Database, userId: string): boolean {
@@ -176,6 +184,7 @@ export function guestAuthMeta(c: Context, deps: AppDependencies) {
   }
   return {
     user: null,
+    theme: resolveStorefrontTheme(deps.sqlite),
     ...(googleClientId ? { googleClientId } : {}),
     ...(pendingGoogle ? { pendingGoogle } : {}),
     ...(inviteOnly ? { inviteOnly: true } : {}),
@@ -188,6 +197,7 @@ export function authConfigMeta(deps: AppDependencies, c?: Context) {
   const googleClientId = c ? googleClientIdForRequest(c, deps) : deps.config?.googleClientId;
   const inviteOnly = isInviteOnly(deps);
   return {
+    theme: resolveStorefrontTheme(deps.sqlite),
     ...(googleClientId && { googleClientId }),
     ...(deps.config?.staffReceipts ? { staffReceipts: true } : {}),
     ...(deps.config?.pilotPayments ? { pilotPayments: deps.config.pilotPayments } : {}),
