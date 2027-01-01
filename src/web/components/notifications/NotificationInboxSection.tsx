@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_LABELS_AR } from '@domain/notifications/rules';
 import { InlineError } from '@web/components/InlineMessages';
 import { useNotificationInbox, type NotificationInbox } from '@web/components/notifications/use-notification-inbox';
-import { Badge, Button, Card, EmptyState, Segmented, Select } from '@web/components/ui';
+import { Badge, Button, Card, PageTitle, Segmented, Select } from '@web/components/ui';
 import { formatPalestineDateTime } from '@web/lib/formatters';
 import type { NotificationItemDto } from '@web/lib/notification-api';
 
@@ -18,8 +18,7 @@ function InboxHeader({ inbox }: InboxProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Bell className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="text-title font-bold text-ink">صندوق الإشعارات</h1>
+        <PageTitle icon={Bell}>صندوق الإشعارات</PageTitle>
         <Badge tone="brand">
           غير مقروء:{' '}
           <bdi dir="ltr" className="tabular-nums">
@@ -146,7 +145,7 @@ function InboxList({ inbox, limit, onShowMore }: InboxProps & { limit: number; o
       </div>
     );
   }
-  if (inbox.items.length === 0) return <EmptyState icon={Bell} title="لا توجد إشعارات مطابقة حالياً" headingLevel={3} />;
+  if (inbox.items.length === 0) return <p className="text-body text-ink-muted">لا توجد إشعارات مطابقة حالياً</p>;
   const visible = inbox.items.slice(0, limit);
   const remaining = inbox.items.length - visible.length;
   return (

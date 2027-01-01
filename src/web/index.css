@@ -90,6 +90,28 @@
   --animate-panel-fill: panel-fill 560ms var(--ease-out-strong);
 }
 
+/* Leave the linked card below the header, queue buttons and desktop scrollbar. */
+.queue-summary ~ [role="tabpanel"] section[id] {
+  scroll-margin-top: calc(9rem + env(safe-area-inset-top));
+}
+
+/* Keep horizontal choices draggable with a mouse and swipeable on touch screens. */
+.horizontal-controls {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-brand) 60%, transparent) transparent;
+}
+
+@supports not (scrollbar-width: thin) {
+  .horizontal-controls::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .horizontal-controls::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-brand) 60%, transparent);
+    border-radius: 999px;
+  }
+}
+
 @layer base {
   /* Tailwind v4 draws borders in the text colour by default; use the soft line colour instead. */
   *,

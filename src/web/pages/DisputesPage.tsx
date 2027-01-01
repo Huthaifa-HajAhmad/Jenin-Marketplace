@@ -35,10 +35,7 @@ function PhoneRequired() {
 function DisputesHeader() {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
-        <Scale className="size-6 shrink-0 text-brand" aria-hidden="true" />
-        <h1 className="text-title font-bold text-ink">الإرجاع والشكاوى</h1>
-      </div>
+      <PageTitle icon={Scale}>الإرجاع والشكاوى</PageTitle>
       <Badge tone="neutral" icon={Clock}>
         مهلة الرد{' '}
         <bdi dir="ltr" className="tabular-nums">

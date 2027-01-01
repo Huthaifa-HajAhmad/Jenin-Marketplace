@@ -3,6 +3,7 @@ import { ClipboardCheck, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { adminTabCounts, collapsibleQueues, queueChips, type AdminTab } from '@web/components/admin/admin-queue-layout';
 import { AdminsCard } from '@web/components/admin/AdminsCard';
+import { StorefrontPreview } from '@web/components/admin/StorefrontPreview';
 import { ErrorBanner } from '@web/components/admin/Banners';
 import { CourierCashQueue } from '@web/components/admin/CourierCashQueue';
 import { DeliveryFeeCard } from '@web/components/admin/DeliveryFeeCard';
@@ -134,6 +135,7 @@ export function AdminDashboard({ me, user }: { me: Me; user: AuthUser }) {
             {queues.merchantItems.length > 0 && <MerchantsQueue items={queues.merchantItems} />}
             <ReviewModerationSection userId={userId} />
             {isAdmin && <ShopDetailsCard />}
+            {isAdmin && <StorefrontPreview />}
             {isAdmin && <DeliveryFeeCard userId={userId} />}
             {isAdmin && <AdminsCard userId={userId} />}
             {isAdmin && <InvitationsCard userId={userId} inviteOnly={Boolean(me.inviteOnly)} />}

@@ -18,7 +18,7 @@ const APPEARANCE = {
     restingLook: 'font-medium text-ink-muted hover:text-ink',
   },
   chips: {
-    frame: 'gap-related',
+    frame: 'gap-related p-tight',
     segmentShape: 'rounded-full px-cluster',
     selectedLook: 'bg-brand font-semibold text-canvas',
     restingLook: 'bg-surface font-medium text-ink-muted ring-1 ring-inset ring-line hover:text-ink hover:ring-line-strong',
@@ -119,7 +119,7 @@ export function Segmented<T extends string>({
 
   const layout = fullWidth
     ? 'grid w-full auto-cols-fr grid-flow-col'
-    : 'inline-flex max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+    : 'horizontal-controls inline-flex max-w-full overflow-x-auto';
   return (
     <div
       role={isTabs ? 'tablist' : 'group'}

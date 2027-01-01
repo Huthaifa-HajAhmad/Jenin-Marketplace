@@ -5,7 +5,7 @@ import { CartGroups } from '@web/components/cart/CartGroups';
 import { CartSummary } from '@web/components/cart/CartSummary';
 import { FulfillmentChooser, type FulfillmentMethod } from '@web/components/cart/FulfillmentChooser';
 import type { CartCheckoutState } from '@web/components/cart/use-cart-checkout';
-import { Card, EmptyState, PageTitle, buttonClass } from '@web/components/ui';
+import { Card, PageTitle, buttonClass } from '@web/components/ui';
 import { useShop } from '@web/lib/shop-api';
 
 /** The cart: items per seller, then how to receive them, the total and the button that starts the hold. */
@@ -36,16 +36,13 @@ export function CartCard({ page }: { page: CartCheckoutState }) {
     return (
       <Card aria-labelledby="cart-title" className="space-y-5">
         <PageTitle id="cart-title" icon={ShoppingBag}>سلة المشتريات</PageTitle>
-        <EmptyState
-          icon={ShoppingBag}
-          title="سلتك فارغة"
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Link to="/" className={buttonClass()}>تصفّح القطع</Link>
-              {hasActivity && <Link to="/orders" className={buttonClass({ variant: 'secondary' })}>عرض طلباتي</Link>}
-            </div>
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-group">
+          <h2 className="text-heading font-semibold text-ink">سلتك فارغة</h2>
+          <div className="flex flex-wrap gap-related">
+            <Link to="/" className={buttonClass({ size: 'sm' })}>تصفّح القطع</Link>
+            {hasActivity && <Link to="/orders" className={buttonClass({ variant: 'secondary', size: 'sm' })}>عرض طلباتي</Link>}
+          </div>
+        </div>
       </Card>
     );
   }

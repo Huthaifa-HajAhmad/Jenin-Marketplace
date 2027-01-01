@@ -46,12 +46,9 @@ export function Inbox({ userId, activeId }: { userId: string; activeId: string |
   }
   if (items.length === 0) {
     return (
-      <Card>
-        <EmptyState
-          icon={MessageCircle}
-          title="لا توجد محادثات بعد"
-          action={<Link to="/" className={buttonClass()}>تصفّح القطع</Link>}
-        />
+      <Card className="flex flex-wrap items-center justify-between gap-group">
+        <h2 className="text-heading font-semibold text-ink">لا توجد محادثات بعد</h2>
+        <Link to="/" className={buttonClass({ size: 'sm' })}>تصفّح القطع</Link>
       </Card>
     );
   }

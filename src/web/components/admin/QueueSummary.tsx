@@ -11,14 +11,14 @@ export function QueueSummary({ chips }: { chips: readonly QueueChip[] }) {
   return (
     <nav
       aria-label="ملخص الطوابير"
-      className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-tight overflow-x-auto [scrollbar-width:none] bg-canvas/90 px-tight py-related backdrop-blur"
+      className="queue-summary horizontal-controls sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-tight overflow-x-auto bg-canvas/90 px-tight py-related backdrop-blur"
     >
       <ul className="flex list-none gap-2 p-0">
         {active.map((chip) => (
           <li key={chip.id} className="shrink-0">
             <a
               href={`#${chip.id}`}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-surface ps-3.5 pe-2 text-caption font-medium whitespace-nowrap text-ink no-underline shadow-card hover:bg-sunken"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface ps-3.5 pe-2 text-caption font-medium whitespace-nowrap text-ink no-underline shadow-card hover:bg-sunken"
             >
               {chip.label}
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-micro font-semibold tabular-nums text-white">

@@ -172,11 +172,12 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
   test.setTimeout(120000);
   const page = await account(browser, origin, '+970599000001', 320);
   try {
-    for (const width of [320, 390, 768]) {
+    for (const width of [320, 390, 518, 768]) {
       await page.setViewportSize({ width, height: 780 });
       for (const [route, content] of [
         ['/', 'فستان سهرة مطرز'], ['/items/lst_seed_dress_merchant', 'أضف إلى السلة'],
         ['/my-listings', 'إعلاناتي'], ['/statement', 'كشف الحساب'],
+        ['/favorites', 'عمليات البحث المحفوظة'], ['/orders', 'طلباتي'], ['/messages', 'الرسائل'],
         ['/auth', 'حسابك موثّق وجاهز'], ['/sell', 'إضافة قطعة جديدة'], ['/reports', 'تقارير التشغيل'],
         ['/disputes', 'الإرجاع والشكاوى'], ['/reviews', 'التقييمات'],
         ['/notifications', 'الإشعارات'], ['/cart', 'سلة المشتريات'], ['/admin', 'الإعلانات'], ['/admin?tab=finance', 'التسويات الأسبوعية'], ['/admin?tab=team', 'إعدادات المحل والفريق'], ['/donations', 'عباية سوداء'],

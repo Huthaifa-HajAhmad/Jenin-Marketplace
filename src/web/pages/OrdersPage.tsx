@@ -184,12 +184,9 @@ export function OrdersPage() {
       {isLoading && <PageLoading />}
 
       {!isLoading && isEmpty && (
-        <Card>
-          <EmptyState
-            icon={Package}
-            title="لا توجد طلبات أو عروض حالياً"
-            action={<Link to="/" className={buttonClass()}>تصفّح القطع</Link>}
-          />
+        <Card className="flex flex-wrap items-center justify-between gap-group">
+          <h2 className="text-heading font-semibold text-ink">لا توجد طلبات أو عروض حالياً</h2>
+          <Link to="/" className={buttonClass({ size: 'sm' })}>تصفّح القطع</Link>
         </Card>
       )}
 

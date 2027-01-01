@@ -1,8 +1,7 @@
-import { Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { InlineError } from '@web/components/InlineMessages';
 import type { ReviewsPageState } from '@web/components/reviews/use-reviews-page';
-import { Badge, buttonClass, EmptyState, Money } from '@web/components/ui';
+import { Badge, buttonClass, Money } from '@web/components/ui';
 import { formatPalestineDateTime } from '@web/lib/formatters';
 import type { MyReviewOrderDto } from '@web/lib/review-api';
 
@@ -55,16 +54,12 @@ export function ReviewOrderPicker({ page }: { page: ReviewsPageState }) {
   if (myOrders.isError) return <InlineError>{(myOrders.error as Error).message}</InlineError>;
   if (orders.length === 0) {
     return (
-      <EmptyState
-        icon={Star}
-        title="لا توجد طلبات مكتملة مؤهلة للتقييم حالياً"
-        headingLevel={3}
-        action={
-          <Link to="/orders" className={buttonClass({ variant: 'secondary' })}>
-            عرض الطلبات
-          </Link>
-        }
-      />
+      <div className="flex flex-wrap items-center justify-between gap-group">
+        <h3 className="text-body text-ink-muted">لا توجد طلبات مكتملة مؤهلة للتقييم حالياً</h3>
+        <Link to="/orders" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+          عرض الطلبات
+        </Link>
+      </div>
     );
   }
   return (

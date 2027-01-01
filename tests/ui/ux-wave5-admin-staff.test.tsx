@@ -103,6 +103,7 @@ it('renders 3-tab /admin workspace, gates SystemStatusCard to admin, shows Donat
 
   // Team tab: SystemStatusCard hidden for staff, admin phone badge shown
   fireEvent.click(screen.getByRole('tab', { name: /إعدادات المحل والفريق/ }));
+  expect(screen.queryByText('معاينة ألوان المتجر')).not.toBeInTheDocument();
   expect(screen.queryByText('حالة النظام والنسخ الاحتياطي')).toBeNull();
   expect(await screen.findByText('يتطلب صلاحية مدير')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'وصلت رسالته' })).toBeNull();

@@ -15,6 +15,7 @@ const SIGNED_IN_ROUTES = [
   ['/items/lst_seed_dress_merchant', 'أضف إلى السلة'],
   ['/sell', 'إضافة قطعة جديدة'],
   ['/my-listings', 'إعلاناتي'],
+  ['/favorites', 'عمليات البحث المحفوظة'],
   ['/cart', 'سلة المشتريات'],
   ['/orders', 'طلباتي'],
   ['/auth', 'حسابك موثّق وجاهز'],

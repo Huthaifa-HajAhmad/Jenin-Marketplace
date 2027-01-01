@@ -5,7 +5,7 @@ import { ErrorBanner } from '@web/components/admin/Banners';
 import { CardFavoriteButton } from '@web/components/listings/CardFavoriteButton';
 import { ListingCardSkeleton } from '@web/components/listings/ListingCard';
 import { SavedSearchesSection } from '@web/components/notifications/SavedSearchesSection';
-import { Button, buttonClass, Card, EmptyState, FadeInImage, Money, PageTitle } from '@web/components/ui';
+import { Button, buttonClass, Card, FadeInImage, Money, PageTitle } from '@web/components/ui';
 import { PageLoading } from '@web/components/ui/PageLoading';
 import { fetchFavorites, type FavoriteItemDto } from '@web/lib/notification-api';
 import { queryKeys } from '@web/lib/query-keys';
@@ -54,6 +54,16 @@ function FavoriteCard({ item }: { item: FavoriteItemDto }) {
   );
 }
 
+/** A framed next step. It has no icon of its own: the page title already shows the heart. */
+function FavoritesPrompt({ title, to, action }: { title: string; to: string; action: string }) {
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-group">
+      <h2 className="text-heading font-semibold text-ink">{title}</h2>
+      <Link to={to} className={buttonClass({ size: 'sm' })}>{action}</Link>
+    </Card>
+  );
+}
+
 function FavoritesGrid({ userId }: { userId: string }) {
   const favorites = useQuery({ queryKey: queryKeys.favorites(userId), queryFn: fetchFavorites });
   if (favorites.isError) {
@@ -65,9 +75,7 @@ function FavoritesGrid({ userId }: { userId: string }) {
     );
   }
   if (favorites.data?.items.length === 0) {
-    return (
-      <EmptyState icon={Heart} title="لا توجد قطع محفوظة" action={<Link to="/" className={buttonClass()}>تصفّح القطع</Link>} />
-    );
+    return <FavoritesPrompt title="لا توجد قطع محفوظة" to="/" action="تصفّح القطع" />;
   }
   return (
     <ul className="grid list-none grid-cols-2 gap-x-related gap-y-group p-0 sm:grid-cols-3 sm:gap-cluster">
@@ -90,7 +98,7 @@ export function FavoritesPage() {
   const prefill = { query: initialQuery, category: initialCategory, area: initialArea, maxPrice: initialMaxPrice };
   if (me.isLoading) return <PageLoading />;
   return (
-    <div className="space-y-8">
+    <div className="space-y-section">
       <PageTitle icon={Heart}>المفضلة</PageTitle>
       {/* "حفظ البحث" on the browse page leads here with the active filters, so that form comes first then. */}
       {user && verified ? (
@@ -100,7 +108,7 @@ export function FavoritesPage() {
           {!hasSavedPrefill && <SavedSearchesSection userId={user.id} initialQuery="" />}
         </>
       ) : (
-        <EmptyState icon={Heart} title="سجّل الدخول لحفظ القطع" action={<Link to={SIGN_IN_AND_RETURN} className={buttonClass()}>سجّل الدخول للمتابعة</Link>} />
+        <FavoritesPrompt title="سجّل الدخول لحفظ القطع" to={SIGN_IN_AND_RETURN} action="سجّل الدخول للمتابعة" />
       )}
     </div>
   );
