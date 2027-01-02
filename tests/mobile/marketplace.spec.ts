@@ -209,7 +209,13 @@ test('mobile audit of signed-in Arabic screens', async ({ browser }, info) => {
         await page.screenshot({ path: info.outputPath(file) });
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), file).toBeLessThanOrEqual(width);
         const small = await page.locator('header a:visible, nav a:visible, main a:visible, main button:visible, main select:visible, main input:visible').evaluateAll(nodes =>
-          nodes.map(n => n.matches('[type="checkbox"],[type="radio"],[type="file"]') ? n.closest('label') ?? n : n)
+          nodes.map(n => {
+            // The hidden select stores the value. Its visible button is the tap target.
+            if (n.matches('select[aria-hidden="true"]') && getComputedStyle(n).pointerEvents === 'none') {
+              return n.parentElement?.querySelector('button[role="combobox"]') ?? n;
+            }
+            return n.matches('[type="checkbox"],[type="radio"],[type="file"]') ? n.closest('label') ?? n : n;
+          })
             .filter(n => n.getBoundingClientRect().height < 44 || n.getBoundingClientRect().width < 44)
             .map(n => n.textContent?.trim().slice(0, 32)));
         expect.soft(small, file).toEqual([]);
