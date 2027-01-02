@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Gift, Lock } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { DonorListingCard, type DonorRequestActions } from '@web/components/donations/DonorListingCard';
 import { MyRequestCard } from '@web/components/donations/MyRequestCard';
-import { Badge, buttonClass, Card, EmptyState } from '@web/components/ui';
+import { Badge, Card, EmptyState } from '@web/components/ui';
 import type { DonorOwnListingDto, RequesterOwnRequestDto } from '@web/lib/donation-api';
 import { scrollToDeepLink } from '@web/lib/use-scroll-position';
 
@@ -79,11 +78,6 @@ function DonorListings({ listings, actions, highlightRequestId }: {
             icon={Gift}
             title="لم تنشر قطعاً للتبرع بعد"
             headingLevel={3}
-            action={
-              <Link to="/sell?type=donation" className={buttonClass({ variant: 'primary' })}>
-                أضف قطعة للتبرع
-              </Link>
-            }
           />
         </Card>
       ) : (
@@ -120,7 +114,12 @@ export function MyDonationsSection(props: MyDonationsSectionProps) {
         <h2 className="text-heading font-bold text-ink">طلباتي الخاصة للتبرعات</h2>
         {myRequests.length === 0 ? (
           <Card>
-            <EmptyState icon={Gift} title="لم ترسل أي طلب تبرع بعد" headingLevel={3} />
+            <EmptyState
+              icon={Gift}
+              title="لم ترسل أي طلب تبرع بعد"
+              description="اختر قطعة من «التبرعات المتاحة» واضغط على «طلب التبرع بسرية»."
+              headingLevel={3}
+            />
           </Card>
         ) : (
           <div className="space-y-3">

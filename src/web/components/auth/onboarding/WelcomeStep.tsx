@@ -6,8 +6,21 @@ import { BIG_BUTTON, OnboardingFrame, useFocusOnMount } from '@web/components/au
 import { Button } from '@web/components/ui';
 import type { AuthUser } from '@web/lib/api';
 import { cn } from '@web/lib/cn';
+import { routeTitle } from '@web/lib/navigation';
 import { clearGoogleLinkOutcome, readGoogleLinkOutcome } from '@web/lib/http';
 import { readReturnPath } from '@web/lib/return-path';
+
+function welcomeTarget(destination: string) {
+  const { pathname, searchParams } = new URL(destination, window.location.origin);
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') return { destination, label: 'متابعة التسوق' };
+  if (path === '/sell') {
+    return { destination, label: searchParams.get('type') === 'donation' ? 'أضف قطعة للتبرع' : 'أضف قطعة' };
+  }
+  const title = routeTitle(path);
+  if (title === routeTitle('*')) return { destination: '/', label: 'متابعة التسوق' };
+  return { destination, label: `الذهاب إلى ${title}` };
+}
 
 /** The closing moment for a new account, then back to the page the visitor came from. */
 export function WelcomeStep({ user }: { user: AuthUser }) {
@@ -22,6 +35,7 @@ export function WelcomeStep({ user }: { user: AuthUser }) {
   useEffect(() => {
     if (hasWelcomeState) clearWelcomePending();
   }, [hasWelcomeState]);
+  const { destination, label } = welcomeTarget(user.role === 'admin' || user.role === 'staff' ? '/admin' : readReturnPath());
   const showLinked = user.role === 'user' && (googleOutcome === 'linked' || user.googleLinked);
   const showConflict = user.role === 'user' && googleOutcome === 'conflict';
   return (
@@ -45,11 +59,11 @@ export function WelcomeStep({ user }: { user: AuthUser }) {
       <Button
         onClick={() => {
           clearWelcomePending();
-          navigate(user.role === 'admin' || user.role === 'staff' ? '/admin' : readReturnPath());
+          navigate(destination);
         }}
         className={cn(BIG_BUTTON, 'bg-white text-ink hover:bg-white/90')}
       >
-        {user.role === 'admin' || user.role === 'staff' ? 'الذهاب إلى لوحة الإدارة' : 'متابعة التسوق'}
+        {label}
       </Button>
     </OnboardingFrame>
   );

@@ -41,6 +41,7 @@ it('managed listing intake on /sell skips required photos/cm and shows drop-off 
   expect(screen.getByText(/اختياري مع «خلّيها علينا»/)).toBeVisible();
   expect(screen.getByRole('link', { name: /قدّم طلب توثيق محل/ })).toHaveAttribute('href', '/my-listings?applyMerchant=1');
 
+  pickSelectOption(screen.getByLabelText('التصنيف'), 'jackets');
   pickSelectOption(screen.getByLabelText(/الحالة/), 'like_new');
   fireEvent.change(screen.getByLabelText(/عنوان القطعة/), { target: { value: 'معطف شتوي' } });
   fireEvent.change(screen.getByLabelText(/الوصف/), { target: { value: 'معطف نظيف جدا' } });

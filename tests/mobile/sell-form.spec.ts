@@ -34,10 +34,12 @@ test('a seller on a small phone sees every error and publishes an item', async (
   await expect(payout).toBeHidden();
   const publish = page.getByRole('button', { name: 'نشر القطعة' });
   await publish.click();
-  await expect(page.getByLabel('الحالة')).toBeFocused();
-  await expect.poll(() => isUncovered(page.getByLabel('الحالة'))).toBe(true);
+  await expect(page.getByLabel('التصنيف')).toBeFocused();
+  await expect.poll(() => isUncovered(page.getByLabel('التصنيف'))).toBe(true);
   await checkAccessibility(page);
 
+  await page.getByLabel('التصنيف').click();
+  await page.getByRole('option', { name: 'جاكيتات ومعاطف' }).click();
   await page.getByLabel('الحالة').click();
   await page.getByRole('option', { name: 'جيد', exact: true }).click();
   await publish.click();

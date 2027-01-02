@@ -22,7 +22,7 @@ export interface ListingDraft {
   editorMode: EditorMode;
   listingType: ListingType;
   serviceMode: ServiceMode;
-  category: AllowedCategory;
+  category: AllowedCategory | '';
   titleAr: string;
   descriptionAr: string;
   brand: string;
@@ -53,7 +53,7 @@ export const INITIAL_DRAFT: ListingDraft = {
   editorMode: 'simple',
   listingType: 'sale',
   serviceMode: 'self',
-  category: 'jackets',
+  category: '',
   titleAr: '',
   descriptionAr: '',
   brand: '',
